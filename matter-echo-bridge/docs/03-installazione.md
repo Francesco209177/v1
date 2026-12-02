@@ -39,6 +39,10 @@ sudo deploy/install.sh
 Lo script compila il progetto, lo copia in `/opt/matter-echo-bridge`, crea l'utente di sistema `meb`, installa il
 servizio `matter-echo-bridge` e il comando `meb`. I dati stanno in `/var/lib/matter-echo-bridge`.
 
+Node.js deve essere installato per tutto il sistema (pacchetto della distribuzione o NodeSource), non con nvm
+nella home di un utente: il servizio non ha accesso alle home. Lo script è stato controllato solo nella sintassi,
+perché l'ambiente di sviluppo non ha systemd: alla prima installazione leggi l'output con attenzione.
+
 ```bash
 systemctl status matter-echo-bridge
 journalctl -u matter-echo-bridge -f

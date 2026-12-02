@@ -268,7 +268,7 @@ function pairingRequestOf(body: Record<string, unknown>): PairingRequest {
     const thread = body.thread as { networkName?: unknown; operationalDataset?: unknown } | undefined;
     if (thread !== undefined && typeof thread.operationalDataset === "string") {
         request.thread = {
-            networkName: typeof thread.networkName === "string" ? thread.networkName : "",
+            ...(typeof thread.networkName === "string" && thread.networkName.length > 0 ? { networkName: thread.networkName } : {}),
             operationalDataset: thread.operationalDataset,
         };
     }
@@ -303,10 +303,15 @@ function required(value: string | undefined, what: string): string {
 
 async function parseRequest(request: IncomingMessage): Promise<Request> {
     const url = new URL(request.url ?? "/", "http://admin");
-    const segments = url.pathname
-        .split("/")
-        .filter(segment => segment.length > 0)
-        .map(segment => decodeURIComponent(segment));
+    let segments: string[];
+    try {
+        segments = url.pathname
+            .split("/")
+            .filter(segment => segment.length > 0)
+            .map(segment => decodeURIComponent(segment));
+    } catch {
+        throw new BridgeError("bad-request", "Malformed request path");
+    }
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of request) {

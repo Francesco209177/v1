@@ -51,7 +51,9 @@ cat > /usr/local/bin/meb <<WRAPPER
 if [ "\$(id -un)" = "${SERVICE_USER}" ]; then
     MEB_DATA_DIR=/var/lib/matter-echo-bridge exec node ${PREFIX}/dist/src/cli/main.js "\$@"
 fi
-exec sudo -u ${SERVICE_USER} env MEB_DATA_DIR=/var/lib/matter-echo-bridge MEB_WIFI_PASSWORD="\${MEB_WIFI_PASSWORD:-}" node ${PREFIX}/dist/src/cli/main.js "\$@"
+# Le credenziali per l'abbinamento passano come variabili d'ambiente, mai come argomenti visibili tra i processi.
+exec sudo --preserve-env=MEB_WIFI_PASSWORD,MEB_THREAD_DATASET -u ${SERVICE_USER} \\
+    env MEB_DATA_DIR=/var/lib/matter-echo-bridge node ${PREFIX}/dist/src/cli/main.js "\$@"
 WRAPPER
 chmod 0755 /usr/local/bin/meb
 

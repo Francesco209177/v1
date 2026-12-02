@@ -64,7 +64,7 @@ export interface PairingRequest {
     /** Wi-Fi network to give a factory-new Wi-Fi device over Bluetooth. Never stored or logged. */
     wifi?: { ssid: string; password: string };
     /** Thread network to give a factory-new Thread device over Bluetooth. Never stored or logged. */
-    thread?: { networkName: string; operationalDataset: string };
+    thread?: { networkName?: string; operationalDataset: string };
 }
 
 export interface PairingResult {
@@ -323,7 +323,8 @@ export class MatterControllerSource implements DeviceSource {
                     ...(request.thread !== undefined
                         ? {
                               threadNetwork: {
-                                  networkName: request.thread.networkName,
+                                  // Without a name the device joins by dataset alone.
+                                  networkName: request.thread.networkName || undefined,
                                   operationalDataset: request.thread.operationalDataset,
                               },
                           }

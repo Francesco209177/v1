@@ -42,6 +42,7 @@ Eseguiti nell'ambiente di sviluppo (Node.js 22, Linux, senza IPv6):
 | unitari (`core`, `wemo`, `admin`, `diagnostics`) | 38 test, tutti superati |
 | end-to-end su rete simulata (`chain`, `resilience`) | 28 test, tutti superati |
 | `soak` da 20 secondi | superato |
+| `soak` da 240 secondi | superato: 564 comandi, 248 pressioni del pulsante, 19 interruzioni; nessuna conferma falsa, memoria stabile |
 | `selftest` | 10 passi, tutti superati |
 | `real-network` | saltato in sviluppo (niente IPv6); gira nel workflow GitHub Actions |
 

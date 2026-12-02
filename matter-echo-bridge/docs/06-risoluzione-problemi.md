@@ -22,6 +22,15 @@ meb events --level warn
 | Avviso «non certificato» | va confermato; se l'app si ferma lì, riprova dopo aver riavviato l'Echo |
 | Firewall dell'host | UDP 5540 e 5353 aperte verso la rete locale |
 
+Per capire a che punto si ferma l'abbinamento imposta `"logging": { "matterLevel": "info" }`, riavvia il servizio
+e ripeti il tentativo guardando `journalctl -u matter-echo-bridge -f`:
+
+- **nessuna riga `PaseServer Received pairing request « udp://[...]`**: l'Echo non ha mai raggiunto il bridge. È
+  un problema di rete (mDNS, porta 5540, reti separate), non del bridge. L'indirizzo tra parentesi è quello di chi
+  sta abbinando;
+- **la riga compare, seguono `armFailSafe` e `attestationRequest`, e poi l'Echo tace**: l'Echo ha raggiunto il
+  bridge e ha interrotto dopo. È il caso descritto dalle segnalazioni sulla porta 80 e sull'avviso «non certificato».
+
 Se nulla aiuta, prova con il solo Echo Show 5 acceso (spegni per qualche minuto gli altri Echo): con più Echo è
 uno qualsiasi di loro a eseguire l'abbinamento.
 
