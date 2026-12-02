@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+.meb-data/
+.matter/
+coverage/
+*.tsbuildinfo

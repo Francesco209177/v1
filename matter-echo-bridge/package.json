@@ -1,0 +1,39 @@
+{
+  "name": "matter-echo-bridge",
+  "version": "0.1.0",
+  "description": "Local Matter compatibility bridge: controls Matter smart plugs with its own Matter controller and re-exposes them to Alexa (Echo Show 5 1st gen and others) as a Matter bridge or through local Hue emulation.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0 <21.0.0 || >=22.13.0"
+  },
+  "bin": {
+    "meb": "dist/src/cli/main.js"
+  },
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "files": [
+    "dist/src",
+    "config",
+    "deploy",
+    "docs",
+    "README.md"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test --test-concurrency=1 \"dist/test/unit/**/*.test.js\" \"dist/test/e2e/**/*.test.js\"",
+    "test:unit": "npm run build && node --test \"dist/test/unit/**/*.test.js\"",
+    "test:e2e": "npm run build && node --test --test-concurrency=1 \"dist/test/e2e/**/*.test.js\"",
+    "start": "node dist/src/cli/main.js run"
+  },
+  "dependencies": {
+    "@matter/main": "0.18.1",
+    "@matter/nodejs": "0.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2"
+  }
+}
