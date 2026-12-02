@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schema Telecomunicazioni</title>
+<style>
+:root{
+  --bg:#f4f3ef; --paper:#ffffff; --ink:#1b2129; --muted:#5d6672; --line:#dfe2e6; --chip:#f4f6f9;
+  --c-ac:#1f5fbf; --c-ac-soft:#e9f1fc;
+  --c-dio:#c2410c; --c-dio-soft:#fdf0e7;
+  --c-bjt:#0e7a68; --c-bjt-soft:#e4f5f1;
+  --c-l:#1f5fbf; --c-c:#8a3ccf; --c-r:#6b7480;
+  --warn:#b42318; --warn-soft:#fdeeec; --ok:#147a3d; --ok-soft:#e8f6ee;
+  --zone-sat:#d94b3f; --zone-int:#6b7480;
+}
+@media screen and (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111317; --paper:#1a1d23; --ink:#e7e9ee; --muted:#9ba4b0; --line:#2f343c; --chip:#22262d;
+    --c-ac:#7aa7ff; --c-ac-soft:#1c2a42;
+    --c-dio:#f39a62; --c-dio-soft:#3a2518;
+    --c-bjt:#4fd1b5; --c-bjt-soft:#16332d;
+    --c-l:#7aa7ff; --c-c:#c79bff; --c-r:#a3acb8;
+    --warn:#ff8a7a; --warn-soft:#3a1d1a; --ok:#6fd49a; --ok-soft:#173224;
+    --zone-sat:#ff8a7a; --zone-int:#a3acb8;
+  }
+}
+@media screen{
+  :root[data-theme="dark"]{
+    --bg:#111317; --paper:#1a1d23; --ink:#e7e9ee; --muted:#9ba4b0; --line:#2f343c; --chip:#22262d;
+    --c-ac:#7aa7ff; --c-ac-soft:#1c2a42;
+    --c-dio:#f39a62; --c-dio-soft:#3a2518;
+    --c-bjt:#4fd1b5; --c-bjt-soft:#16332d;
+    --c-l:#7aa7ff; --c-c:#c79bff; --c-r:#a3acb8;
+    --warn:#ff8a7a; --warn-soft:#3a1d1a; --ok:#6fd49a; --ok-soft:#173224;
+    --zone-sat:#ff8a7a; --zone-int:#a3acb8;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15.5px;line-height:1.5;font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3,h4{line-height:1.2;margin:0}
+p{margin:.45em 0}
+ul,ol{margin:.4em 0;padding-left:1.3em}
+li{margin:.18em 0}
+sub{font-size:.7em}
+b,strong{font-weight:650}
+
+/* ---------- cover ---------- */
+.cover{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:26px 24px 22px;margin-bottom:18px}
+.kicker{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.cover h1{font-size:2rem;margin:.25em 0 .2em;letter-spacing:-.01em}
+.cover .sub{color:var(--muted);margin:0}
+.toc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.toc a{display:block;text-decoration:none;color:inherit;border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:var(--chip)}
+.toc a .n{font-weight:700;font-size:.8rem;letter-spacing:.06em}
+.toc a .t{font-weight:650;margin-top:2px}
+.toc a .d{font-size:.82rem;color:var(--muted)}
+.toc a.ac .n{color:var(--c-ac)} .toc a.dio .n{color:var(--c-dio)} .toc a.bjt .n{color:var(--c-bjt)}
+.toc-extra{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.toc-extra a{font-size:.85rem;color:var(--muted);text-decoration:none;border:1px dashed var(--line);border-radius:999px;padding:3px 10px}
+
+/* ---------- sections ---------- */
+.sec-ac{--accent:var(--c-ac);--accent-soft:var(--c-ac-soft)}
+.sec-dio{--accent:var(--c-dio);--accent-soft:var(--c-dio-soft)}
+.sec-bjt{--accent:var(--c-bjt);--accent-soft:var(--c-bjt-soft)}
+.sec-x{--accent:var(--warn);--accent-soft:var(--warn-soft)}
+.sec-f{--accent:var(--ink);--accent-soft:var(--chip)}
+section.sec{margin-top:30px}
+.sec-head{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--line)}
+.sec-head .num{flex:none;width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--paper);display:grid;place-items:center;font-weight:800;font-size:1.3rem}
+.sec-head h2{font-size:1.45rem}
+.sec-head p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.card h3{font-size:1.08rem;color:var(--accent);margin-bottom:8px;display:flex;gap:8px;align-items:baseline}
+.card h3 .i{font-size:.8rem;font-weight:700;color:var(--muted)}
+.card h4{font-size:.95rem;margin:12px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.figwide{max-width:560px;margin:4px auto 10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+
+/* ---------- formulas ---------- */
+.fx{background:var(--chip);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:8px 12px;margin:8px 0;font-size:1.02rem}
+.fx-row{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center}
+.m{white-space:nowrap}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 2px;line-height:1.15}
+.fr>span:first-child{border-bottom:1.4px solid currentColor;padding:0 3px 1px}
+.fr>span:last-child{padding:1px 3px 0}
+.rt{white-space:nowrap}
+.rt>span{border-top:1.4px solid currentColor;padding:1px 2px 0;margin-left:1px}
+.hl{color:var(--accent);font-weight:650}
+.box{display:inline-block;border:1.5px solid var(--accent);border-radius:6px;padding:1px 6px}
+
+/* ---------- lists ---------- */
+ol.steps{list-style:none;counter-reset:s;padding-left:0;margin:6px 0}
+ol.steps>li{counter-increment:s;position:relative;padding-left:34px;margin:8px 0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--paper);font-weight:700;font-size:.8rem;display:grid;place-items:center}
+
+/* ---------- callouts ---------- */
+.note,.warn,.ok{border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.94rem}
+.note{background:var(--accent-soft);border:1px solid var(--line)}
+.warn{background:var(--warn-soft);border:1px solid var(--line)}
+.warn b.t{color:var(--warn)}
+.ok{background:var(--ok-soft);border:1px solid var(--line)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:1px 7px;background:var(--accent);color:var(--paper);vertical-align:middle}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:650}
+td.z{font-weight:650;color:var(--accent);white-space:nowrap}
+
+/* ---------- worked examples ---------- */
+.es{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.es .eh{background:var(--accent-soft);padding:8px 12px;font-weight:650;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.es .eh span{font-weight:500;color:var(--muted);font-size:.88rem}
+.es .eb{padding:8px 12px 10px}
+.calc{font-size:.95rem}
+.calc div{padding:3px 0;border-bottom:1px dashed var(--line)}
+.calc div:last-child{border-bottom:0}
+.calc .res{font-weight:700;color:var(--accent)}
+.calc .ck{color:var(--ok);font-weight:650}
+
+/* ---------- figures / svg ---------- */
+figure{margin:6px 0}
+figcaption{font-size:.84rem;color:var(--muted);text-align:center;margin-top:4px}
+.dg{width:100%;height:auto;display:block;color:var(--ink);overflow:visible}
+.dg .w{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dg .thin{stroke-width:1.3}
+.dg .ax{fill:none;stroke:var(--muted);stroke-width:1.3}
+.dg .dash{stroke-dasharray:5 4}
+.dg .acc{stroke:var(--accent)}
+.dg .vl{stroke:var(--c-l)} .dg .vc{stroke:var(--c-c)} .dg .vr{stroke:var(--c-r)}
+.dg .bold{stroke-width:3}
+.dg .fi{fill:var(--ink);stroke:none}
+.dg .fa{fill:var(--accent);stroke:none}
+.dg .fsoft{fill:var(--accent-soft)}
+.dg .dot{fill:var(--ink)}
+.dg text{fill:var(--ink);font-size:14px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.dg text.s{font-size:12.5px}
+.dg text.m{fill:var(--muted)}
+.dg text.a{fill:var(--accent);font-weight:600}
+.dg text.tl{fill:var(--c-l);font-weight:600} .dg text.tc{fill:var(--c-c);font-weight:600} .dg text.tr{fill:var(--c-r);font-weight:600}
+.dg text.b{font-weight:700}
+.dg .halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+.dg .zsat{fill:var(--zone-sat);opacity:.13}
+.dg .zint{fill:var(--zone-int);opacity:.18}
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:.82rem;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+/* ---------- formulario ---------- */
+.fcol h3{font-size:1rem;margin:0 0 6px;padding-bottom:4px;border-bottom:2px solid var(--accent);color:var(--accent)}
+.fcol ul{list-style:none;padding:0;margin:0}
+.fcol li{padding:4px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+.fcol li:last-child{border-bottom:0}
+.fcol .lab{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+
+.foot{margin-top:26px;text-align:center;color:var(--muted);font-size:.8rem}
+
+@media (max-width:680px){
+  .grid2,.grid3,.toc{grid-template-columns:1fr}
+  .grid3>figure{max-width:300px;margin-left:auto;margin-right:auto;width:100%}
+  .cover h1{font-size:1.6rem}
+  .sec-head h2{font-size:1.25rem}
+  .card{padding:14px 14px}
+  body{font-size:15px}
+}
+
+/* ---------- print / PDF ---------- */
+@page{size:A4;margin:13mm 12mm 15mm}
+@media print{
+  body{background:#fff;font-size:10.6pt;line-height:1.42}
+  .wrap{max-width:none;padding:0}
+  .cover{border:0;padding:0 0 6px;margin-bottom:6px}
+  section.sec{margin-top:0;break-before:page}
+  section#ac{break-before:auto;margin-top:6px}
+  .es,figure,.fx,.note,.warn,.ok,tr,.sec-head,.keep,ol.steps>li,.calc div,.fcol li{break-inside:avoid}
+  .figwide{max-width:430px}
+  .sec-head,.card h3,.card h4{break-after:avoid}
+  .card{margin:8px 0;padding:11px 14px}
+  .sec-head{padding:10px 14px}
+  .toc a{background:#fff}
+  .grid3{grid-template-columns:repeat(3,1fr)}
+  .grid2{grid-template-columns:1fr 1fr}
+  a{color:inherit}
+  .noprint{display:none}
+}
+</style>
+</head>
+<body>
+<!-- arrow markers shared by every diagram -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker>
+    <marker id="a-mut" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+    <marker id="a-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-r)"/></marker>
+    <marker id="a-l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-l)"/></marker>
+    <marker id="a-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-c)"/></marker>
+    <marker id="a-dio" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-dio)"/></marker>
+    <marker id="a-bjt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--c-bjt)"/></marker>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<!-- ======================= COPERTINA ======================= -->
+<header class="cover">
+  <div class="kicker">Telecomunicazioni · Schema per la verifica scritta</div>
+  <h1>Corrente alternata, diodo, transistor</h1>
+  <p class="sub">Teoria essenziale, formule, procedure passo-passo ed esercizi svolti, ripresi dai tuoi appunti con i numeri ricalcolati.</p>
+  <nav class="toc">
+    <a class="ac" href="#ac"><div class="n">1 · AC</div><div class="t">Circuiti in corrente alternata</div><div class="d">Sinusoidi, reattanze, RL · RC · RLC serie e parallelo</div></a>
+    <a class="dio" href="#diodo"><div class="n">2 · DIODO</div><div class="t">Il diodo</div><div class="d">Polarizzazione, caratteristica, LED, Zener, raddrizzatore</div></a>
+    <a class="bjt" href="#bjt"><div class="n">3 · BJT</div><div class="t">Il transistor</div><div class="d">Zone di lavoro, interruttore, procedura esercizi</div></a>
+  </nav>
+  <div class="toc-extra"><a href="#errori">Correzioni ed errori tipici</a><a href="#formulario">Formulario in una pagina</a></div>
+</header>
+
+<!-- ======================= 1. CORRENTE ALTERNATA ======================= -->
+<section class="sec sec-ac" id="ac">
+  <div class="sec-head"><div class="num">1</div><div><h2>Circuiti in corrente alternata</h2><p>Tensioni e correnti sinusoidali: si ragiona con i <b>vettori</b> (fasori), non con i semplici numeri.</p></div></div>
+
+  <div class="card">
+    <h3><span class="i">1.1</span> La grandezza sinusoidale</h3>
+    <div class="grid2">
+      <div>
+        <div class="fx"><span class="m">v(t) = V<sub>p</sub> · sin(ωt + φ)</span></div>
+        <ul>
+          <li><b>V<sub>p</sub></b> = valore di picco (massimo)</li>
+          <li><b>ω</b> = pulsazione: <span class="m">ω = 2πf</span> [rad/s]</li>
+          <li><b>f</b> = frequenza [Hz], <b>T</b> = periodo: <span class="m">T = 1/f</span></li>
+          <li><b>φ</b> = fase iniziale (spesso φ = 0)</li>
+          <li><b>V<sub>eff</sub></b> = valore efficace: <span class="m">V<sub>eff</sub> = <span class="fr"><span>V<sub>p</sub></span><span>√2</span></span></span> &nbsp;⇄&nbsp; <span class="m">V<sub>p</sub> = V<sub>eff</sub>·√2</span></li>
+        </ul>
+        <div class="note"><b>Rete di casa:</b> V<sub>eff</sub> = 230 V, f = 50 Hz, φ = 0<br>
+          ω = 2π·50 ≈ <b>314 rad/s</b> · V<sub>p</sub> = 230·√2 ≈ <b>325 V</b> · T = 20 ms<br>
+          ⇒ <span class="m">v(t) = 325 · sin(314 t)</span></div>
+      </div>
+      <figure>
+        <svg class="dg" viewBox="0 0 380 185" role="img" aria-label="Grafico della sinusoide con valore di picco, valore efficace e periodo">
+          <line class="ax" x1="40" y1="90" x2="368" y2="90" marker-end="url(#a-mut)"/>
+          <line class="ax" x1="40" y1="172" x2="40" y2="10" marker-end="url(#a-mut)"/>
+          <text x="352" y="108" class="m">t</text>
+          <text x="48" y="18" class="m">v(t)</text>
+          <line class="w thin dash vr" x1="40" y1="28" x2="110" y2="28"/>
+          <text x="34" y="32" text-anchor="end" class="s">V<tspan baseline-shift="sub" font-size="9.5">p</tspan></text>
+          <line class="w thin dash vl" x1="40" y1="46.2" x2="355" y2="46.2"/>
+          <text x="240" y="37" class="s tl">V<tspan baseline-shift="sub" font-size="9.5">eff</tspan> = V<tspan baseline-shift="sub" font-size="9.5">p</tspan>/√2</text>
+          <path class="w acc" style="stroke-width:2.6" d="M40.0,90.0 L41.5,87.9 L43.0,85.8 L44.5,83.7 L46.0,81.7 L47.5,79.6 L49.0,77.6 L50.5,75.5 L52.0,73.5 L53.5,71.5 L55.0,69.5 L56.5,67.6 L58.0,65.6 L59.5,63.7 L61.0,61.9 L62.5,60.0 L64.0,58.2 L65.5,56.4 L67.0,54.7 L68.5,53.0 L70.0,51.3 L71.5,49.7 L73.0,48.2 L74.5,46.7 L76.0,45.2 L77.5,43.8 L79.0,42.4 L80.5,41.1 L82.0,39.8 L83.5,38.6 L85.0,37.5 L86.5,36.4 L88.0,35.4 L89.5,34.4 L91.0,33.6 L92.5,32.7 L94.0,32.0 L95.5,31.3 L97.0,30.6 L98.5,30.1 L100.0,29.6 L101.5,29.1 L103.0,28.8 L104.5,28.5 L106.0,28.2 L107.5,28.1 L109.0,28.0 L110.5,28.0 L112.0,28.1 L113.5,28.2 L115.0,28.4 L116.5,28.7 L118.0,29.0 L119.5,29.4 L121.0,29.9 L122.5,30.4 L124.0,31.0 L125.5,31.7 L127.0,32.5 L128.5,33.3 L130.0,34.1 L131.5,35.1 L133.0,36.1 L134.5,37.1 L136.0,38.3 L137.5,39.4 L139.0,40.7 L140.5,42.0 L142.0,43.3 L143.5,44.7 L145.0,46.2 L146.5,47.7 L148.0,49.2 L149.5,50.8 L151.0,52.4 L152.5,54.1 L154.0,55.8 L155.5,57.6 L157.0,59.4 L158.5,61.2 L160.0,63.1 L161.5,65.0 L163.0,66.9 L164.5,68.9 L166.0,70.8 L167.5,72.8 L169.0,74.9 L170.5,76.9 L172.0,78.9 L173.5,81.0 L175.0,83.1 L176.5,85.1 L178.0,87.2 L179.5,89.3 L181.0,91.4 L182.5,93.5 L184.0,95.6 L185.5,97.6 L187.0,99.7 L188.5,101.8 L190.0,103.8 L191.5,105.8 L193.0,107.8 L194.5,109.8 L196.0,111.8 L197.5,113.7 L199.0,115.6 L200.5,117.5 L202.0,119.4 L203.5,121.2 L205.0,123.0 L206.5,124.7 L208.0,126.4 L209.5,128.1 L211.0,129.7 L212.5,131.3 L214.0,132.8 L215.5,134.3 L217.0,135.8 L218.5,137.1 L220.0,138.5 L221.5,139.7 L223.0,141.0 L224.5,142.1 L226.0,143.2 L227.5,144.3 L229.0,145.2 L230.5,146.2 L232.0,147.0 L233.5,147.8 L235.0,148.5 L236.5,149.2 L238.0,149.8 L239.5,150.3 L241.0,150.7 L242.5,151.1 L244.0,151.4 L245.5,151.7 L247.0,151.9 L248.5,152.0 L250.0,152.0 L251.5,152.0 L253.0,151.9 L254.5,151.7 L256.0,151.4 L257.5,151.1 L259.0,150.7 L260.5,150.3 L262.0,149.8 L263.5,149.2 L265.0,148.5 L266.5,147.8 L268.0,147.0 L269.5,146.2 L271.0,145.2 L272.5,144.3 L274.0,143.2 L275.5,142.1 L277.0,141.0 L278.5,139.7 L280.0,138.5 L281.5,137.1 L283.0,135.8 L284.5,134.3 L286.0,132.8 L287.5,131.3 L289.0,129.7 L290.5,128.1 L292.0,126.4 L293.5,124.7 L295.0,123.0 L296.5,121.2 L298.0,119.4 L299.5,117.5 L301.0,115.6 L302.5,113.7 L304.0,111.8 L305.5,109.8 L307.0,107.8 L308.5,105.8 L310.0,103.8 L311.5,101.8 L313.0,99.7 L314.5,97.6 L316.0,95.6 L317.5,93.5 L319.0,91.4 L320.5,89.3 L322.0,87.2 L323.5,85.1 L325.0,83.1 L326.5,81.0 L328.0,78.9 L329.5,76.9 L331.0,74.9 L332.5,72.8 L334.0,70.8 L335.5,68.9 L337.0,66.9 L338.5,65.0 L340.0,63.1 L341.5,61.2 L343.0,59.4 L344.5,57.6 L346.0,55.8 L347.5,54.1 L349.0,52.4 L350.5,50.8 L352.0,49.2 L353.5,47.7 L355.0,46.2"/>
+          <line class="w thin" x1="40" y1="164" x2="320" y2="164" marker-start="url(#a-ink)" marker-end="url(#a-ink)"/>
+          <line class="ax" x1="320" y1="96" x2="320" y2="170" style="stroke-dasharray:3 3"/>
+          <text x="180" y="160" text-anchor="middle" class="s">T = 1/f</text>
+        </svg>
+        <figcaption>Un periodo T della sinusoide</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">1.2</span> I tre componenti</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Componente</th><th>Si oppone con</th><th>Formula</th><th>Tensione rispetto alla corrente</th><th>Vettore</th></tr></thead>
+      <tbody>
+        <tr><td><b>Resistore R</b></td><td>resistenza R [Ω]</td><td class="z">R</td><td>in fase (0°)</td><td>→ orizzontale</td></tr>
+        <tr><td><b>Induttore L</b></td><td>reattanza induttiva X<sub>L</sub> [Ω]</td><td class="z">X<sub>L</sub> = ωL = 2πfL</td><td>V in <b>anticipo</b> di 90°</td><td>↑ verso l'alto</td></tr>
+        <tr><td><b>Condensatore C</b></td><td>reattanza capacitiva X<sub>C</sub> [Ω]</td><td class="z">X<sub>C</sub> = <span class="fr"><span>1</span><span>ωC</span></span> = <span class="fr"><span>1</span><span>2πfC</span></span></td><td>V in <b>ritardo</b> di 90°</td><td>↓ verso il basso</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note small"><b>Trucco "CIVIL":</b> nel <b>C</b> la <b>I</b> anticipa la <b>V</b>; la <b>V</b> anticipa la <b>I</b> nella <b>L</b>.<br>
+      X<sub>L</sub> cresce con la frequenza, X<sub>C</sub> diminuisce con la frequenza.</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">1.3</span> Circuito serie (RL · RC · RLC)</h3>
+    <div class="grid2">
+      <figure>
+        <svg class="dg" viewBox="0 0 380 175" role="img" aria-label="Circuito RLC serie">
+          <circle class="w" cx="40" cy="95" r="17"/>
+          <path class="w" d="M31,95 c3,-7 6,-7 9,0 s6,7 9,0"/>
+          <text x="12" y="99" text-anchor="end" class="b">V</text>
+          <path class="w" d="M40,78 V35 H85 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H160 a6,6 0 0,1 12,0 a6,6 0 0,1 12,0 a6,6 0 0,1 12,0 a6,6 0 0,1 12,0 H240"/>
+          <path class="w" d="M240,21 V49 M250,21 V49"/>
+          <path class="w" d="M250,35 H330 V150 H40 V112"/>
+          <path class="fi" d="M58,29 L68,35 L58,41 Z"/>
+          <text x="62" y="23" text-anchor="middle" class="b">I</text>
+          <text x="110" y="16" text-anchor="middle" class="b">R</text>
+          <text x="184" y="18" text-anchor="middle" class="b tl">L</text>
+          <text x="245" y="14" text-anchor="middle" class="b tc">C</text>
+          <text x="110" y="66" text-anchor="middle" class="s tr">V<tspan baseline-shift="sub" font-size="9.5">R</tspan> = R·I</text>
+          <text x="184" y="66" text-anchor="middle" class="s tl">V<tspan baseline-shift="sub" font-size="9.5">L</tspan> = X<tspan baseline-shift="sub" font-size="9.5">L</tspan>·I</text>
+          <text x="262" y="66" text-anchor="middle" class="s tc">V<tspan baseline-shift="sub" font-size="9.5">C</tspan> = X<tspan baseline-shift="sub" font-size="9.5">C</tspan>·I</text>
+          <text x="190" y="112" text-anchor="middle" class="s m">stessa corrente I in tutti i componenti</text>
+        </svg>
+        <figcaption>RLC serie (per RL o RC togli il componente che manca)</figcaption>
+      </figure>
+      <div>
+        <h4>Procedura</h4>
+        <ol class="steps">
+          <li>Impedenza (somma <b>vettoriale</b>):<br><span class="m">Z = <span class="rt">√<span>R² + (X<sub>L</sub> − X<sub>C</sub>)²</span></span></span></li>
+          <li>Corrente: <span class="m">I = <span class="fr"><span>V</span><span>Z</span></span></span> (uguale ovunque)</li>
+          <li>Tensioni: <span class="m">V<sub>R</sub> = R·I</span>, <span class="m">V<sub>L</sub> = X<sub>L</sub>·I</span>, <span class="m">V<sub>C</sub> = X<sub>C</sub>·I</span></li>
+          <li>Verifica: <span class="m">V = <span class="rt">√<span>V<sub>R</sub>² + (V<sub>L</sub> − V<sub>C</sub>)²</span></span></span> deve ridare la V del generatore</li>
+        </ol>
+        <p class="small muted">Casi particolari: <b>RL</b> → Z = √(R² + X<sub>L</sub>²) · <b>RC</b> → Z = √(R² + X<sub>C</sub>²)</p>
+      </div>
+    </div>
+
+    <h4>Triangoli dell'impedenza (riferimento: la corrente I, orizzontale)</h4>
+    <div class="grid3">
+      <figure>
+        <svg class="dg" viewBox="0 0 210 172" role="img" aria-label="Triangolo impedenza RL">
+          <line class="w vr" x1="30" y1="145" x2="150" y2="145" marker-end="url(#a-r)"/>
+          <line class="w vl" x1="150" y1="145" x2="150" y2="45" marker-end="url(#a-l)"/>
+          <line class="w bold" x1="30" y1="145" x2="150" y2="45" marker-end="url(#a-ink)"/>
+          <path class="w thin" d="M62,145 A32,32 0 0,0 54.6,124.5"/>
+          <text x="66" y="138" class="s">φ</text>
+          <text x="90" y="163" text-anchor="middle" class="tr">R</text>
+          <text x="158" y="100" class="tl">X<tspan baseline-shift="sub" font-size="10.5">L</tspan></text>
+          <text x="76" y="86" text-anchor="middle" class="b">Z</text>
+        </svg>
+        <figcaption><b>RL</b>: X<sub>L</sub> verso l'alto, φ &gt; 0</figcaption>
+      </figure>
+      <figure>
+        <svg class="dg" viewBox="0 0 210 172" role="img" aria-label="Triangolo impedenza RC">
+          <line class="w vr" x1="30" y1="35" x2="150" y2="35" marker-end="url(#a-r)"/>
+          <line class="w vc" x1="150" y1="35" x2="150" y2="135" marker-end="url(#a-c)"/>
+          <line class="w bold" x1="30" y1="35" x2="150" y2="135" marker-end="url(#a-ink)"/>
+          <path class="w thin" d="M62,35 A32,32 0 0,1 54.6,55.5"/>
+          <text x="66" y="52" class="s">φ</text>
+          <text x="90" y="25" text-anchor="middle" class="tr">R</text>
+          <text x="158" y="90" class="tc">X<tspan baseline-shift="sub" font-size="10.5">C</tspan></text>
+          <text x="74" y="108" text-anchor="middle" class="b">Z</text>
+        </svg>
+        <figcaption><b>RC</b>: X<sub>C</sub> verso il basso, φ &lt; 0</figcaption>
+      </figure>
+      <figure>
+        <svg class="dg" viewBox="0 0 230 172" role="img" aria-label="Diagramma impedenza RLC">
+          <line class="w vl" x1="40" y1="105" x2="40" y2="20" marker-end="url(#a-l)"/>
+          <line class="w vc" x1="40" y1="105" x2="40" y2="155" marker-end="url(#a-c)"/>
+          <line class="w vr" x1="40" y1="105" x2="170" y2="105" marker-end="url(#a-r)"/>
+          <line class="w thin dash vl" x1="170" y1="105" x2="170" y2="70"/>
+          <line class="w bold" x1="40" y1="105" x2="170" y2="70" marker-end="url(#a-ink)"/>
+          <text x="48" y="30" class="tl">X<tspan baseline-shift="sub" font-size="10.5">L</tspan></text>
+          <text x="48" y="158" class="tc">X<tspan baseline-shift="sub" font-size="10.5">C</tspan></text>
+          <text x="105" y="124" text-anchor="middle" class="tr">R</text>
+          <text x="98" y="78" text-anchor="middle" class="b">Z</text>
+          <text x="176" y="92" class="s tl">X<tspan baseline-shift="sub" font-size="9.5">L</tspan>−X<tspan baseline-shift="sub" font-size="9.5">C</tspan></text>
+        </svg>
+        <figcaption><b>RLC</b> con X<sub>L</sub> &gt; X<sub>C</sub></figcaption>
+      </figure>
+    </div>
+    <div class="note small">Il <b>triangolo delle tensioni</b> ha la stessa forma: basta moltiplicare ogni lato per I (R→V<sub>R</sub>, X<sub>L</sub>→V<sub>L</sub>, X<sub>C</sub>→V<sub>C</sub>, Z→V).<br>
+      Angolo di sfasamento: <span class="m">cos φ = R/Z</span>, <span class="m">tan φ = (X<sub>L</sub> − X<sub>C</sub>)/R</span>.
+      X<sub>L</sub> &gt; X<sub>C</sub> → circuito <b>ohmico-induttivo</b> (I in ritardo) · X<sub>L</sub> &lt; X<sub>C</sub> → <b>ohmico-capacitivo</b> (I in anticipo) · X<sub>L</sub> = X<sub>C</sub> → <b>risonanza</b>: Z = R (minima), I massima.</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">1.4</span> Circuito parallelo (R ∥ L ∥ C)</h3>
+    <div class="grid2">
+      <figure>
+        <svg class="dg" viewBox="0 0 380 175" role="img" aria-label="Circuito RLC parallelo">
+          <circle class="w" cx="40" cy="90" r="17"/>
+          <path class="w" d="M31,90 c3,-7 6,-7 9,0 s6,7 9,0"/>
+          <text x="12" y="94" text-anchor="end" class="b">V</text>
+          <path class="w" d="M40,73 V30 H300 V85 M288,85 H312 M288,95 H312 M300,95 V150 H40 V107"/>
+          <path class="w" d="M130,30 V65 l8,5 l-16,8 l16,8 l-16,8 l16,8 l-16,8 l8,5 V150"/>
+          <path class="w" d="M215,30 V66 a6,6 0 0,1 0,12 a6,6 0 0,1 0,12 a6,6 0 0,1 0,12 a6,6 0 0,1 0,12 V150"/>
+          <circle class="dot" cx="130" cy="30" r="3"/><circle class="dot" cx="215" cy="30" r="3"/>
+          <circle class="dot" cx="130" cy="150" r="3"/><circle class="dot" cx="215" cy="150" r="3"/>
+          <path class="fi" d="M70,24 L80,30 L70,36 Z"/>
+          <text x="74" y="20" text-anchor="middle" class="b">I<tspan baseline-shift="sub" font-size="10.5">tot</tspan></text>
+          <path class="fi" d="M125,44 L130,53 L135,44 Z"/><text x="140" y="52" class="s tr">I<tspan baseline-shift="sub" font-size="9.5">R</tspan></text>
+          <path class="fi" d="M210,44 L215,53 L220,44 Z"/><text x="225" y="52" class="s tl">I<tspan baseline-shift="sub" font-size="9.5">L</tspan></text>
+          <path class="fi" d="M295,52 L300,61 L305,52 Z"/><text x="310" y="60" class="s tc">I<tspan baseline-shift="sub" font-size="9.5">C</tspan></text>
+          <text x="152" y="95" class="b">R</text>
+          <text x="235" y="95" class="b tl">L</text>
+          <text x="320" y="95" class="b tc">C</text>
+          <text x="172" y="170" text-anchor="middle" class="s m">stessa tensione V su tutti i rami</text>
+        </svg>
+        <figcaption>RLC parallelo</figcaption>
+      </figure>
+      <figure>
+        <svg class="dg" viewBox="0 0 250 172" role="img" aria-label="Diagramma vettoriale delle correnti nel parallelo">
+          <line class="w vc" x1="40" y1="100" x2="40" y2="20" marker-end="url(#a-c)"/>
+          <line class="w vl" x1="40" y1="100" x2="40" y2="150" marker-end="url(#a-l)"/>
+          <line class="w vr" x1="40" y1="100" x2="170" y2="100" marker-end="url(#a-r)"/>
+          <line class="w thin dash vc" x1="170" y1="100" x2="170" y2="70"/>
+          <line class="w bold" x1="40" y1="100" x2="170" y2="70" marker-end="url(#a-ink)"/>
+          <text x="48" y="30" class="tc">I<tspan baseline-shift="sub" font-size="10.5">C</tspan></text>
+          <text x="48" y="152" class="tl">I<tspan baseline-shift="sub" font-size="10.5">L</tspan></text>
+          <text x="105" y="119" text-anchor="middle" class="tr">I<tspan baseline-shift="sub" font-size="10.5">R</tspan> (in fase con V)</text>
+          <text x="96" y="74" text-anchor="middle" class="b">I<tspan baseline-shift="sub" font-size="10.5">tot</tspan></text>
+          <text x="176" y="89" class="s tc">I<tspan baseline-shift="sub" font-size="9.5">C</tspan>−I<tspan baseline-shift="sub" font-size="9.5">L</tspan></text>
+        </svg>
+        <figcaption>Riferimento: la tensione V (orizzontale) · caso I<sub>C</sub> &gt; I<sub>L</sub></figcaption>
+      </figure>
+    </div>
+    <ol class="steps">
+      <li>Correnti di ramo: <span class="m">I<sub>R</sub> = <span class="fr"><span>V</span><span>R</span></span></span> &nbsp; <span class="m">I<sub>L</sub> = <span class="fr"><span>V</span><span>X<sub>L</sub></span></span></span> &nbsp; <span class="m">I<sub>C</sub> = <span class="fr"><span>V</span><span>X<sub>C</sub></span></span></span></li>
+      <li>Corrente totale (vettoriale): <span class="m">I<sub>tot</sub> = <span class="rt">√<span>I<sub>R</sub>² + (I<sub>C</sub> − I<sub>L</sub>)²</span></span></span></li>
+      <li>Impedenza: <span class="m">Z = <span class="fr"><span>V</span><span>I<sub>tot</sub></span></span></span></li>
+    </ol>
+    <div class="note small">Nel parallelo I<sub>C</sub> va <b>su</b> (anticipo) e I<sub>L</sub> va <b>giù</b> (ritardo): è il contrario del triangolo delle tensioni del serie, perché ora il riferimento è V.</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">1.5</span> Esercizi svolti</h3>
+    <div class="grid2">
+      <div class="es keep">
+        <div class="eh">Es. A · RL serie <span>R = 20 Ω · X<sub>L</sub> = 40 Ω · V = 230 V</span></div>
+        <div class="eb calc">
+          <div>Z = √(20² + 40²) = √2000 ≈ <span class="res">44,7 Ω</span></div>
+          <div>I = 230 / 44,7 ≈ <span class="res">5,14 A</span></div>
+          <div>V<sub>R</sub> = 20 · 5,14 ≈ <span class="res">102,9 V</span></div>
+          <div>V<sub>L</sub> = 40 · 5,14 ≈ <span class="res">205,7 V</span></div>
+          <div>Verifica: √(102,9² + 205,7²) ≈ 230 V <span class="ck">✓</span></div>
+          <div class="muted">φ = arctan(40/20) ≈ 63,4° (induttivo)</div>
+        </div>
+      </div>
+      <div class="es keep">
+        <div class="eh">Es. B · RLC serie <span>V = 230 V · R = 20 Ω · X<sub>L</sub> = 50 Ω · X<sub>C</sub> = 30 Ω</span></div>
+        <div class="eb calc">
+          <div>X<sub>L</sub> − X<sub>C</sub> = 20 Ω → Z = √(20² + 20²) ≈ <span class="res">28,3 Ω</span></div>
+          <div>I = 230 / 28,3 ≈ <span class="res">8,13 A</span></div>
+          <div>V<sub>R</sub> ≈ <span class="res">162,6 V</span> · V<sub>L</sub> ≈ <span class="res">406,6 V</span> · V<sub>C</sub> ≈ <span class="res">243,9 V</span></div>
+          <div>Verifica: √(162,6² + (406,6 − 243,9)²) = √(162,6² + 162,7²) ≈ 230 V <span class="ck">✓</span></div>
+          <div class="muted">φ = 45° (induttivo). V<sub>L</sub> &gt; V è normale nel RLC!</div>
+        </div>
+      </div>
+      <div class="es keep">
+        <div class="eh">Es. C · RLC serie <span>V = 100 V · R = 30 Ω · X<sub>L</sub> = 50 Ω · X<sub>C</sub> = 60 Ω</span></div>
+        <div class="eb calc">
+          <div>X<sub>L</sub> − X<sub>C</sub> = 50 − 60 = −10 Ω (capacitivo)</div>
+          <div>Z = √(30² + 10²) = √1000 ≈ <span class="res">31,6 Ω</span></div>
+          <div>I = 100 / 31,6 ≈ <span class="res">3,16 A</span></div>
+          <div>V<sub>R</sub> ≈ <span class="res">94,9 V</span> · V<sub>L</sub> ≈ <span class="res">158,1 V</span> · V<sub>C</sub> ≈ <span class="res">189,7 V</span></div>
+          <div>Verifica: √(94,9² + (158,1 − 189,7)²) ≈ 100 V <span class="ck">✓</span></div>
+          <div class="muted">φ ≈ −18,4° (I in anticipo su V)</div>
+        </div>
+      </div>
+      <div class="es keep">
+        <div class="eh">Es. D · RLC parallelo <span>V = 100 V · R = 50 Ω · X<sub>L</sub> = 25 Ω · X<sub>C</sub> = 20 Ω</span></div>
+        <div class="eb calc">
+          <div>I<sub>R</sub> = 100/50 = <span class="res">2 A</span> · I<sub>L</sub> = 100/25 = <span class="res">4 A</span> · I<sub>C</sub> = 100/20 = <span class="res">5 A</span></div>
+          <div>I<sub>tot</sub> = √(2² + (5 − 4)²) = √5 ≈ <span class="res">2,24 A</span></div>
+          <div>Z = 100 / 2,24 ≈ <span class="res">44,7 Ω</span></div>
+          <div class="muted">Esercizio di allenamento (non è negli appunti). I<sub>C</sub> &gt; I<sub>L</sub> → capacitivo.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 2. DIODO ======================= -->
+<section class="sec sec-dio" id="diodo">
+  <div class="sec-head"><div class="num">2</div><div><h2>Il diodo</h2><p>Dispositivo <b>bipolare</b> (2 terminali) che presenta un <b>unico senso di conduzione</b>.</p></div></div>
+
+  <div class="card">
+    <h3><span class="i">2.1</span> Simbolo e polarizzazione</h3>
+    <figure>
+      <svg class="dg" viewBox="0 0 300 86" style="max-width:420px;margin:0 auto" role="img" aria-label="Simbolo del diodo con anodo e catodo">
+        <line class="w thin acc" x1="115" y1="10" x2="175" y2="10" marker-end="url(#a-dio)"/>
+        <text x="190" y="14" class="s a">verso di conduzione</text>
+        <path class="w" d="M20,44 H120 M156,44 H260"/>
+        <path class="w fsoft" style="stroke:var(--accent)" d="M120,26 L120,62 L156,44 Z"/>
+        <line class="w" style="stroke:var(--accent)" x1="156" y1="26" x2="156" y2="62"/>
+        <text x="20" y="34" class="b">+</text><text x="252" y="34" class="b">−</text>
+        <text x="50" y="76" text-anchor="middle">Anodo (A)</text>
+        <text x="230" y="76" text-anchor="middle">Catodo (K)</text>
+      </svg>
+    </figure>
+    <div class="grid2">
+      <figure>
+        <svg class="dg" viewBox="0 0 240 150" role="img" aria-label="Diodo polarizzato direttamente">
+          <path class="w" d="M30,72 V30 H70 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H140 M160,30 H210 V120 H30 V80"/>
+          <path class="w" d="M18,72 H42"/><path class="w" style="stroke-width:4" d="M24,80 H36"/>
+          <text x="12" y="70" class="b s">+</text>
+          <path class="w fsoft" style="stroke:var(--accent)" d="M140,19 L140,41 L160,30 Z"/>
+          <line class="w" style="stroke:var(--accent)" x1="160" y1="19" x2="160" y2="41"/>
+          <path class="fi" d="M204,68 L210,78 L216,68 Z"/>
+          <text x="222" y="78" class="b">I</text>
+          <text x="95" y="14" text-anchor="middle" class="s">R</text>
+          <text x="120" y="82" text-anchor="middle" class="s a">conduce</text>
+          <text x="120" y="98" text-anchor="middle" class="s m">diodo = corto circuito</text>
+        </svg>
+        <figcaption><b>a) Polarizzato direttamente</b>: anodo più positivo del catodo</figcaption>
+      </figure>
+      <figure>
+        <svg class="dg" viewBox="0 0 240 150" role="img" aria-label="Diodo polarizzato inversamente">
+          <path class="w" d="M30,72 V30 H70 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H140 M160,30 H210 V120 H30 V80"/>
+          <path class="w" d="M18,72 H42"/><path class="w" style="stroke-width:4" d="M24,80 H36"/>
+          <text x="12" y="70" class="b s">+</text>
+          <path class="w fsoft" style="stroke:var(--accent)" d="M160,19 L160,41 L140,30 Z"/>
+          <line class="w" style="stroke:var(--accent)" x1="140" y1="19" x2="140" y2="41"/>
+          <text x="95" y="14" text-anchor="middle" class="s">R</text>
+          <text x="120" y="82" text-anchor="middle" class="s a">I = 0</text>
+          <text x="120" y="98" text-anchor="middle" class="s m">diodo = circuito aperto</text>
+        </svg>
+        <figcaption><b>b) Polarizzato inversamente</b>: anodo più negativo del catodo</figcaption>
+      </figure>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th></th><th>Diodo ideale</th><th>Diodo reale (approssimato)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Diretta</b></td><td>corto circuito, V<sub>D</sub> = 0</td><td>conduce oltre la soglia: V<sub>D</sub> ≈ <b>0,7 V</b> (silicio), ≈ 0,3 V (germanio)</td></tr>
+        <tr><td><b>Inversa</b></td><td>circuito aperto, I = 0</td><td>scorre solo una piccolissima corrente inversa I<sub>0</sub> (µA o nA)</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">2.2</span> Caratteristica tensione–corrente</h3>
+      <figure class="figwide">
+        <svg class="dg" viewBox="0 0 380 232" role="img" aria-label="Caratteristica I-V del diodo">
+          <line class="ax" x1="12" y1="130" x2="368" y2="130" marker-end="url(#a-mut)"/>
+          <line class="ax" x1="210" y1="222" x2="210" y2="10" marker-end="url(#a-mut)"/>
+          <text x="356" y="148" class="m">V</text>
+          <text x="218" y="20" class="m">I<tspan baseline-shift="sub" font-size="10.5">D</tspan></text>
+          <path class="w acc" style="stroke-width:2.8" d="M210,130 C240,130 248,128 255,112 C262,92 266,50 270,14"/>
+          <path class="w acc" style="stroke-width:2.8" d="M210,130 C200,133 150,135 105,135 C96,135 94,150 90,215"/>
+          <line class="ax" x1="252" y1="125" x2="252" y2="135"/>
+          <text x="246" y="151" class="s b">V<tspan baseline-shift="sub" font-size="9.5">soglia</tspan></text>
+          <text x="246" y="172" class="s m">≈ 0,7 V</text>
+          <line class="ax" x1="100" y1="125" x2="100" y2="131"/>
+          <text x="100" y="120" text-anchor="middle" class="s b">−V<tspan baseline-shift="sub" font-size="9.5">Z</tspan></text>
+          <text x="282" y="70" class="s a">diretta:</text><text x="282" y="86" class="s">conduce</text>
+          <text x="160" y="98" text-anchor="middle" class="s a">inversa: I ≈ 0</text>
+          <line class="ax" x1="160" y1="137" x2="156" y2="158"/>
+          <text x="155" y="172" text-anchor="middle" class="s">I<tspan baseline-shift="sub" font-size="9.5">0</tspan>: corrente</text>
+          <text x="155" y="187" text-anchor="middle" class="s">inversa</text>
+          <text x="82" y="178" text-anchor="end" class="s">breakdown</text>
+          <text x="82" y="194" text-anchor="end" class="s m">(tensione</text>
+          <text x="82" y="210" text-anchor="end" class="s m">di Zener)</text>
+        </svg>
+        <figcaption>Curva I<sub>D</sub>–V<sub>D</sub> (la corrente inversa è esagerata per vederla)</figcaption>
+      </figure>
+    <div class="grid2">
+      <div>
+        <ul>
+          <li><b>V &gt; V<sub>soglia</sub></b> (≈ 0,6–0,7 V): il diodo conduce, la corrente sale rapidissima.</li>
+          <li><b>0 &lt; V &lt; V<sub>soglia</sub></b>: conduce pochissimo.</li>
+          <li><b>V &lt; 0</b> (inversa): passa solo la corrente inversa I<sub>0</sub>, quasi zero.</li>
+          <li><b>V = −V<sub>Z</sub></b>: <b>breakdown</b>, la corrente inversa cresce di colpo. Un diodo normale si può rompere; lo Zener è fatto apposta per lavorare qui.</li>
+        </ul>
+      </div>
+        <div class="grid2" style="gap:10px">
+          <div class="note" style="margin:0">
+            <svg class="dg" viewBox="0 0 120 56" style="max-width:120px" aria-hidden="true">
+              <path class="w" d="M5,34 H45 M70,34 H115"/><path class="w fsoft" style="stroke:var(--accent)" d="M45,21 L45,47 L70,34 Z"/><line class="w" style="stroke:var(--accent)" x1="70" y1="21" x2="70" y2="47"/>
+              <line class="w thin acc" x1="58" y1="16" x2="68" y2="5" marker-end="url(#a-dio)"/><line class="w thin acc" x1="67" y1="18" x2="77" y2="7" marker-end="url(#a-dio)"/>
+            </svg>
+            <b>LED</b>: emette luce in polarizzazione diretta. V<sub>D</sub> ≈ <b>2 V</b> (da 1,8 a 3,3 V secondo il colore). Va <b>sempre</b> messo in serie a una resistenza che limita la corrente.
+          </div>
+          <div class="note" style="margin:0">
+            <svg class="dg" viewBox="0 0 120 56" style="max-width:120px" aria-hidden="true">
+              <path class="w" d="M5,34 H45 M70,34 H115"/><path class="w fsoft" style="stroke:var(--accent)" d="M45,21 L45,47 L70,34 Z"/><path class="w" style="stroke:var(--accent)" d="M64,17 L70,21 L70,47 L76,51"/>
+            </svg>
+            <b>Zener</b>: lavora in polarizzazione <b>inversa</b>, nel breakdown: tiene ai suoi capi una tensione costante V<sub>Z</sub>, quindi fa da <b>stabilizzatore</b> di tensione.
+          </div>
+        </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">2.3</span> Esercizio tipo: diodo in serie a una resistenza</h3>
+    <div class="grid2">
+      <figure>
+        <svg class="dg" viewBox="0 0 300 160" role="img" aria-label="Circuito con generatore, resistenza e diodo in serie">
+          <path class="w" d="M40,88 V45 H95 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H250 V78 M250,98 V140 H40 V96"/>
+          <path class="w" d="M28,88 H52"/><path class="w" style="stroke-width:4" d="M34,96 H46"/>
+          <text x="20" y="86" class="b s">+</text>
+          <text x="62" y="98" class="b">V<tspan baseline-shift="sub" font-size="10.5">E</tspan></text>
+          <path class="w fsoft" style="stroke:var(--accent)" d="M238,78 L262,78 L250,98 Z"/>
+          <line class="w" style="stroke:var(--accent)" x1="238" y1="98" x2="262" y2="98"/>
+          <text x="270" y="92" class="b a">V<tspan baseline-shift="sub" font-size="10.5">D</tspan></text>
+          <path class="fi" d="M66,39 L76,45 L66,51 Z"/>
+          <text x="70" y="33" text-anchor="middle" class="b">I</text>
+          <line class="w thin acc" x1="144" y1="22" x2="96" y2="22" marker-end="url(#a-dio)"/>
+          <text x="120" y="15" text-anchor="middle" class="s a">V<tspan baseline-shift="sub" font-size="9.5">R</tspan></text>
+          <text x="120" y="72" text-anchor="middle" class="b">R</text>
+        </svg>
+        <figcaption>Dati: V<sub>E</sub>, V<sub>D</sub>, R · Incognite: V<sub>R</sub>, I</figcaption>
+      </figure>
+      <div>
+        <ol class="steps">
+          <li><b>Il diodo è in diretta?</b> Guarda il verso: la corrente che esce dal + deve entrare nell'anodo. Se è in <b>inversa</b> → I = 0, V<sub>R</sub> = 0 e tutta V<sub>E</sub> cade sul diodo. Fine.</li>
+          <li><b>Maglia</b> (Kirchhoff): <span class="m">V<sub>E</sub> − V<sub>R</sub> − V<sub>D</sub> = 0</span> ⇒ <span class="m box">V<sub>R</sub> = V<sub>E</sub> − V<sub>D</sub></span></li>
+          <li><b>Legge di Ohm</b>: <span class="m box">I = <span class="fr"><span>V<sub>R</sub></span><span>R</span></span></span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="es"><div class="eh">Diodo al silicio <span>V<sub>E</sub> = 5 V · V<sub>D</sub> = 0,7 V · R = 1 kΩ</span></div>
+        <div class="eb calc"><div>V<sub>R</sub> = 5 − 0,7 = <span class="res">4,3 V</span></div><div>I = 4,3 / 1000 = 0,0043 A = <span class="res">4,3 mA</span></div></div></div>
+      <div class="es"><div class="eh">LED <span>V<sub>E</sub> = 5 V · V<sub>D</sub> = 2 V · R = 220 Ω</span></div>
+        <div class="eb calc"><div>V<sub>R</sub> = 5 − 2 = <span class="res">3 V</span></div><div>I = 3 / 220 ≈ <span class="res">13,6 mA</span></div></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">2.4</span> Resistenza equivalente (anche con i diodi)</h3>
+    <div class="grid2">
+      <div>
+        <h4>Ripasso serie / parallelo</h4>
+        <div class="tw"><table>
+          <tbody>
+            <tr><td><b>Serie</b></td><td>stessa <b>corrente</b></td><td class="z">R<sub>eq</sub> = R<sub>1</sub> + R<sub>2</sub> + …</td></tr>
+            <tr><td><b>Parallelo</b></td><td>stessa <b>tensione</b></td><td class="z">R<sub>eq</sub> = <span class="fr"><span>1</span><span>1/R<sub>1</sub> + 1/R<sub>2</sub> + …</span></span></td></tr>
+            <tr><td><b>2 in parallelo</b></td><td></td><td class="z">R<sub>eq</sub> = <span class="fr"><span>R<sub>1</sub>·R<sub>2</sub></span><span>R<sub>1</sub> + R<sub>2</sub></span></span></td></tr>
+          </tbody>
+        </table></div>
+        <h4>Con i diodi (ideali, V<sub>D</sub> = 0)</h4>
+        <ol class="steps">
+          <li>Per ogni diodo guarda il verso della corrente.</li>
+          <li><b>Diretta</b> → lo sostituisci con un <b>filo</b>. <b>Inversa</b> → il suo ramo è <b>aperto</b>: lo cancelli.</li>
+          <li>Ridisegna il circuito e calcola R<sub>eq</sub> con serie/parallelo.</li>
+        </ol>
+        <div class="warn small"><b class="t">Attenzione:</b> un diodo in diretta messo in parallelo a una resistenza la <b>cortocircuita</b>, quindi quella resistenza sparisce. Nell'esercizio degli appunti: D<sub>1</sub> in inversa (R<sub>1</sub> resta), D<sub>2</sub> in diretta (il ramo di R<sub>2</sub> conduce), D<sub>3</sub> in inversa (il ramo di R<sub>3</sub> è escluso) ⇒ <b>R<sub>eq</sub> = R<sub>1</sub> + R<sub>2</sub></b>.</div>
+      </div>
+      <div>
+        <figure>
+          <svg class="dg" viewBox="0 0 400 190" role="img" aria-label="Rete R1 in serie a R2, R3, R4 in parallelo e R5">
+            <path class="w" d="M30,105 V62 H65 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H145"/>
+            <path class="w" d="M28,105 H32"/>
+            <path class="w" d="M18,105 H42"/><path class="w" style="stroke-width:4" d="M24,113 H36"/>
+            <text x="12" y="102" class="b s">+</text>
+            <path class="w" d="M30,113 V170 H360 V62 H305"/>
+            <path class="w" d="M145,20 V104 M225,20 V104"/>
+            <path class="w" d="M145,20 H160 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H225"/>
+            <path class="w" d="M145,62 H160 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H225"/>
+            <path class="w" d="M145,104 H160 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H225"/>
+            <path class="w" d="M225,62 H255 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8"/>
+            <circle class="dot" cx="145" cy="62" r="3"/><circle class="dot" cx="225" cy="62" r="3"/>
+            <rect x="136" y="4" width="98" height="126" rx="8" class="w thin dash" style="stroke:var(--accent)"/>
+            <text x="90" y="44" text-anchor="middle" class="s b">R<tspan baseline-shift="sub" font-size="9.5">1</tspan></text>
+            <text x="185" y="45" text-anchor="middle" class="s b">R<tspan baseline-shift="sub" font-size="9.5">2</tspan></text>
+            <text x="185" y="87" text-anchor="middle" class="s b">R<tspan baseline-shift="sub" font-size="9.5">3</tspan></text>
+            <text x="185" y="127" text-anchor="middle" class="s b">R<tspan baseline-shift="sub" font-size="9.5">4</tspan></text>
+            <text x="280" y="44" text-anchor="middle" class="s b">R<tspan baseline-shift="sub" font-size="9.5">5</tspan></text>
+            <text x="185" y="150" text-anchor="middle" class="s a">R<tspan baseline-shift="sub" font-size="9.5">234</tspan></text>
+            <text x="56" y="120" class="b">V<tspan baseline-shift="sub" font-size="10.5">E</tspan></text>
+            <path class="fi" d="M42,56 L52,62 L42,68 Z"/><text x="47" y="51" text-anchor="middle" class="b s">I</text>
+          </svg>
+          <figcaption>Rete degli appunti: R<sub>1</sub> + (R<sub>2</sub> ∥ R<sub>3</sub> ∥ R<sub>4</sub>) + R<sub>5</sub></figcaption>
+        </figure>
+        <div class="calc small">
+          <div>R<sub>234</sub> = 1 / (1/R<sub>2</sub> + 1/R<sub>3</sub> + 1/R<sub>4</sub>)</div>
+          <div>R<sub>eq</sub> = R<sub>1</sub> + R<sub>234</sub> + R<sub>5</sub> &nbsp;→&nbsp; I = V<sub>E</sub> / R<sub>eq</sub> = I<sub>1</sub> = I<sub>5</sub></div>
+          <div>V<sub>1</sub> = R<sub>1</sub>·I · V<sub>5</sub> = R<sub>5</sub>·I · V<sub>2</sub> = V<sub>3</sub> = V<sub>4</sub> = R<sub>234</sub>·I</div>
+          <div>I<sub>2</sub> = V<sub>234</sub>/R<sub>2</sub> · I<sub>3</sub> = V<sub>234</sub>/R<sub>3</sub> · I<sub>4</sub> = V<sub>234</sub>/R<sub>4</sub></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">2.5</span> Applicazione: raddrizzatore a semionda</h3>
+    <div class="grid2">
+      <figure>
+        <svg class="dg" viewBox="0 0 290 160" role="img" aria-label="Circuito raddrizzatore a semionda">
+          <circle class="w" cx="35" cy="85" r="16"/>
+          <path class="w" d="M27,85 c3,-7 5,-7 8,0 s5,7 8,0"/>
+          <text x="8" y="60" class="s b">v<tspan baseline-shift="sub" font-size="9.5">in</tspan></text>
+          <path class="w" d="M35,69 V30 H100 M122,30 H240 M200,30 V60 l8,5 l-16,8 l16,8 l-16,8 l16,8 l-16,8 l8,5 V140 M35,101 V140 H240"/>
+          <path class="w fsoft" style="stroke:var(--accent)" d="M100,18 L100,42 L122,30 Z"/>
+          <line class="w" style="stroke:var(--accent)" x1="122" y1="18" x2="122" y2="42"/>
+          <text x="111" y="12" text-anchor="middle" class="s b a">D</text>
+          <circle class="dot" cx="200" cy="30" r="3"/><circle class="dot" cx="200" cy="140" r="3"/>
+          <circle class="w thin" cx="244" cy="30" r="4" style="fill:var(--paper)"/><circle class="w thin" cx="244" cy="140" r="4" style="fill:var(--paper)"/>
+          <line class="w thin acc" x1="244" y1="128" x2="244" y2="42" marker-end="url(#a-dio)"/>
+          <text x="252" y="90" class="s a">v<tspan baseline-shift="sub" font-size="9.5">out</tspan></text>
+          <text x="182" y="90" text-anchor="end" class="s b">R<tspan baseline-shift="sub" font-size="9.5">L</tspan></text>
+        </svg>
+        <figcaption>Generatore AC, diodo e carico R<sub>L</sub></figcaption>
+      </figure>
+      <figure>
+        <svg class="dg" viewBox="0 0 380 170" role="img" aria-label="Forme d'onda in ingresso e in uscita del raddrizzatore">
+          <line class="ax" x1="30" y1="85" x2="368" y2="85" marker-end="url(#a-mut)"/>
+          <line class="ax" x1="30" y1="160" x2="30" y2="10" marker-end="url(#a-mut)"/>
+          <text x="356" y="102" class="m">t</text>
+          <path class="w thin dash" style="stroke:var(--muted)" d="M30.0,85.0 L31.5,81.5 L33.0,78.1 L34.5,74.7 L36.0,71.3 L37.5,68.0 L39.0,64.8 L40.5,61.6 L42.0,58.5 L43.5,55.5 L45.0,52.7 L46.5,49.9 L48.0,47.3 L49.5,44.9 L51.0,42.6 L52.5,40.5 L54.0,38.6 L55.5,36.8 L57.0,35.2 L58.5,33.9 L60.0,32.7 L61.5,31.7 L63.0,31.0 L64.5,30.4 L66.0,30.1 L67.5,30.0 L69.0,30.1 L70.5,30.4 L72.0,31.0 L73.5,31.7 L75.0,32.7 L76.5,33.9 L78.0,35.2 L79.5,36.8 L81.0,38.6 L82.5,40.5 L84.0,42.6 L85.5,44.9 L87.0,47.3 L88.5,49.9 L90.0,52.7 L91.5,55.5 L93.0,58.5 L94.5,61.6 L96.0,64.8 L97.5,68.0 L99.0,71.3 L100.5,74.7 L102.0,78.1 L103.5,81.5 L105.0,85.0 L106.5,88.5 L108.0,91.9 L109.5,95.3 L111.0,98.7 L112.5,102.0 L114.0,105.2 L115.5,108.4 L117.0,111.5 L118.5,114.5 L120.0,117.3 L121.5,120.1 L123.0,122.7 L124.5,125.1 L126.0,127.4 L127.5,129.5 L129.0,131.4 L130.5,133.2 L132.0,134.8 L133.5,136.1 L135.0,137.3 L136.5,138.3 L138.0,139.0 L139.5,139.6 L141.0,139.9 L142.5,140.0 L144.0,139.9 L145.5,139.6 L147.0,139.0 L148.5,138.3 L150.0,137.3 L151.5,136.1 L153.0,134.8 L154.5,133.2 L156.0,131.4 L157.5,129.5 L159.0,127.4 L160.5,125.1 L162.0,122.7 L163.5,120.1 L165.0,117.3 L166.5,114.5 L168.0,111.5 L169.5,108.4 L171.0,105.2 L172.5,102.0 L174.0,98.7 L175.5,95.3 L177.0,91.9 L178.5,88.5 L180.0,85.0 L181.5,81.5 L183.0,78.1 L184.5,74.7 L186.0,71.3 L187.5,68.0 L189.0,64.8 L190.5,61.6 L192.0,58.5 L193.5,55.5 L195.0,52.7 L196.5,49.9 L198.0,47.3 L199.5,44.9 L201.0,42.6 L202.5,40.5 L204.0,38.6 L205.5,36.8 L207.0,35.2 L208.5,33.9 L210.0,32.7 L211.5,31.7 L213.0,31.0 L214.5,30.4 L216.0,30.1 L217.5,30.0 L219.0,30.1 L220.5,30.4 L222.0,31.0 L223.5,31.7 L225.0,32.7 L226.5,33.9 L228.0,35.2 L229.5,36.8 L231.0,38.6 L232.5,40.5 L234.0,42.6 L235.5,44.9 L237.0,47.3 L238.5,49.9 L240.0,52.7 L241.5,55.5 L243.0,58.5 L244.5,61.6 L246.0,64.8 L247.5,68.0 L249.0,71.3 L250.5,74.7 L252.0,78.1 L253.5,81.5 L255.0,85.0 L256.5,88.5 L258.0,91.9 L259.5,95.3 L261.0,98.7 L262.5,102.0 L264.0,105.2 L265.5,108.4 L267.0,111.5 L268.5,114.5 L270.0,117.3 L271.5,120.1 L273.0,122.7 L274.5,125.1 L276.0,127.4 L277.5,129.5 L279.0,131.4 L280.5,133.2 L282.0,134.8 L283.5,136.1 L285.0,137.3 L286.5,138.3 L288.0,139.0 L289.5,139.6 L291.0,139.9 L292.5,140.0 L294.0,139.9 L295.5,139.6 L297.0,139.0 L298.5,138.3 L300.0,137.3 L301.5,136.1 L303.0,134.8 L304.5,133.2 L306.0,131.4 L307.5,129.5 L309.0,127.4 L310.5,125.1 L312.0,122.7 L313.5,120.1 L315.0,117.3 L316.5,114.5 L318.0,111.5 L319.5,108.4 L321.0,105.2 L322.5,102.0 L324.0,98.7 L325.5,95.3 L327.0,91.9 L328.5,88.5 L330.0,85.0"/>
+          <path class="w acc" style="stroke-width:2.8" d="M30.0,85.0 L31.5,85.0 L33.0,82.1 L34.5,78.7 L36.0,75.3 L37.5,72.0 L39.0,68.8 L40.5,65.6 L42.0,62.5 L43.5,59.5 L45.0,56.7 L46.5,53.9 L48.0,51.3 L49.5,48.9 L51.0,46.6 L52.5,44.5 L54.0,42.6 L55.5,40.8 L57.0,39.2 L58.5,37.9 L60.0,36.7 L61.5,35.7 L63.0,35.0 L64.5,34.4 L66.0,34.1 L67.5,34.0 L69.0,34.1 L70.5,34.4 L72.0,35.0 L73.5,35.7 L75.0,36.7 L76.5,37.9 L78.0,39.2 L79.5,40.8 L81.0,42.6 L82.5,44.5 L84.0,46.6 L85.5,48.9 L87.0,51.3 L88.5,53.9 L90.0,56.7 L91.5,59.5 L93.0,62.5 L94.5,65.6 L96.0,68.8 L97.5,72.0 L99.0,75.3 L100.5,78.7 L102.0,82.1 L103.5,85.0 L105.0,85.0 L106.5,85.0 L108.0,85.0 L109.5,85.0 L111.0,85.0 L112.5,85.0 L114.0,85.0 L115.5,85.0 L117.0,85.0 L118.5,85.0 L120.0,85.0 L121.5,85.0 L123.0,85.0 L124.5,85.0 L126.0,85.0 L127.5,85.0 L129.0,85.0 L130.5,85.0 L132.0,85.0 L133.5,85.0 L135.0,85.0 L136.5,85.0 L138.0,85.0 L139.5,85.0 L141.0,85.0 L142.5,85.0 L144.0,85.0 L145.5,85.0 L147.0,85.0 L148.5,85.0 L150.0,85.0 L151.5,85.0 L153.0,85.0 L154.5,85.0 L156.0,85.0 L157.5,85.0 L159.0,85.0 L160.5,85.0 L162.0,85.0 L163.5,85.0 L165.0,85.0 L166.5,85.0 L168.0,85.0 L169.5,85.0 L171.0,85.0 L172.5,85.0 L174.0,85.0 L175.5,85.0 L177.0,85.0 L178.5,85.0 L180.0,85.0 L181.5,85.0 L183.0,82.1 L184.5,78.7 L186.0,75.3 L187.5,72.0 L189.0,68.8 L190.5,65.6 L192.0,62.5 L193.5,59.5 L195.0,56.7 L196.5,53.9 L198.0,51.3 L199.5,48.9 L201.0,46.6 L202.5,44.5 L204.0,42.6 L205.5,40.8 L207.0,39.2 L208.5,37.9 L210.0,36.7 L211.5,35.7 L213.0,35.0 L214.5,34.4 L216.0,34.1 L217.5,34.0 L219.0,34.1 L220.5,34.4 L222.0,35.0 L223.5,35.7 L225.0,36.7 L226.5,37.9 L228.0,39.2 L229.5,40.8 L231.0,42.6 L232.5,44.5 L234.0,46.6 L235.5,48.9 L237.0,51.3 L238.5,53.9 L240.0,56.7 L241.5,59.5 L243.0,62.5 L244.5,65.6 L246.0,68.8 L247.5,72.0 L249.0,75.3 L250.5,78.7 L252.0,82.1 L253.5,85.0 L255.0,85.0 L256.5,85.0 L258.0,85.0 L259.5,85.0 L261.0,85.0 L262.5,85.0 L264.0,85.0 L265.5,85.0 L267.0,85.0 L268.5,85.0 L270.0,85.0 L271.5,85.0 L273.0,85.0 L274.5,85.0 L276.0,85.0 L277.5,85.0 L279.0,85.0 L280.5,85.0 L282.0,85.0 L283.5,85.0 L285.0,85.0 L286.5,85.0 L288.0,85.0 L289.5,85.0 L291.0,85.0 L292.5,85.0 L294.0,85.0 L295.5,85.0 L297.0,85.0 L298.5,85.0 L300.0,85.0 L301.5,85.0 L303.0,85.0 L304.5,85.0 L306.0,85.0 L307.5,85.0 L309.0,85.0 L310.5,85.0 L312.0,85.0 L313.5,85.0 L315.0,85.0 L316.5,85.0 L318.0,85.0 L319.5,85.0 L321.0,85.0 L322.5,85.0 L324.0,85.0 L325.5,85.0 L327.0,85.0 L328.5,85.0 L330.0,85.0"/>
+        </svg>
+        <div class="legend"><span><i style="background:var(--muted)"></i>v<sub>in</sub> (tratteggiata)</span><span><i style="background:var(--accent)"></i>v<sub>out</sub></span></div>
+      </figure>
+    </div>
+    <p>Il diodo conduce solo quando v<sub>in</sub> è positiva: in uscita restano solo le <b>semionde positive</b> (meno circa 0,7 V); le semionde negative vengono bloccate (v<sub>out</sub> = 0). È il primo passo per trasformare la corrente alternata in continua (alimentatori).</p>
+  </div>
+</section>
+
+<!-- ======================= 3. TRANSISTOR ======================= -->
+<section class="sec sec-bjt" id="bjt">
+  <div class="sec-head"><div class="num">3</div><div><h2>Il transistor (BJT)</h2><p>Componente elettronico a <b>semiconduttore</b> con <b>3 terminali</b>, usato per <b>amplificare</b> un segnale elettrico o come <b>interruttore</b>.</p></div></div>
+
+  <div class="card">
+    <h3><span class="i">3.1</span> Simbolo e grandezze</h3>
+    <div class="grid2">
+      <figure>
+        <svg class="dg" viewBox="0 0 260 184" role="img" aria-label="Simbolo del transistor NPN con correnti e tensioni">
+          <path class="w" d="M50,90 H100"/>
+          <line class="w" style="stroke-width:4;stroke:var(--accent)" x1="100" y1="55" x2="100" y2="125"/>
+          <path class="w" d="M100,72 L140,48 V12 M100,108 L140,132 V170"/>
+          <polygon class="fa" points="134,128.4 122.8,127.6 128,119"/>
+          <text x="42" y="95" text-anchor="end" class="b">B</text>
+          <text x="152" y="16" class="b">C</text>
+          <text x="152" y="176" class="b">E</text>
+          <path class="fi" d="M68,85 L77,90 L68,95 Z"/><text x="72" y="80" text-anchor="middle" class="s a">I<tspan baseline-shift="sub" font-size="9.5">B</tspan></text>
+          <path class="fi" d="M135,24 L140,33 L145,24 Z"/><text x="150" y="36" class="s a">I<tspan baseline-shift="sub" font-size="9.5">C</tspan></text>
+          <path class="fi" d="M135,150 L140,159 L145,150 Z"/><text x="150" y="158" class="s a">I<tspan baseline-shift="sub" font-size="9.5">E</tspan></text>
+          <line class="w thin" x1="205" y1="166" x2="205" y2="18" marker-end="url(#a-ink)"/>
+          <text x="212" y="96" class="s b">V<tspan baseline-shift="sub" font-size="9.5">CE</tspan></text>
+          <path class="w thin" d="M128,160 Q72,162 66,100" marker-end="url(#a-ink)"/>
+          <text x="58" y="150" text-anchor="end" class="s b">V<tspan baseline-shift="sub" font-size="9.5">BE</tspan></text>
+        </svg>
+        <figcaption>NPN: la freccia sull'emettitore punta verso l'esterno</figcaption>
+      </figure>
+      <div>
+        <ul>
+          <li><b>B</b> = base (comanda), <b>C</b> = collettore, <b>E</b> = emettitore</li>
+          <li>Una <b>piccola</b> corrente di base I<sub>B</sub> comanda una <b>grande</b> corrente di collettore I<sub>C</sub></li>
+        </ul>
+        <h4>Le 4 grandezze da conoscere</h4>
+        <ol class="steps">
+          <li><b>V<sub>BE</sub></b>: tensione base–emettitore (≈ 0,7 V quando conduce)</li>
+          <li><b>V<sub>CE</sub></b>: tensione collettore–emettitore</li>
+          <li><span class="m box">I<sub>C</sub> = h<sub>FE</sub> · I<sub>B</sub></span> &nbsp; h<sub>FE</sub> (o β) = guadagno di corrente, di solito 50–300</li>
+          <li><b>P<sub>D</sub></b> = potenza dissipata: <span class="m">P<sub>D</sub> = V<sub>CE</sub> · I<sub>C</sub></span></li>
+        </ol>
+        <p class="small muted">E inoltre: <span class="m">I<sub>E</sub> = I<sub>B</sub> + I<sub>C</sub> ≈ I<sub>C</sub></span></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">3.2</span> Zone di funzionamento</h3>
+      <figure class="figwide">
+        <svg class="dg" viewBox="0 0 420 250" role="img" aria-label="Caratteristiche di uscita del transistor con le zone di funzionamento">
+          <rect class="zsat" x="50" y="20" width="26" height="190"/>
+          <rect class="zint" x="50" y="200" width="320" height="10"/>
+          <line class="ax" x1="50" y1="210" x2="395" y2="210" marker-end="url(#a-mut)"/>
+          <line class="ax" x1="50" y1="210" x2="50" y2="12" marker-end="url(#a-mut)"/>
+          <text x="58" y="18" class="m">I<tspan baseline-shift="sub" font-size="10.5">C</tspan></text>
+          <text x="410" y="230" text-anchor="end" class="m">V<tspan baseline-shift="sub" font-size="10.5">CE</tspan></text>
+          <path class="w acc" d="M50,210 Q58,178 90,178 L370,170"/>
+          <path class="w acc" d="M50,210 Q58,146 90,146 L370,138"/>
+          <path class="w acc" d="M50,210 Q58,114 90,114 L370,106"/>
+          <path class="w acc" d="M50,210 Q58,82 90,82 L370,74"/>
+          <path class="w acc" d="M50,210 Q58,50 90,50 L370,42"/>
+          <path class="w thin" style="stroke:var(--muted)" d="M50,206 L370,204"/>
+          <text x="374" y="174" class="s">I<tspan baseline-shift="sub" font-size="9.5">B1</tspan></text>
+          <text x="374" y="142" class="s">I<tspan baseline-shift="sub" font-size="9.5">B2</tspan></text>
+          <text x="374" y="110" class="s">I<tspan baseline-shift="sub" font-size="9.5">B3</tspan></text>
+          <text x="374" y="78" class="s">I<tspan baseline-shift="sub" font-size="9.5">B4</tspan></text>
+          <text x="374" y="46" class="s">I<tspan baseline-shift="sub" font-size="9.5">B5</tspan></text>
+          <text x="374" y="198" class="s m">I<tspan baseline-shift="sub" font-size="9.5">B</tspan>=0</text>
+          <line class="w thin dash" style="stroke:var(--ink)" x1="50" y1="40" x2="340" y2="210"/>
+          <circle cx="172" cy="112" r="4.5" class="fi"/>
+          <text x="180" y="128" class="s b halo">Q</text>
+          <text x="44" y="44" text-anchor="end" class="s">V<tspan baseline-shift="sub" font-size="9.5">CC</tspan>/R<tspan baseline-shift="sub" font-size="9.5">C</tspan></text>
+          <text x="340" y="228" text-anchor="middle" class="s">V<tspan baseline-shift="sub" font-size="9.5">CC</tspan></text>
+          <text x="250" y="66" class="s m halo">retta di carico</text>
+          <text x="230" y="28" text-anchor="middle" class="s b a">ZONA ATTIVA</text>
+          <text transform="translate(66,160) rotate(-90)" class="s b halo" style="fill:var(--zone-sat)">SATURAZIONE</text>
+          <text x="130" y="197" class="s b halo" style="fill:var(--muted)">INTERDIZIONE</text>
+        </svg>
+        <figcaption>Caratteristiche di uscita I<sub>C</sub>–V<sub>CE</sub> per diversi valori di I<sub>B</sub></figcaption>
+      </figure>
+      <div class="tw"><table>
+        <thead><tr><th>Zona</th><th>Condizione</th><th>Cosa succede</th></tr></thead>
+        <tbody>
+          <tr><td><b>Interdizione</b><br><span class="small muted">interruttore APERTO</span></td><td>V<sub>BE</sub> &lt; 0,6–0,7 V</td><td>I<sub>B</sub> = 0 → I<sub>C</sub> = 0<br>V<sub>CE</sub> = V<sub>CC</sub></td></tr>
+          <tr><td><b>Attiva</b><br><span class="small muted">amplificatore</span></td><td>V<sub>BE</sub> ≈ 0,7 V<br>V<sub>CE</sub> &gt; 0,3 V</td><td>I<sub>C</sub> = h<sub>FE</sub> · I<sub>B</sub></td></tr>
+          <tr><td><b>Saturazione</b><br><span class="small muted">interruttore CHIUSO</span></td><td>V<sub>BE</sub> ≈ 0,7 V<br>V<sub>CE</sub> &lt; 0,3 V</td><td>V<sub>CE</sub> ≈ 0,2 V<br>I<sub>C</sub> = (V<sub>CC</sub> − V<sub>CE</sub>)/R<sub>C</sub><br><span class="small">non dipende più da I<sub>B</sub></span></td></tr>
+        </tbody>
+      </table></div>
+    <div class="note small"><b>Transistor come interruttore:</b> si usa solo tra <b>interdizione</b> (spento, aperto) e <b>saturazione</b> (acceso, chiuso). Come <b>amplificatore</b> lavora in <b>zona attiva</b>, vicino al punto Q.</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="i">3.3</span> Circuito a emettitore comune e procedura</h3>
+    <div class="grid2">
+      <figure>
+        <svg class="dg" viewBox="0 0 360 262" role="img" aria-label="Circuito a emettitore comune con RB e RC">
+          <circle class="w thin" cx="240" cy="18" r="4" style="fill:var(--paper)"/>
+          <text x="252" y="22" class="b">+V<tspan baseline-shift="sub" font-size="10.5">CC</tspan></text>
+          <path class="w" d="M240,22 V45 l8,5 l-16,8 l16,8 l-16,8 l16,8 l-16,8 l8,5 V120 L200,140"/>
+          <text x="258" y="74" class="b">R<tspan baseline-shift="sub" font-size="10.5">C</tspan></text>
+          <line class="w" style="stroke-width:4;stroke:var(--accent)" x1="200" y1="125" x2="200" y2="185"/>
+          <path class="w" d="M200,170 L240,190 V225"/>
+          <polygon class="fa" points="234,187 222.9,187 227.3,178"/>
+          <path class="w" d="M226,225 H254 M231,231 H249 M236,237 H244"/>
+          <circle class="w thin" cx="30" cy="155" r="4" style="fill:var(--paper)"/>
+          <text x="30" y="140" text-anchor="middle" class="b">V<tspan baseline-shift="sub" font-size="10.5">IN</tspan></text>
+          <path class="w" d="M34,155 H90 l5,-8 l8,16 l8,-16 l8,16 l8,-16 l8,16 l5,-8 H200"/>
+          <text x="115" y="138" text-anchor="middle" class="b">R<tspan baseline-shift="sub" font-size="10.5">B</tspan></text>
+          <path class="fi" d="M164,150 L173,155 L164,160 Z"/><text x="168" y="145" text-anchor="middle" class="s a">I<tspan baseline-shift="sub" font-size="9.5">B</tspan></text>
+          <path class="fi" d="M235,100 L240,109 L245,100 Z"/><text x="228" y="108" text-anchor="end" class="s a">I<tspan baseline-shift="sub" font-size="9.5">C</tspan></text>
+          <line class="w thin" x1="292" y1="200" x2="292" y2="120" marker-end="url(#a-ink)"/>
+          <path class="w thin dash" style="stroke:var(--muted)" d="M240,120 H296 M240,200 H296"/>
+          <text x="300" y="165" class="s b">V<tspan baseline-shift="sub" font-size="9.5">CE</tspan></text>
+          <path class="w thin" d="M232,214 Q186,218 182,166" marker-end="url(#a-ink)"/>
+          <text x="176" y="214" text-anchor="end" class="s b">V<tspan baseline-shift="sub" font-size="9.5">BE</tspan></text>
+        </svg>
+        <figcaption>Maglia di ingresso: V<sub>IN</sub>, R<sub>B</sub>, base · Maglia di uscita: V<sub>CC</sub>, R<sub>C</sub>, collettore</figcaption>
+      </figure>
+      <div>
+        <ol class="steps">
+          <li><b>V<sub>IN</sub> &lt; 0,7 V?</b> → <b>interdizione</b>: I<sub>B</sub> = 0, I<sub>C</sub> = 0, V<sub>CE</sub> = V<sub>CC</sub>. Fine.</li>
+          <li>Maglia di ingresso: <span class="m">V<sub>IN</sub> − R<sub>B</sub>·I<sub>B</sub> − V<sub>BE</sub> = 0</span><br>⇒ <span class="m box">I<sub>B</sub> = <span class="fr"><span>V<sub>IN</sub> − V<sub>BE</sub></span><span>R<sub>B</sub></span></span></span></li>
+          <li><span class="m box">I<sub>C</sub> = h<sub>FE</sub> · I<sub>B</sub></span></li>
+          <li>Maglia di uscita: <span class="m box">V<sub>CE</sub> = V<sub>CC</sub> − R<sub>C</sub>·I<sub>C</sub></span></li>
+          <li><b>Controllo:</b> V<sub>CE</sub> &gt; 0,3 V → <b>zona attiva</b> ✓.<br>V<sub>CE</sub> &lt; 0,3 V (o <b>negativa</b>) → <b>saturazione</b>: rifai con V<sub>CE</sub> = 0,2 V e <span class="m">I<sub>C</sub> = <span class="fr"><span>V<sub>CC</sub> − 0,2</span><span>R<sub>C</sub></span></span></span></li>
+        </ol>
+        <p class="small muted">Controllo equivalente: calcola I<sub>C,sat</sub> = (V<sub>CC</sub> − 0,2)/R<sub>C</sub>; se h<sub>FE</sub>·I<sub>B</sub> &gt; I<sub>C,sat</sub>, è in saturazione.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card keep">
+    <h3><span class="i">3.4</span> Esercizi svolti (dagli appunti)</h3>
+    <p class="small">Dati comuni: <b>V<sub>CC</sub> = 10 V · R<sub>C</sub> = 1 kΩ · R<sub>B</sub> = 10 kΩ · V<sub>BE</sub> = 0,7 V · h<sub>FE</sub> = 100</b>.
+      <span class="muted">Negli appunti il valore di h<sub>FE</sub> non è scritto: con 100 torna il risultato V<sub>CE</sub> = 5 V dell'esercizio 2.</span></p>
+    <div class="grid3">
+      <div class="es keep">
+        <div class="eh">Es. 1 <span>V<sub>IN</sub> = 0,2 V</span></div>
+        <div class="eb calc">
+          <div>0,2 V &lt; 0,7 V → <b>interdizione</b></div>
+          <div>I<sub>B</sub> = <span class="res">0</span></div>
+          <div>I<sub>C</sub> = h<sub>FE</sub>·0 = <span class="res">0</span></div>
+          <div>V<sub>CE</sub> = 10 − 1000·0 = <span class="res">10 V</span></div>
+          <div class="muted">Interruttore aperto</div>
+        </div>
+      </div>
+      <div class="es keep">
+        <div class="eh">Es. 2 <span>V<sub>IN</sub> = 1,2 V</span></div>
+        <div class="eb calc">
+          <div>I<sub>B</sub> = (1,2 − 0,7)/10 000 = 0,00005 A = <span class="res">50 µA</span></div>
+          <div>I<sub>C</sub> = 100 · 50 µA = <span class="res">5 mA</span></div>
+          <div>V<sub>CE</sub> = 10 − 1000·0,005 = <span class="res">5 V</span></div>
+          <div>5 V &gt; 0,3 V → <b>zona attiva</b> <span class="ck">✓</span></div>
+          <div class="muted">P<sub>D</sub> = 5 · 0,005 = 25 mW</div>
+        </div>
+      </div>
+      <div class="es keep">
+        <div class="eh">Es. 3 <span>V<sub>IN</sub> = 5 V</span></div>
+        <div class="eb calc">
+          <div>I<sub>B</sub> = (5 − 0,7)/10 000 = <span class="res">0,43 mA</span></div>
+          <div>I<sub>C</sub> = 100 · 0,43 mA = 43 mA?</div>
+          <div>V<sub>RC</sub> = 1000·0,043 = 43 V &gt; V<sub>CC</sub> → <b>impossibile!</b></div>
+          <div>⇒ <b>saturazione</b>: V<sub>CE</sub> = <span class="res">0,2 V</span></div>
+          <div>I<sub>C</sub> = (10 − 0,2)/1000 = <span class="res">9,8 mA</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 4. ERRORI ======================= -->
+<section class="sec sec-x" id="errori">
+  <div class="sec-head"><div class="num">!</div><div><h2>Correzioni ed errori tipici</h2><p>Ho ricontrollato i conti dei tuoi appunti: ecco cosa sistemare prima della verifica.</p></div></div>
+  <div class="card">
+    <h3>Nei tuoi appunti</h3>
+    <div class="warn"><b class="t">RLC serie (V = 230 V):</b> la verifica finale deve ridare <b>≈ 230 V</b>, non 210,52 V. Infatti √(163² + 163²) = 163·√2 ≈ 230,5 V. Se la verifica non torna, quasi sempre è un errore di calcolo, non di formula.</div>
+    <div class="warn"><b class="t">Transistor, es. 2:</b> I<sub>B</sub> = 0,5 / 10 000 = 0,00005 A = <b>50 µA</b> (negli appunti c'è 0,05 A, mille volte troppo). Attento alle unità: kΩ, mA, µA.</div>
+    <div class="warn"><b class="t">RL serie:</b> V<sub>R</sub> = 20 · 5,14 = <b>102,9 V</b> (negli appunti 102,5 V: è solo un arrotondamento).</div>
+  </div>
+  <div class="card">
+    <h3>Errori da non fare</h3>
+    <ul>
+      <li>In alternata <b>non sommare i valori come numeri</b>: Z ≠ R + X<sub>L</sub> e V ≠ V<sub>R</sub> + V<sub>L</sub>. Si usa Pitagora: Z = √(R² + X²).</li>
+      <li>In v(t) = V<sub>p</sub>·sin(ωt + φ) va il valore di <b>picco</b> (325 V per la rete), non quello efficace (230 V).</li>
+      <li>Nel RLC serie si sottraggono le reattanze: <b>X<sub>L</sub> − X<sub>C</sub></b>. Una tensione parziale (V<sub>L</sub> o V<sub>C</sub>) può essere <b>più grande</b> di V del generatore: non è un errore.</li>
+      <li>Nel <b>parallelo</b> il riferimento è la <b>tensione</b>, nel <b>serie</b> è la <b>corrente</b>.</li>
+      <li>Diodo: prima di fare la maglia <b>controlla il verso</b>. Se è in inversa, I = 0.</li>
+      <li>Transistor: se V<sub>CE</sub> viene <b>negativa</b> (o V<sub>RC</sub> &gt; V<sub>CC</sub>) il transistor è in <b>saturazione</b>. Non lasciare il risultato impossibile.</li>
+      <li>Scrivi sempre le <b>unità di misura</b> (Ω, A, V, mA, µA) e controlla le conversioni: 1 kΩ = 1000 Ω, 1 mA = 0,001 A.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================= 5. FORMULARIO ======================= -->
+<section class="sec sec-f" id="formulario">
+  <div class="sec-head"><div class="num">Σ</div><div><h2>Formulario in una pagina</h2><p>Da ripassare l'ultima volta prima della verifica.</p></div></div>
+  <div class="card">
+    <div class="grid3">
+      <div class="fcol sec-ac">
+        <h3>Corrente alternata</h3>
+        <ul>
+          <li><span class="lab">Sinusoide</span>v(t) = V<sub>p</sub>·sin(ωt + φ)</li>
+          <li><span class="lab">Pulsazione e periodo</span>ω = 2πf &nbsp;·&nbsp; T = 1/f</li>
+          <li><span class="lab">Valore efficace</span>V<sub>eff</sub> = V<sub>p</sub>/√2 &nbsp;·&nbsp; V<sub>p</sub> = V<sub>eff</sub>·√2</li>
+          <li><span class="lab">Reattanze</span>X<sub>L</sub> = 2πfL &nbsp;·&nbsp; X<sub>C</sub> = 1/(2πfC)</li>
+          <li><span class="lab">Serie: impedenza</span>Z = √(R² + (X<sub>L</sub> − X<sub>C</sub>)²)</li>
+          <li><span class="lab">Serie: corrente</span>I = V/Z</li>
+          <li><span class="lab">Serie: tensioni</span>V<sub>R</sub> = R·I · V<sub>L</sub> = X<sub>L</sub>·I · V<sub>C</sub> = X<sub>C</sub>·I</li>
+          <li><span class="lab">Serie: verifica</span>V = √(V<sub>R</sub>² + (V<sub>L</sub> − V<sub>C</sub>)²)</li>
+          <li><span class="lab">Sfasamento</span>cos φ = R/Z · tan φ = (X<sub>L</sub> − X<sub>C</sub>)/R</li>
+          <li><span class="lab">Parallelo</span>I<sub>R</sub> = V/R · I<sub>L</sub> = V/X<sub>L</sub> · I<sub>C</sub> = V/X<sub>C</sub></li>
+          <li><span class="lab">Parallelo: totale</span>I<sub>tot</sub> = √(I<sub>R</sub>² + (I<sub>C</sub> − I<sub>L</sub>)²) · Z = V/I<sub>tot</sub></li>
+        </ul>
+      </div>
+      <div class="fcol sec-dio">
+        <h3>Diodo</h3>
+        <ul>
+          <li><span class="lab">Diretta</span>conduce: corto circuito (ideale) · V<sub>D</sub> ≈ 0,7 V (Si)</li>
+          <li><span class="lab">Inversa</span>non conduce: circuito aperto · I = 0</li>
+          <li><span class="lab">LED</span>V<sub>D</sub> ≈ 2 V, sempre con R in serie</li>
+          <li><span class="lab">Zener</span>in inversa a V<sub>Z</sub>: stabilizza la tensione</li>
+          <li><span class="lab">Maglia</span>V<sub>E</sub> − V<sub>R</sub> − V<sub>D</sub> = 0</li>
+          <li><span class="lab">Tensione su R</span>V<sub>R</sub> = V<sub>E</sub> − V<sub>D</sub></li>
+          <li><span class="lab">Corrente</span>I = V<sub>R</sub>/R</li>
+          <li><span class="lab">Serie</span>R<sub>eq</sub> = R<sub>1</sub> + R<sub>2</sub> + …</li>
+          <li><span class="lab">Parallelo</span>1/R<sub>eq</sub> = 1/R<sub>1</sub> + 1/R<sub>2</sub> + …</li>
+          <li><span class="lab">R<sub>eq</sub> con diodi</span>diretta → filo · inversa → ramo aperto</li>
+          <li><span class="lab">Semionda</span>passano solo le semionde positive</li>
+        </ul>
+      </div>
+      <div class="fcol sec-bjt">
+        <h3>Transistor</h3>
+        <ul>
+          <li><span class="lab">Terminali</span>B base · C collettore · E emettitore</li>
+          <li><span class="lab">Correnti</span>I<sub>C</sub> = h<sub>FE</sub>·I<sub>B</sub> · I<sub>E</sub> = I<sub>B</sub> + I<sub>C</sub></li>
+          <li><span class="lab">Interdizione</span>V<sub>BE</sub> &lt; 0,7 V → I<sub>B</sub> = I<sub>C</sub> = 0, V<sub>CE</sub> = V<sub>CC</sub></li>
+          <li><span class="lab">Corrente di base</span>I<sub>B</sub> = (V<sub>IN</sub> − V<sub>BE</sub>)/R<sub>B</sub></li>
+          <li><span class="lab">Maglia di uscita</span>V<sub>CE</sub> = V<sub>CC</sub> − R<sub>C</sub>·I<sub>C</sub></li>
+          <li><span class="lab">Zona attiva</span>V<sub>CE</sub> &gt; 0,3 V</li>
+          <li><span class="lab">Saturazione</span>V<sub>CE</sub> &lt; 0,3 V → V<sub>CE</sub> = 0,2 V</li>
+          <li><span class="lab">I<sub>C</sub> in saturazione</span>I<sub>C</sub> = (V<sub>CC</sub> − 0,2)/R<sub>C</sub></li>
+          <li><span class="lab">Potenza</span>P<sub>D</sub> = V<sub>CE</sub>·I<sub>C</sub></li>
+          <li><span class="lab">Interruttore</span>interdizione = aperto · saturazione = chiuso</li>
+          <li><span class="lab">Amplificatore</span>lavora in zona attiva</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p class="foot">Schema di ripasso ricavato dagli appunti di Telecomunicazioni · in bocca al lupo per la verifica!</p>
+</section>
+
+</div>
+</body>
+</html>
