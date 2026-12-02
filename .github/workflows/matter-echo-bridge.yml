@@ -1,0 +1,59 @@
+# Prove del Matter Echo Bridge (cartella matter-echo-bridge/).
+# Parte solo quando cambia quella cartella, oppure a mano da Actions > "Matter Echo Bridge" > Run workflow.
+# Su Linux dura pochi minuti. Oltre ai test su rete simulata esegue la catena completa sullo stack di rete reale
+# del runner (UDP, mDNS, IPv6), che in ambienti senza IPv6 non si può provare.
+name: Matter Echo Bridge
+
+on:
+  push:
+    paths:
+      - "matter-echo-bridge/**"
+      - ".github/workflows/matter-echo-bridge.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: matter-echo-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: matter-echo-bridge
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: matter-echo-bridge/package-lock.json
+
+      - name: Dipendenze
+        run: npm ci
+
+      - name: Compilazione
+        run: npm run build
+
+      - name: Test unitari
+        run: node --test "dist/test/unit/*.test.js"
+
+      - name: Test end-to-end su rete simulata
+        run: node --test --test-concurrency=1 "dist/test/e2e/*.test.js"
+
+      - name: Autodiagnosi da riga di comando
+        run: node dist/src/cli/main.js selftest
+
+      - name: Stato di rete del runner
+        run: |
+          ip -6 addr show scope link || true
+          MEB_DATA_DIR="$RUNNER_TEMP/meb-diag" node dist/src/cli/main.js diagnose || true
+
+      - name: Catena completa sullo stack di rete reale
+        run: node --test --test-concurrency=1 "dist/test/real/*.test.js"

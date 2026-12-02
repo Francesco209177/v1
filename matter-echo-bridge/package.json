@@ -23,10 +23,12 @@
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test --test-concurrency=1 \"dist/test/unit/**/*.test.js\" \"dist/test/e2e/**/*.test.js\"",
-    "test:unit": "npm run build && node --test \"dist/test/unit/**/*.test.js\"",
-    "test:e2e": "npm run build && node --test --test-concurrency=1 \"dist/test/e2e/**/*.test.js\"",
-    "start": "node dist/src/cli/main.js run"
+    "test": "npm run build && node --test --test-concurrency=1 \"dist/test/unit/*.test.js\" \"dist/test/e2e/*.test.js\"",
+    "test:unit": "npm run build && node --test \"dist/test/unit/*.test.js\"",
+    "test:e2e": "npm run build && node --test --test-concurrency=1 \"dist/test/e2e/*.test.js\"",
+    "start": "node dist/src/cli/main.js run",
+    "test:real": "npm run build && node --test --test-concurrency=1 \"dist/test/real/*.test.js\"",
+    "selftest": "node dist/src/cli/main.js selftest"
   },
   "dependencies": {
     "@matter/main": "0.18.1",

@@ -140,6 +140,8 @@ describe("network diagnostics", () => {
         assert.equal(mdns?.status, "warn");
         assert.match(mdns?.hint ?? "", /multicast/);
         assert.equal(report.checks.some(check => check.id === "port-matter"), false, "a running bridge legitimately holds its port");
+        assert.ok(report.conclusions.some(text => text.includes("non ha visto alcun dispositivo")));
+        assert.ok(!report.conclusions.some(text => text.includes("non c'è alcun Thread border router")), "no claim about Thread without evidence");
         assert.ok(report.conclusions.some(text => text.includes("non raggiunge: Lampada")));
         assert.ok(report.conclusions.some(text => text.includes("non è ancora abbinato ad Alexa")));
         assert.ok(report.conclusions.some(text => text.includes("sono su Thread")));

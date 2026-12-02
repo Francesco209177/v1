@@ -1,0 +1,24 @@
+# Matter ha bisogno di mDNS (multicast) e di IPv6 link-local: funziona solo con la rete dell'host.
+# Con la rete "bridge" di Docker né Alexa né le prese troverebbero il servizio.
+# Docker Desktop su macOS e Windows non offre una vera rete host: usa un host Linux.
+services:
+  matter-echo-bridge:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: matter-echo-bridge:0.1.0
+    container_name: matter-echo-bridge
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    volumes:
+      - meb-data:/data
+    stop_grace_period: 30s
+
+volumes:
+  meb-data:

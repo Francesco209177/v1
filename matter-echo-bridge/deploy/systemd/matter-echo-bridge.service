@@ -1,0 +1,55 @@
+# Matter Echo Bridge come servizio di sistema.
+# Installato da deploy/install.sh in /etc/systemd/system/matter-echo-bridge.service
+[Unit]
+Description=Matter Echo Bridge (prese Matter esposte ad Alexa)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=meb
+Group=meb
+Environment=MEB_DATA_DIR=/var/lib/matter-echo-bridge
+Environment=NODE_ENV=production
+WorkingDirectory=/opt/matter-echo-bridge
+ExecStart=/usr/bin/env node /opt/matter-echo-bridge/dist/src/cli/main.js run
+Restart=on-failure
+RestartSec=5
+# Allo spegnimento il bridge chiude le sessioni Matter e salva il registro.
+TimeoutStopSec=30
+KillSignal=SIGTERM
+
+# Directory dei dati: contiene le chiavi Matter, quindi è accessibile solo all'utente del servizio.
+StateDirectory=matter-echo-bridge
+StateDirectoryMode=0700
+UMask=0077
+
+# Il servizio non ha bisogno di privilegi: tutte le porte usate sono sopra la 1024.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# Rete: solo IP, socket locali e netlink (elenco delle interfacce). Nessun accesso a Internet è necessario.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# Per l'abbinamento via Bluetooth (controller.ble = true) aggiungi con "systemctl edit":
+#   RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK AF_BLUETOOTH
+#   AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+#   CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+
+[Install]
+WantedBy=multi-user.target

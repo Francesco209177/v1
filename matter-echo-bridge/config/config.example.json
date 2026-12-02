@@ -1,0 +1,42 @@
+{
+  "// 1": "Copia questo file in <data-dir>/config.json e tieni solo le voci che vuoi cambiare.",
+  "// 2": "Le chiavi che iniziano con // sono commenti. Ogni chiave sconosciuta viene segnalata come errore.",
+
+  "logging": { "level": "info", "matterLevel": "notice" },
+
+  "network": {
+    "// interface": "Limita Matter e mDNS a una sola interfaccia, ad esempio eth0. Utile se l'host ne ha più di una.",
+    "ipv4": true
+  },
+
+  "controller": {
+    "enabled": true,
+    "port": 5541,
+    "fabricLabel": "Matter Echo Bridge",
+    "subscribeMaxIntervalSeconds": 30,
+    "ble": false,
+    "startupSettleSeconds": 8
+  },
+
+  "commands": { "timeoutMs": 8000, "unreachableTimeoutMs": 2500 },
+
+  "matterBridge": {
+    "enabled": true,
+    "// port": "Alexa trova i dispositivi Matter solo sulla porta 5540: non cambiarla.",
+    "port": 5540,
+    "name": "Matter Echo Bridge"
+  },
+
+  "wemo": {
+    "// enabled": "Ripiego senza Matter. Il protocollo non ha autenticazione: attivalo solo se serve ed elenca gli Echo.",
+    "enabled": false,
+    "basePort": 49900,
+    "ssdpPort": 1900,
+    "allowedClients": []
+  },
+
+  "devices": { "defaultExposure": ["matter"] },
+
+  "// virtualDevices": "Prese finte per provare il percorso Echo -> bridge senza hardware.",
+  "virtualDevices": []
+}

@@ -224,7 +224,11 @@ export async function runDiagnostics(options: DiagnosticsOptions): Promise<Diagn
 
     // --- conclusions
     const threadNodes = operationalNodes.filter(node => node.likelyThread);
-    if (threadBorderRouters.length === 0) {
+    if (services.length === 0) {
+        conclusions.push(
+            "La ricerca in rete non ha visto alcun dispositivo, quindi non si può dire se ci siano prese Matter, Echo o Thread border router: risolvi prima i controlli segnalati sopra e ripeti la diagnosi.",
+        );
+    } else if (threadBorderRouters.length === 0) {
         conclusions.push(
             "In rete non c'è alcun Thread border router. L'Echo Show 5 di prima generazione non ha la radio Thread: una presa Matter-over-Thread non può essere raggiunta né da Alexa né da questo bridge finché non aggiungi un border router (chiavetta Thread con OpenThread Border Router, oppure un hub Apple/Google/Echo che lo integra).",
         );
