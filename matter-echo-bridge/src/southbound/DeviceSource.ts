@@ -22,6 +22,11 @@ export interface SourceSink {
     deviceGone(sourceKey: string, options: { forget: boolean }): void;
 }
 
+export interface ForgetOptions {
+    force: boolean;
+    localOnly?: boolean;
+}
+
 /**
  * A southbound adapter: something that owns real devices and can switch them.
  *
@@ -49,9 +54,16 @@ export interface DeviceSource {
 
     /**
      * Unpairs a device from the source. With `force` the local pairing is dropped even when the device cannot be
-     * told about it. Unpairing a multi-socket unit removes all of its sockets.
+     * told about it. With `localOnly` the device is not contacted at all: only the source's own record of the
+     * pairing is deleted. Unpairing a multi-socket unit removes all of its sockets.
      */
-    forget(sourceKey: string, options: { force: boolean }): Promise<void>;
+    forget(sourceKey: string, options: ForgetOptions): Promise<void>;
+
+    /**
+     * Source keys of the devices that share a physical unit with `sourceKey`, itself included. A source whose
+     * devices are all independent can leave this out.
+     */
+    unitOf?(sourceKey: string): string[];
 
     /** A snapshot for the admin API. Never contains secrets. */
     status(): Record<string, unknown>;

@@ -5,7 +5,7 @@ import { BridgeCore } from "../core/BridgeCore.js";
 import { type BridgeConfig, configWarnings } from "../core/Config.js";
 import { DeviceRegistry } from "../core/DeviceRegistry.js";
 import { EventLog } from "../core/EventLog.js";
-import { describeError } from "../core/errors.js";
+import { BridgeError, describeError } from "../core/errors.js";
 import { ensurePrivateDir, readJsonFile, writeFileAtomic } from "../core/fsutil.js";
 import { createLog, type Log } from "../core/log.js";
 import type { Exposer } from "../northbound/Exposer.js";
@@ -55,6 +55,8 @@ export class BridgeApp {
     #wemo: WemoExposer | undefined;
     #startedAt: number | undefined;
     #running = false;
+    #starting: Promise<void> | undefined;
+    #stopRequested = false;
 
     constructor(options: BridgeAppOptions) {
         this.config = options.config;
@@ -93,10 +95,31 @@ export class BridgeApp {
         return this.#running;
     }
 
+    /**
+     * Starts the bridge. A {@link stop} that arrives while the start is still under way interrupts it at its next
+     * step; the start then rejects and leaves nothing running.
+     */
     async start(): Promise<void> {
         if (this.#running) {
             return;
         }
+        if (this.#starting === undefined) {
+            this.#stopRequested = false;
+            this.#starting = this.#startUp().finally(() => {
+                this.#starting = undefined;
+            });
+        }
+        await this.#starting;
+    }
+
+    /** Throws when a stop was requested, so that a start in progress unwinds instead of running to completion. */
+    #checkpoint(): void {
+        if (this.#stopRequested) {
+            throw new BridgeError("conflict", "Startup was interrupted by a stop request");
+        }
+    }
+
+    async #startUp(): Promise<void> {
         const { config } = this;
         await ensurePrivateDir(config.dataDir);
         for (const warning of configWarnings(config)) {
@@ -119,9 +142,11 @@ export class BridgeApp {
         const identity = await loadIdentity(config.dataDir);
 
         try {
+            this.#checkpoint();
             if (config.virtualDevices.length > 0) {
                 await this.#startSource(new VirtualSource(config.virtualDevices, createLog("VirtualSource")));
             }
+            this.#checkpoint();
             if (config.controller.enabled) {
                 const matter = new MatterControllerSource({
                     environment: this.environment,
@@ -136,9 +161,10 @@ export class BridgeApp {
                 });
                 this.#matter = matter;
                 await this.#startSource(matter);
-                await matter.waitUntilSettled(config.controller.startupSettleSeconds * 1000);
+                await matter.waitUntilSettled(config.controller.startupSettleSeconds * 1000, () => this.#stopRequested);
             }
 
+            this.#checkpoint();
             if (config.matterBridge.enabled) {
                 const bridge = new MatterBridgeExposer({
                     environment: this.environment,
@@ -157,6 +183,7 @@ export class BridgeApp {
                 this.#matterBridge = bridge;
                 await this.#startExposer(bridge);
             }
+            this.#checkpoint();
             if (config.wemo.enabled) {
                 const wemo = new WemoExposer({
                     core,
@@ -173,9 +200,12 @@ export class BridgeApp {
             for (const exposer of this.#extraExposers?.(this) ?? []) {
                 await this.#startExposer(exposer);
             }
+            this.#checkpoint();
         } catch (error) {
-            this.#log.error(`Startup failed: ${describeError(error)}`);
-            await this.stop();
+            if (!this.#stopRequested) {
+                this.#log.error(`Startup failed: ${describeError(error)}`);
+            }
+            await this.#tearDown();
             throw error;
         }
 
@@ -188,7 +218,15 @@ export class BridgeApp {
         });
     }
 
+    /** Stops the bridge, also when it is still starting. Resolves once everything is closed and saved. */
     async stop(): Promise<void> {
+        this.#stopRequested = true;
+        // A start under way sees the request at its next step and cleans up after itself.
+        await this.#starting?.catch(() => undefined);
+        await this.#tearDown();
+    }
+
+    async #tearDown(): Promise<void> {
         const wasRunning = this.#running;
         this.#running = false;
         for (const exposer of this.#exposers.splice(0).reverse()) {

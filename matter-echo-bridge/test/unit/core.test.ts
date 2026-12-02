@@ -229,6 +229,22 @@ describe("bridge core", () => {
         assert.deepEqual(source.forgotten, ["node1/1"], "the stale pairing is cleaned up at the source");
     });
 
+    it("does not hand a device's record to another unit just because one command went unanswered", async () => {
+        const { core, source } = await setup();
+        source.sink.deviceAvailable(plug("node1/1", "serial:abc", "Lampada"), { on: false, reachable: true });
+        const id = core.resolve("Lampada").record.id;
+        source.mode = "hang";
+        await assert.rejects(core.setOnOff(id, true, "test"));
+        assert.equal(core.device(id)?.state.reachable, false, "the core marked it unreachable on its own");
+
+        // Its source never said it was gone, so a unit with the same identity is a different unit.
+        source.sink.deviceAvailable(plug("node2/1", "serial:abc", "Altra"), { on: false, reachable: true });
+        assert.equal(core.devices().length, 2);
+        assert.equal(core.device(id)?.record.sourceKey, "node1/1");
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.deepEqual(source.forgotten, [], "the first unit's pairing is untouched");
+    });
+
     it("shows known devices as unreachable until their source reports them", async () => {
         const dir = await mkdtemp(join(tmpdir(), "meb-core-"));
         const file = join(dir, "devices.json");

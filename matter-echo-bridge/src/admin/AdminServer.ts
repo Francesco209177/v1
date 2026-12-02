@@ -1,5 +1,5 @@
 import { QrCode } from "@matter/main/types";
-import { chmod, rm } from "node:fs/promises";
+import { chmod, lstat, rm } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { connect } from "node:net";
 import type { BridgeApp } from "../app/BridgeApp.js";
@@ -56,6 +56,12 @@ export class AdminServer {
         if (await socketIsAlive(this.#socketPath)) {
             throw new BridgeError("conflict", `Another bridge instance is already serving ${this.#socketPath}`);
         }
+        // Only a socket left behind by an earlier run is cleared away; any other file at that path is a
+        // misconfiguration and must not be deleted.
+        const existing = await lstat(this.#socketPath).catch(() => undefined);
+        if (existing !== undefined && !existing.isSocket()) {
+            throw new BridgeError("config-invalid", `admin.socketPath ${this.#socketPath} exists and is not a socket`);
+        }
         await rm(this.#socketPath, { force: true });
 
         const server = createServer((request, response) => {
@@ -66,13 +72,20 @@ export class AdminServer {
                 }
             });
         });
-        await new Promise<void>((resolve, reject) => {
-            server.once("error", reject);
-            server.listen(this.#socketPath, () => {
-                server.off("error", reject);
-                resolve();
+        // The socket must never exist with wider permissions, not even for an instant, so it is created under a
+        // restrictive umask rather than narrowed afterwards.
+        const previousUmask = process.umask(0o177);
+        try {
+            await new Promise<void>((resolve, reject) => {
+                server.once("error", reject);
+                server.listen(this.#socketPath, () => {
+                    server.off("error", reject);
+                    resolve();
+                });
             });
-        });
+        } finally {
+            process.umask(previousUmask);
+        }
         await chmod(this.#socketPath, 0o600);
         this.#server = server;
         this.#log.info(`Admin interface listening on ${this.#socketPath}`);
@@ -158,8 +171,12 @@ export class AdminServer {
 
             case "DELETE devices": {
                 const device = app.core.resolve(required(a, "device"));
-                await app.core.forget(device.record.id, { force: query.get("force") === "1" });
-                return { removed: device.record.name };
+                const siblings = app.core.siblings(device.record.id).map(sibling => sibling.record.name);
+                await app.core.forget(device.record.id, {
+                    force: query.get("force") === "1",
+                    wholeUnit: query.get("all") === "1",
+                });
+                return { removed: [device.record.name, ...siblings] };
             }
 
             case "GET matter":

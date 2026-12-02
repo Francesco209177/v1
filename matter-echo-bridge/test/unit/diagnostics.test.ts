@@ -42,6 +42,21 @@ describe("DNS codec", () => {
         assert.doesNotThrow(() => decodeRecords(Buffer.concat([header, name, fixed.subarray(0, 4)])));
     });
 
+    it("refuses names built to be expensive", () => {
+        // 60 KB of labels ending in a pointer back to their start: unbounded decoding would build megabyte names.
+        const header = Buffer.alloc(12);
+        header.writeUInt16BE(1000, 6);
+        const labels = Buffer.concat(Array.from({ length: 20000 }, () => Buffer.from([2, 0x61, 0x61])));
+        const loop = Buffer.concat([header, labels, Buffer.from([0xc0, 12])]);
+        const startedAt = Date.now();
+        assert.deepEqual(decodeRecords(loop), []);
+        assert.ok(Date.now() - startedAt < 200);
+
+        // A forward pointer is never valid.
+        const forward = Buffer.concat([header, Buffer.from([0xc0, 40]), Buffer.alloc(40)]);
+        assert.deepEqual(decodeRecords(forward), []);
+    });
+
     it("sets the unicast-response bit on queries", () => {
         const query = encodeQuery([{ name: "_matter._tcp.local", type: DnsType.PTR }], { unicastResponse: true });
         assert.equal(query.readUInt16BE(4), 1);

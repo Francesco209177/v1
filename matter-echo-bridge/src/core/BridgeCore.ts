@@ -53,6 +53,11 @@ interface Entry {
     state: DeviceRuntimeState;
     /** True while the owning source can address the device. */
     attached: boolean;
+    /**
+     * What the source itself last said about reachability. The core also marks a device unreachable on its own
+     * after an unanswered command; that guess must not count as evidence that the unit is gone.
+     */
+    sourceReachable: boolean | undefined;
     /** Tail of this device's command chain; commands for one device never overlap. */
     queue: Promise<unknown>;
     queued: number;
@@ -131,6 +136,23 @@ export class BridgeCore {
         return view(entry);
     }
 
+    /**
+     * The devices that sit in the same physical unit as `id`, itself excluded: the other sockets of a power strip,
+     * or the other devices behind the same third-party bridge. Unpairing one of them unpairs them all.
+     */
+    siblings(id: string): BridgeDevice[] {
+        const entry = this.#require(id);
+        const keys = this.#sources.get(entry.record.source)?.unitOf?.(entry.record.sourceKey) ?? [];
+        return keys
+            .filter(key => key !== entry.record.sourceKey)
+            .map(key => this.#registry.findBySource(entry.record.source, key))
+            .flatMap(record => (record === undefined ? [] : [record]))
+            .flatMap(record => {
+                const sibling = this.#entries.get(record.id);
+                return sibling === undefined ? [] : [view(sibling)];
+            });
+    }
+
     /** Whether the owning source can currently address the device. */
     isAttached(id: string): boolean {
         return this.#entries.get(id)?.attached ?? false;
@@ -205,11 +227,22 @@ export class BridgeCore {
      * Unpairs a device from its source and drops it from the bridge.
      *
      * With `force` the device is dropped even when the source cannot unpair it (device gone or source not running);
-     * such a device may need a factory reset before it can be paired again.
+     * such a device may need a factory reset before it can be paired again. A device that shares its physical unit
+     * with others is only unpaired with `wholeUnit`, because they all go together.
      */
-    async forget(id: string, options: { force: boolean }): Promise<void> {
+    async forget(id: string, options: { force: boolean; wholeUnit?: boolean }): Promise<void> {
         const entry = this.#require(id);
         const { record } = entry;
+        const siblings = this.siblings(id);
+        if (siblings.length > 0 && !options.wholeUnit) {
+            // Unpairing works on the physical unit. Taking the siblings along silently would make them vanish
+            // from Alexa and lose their names.
+            throw new BridgeError(
+                "conflict",
+                `"${record.name}" shares its unit with ${siblings.map(sibling => `"${sibling.record.name}"`).join(", ")}; ` +
+                    "unpairing removes them all. Confirm with the whole-unit option, or hide just this one by exposing it on no channel.",
+            );
+        }
         const source = this.#sources.get(record.source);
         if (source !== undefined) {
             try {
@@ -300,11 +333,12 @@ export class BridgeCore {
         let staleSourceKey: string | undefined;
         if (record === undefined && device.hardwareKey !== undefined) {
             // A known physical unit that comes back under a new source key was reset and paired again. It keeps its
-            // record, so Alexa keeps seeing the same device. A record whose unit still answers under the old key is
-            // not taken over: that would be a second unit claiming the same hardware identity.
+            // record, so Alexa keeps seeing the same device. A record is only taken over when its source says the old
+            // pairing is dead; a unit that still answers under the old key, or that merely missed a command, is a
+            // second unit claiming the same hardware identity and gets a record of its own.
             const candidates = this.#registry.findByHardwareKey(sourceKind, device.hardwareKey).filter(candidate => {
                 const entry = this.#entries.get(candidate.id);
-                return entry === undefined || !entry.attached || !entry.state.reachable;
+                return entry === undefined || !entry.attached || entry.sourceReachable === false;
             });
             if (candidates.length === 1) {
                 record = candidates[0];
@@ -317,6 +351,7 @@ export class BridgeCore {
             record = this.#registry.create(sourceKind, device, this.#defaultExposure);
             const entry = newEntry(record);
             entry.attached = true;
+            entry.sourceReachable = reported.reachable;
             entry.state.on = reported.on;
             entry.state.reachable = reported.reachable;
             if (reported.reachable) {
@@ -341,6 +376,7 @@ export class BridgeCore {
             this.#entries.set(record.id, entry);
         }
         entry.attached = true;
+        entry.sourceReachable = reported.reachable;
         if (rebound) {
             this.#eventLog.record({
                 level: "info",
@@ -353,7 +389,9 @@ export class BridgeCore {
             const source = this.#sources.get(sourceKind);
             if (source !== undefined && staleSourceKey !== undefined && staleSourceKey !== device.sourceKey) {
                 const stale = staleSourceKey;
-                source.forget(stale, { force: true }).catch(error => {
+                // Only the source's own record is deleted. The unit is never contacted through the old pairing: if
+                // the match was wrong, a second unit must not be told to leave.
+                source.forget(stale, { force: true, localOnly: true }).catch(error => {
                     this.#log.debug(`Stale pairing ${stale} of "${record?.name}" not removed: ${describeError(error)}`);
                 });
             }
@@ -374,6 +412,9 @@ export class BridgeCore {
             this.#log.debug(`State report for unknown ${sourceKind} device ${sourceKey} ignored`);
             return;
         }
+        if (reported.reachable !== undefined) {
+            entry.sourceReachable = reported.reachable;
+        }
         this.#apply(entry, reported);
     }
 
@@ -388,6 +429,7 @@ export class BridgeCore {
             return;
         }
         entry.attached = false;
+        entry.sourceReachable = false;
         this.#apply(entry, { reachable: false });
     }
 
@@ -472,6 +514,7 @@ function newEntry(record: DeviceRecord): Entry {
         record,
         state: { on: undefined, reachable: false },
         attached: false,
+        sourceReachable: undefined,
         queue: Promise.resolve(),
         queued: 0,
     };

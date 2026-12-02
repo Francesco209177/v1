@@ -6,7 +6,7 @@ import type { BridgeCore } from "../../core/BridgeCore.js";
 import type { EventLog } from "../../core/EventLog.js";
 import { BridgeError, describeError } from "../../core/errors.js";
 import type { Log } from "../../core/log.js";
-import type { BridgeDevice, DeviceChange, DeviceRecord } from "../../core/types.js";
+import type { BridgeDevice, DeviceRecord } from "../../core/types.js";
 import type { Exposer } from "../Exposer.js";
 
 export interface WemoExposerOptions {
@@ -37,6 +37,15 @@ const SEARCH_TARGETS = ["urn:belkin:device:**", "upnp:rootdevice", "ssdp:all"];
 /** The largest request body the emulated socket reads; a SOAP SetBinaryState call is a few hundred bytes. */
 const MAX_BODY_BYTES = 16 * 1024;
 
+/** A real M-SEARCH is about a hundred bytes. Anything much larger is not a search and is dropped unread. */
+const MAX_SEARCH_BYTES = 1024;
+
+/** Searches answered per second in total; a real Echo sends a handful per discovery. */
+const MAX_SEARCHES_PER_SECOND = 10;
+
+/** How many client addresses the status remembers. */
+const MAX_SEEN_CLIENTS = 32;
+
 /**
  * Presents devices to Alexa as Belkin WeMo sockets on the local network.
  *
@@ -57,6 +66,8 @@ export class WemoExposer implements Exposer {
     readonly #subscriptions: Array<() => void> = [];
     readonly #seenClients = new Map<string, number>();
     #ssdp: Socket | undefined;
+    #searchWindow = 0;
+    #searchesInWindow = 0;
     #address = "";
     #queue: Promise<void> = Promise.resolve();
     #searchesAnswered = 0;
@@ -73,18 +84,28 @@ export class WemoExposer implements Exposer {
             throw new BridgeError("conflict", "The WeMo emulation is already running");
         }
         this.#address = this.#options.address ?? firstLanAddress();
+        if (this.#options.address === undefined && this.#address === "127.0.0.1") {
+            // Without a LAN address no Echo can reach the emulation; say so instead of looking healthy.
+            this.#options.eventLog.record({
+                level: "error",
+                type: "wemo-no-lan-address",
+                message:
+                    "No IPv4 address of the local network was found, so the WeMo emulation is only reachable from this host. Set wemo.address or restart once the network is up.",
+            });
+        }
         this.#running = true;
 
-        for (const device of this.#core.devices()) {
-            if (device.record.exposure.includes("wemo")) {
-                await this.#listen(device.record);
-            }
-        }
+        // Subscribe before listing the devices: a device that changes while the listeners are being opened is
+        // then handled by the event instead of being missed.
         this.#subscriptions.push(
-            this.#core.events.on("deviceAdded", device => this.#enqueue(() => this.#sync(device, { exposure: true }))),
+            this.#core.events.on("deviceAdded", device => this.#enqueue(() => this.#sync(device))),
             this.#core.events.on("deviceRemoved", device => this.#enqueue(() => this.#close(device.record.id))),
-            this.#core.events.on("deviceUpdated", (device, change) => this.#enqueue(() => this.#sync(device, change))),
+            this.#core.events.on("deviceUpdated", device => this.#enqueue(() => this.#sync(device))),
         );
+        for (const device of this.#core.devices()) {
+            this.#enqueue(() => this.#sync(device));
+        }
+        await this.#queue;
 
         await this.#startSsdp();
         this.#log.info(
@@ -138,7 +159,8 @@ export class WemoExposer implements Exposer {
         });
     }
 
-    async #sync(device: BridgeDevice, change: DeviceChange): Promise<void> {
+    /** Opens or closes the listener of a device so that it matches the device's exposure. */
+    async #sync(device: BridgeDevice): Promise<void> {
         if (!this.#running) {
             return;
         }
@@ -151,7 +173,6 @@ export class WemoExposer implements Exposer {
             await this.#close(record.id);
         }
         // Name and state are read from the core on every request, so nothing else needs updating here.
-        void change;
     }
 
     async #listen(record: DeviceRecord): Promise<void> {
@@ -230,18 +251,33 @@ export class WemoExposer implements Exposer {
     }
 
     #onSearch(message: Buffer, remote: RemoteInfo): void {
-        if (!this.#allowed(remote.address)) {
+        // The source address of a datagram can be forged, so nothing here may be expensive or unbounded.
+        if (message.length > MAX_SEARCH_BYTES || !this.#allowed(remote.address)) {
             return;
         }
-        const text = message.toString("latin1");
-        if (!/^M-SEARCH\s+\*\s+HTTP\/1\.1/i.test(text)) {
+        const lines = message.toString("latin1").split("\r\n");
+        if (!/^M-SEARCH \* HTTP\/1\.1$/i.test(lines[0]?.trim() ?? "")) {
             return;
         }
-        const target = /^ST:\s*(.+?)\s*$/im.exec(text)?.[1];
+        let target: string | undefined;
+        for (const line of lines) {
+            if (line.slice(0, 3).toUpperCase() === "ST:") {
+                target = line.slice(3).trim();
+                break;
+            }
+        }
         if (target === undefined || !SEARCH_TARGETS.includes(target.toLowerCase())) {
             return;
         }
-        this.#seenClients.set(remote.address, Date.now());
+        const second = Math.floor(Date.now() / 1000);
+        if (second !== this.#searchWindow) {
+            this.#searchWindow = second;
+            this.#searchesInWindow = 0;
+        }
+        if (++this.#searchesInWindow > MAX_SEARCHES_PER_SECOND) {
+            return;
+        }
+        this.#noteClient(remote.address);
         this.#searchesAnswered++;
         this.#log.debug(`SSDP search for ${target} from ${remote.address}`);
 
@@ -277,7 +313,15 @@ export class WemoExposer implements Exposer {
             send(response, 403, "");
             return;
         }
-        this.#seenClients.set(client, Date.now());
+        // A browser lured to a hostile page could be pointed at this port through DNS rebinding. Such a request
+        // names the attacker's host and carries an Origin; an Echo addresses the socket by IP and sends neither.
+        const host = String(request.headers.host ?? "").split(":")[0];
+        if (host !== this.#address || request.headers.origin !== undefined) {
+            this.#log.warn(`WeMo request from ${client} refused: unexpected Host or Origin header`);
+            send(response, 403, "");
+            return;
+        }
+        this.#noteClient(client);
         const device = this.#core.device(deviceId);
         if (device === undefined) {
             send(response, 404, "");
@@ -341,6 +385,19 @@ export class WemoExposer implements Exposer {
             return;
         }
         send(response, 500, soapFault("Invalid Action"));
+    }
+
+    /** Remembers that a client talked to the emulation, keeping only the most recent ones. */
+    #noteClient(address: string): void {
+        this.#seenClients.delete(address);
+        this.#seenClients.set(address, Date.now());
+        while (this.#seenClients.size > MAX_SEEN_CLIENTS) {
+            const oldest = this.#seenClients.keys().next().value;
+            if (oldest === undefined) {
+                break;
+            }
+            this.#seenClients.delete(oldest);
+        }
     }
 
     #allowed(address: string): boolean {

@@ -5,7 +5,7 @@
   "logging": { "level": "info", "matterLevel": "notice" },
 
   "network": {
-    "// interface": "Limita Matter e mDNS a una sola interfaccia, ad esempio eth0. Utile se l'host ne ha più di una.",
+    "// interface": "Limita annunci e ricerca mDNS a una sola interfaccia, ad esempio eth0. Utile se l'host ne ha più di una.",
     "ipv4": true
   },
 

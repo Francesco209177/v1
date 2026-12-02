@@ -37,7 +37,7 @@ sudo ufw allow from fe80::/10 to any port 5540,5541,5353 proto udp
 
 ## 4.3 Interfaccia di amministrazione
 
-È un socket Unix dentro la directory dei dati, con permessi 0600. Non ci sono password perché non c'è rete: può
+È un socket Unix dentro la directory dei dati, creato fin dal primo istante con permessi 0600. Non ci sono password perché non c'è rete: può
 usarlo solo l'utente del servizio (e root). Per gestire il bridge da un altro computer usa SSH.
 
 ## 4.4 Emulazione WeMo
@@ -47,7 +47,11 @@ Il protocollo WeMo non prevede autenticazione: chiunque raggiunga la porta può 
 - è **disattivata** finché non la abiliti;
 - risponde solo a indirizzi privati della rete locale;
 - con `wemo.allowedClients` risponde solo agli indirizzi elencati. Metti lì gli indirizzi degli Echo e assegna
-  loro un indirizzo fisso sul router. Il bridge avvisa all'avvio se l'elenco è vuoto.
+  loro un indirizzo fisso sul router. Il bridge avvisa all'avvio se l'elenco è vuoto;
+- rifiuta le richieste HTTP che un browser potrebbe essere indotto a inviare (nome host diverso dall'indirizzo del
+  bridge, oppure intestazione Origin);
+- scarta senza elaborarli i datagrammi SSDP anomali e limita le risposte al secondo. L'indirizzo mittente di un
+  datagramma si può falsificare, quindi l'elenco dei client ammessi protegge i comandi (HTTP) ma non la ricerca.
 
 Usala solo se il percorso Matter non funziona.
 

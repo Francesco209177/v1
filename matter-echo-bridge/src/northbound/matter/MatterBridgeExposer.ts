@@ -5,6 +5,7 @@ import { OnOffLightDevice } from "@matter/main/devices/on-off-light";
 import { OnOffPlugInUnitDevice } from "@matter/main/devices/on-off-plug-in-unit";
 import { AggregatorEndpoint } from "@matter/main/endpoints/aggregator";
 import { CommissioningServer } from "@matter/main/node";
+import { DeviceCommissioner } from "@matter/main/protocol";
 import { Status, StatusResponseError } from "@matter/main/types";
 import type { BridgeCore } from "../../core/BridgeCore.js";
 import type { EventLog } from "../../core/EventLog.js";
@@ -73,6 +74,9 @@ class QuietCommissioningServer extends CommissioningServer {
 
 const BridgeRoot = ServerNode.RootEndpoint.with(QuietCommissioningServer);
 
+/** A change set that makes {@link MatterBridgeExposer} re-apply every aspect of a device. */
+const EVERYTHING: DeviceChange = { exposure: true, reachable: true, on: true, name: true, info: true };
+
 /** On/Off with the Lighting feature, which both the plug-in unit and the light device types require. */
 const LightingOnOffServer = OnOffServer.with("Lighting");
 
@@ -140,17 +144,18 @@ export class MatterBridgeExposer implements Exposer {
         await server.add(aggregator);
         this.#aggregator = aggregator;
 
-        for (const device of this.#core.devices()) {
-            if (device.record.exposure.includes("matter")) {
-                await this.#addEndpoint(device);
-            }
-        }
-
+        // Subscribe before building the endpoints. A device that connects or switches while they are being built
+        // is then brought up to date by its event, which runs after the endpoint exists; the core announces a
+        // state only once, so a missed change would leave the endpoint wrong for good.
         this.#subscriptions.push(
-            this.#core.events.on("deviceAdded", device => this.#enqueue(() => this.#sync(device, { exposure: true }))),
+            this.#core.events.on("deviceAdded", device => this.#enqueue(() => this.#sync(device, EVERYTHING))),
             this.#core.events.on("deviceRemoved", device => this.#enqueue(() => this.#removeEndpoint(device.record.id))),
             this.#core.events.on("deviceUpdated", (device, change) => this.#enqueue(() => this.#sync(device, change))),
         );
+        for (const device of this.#core.devices()) {
+            this.#enqueue(() => this.#sync(device, EVERYTHING));
+        }
+        await this.#queue;
 
         const fabricsChanged = (fabricIndex: number, action: string) => {
             const fabric = this.fabrics().find(candidate => candidate.fabricIndex === fabricIndex);
@@ -225,29 +230,36 @@ export class MatterBridgeExposer implements Exposer {
     /** The setup codes to enter in the Alexa app. Treat them like a password while a pairing window is open. */
     pairingInfo(): MatterBridgePairingInfo {
         const server = this.#requireServer();
-        const { pairingCodes, commissioned } = server.state.commissioning;
+        const { pairingCodes } = server.state.commissioning;
         return {
             manualPairingCode: pairingCodes.manualPairingCode,
             qrPairingCode: pairingCodes.qrPairingCode,
-            windowOpen: !commissioned || this.#windowOpenUntil > Date.now(),
+            windowOpen: this.#windowIsOpen(server),
         };
     }
 
-    #windowOpenUntil = 0;
+    /**
+     * Whether the node accepts a pairing right now. The node closes its window on its own: 15 minutes after it was
+     * opened on a paired bridge, and after two days or twenty failed attempts on a bridge that was never paired.
+     * The Administrator Commissioning cluster cannot answer this: its attribute only covers windows a controller
+     * opened, not the initial one.
+     */
+    #windowIsOpen(server: ServerNode): boolean {
+        return Number(server.env.get(DeviceCommissioner).windowStatus) !== 0;
+    }
 
     /**
-     * Makes an already paired bridge accept one more controller for 15 minutes, using the same setup codes. A bridge
-     * that is not paired yet is always open.
+     * Makes the bridge accept a pairing with its setup codes: for 15 minutes when it is already paired with a
+     * controller, for up to two days when it is not. Also reopens a window that has timed out.
      */
     async openPairingWindow(): Promise<MatterBridgePairingInfo> {
         const server = this.#requireServer();
-        if (server.lifecycle.isCommissioned) {
+        if (!this.#windowIsOpen(server)) {
             await server.act(agent => agent.get(QuietCommissioningServer).enterCommissionableMode());
-            this.#windowOpenUntil = Date.now() + 15 * 60 * 1000;
             this.#options.eventLog.record({
                 level: "info",
                 type: "bridge-pairing-window",
-                message: "Matter bridge pairing window opened for 15 minutes",
+                message: `Matter bridge pairing window opened${server.lifecycle.isCommissioned ? " for 15 minutes" : ""}`,
             });
         }
         return this.pairingInfo();
@@ -278,7 +290,6 @@ export class MatterBridgeExposer implements Exposer {
         } finally {
             await blank.close();
         }
-        this.#windowOpenUntil = 0;
         await this.start();
     }
 
@@ -314,6 +325,8 @@ export class MatterBridgeExposer implements Exposer {
         if (this.#server === undefined) {
             return;
         }
+        // Record and state are live objects of the core, so this applies the device as it is now, which may be
+        // newer than the event that queued this call.
         const { record, state } = device;
         const exposed = record.exposure.includes("matter") && this.#core.device(record.id) !== undefined;
         const endpoint = this.#endpoints.get(record.id);

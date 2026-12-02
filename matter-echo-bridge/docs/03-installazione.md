@@ -76,7 +76,7 @@ non passa inosservato.
 
 | Voce | Predefinito | Significato |
 | --- | --- | --- |
-| `network.interface` | tutte | limita Matter e mDNS a un'interfaccia, ad esempio `eth0` |
+| `network.interface` | tutte | limita gli annunci e la ricerca mDNS a un'interfaccia, ad esempio `eth0`. Non chiude le porte Matter sulle altre interfacce: per quello usa il firewall |
 | `controller.port` | 5541 | porta del controller verso le prese |
 | `controller.subscribeMaxIntervalSeconds` | 30 | ogni quanto una presa deve farsi sentire |
 | `controller.ble` | false | abbinamento via Bluetooth (serve `@matter/nodejs-ble`) |
@@ -152,7 +152,8 @@ Matter resta la via più sicura.
 
 ## 3.6 Abbinare il bridge ad Alexa
 
-1. `meb bridge pairing` mostra il QR e il codice a 11 cifre.
+1. `meb bridge pairing` mostra il QR e il codice a 11 cifre. Un bridge mai abbinato resta in attesa per due giorni
+   dall'avvio; se il comando dice che l'abbinamento è scaduto, riaprilo con `meb bridge open`.
 2. Nell'app Alexa: **Dispositivi > + > Aggiungi dispositivo > Matter**, conferma, poi inquadra il QR oppure scegli
    il codice numerico e inseriscilo. Le voci dell'app possono cambiare leggermente da una versione all'altra.
 3. Alexa avvisa che il dispositivo **non è certificato Matter**: conferma. È normale per un bridge non commerciale.
@@ -176,6 +177,8 @@ meb status                       # tutto in una schermata
 meb on "Lampada salotto"         # comando locale, utile per distinguere i problemi di Alexa da quelli della presa
 meb rename "Lampada salotto" "Lampada"
 meb events --level warn          # interruzioni e comandi falliti
+meb expose "Ciabatta 2" none     # nasconde ad Alexa una sola uscita senza disaccoppiare nulla
+meb remove "Lampada"             # disaccoppia la presa; per una presa multipla serve --all (tutte le uscite insieme)
 ```
 
 ## 3.8 Ripiego: emulazione WeMo

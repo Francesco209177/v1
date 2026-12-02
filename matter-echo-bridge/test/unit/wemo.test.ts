@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createSocket } from "node:dgram";
+import { request as httpRequest } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -140,6 +141,42 @@ describe("WeMo emulation", () => {
         app.core.setExposure(id, ["wemo"]);
         await new Promise(resolve => setTimeout(resolve, 100));
         assert.equal((await fetch(`http://127.0.0.1:${port}/setup.xml`)).status, 200);
+    });
+
+    it("drops oversized and malformed search datagrams without effort", async () => {
+        const hostile = `M-SEARCH * HTTP/1.1\r\nST:x${" ".repeat(60000)}y`;
+        const startedAt = Date.now();
+        await new Promise<void>((resolve, reject) => {
+            const socket = createSocket("udp4");
+            socket.send(hostile, SSDP_PORT, "127.0.0.1", error => {
+                socket.close();
+                if (error) {
+                    reject(error);
+                } else {
+                    resolve();
+                }
+            });
+        });
+        // The service must still answer a genuine search promptly afterwards.
+        const replies = await search("urn:Belkin:device:**", 300);
+        assert.ok(replies.length >= 1);
+        assert.ok(Date.now() - startedAt < 1500, "the hostile datagram did not stall the service");
+    });
+
+    it("refuses requests that a browser could be tricked into sending", async () => {
+        const port = app.wemo!.portOf(app.core.resolve("Presa <Test> & Co").record.id)!;
+        const request = (headers: Record<string, string>) =>
+            new Promise<number>((resolve, reject) => {
+                const call = httpRequest({ host: "127.0.0.1", port, path: "/setup.xml", method: "GET", headers }, response => {
+                    response.resume();
+                    resolve(response.statusCode ?? 0);
+                });
+                call.on("error", reject);
+                call.end();
+            });
+        assert.equal(await request({}), 200, "a request addressed by IP is served");
+        assert.equal(await request({ Host: "evil.example.com" }), 403, "a rebound host name is refused");
+        assert.equal(await request({ Origin: "http://evil.example.com" }), 403, "a browser origin is refused");
     });
 
     it("records which clients used it", () => {

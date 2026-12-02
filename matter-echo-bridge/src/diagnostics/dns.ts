@@ -6,6 +6,9 @@
 export const DnsType = { A: 1, PTR: 12, TXT: 16, AAAA: 28, SRV: 33 } as const;
 export type DnsTypeCode = (typeof DnsType)[keyof typeof DnsType];
 
+/** Upper bound on the records read from one message. */
+const MAX_RECORDS = 256;
+
 export interface DnsQuestion {
     name: string;
     type: number;
@@ -83,7 +86,8 @@ export function decodeRecords(message: Buffer): DnsRecord[] {
             return records;
         }
         const questions = message.readUInt16BE(4);
-        const total = message.readUInt16BE(6) + message.readUInt16BE(8) + message.readUInt16BE(10);
+        // No genuine mDNS answer carries more records than this.
+        const total = Math.min(message.readUInt16BE(6) + message.readUInt16BE(8) + message.readUInt16BE(10), MAX_RECORDS);
         let offset = 12;
         for (let i = 0; i < questions; i++) {
             offset = readName(message, offset).next + 4;
@@ -132,24 +136,37 @@ function encodeName(name: string): Buffer {
     return Buffer.concat(parts);
 }
 
+/**
+ * Reads a possibly compressed name. A name is at most 255 bytes long (RFC 1035) and a compression pointer may only
+ * point backwards; anything else is a malformed or hostile message and throws, which ends the decoding of that
+ * message.
+ */
 function readName(message: Buffer, start: number): { name: string; next: number } {
     const labels: string[] = [];
     let offset = start;
     let next: number | undefined;
-    for (let jumps = 0; jumps < 32; ) {
-        const length = message.readUInt8(offset);
-        if (length === 0) {
+    let length = 0;
+    for (;;) {
+        const size = message.readUInt8(offset);
+        if (size === 0) {
             offset += 1;
             break;
         }
-        if ((length & 0xc0) === 0xc0) {
+        if ((size & 0xc0) === 0xc0) {
+            const target = ((size & 0x3f) << 8) | message.readUInt8(offset + 1);
+            if (target >= offset) {
+                throw new RangeError("DNS compression pointer does not point backwards");
+            }
             next ??= offset + 2;
-            offset = ((length & 0x3f) << 8) | message.readUInt8(offset + 1);
-            jumps++;
+            offset = target;
             continue;
         }
-        labels.push(message.toString("utf8", offset + 1, offset + 1 + length));
-        offset += 1 + length;
+        length += size + 1;
+        if (size > 63 || length > 255) {
+            throw new RangeError("DNS name too long");
+        }
+        labels.push(message.toString("utf8", offset + 1, offset + 1 + size));
+        offset += 1 + size;
     }
     return { name: labels.join("."), next: next ?? offset };
 }

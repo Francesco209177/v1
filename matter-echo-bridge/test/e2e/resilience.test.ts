@@ -256,8 +256,8 @@ describe("device lifecycle", () => {
         const nodeBefore = lab.app!.matter!.nodes().length;
 
         await lab.plug("p1").factoryReset();
-        await waitFor(() => lab.app!.core.resolve("Lampada").state.reachable === false, "the bridge to lose the reset plug", 40_000);
-        // The user pairs it again and does not bother to repeat the name.
+        // The user pairs it again right away, before the bridge had a chance to notice the reset on its own, and
+        // does not bother to repeat the name.
         await lab.pair("p1");
 
         const lampade = lab.app!.core.devices().filter(device => device.record.info.serialNumber === "SN-AAAA-0001");
@@ -310,6 +310,37 @@ describe("device lifecycle", () => {
     });
 });
 
+describe("removing one socket of a multi-socket unit", () => {
+    let lab: Lab;
+
+    before(async () => {
+        lab = await Lab.create();
+        await lab.addPlug("strip", { sockets: 2, serialNumber: "SN-STRIP-0009" });
+        await lab.startBridge();
+        await lab.pair("strip", "Ciabatta");
+    });
+
+    after(async () => {
+        await lab.dispose();
+    });
+
+    it("is refused unless the whole unit is meant, because all sockets are unpaired together", async () => {
+        const core = lab.app!.core;
+        const first = core.resolve("Ciabatta 1").record.id;
+        assert.deepEqual(core.siblings(first).map(sibling => sibling.record.name), ["Ciabatta 2"]);
+        await assert.rejects(
+            core.forget(first, { force: false }),
+            (error: unknown) => error instanceof BridgeError && error.code === "conflict" && /Ciabatta 2/.test(error.message),
+        );
+        assert.equal(core.devices().length, 2, "nothing was removed");
+        assert.equal(lab.plug("strip").fabricCount, 1, "the unit is still paired");
+
+        await core.forget(first, { force: false, wholeUnit: true });
+        assert.equal(core.devices().length, 0);
+        await waitFor(() => lab.plug("strip").fabricCount === 0, "the unit to drop the bridge's fabric");
+    });
+});
+
 describe("pairing of the bridge with the controller", () => {
     let lab: Lab;
 
@@ -332,7 +363,7 @@ describe("pairing of the bridge with the controller", () => {
 
     it("does not accept a second controller unless a pairing window is opened", async () => {
         const bridge = lab.app!.matterBridge!;
-        assert.equal(bridge.pairingInfo().windowOpen, false);
+        assert.equal(bridge.pairingInfo().windowOpen, false, "the real state of the window is reported");
         const info = await bridge.openPairingWindow();
         assert.equal(info.windowOpen, true);
     });

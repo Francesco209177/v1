@@ -34,8 +34,9 @@ Dispositivi esposti ad Alexa
   rename <dispositivo> <nome>  cambia il nome mostrato ad Alexa
   expose <dispositivo> matter|wemo|none
                                sceglie come il dispositivo viene mostrato ad Alexa
-  remove <dispositivo> [--force]
-                               disaccoppia la presa e la elimina dal bridge
+  remove <dispositivo> [--force] [--all]
+                               disaccoppia la presa e la elimina dal bridge; per una presa multipla
+                               serve --all, perché le uscite si disaccoppiano tutte insieme
 
 Bridge Matter (lato Alexa)
   bridge pairing               codice e QR da inserire nell'app Alexa
@@ -67,6 +68,7 @@ interface Options {
     "wifi-ssid"?: string;
     thread?: boolean;
     force?: boolean;
+    all?: boolean;
     yes?: boolean;
     level?: string;
     limit?: string;
@@ -87,6 +89,7 @@ async function main(): Promise<number> {
             "wifi-ssid": { type: "string" },
             thread: { type: "boolean" },
             force: { type: "boolean" },
+            all: { type: "boolean" },
             yes: { type: "boolean" },
             level: { type: "string" },
             limit: { type: "string" },
@@ -176,8 +179,16 @@ async function main(): Promise<number> {
 
         case "remove": {
             const device = encodeURIComponent(requireArg(args[0], "il dispositivo"));
-            const result = await client.delete<{ removed: string }>(`/v1/devices/${device}${options.force ? "?force=1" : ""}`);
-            print(result, () => console.log(`Rimosso: ${result.removed}`));
+            const query = new URLSearchParams();
+            if (options.force) {
+                query.set("force", "1");
+            }
+            if (options.all) {
+                query.set("all", "1");
+            }
+            const suffix = query.size > 0 ? `?${query.toString()}` : "";
+            const result = await client.delete<{ removed: string[] }>(`/v1/devices/${device}${suffix}`);
+            print(result, () => console.log(`Rimosso: ${result.removed.join(", ")}`));
             return 0;
         }
 
@@ -361,38 +372,52 @@ async function run(config: BridgeConfig): Promise<number> {
 
     const app = new BridgeApp({ config });
     const admin = new AdminServer(app, adminSocketPath(config), createLog("Admin"));
-    let stopping: Promise<void> | undefined;
-    const stop = (signal: string) => {
-        stopping ??= (async () => {
-            log.info(`Received ${signal}, shutting down`);
-            await admin.stop().catch(error => log.error(`Admin interface: ${describeError(error)}`));
-            await app.stop();
-        })();
-        return stopping;
-    };
 
+    // A signal may arrive at any time, also in the middle of the start. The first one begins the shutdown; the
+    // start then unwinds, and the process ends when the shutdown is complete.
+    let stopping: Promise<number> | undefined;
+    let finish: (code: number) => void = () => undefined;
     const finished = new Promise<number>(resolve => {
-        for (const signal of ["SIGINT", "SIGTERM"] as const) {
-            process.on(signal, () => {
-                stop(signal).then(
-                    () => resolve(0),
-                    error => {
-                        log.error(`Shutdown failed: ${describeError(error)}`);
-                        resolve(1);
-                    },
-                );
-            });
-        }
+        finish = resolve;
     });
+    const stop = (signal: string): void => {
+        if (stopping !== undefined) {
+            return;
+        }
+        log.info(`Received ${signal}, shutting down`);
+        stopping = (async () => {
+            try {
+                await admin.stop();
+                await app.stop();
+                return 0;
+            } catch (error) {
+                log.error(`Shutdown failed: ${describeError(error)}`);
+                return 1;
+            }
+        })();
+        void stopping.then(finish);
+    };
+    for (const signal of ["SIGINT", "SIGTERM"] as const) {
+        process.on(signal, () => stop(signal));
+    }
 
     try {
         await app.start();
         await admin.start();
     } catch (error) {
-        log.error(`The bridge could not start: ${describeError(error)}`);
+        if (stopping === undefined) {
+            log.error(`The bridge could not start: ${describeError(error)}`);
+            await admin.stop().catch(() => undefined);
+            await app.stop().catch(() => undefined);
+            return 1;
+        }
+    }
+    if (stopping !== undefined) {
+        // The signal came during the start. Whatever the start still opened after the shutdown ran is closed here.
+        const code = await stopping;
         await admin.stop().catch(() => undefined);
         await app.stop().catch(() => undefined);
-        return 1;
+        return code;
     }
     log.info('Bridge ready. Use "meb status" and "meb bridge pairing" from another terminal.');
     return finished;
@@ -594,7 +619,11 @@ function printPairing(pairing: Pairing): void {
         console.log(`Il bridge è abbinato a: ${pairing.fabrics.map(fabric => fabric.ecosystem ?? (fabric.label || `vendor ${fabric.rootVendorId}`)).join(", ")}`);
     }
     if (!pairing.windowOpen) {
-        console.log('L\'abbinamento è chiuso. Per aggiungere un altro controller esegui "meb bridge open".');
+        console.log(
+            pairing.fabrics.length > 0
+                ? 'L\'abbinamento è chiuso. Per aggiungere un altro controller esegui "meb bridge open".'
+                : 'L\'abbinamento è scaduto senza che nessun controller si collegasse. Riaprilo con "meb bridge open".',
+        );
         return;
     }
     console.log("Nell'app Alexa: Dispositivi > + > Aggiungi dispositivo > Altro > Matter, poi inquadra il QR o scegli il codice numerico.");
@@ -639,6 +668,21 @@ function formatDuration(seconds: number): string {
     return days > 0 ? `${days} g ${hours} h` : hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min ${seconds % 60} s`;
 }
 
+let pipedInput: Promise<string[]> | undefined;
+
+/** The next line of a non-interactive standard input, or `undefined` when it is exhausted. */
+async function readPipedLine(): Promise<string | undefined> {
+    pipedInput ??= (async () => {
+        const chunks: Buffer[] = [];
+        for await (const chunk of process.stdin) {
+            chunks.push(chunk as Buffer);
+        }
+        const text = Buffer.concat(chunks).toString("utf8");
+        return text.length === 0 ? [] : text.replace(/\r?\n$/, "").split(/\r?\n/);
+    })();
+    return (await pipedInput).shift();
+}
+
 /** Asks for a secret on the terminal without echoing it. From a pipe it reads one line. */
 function promptHidden(question: string): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -646,9 +690,15 @@ function promptHidden(question: string): Promise<string> {
         stderr.write(question);
         let value = "";
         if (!stdin.isTTY) {
-            stdin.setEncoding("utf8");
-            stdin.once("data", chunk => resolve(String(chunk).split(/\r?\n/)[0] ?? ""));
-            stdin.once("error", reject);
+            // From a pipe: take exactly one line and leave the rest for the next prompt. No input is an error,
+            // not an empty secret.
+            readPipedLine().then(line => {
+                if (line === undefined) {
+                    reject(new BridgeError("bad-request", "Nessun valore fornito: l'input è terminato prima della risposta"));
+                } else {
+                    resolve(line);
+                }
+            }, reject);
             return;
         }
         stdin.setRawMode(true);
@@ -690,7 +740,7 @@ const ERROR_SUMMARIES: Partial<Record<BridgeError["code"], string>> = {
     "pairing-failed": "abbinamento non riuscito. Controlla che la presa sia in modalità di abbinamento, sulla stessa rete, e che il codice sia corretto.",
     "source-unavailable": "il bridge, o la funzione richiesta, non è attivo.",
     "config-invalid": "configurazione non valida.",
-    conflict: "l'operazione è in conflitto con lo stato attuale.",
+    conflict: "l'operazione è in conflitto con lo stato attuale (per rimuovere una presa multipla usa --all; per nascondere una sola uscita usa \"meb expose <nome> none\").",
     unauthorized: "permessi insufficienti.",
 };
 

@@ -12,7 +12,7 @@ meb events --level warn
 
 | Controllo | Come |
 | --- | --- |
-| Il bridge è in esecuzione e in attesa | `meb bridge pairing` deve mostrare il codice; se dice che l'abbinamento è chiuso, `meb bridge open` |
+| Il bridge è in esecuzione e in attesa | `meb bridge pairing` deve mostrare il codice; se dice che l'abbinamento è chiuso o scaduto (succede dopo due giorni senza abbinamento, o dopo molti tentativi falliti), `meb bridge open` |
 | Echo e host sulla stessa rete | stesso router e sottorete, niente rete ospiti, niente isolamento dei client Wi-Fi |
 | mDNS passa | `meb diagnose` deve vedere dispositivi in rete; se non vede nulla, il multicast è filtrato |
 | IPv6 attivo | riga «IPv6 sull'host» di `meb diagnose`; sul router non disattivare IPv6 per la rete locale |

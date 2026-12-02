@@ -79,31 +79,38 @@ export async function scanMdns(options: MdnsScanOptions): Promise<MdnsService[]>
                     resolve();
                 });
             });
+            const sendTo = (message: Buffer, port: number, address: string) =>
+                new Promise<void>(resolve => socket.send(message, port, address, () => resolve()));
+            // The outgoing interface is a property of the socket that is read when a datagram actually leaves, which
+            // is after send() returns. Each datagram is therefore sent and awaited before the interface changes.
+            let sending: Promise<void> = Promise.resolve();
             const send = (message: Buffer) => {
-                if (explicit !== undefined) {
-                    for (const target of explicit) {
-                        socket.send(message, target.port, target.address, () => undefined);
-                    }
-                    return;
-                }
-                for (const [name, entries] of Object.entries(networkInterfaces())) {
-                    for (const entry of entries ?? []) {
-                        if (entry.internal) {
-                            continue;
+                sending = sending.then(async () => {
+                    if (explicit !== undefined) {
+                        for (const target of explicit) {
+                            await sendTo(message, target.port, target.address);
                         }
-                        try {
-                            if (family === "udp4" && entry.family === "IPv4") {
-                                socket.setMulticastInterface(entry.address);
-                                socket.send(message, 5353, "224.0.0.251", () => undefined);
-                            } else if (family === "udp6" && entry.family === "IPv6" && entry.address.startsWith("fe80")) {
-                                socket.setMulticastInterface(`::%${name}`);
-                                socket.send(message, 5353, `ff02::fb%${name}`, () => undefined);
+                        return;
+                    }
+                    for (const [name, entries] of Object.entries(networkInterfaces())) {
+                        for (const entry of entries ?? []) {
+                            if (entry.internal) {
+                                continue;
                             }
-                        } catch {
-                            // An interface that cannot send multicast is simply skipped.
+                            try {
+                                if (family === "udp4" && entry.family === "IPv4") {
+                                    socket.setMulticastInterface(entry.address);
+                                    await sendTo(message, 5353, "224.0.0.251");
+                                } else if (family === "udp6" && entry.family === "IPv6" && entry.address.startsWith("fe80")) {
+                                    socket.setMulticastInterface(`::%${name}`);
+                                    await sendTo(message, 5353, `ff02::fb%${name}`);
+                                }
+                            } catch {
+                                // An interface that cannot send multicast is simply skipped.
+                            }
                         }
                     }
-                }
+                });
             };
             sockets.push({ socket, send });
         } catch {

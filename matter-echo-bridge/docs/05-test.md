@@ -43,8 +43,8 @@ Actions che ha IPv6:
 
 | Suite | Esito |
 | --- | --- |
-| unitari (`core`, `wemo`, `admin`, `diagnostics`) | 38 test, tutti superati |
-| end-to-end su rete simulata (`chain`, `resilience`) | 28 test, tutti superati |
+| unitari (`core`, `wemo`, `admin`, `diagnostics`, `app`) | 44 test, tutti superati |
+| end-to-end su rete simulata (`chain`, `resilience`) | 29 test, tutti superati |
 | `soak` da 20 secondi | superato |
 | `soak` da 240 secondi | superato: 564 comandi, 248 pressioni del pulsante, 19 interruzioni; nessuna conferma falsa, memoria stabile |
 | `selftest` | 10 passi, tutti superati |
@@ -58,6 +58,17 @@ Problemi reali trovati dai test e corretti durante lo sviluppo:
 - una presa sparita in silenzio veniva dichiarata persa solo dopo oltre 40 secondi. Ora basta un comando rimasto
   senza risposta;
 - dopo un reset e un nuovo abbinamento la stessa presa veniva duplicata.
+
+Una revisione indipendente del codice, fatta a implementazione conclusa, ha poi trovato quattordici difetti che i
+test non coprivano. Sono stati tutti corretti e ciascuno ha ora un test di regressione dove è riproducibile. I più
+rilevanti:
+
+- con l'emulazione WeMo attiva, un solo datagramma SSDP costruito ad arte bloccava l'intero servizio per secondi;
+- un segnale di arresto arrivato durante l'avvio veniva consumato e il servizio non si fermava più;
+- un bridge mai abbinato smetteva di accettare l'abbinamento dopo due giorni continuando a dichiararsi pronto;
+- un cambiamento di stato arrivato mentre il bridge costruiva i suoi endpoint andava perso;
+- su host con più interfacce di rete la diagnostica interrogava una sola interfaccia;
+- una presa che aveva solo mancato un comando poteva essere scambiata per un'altra con lo stesso numero di serie.
 
 ## 5.4 Collaudo sull'hardware reale
 

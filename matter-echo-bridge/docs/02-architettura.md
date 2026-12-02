@@ -65,10 +65,15 @@ Ogni dispositivo ha nel registro (`devices.json`) un id generato una volta sola.
 dell'endpoint sul bridge (quindi il suo numero, che matter.js conserva), il suo UniqueID verso Alexa e la porta
 dell'emulazione WeMo.
 
-Quando una presa viene azzerata e abbinata di nuovo riceve un nuovo identificativo di nodo. Il nucleo la riconosce
-dalla sua identità fisica (numero di serie, altrimenti indirizzo MAC) e riusa la voce esistente: Alexa continua a
-vedere lo stesso dispositivo, con lo stesso nome. Il vecchio abbinamento viene eliminato. Il riuso avviene solo se
-la vecchia voce non risponde più; due prese accese che dichiarano la stessa identità restano due dispositivi.
+Quando una presa viene azzerata e abbinata di nuovo riceve un nuovo identificativo di nodo. Il bridge la riconosce
+dalla sua identità fisica: numero di serie più indirizzo MAC dell'interfaccia Wi-Fi o Ethernet, oppure il solo MAC
+se il numero di serie manca o è un segnaposto. Riusa allora la voce esistente: Alexa continua a vedere lo stesso
+dispositivo, con lo stesso nome.
+
+Il riuso è prudente. Subito dopo l'abbinamento il controller interroga il vecchio nodo con la stessa identità: solo
+se non risponde lo considera morto e ne elimina la registrazione locale, senza mai contattare la presa attraverso
+il vecchio abbinamento. Se risponde, sono due prese distinte e restano due dispositivi. Un comando rimasto senza
+risposta non basta a far considerare morta una presa.
 
 Una presa spenta resta nell'elenco come «non raggiungibile»: l'elenco che Alexa vede non si accorcia e non si
 riallunga a ogni interruzione.

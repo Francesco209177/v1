@@ -11,7 +11,7 @@ import { withDeadline } from "../../core/BridgeCore.js";
 import { BridgeError, describeError, DeviceUnreachableError } from "../../core/errors.js";
 import type { Log } from "../../core/log.js";
 import type { DeviceInfo, DeviceKind, SourceDevice } from "../../core/types.js";
-import type { DeviceSource, SourceSink } from "../DeviceSource.js";
+import type { DeviceSource, ForgetOptions, SourceSink } from "../DeviceSource.js";
 
 export interface MatterControllerOptions {
     /** The matter.js environment that provides network, storage and crypto. */
@@ -121,6 +121,9 @@ type CommissionOptions = Parameters<Peers["commission"]>[0];
 
 const SOURCE_KIND = "matter";
 
+/** How long an old node with the identity of a newly paired unit gets to prove that it is still alive. */
+const TWIN_PROBE_TIMEOUT_MS = 3000;
+
 /** How long a node gets to confirm that it left the fabric. */
 const UNPAIR_TIMEOUT_MS = 15_000;
 
@@ -210,12 +213,16 @@ export class MatterControllerSource implements DeviceSource {
         }
     }
 
-    async forget(sourceKey: string, options: { force: boolean }): Promise<void> {
+    async forget(sourceKey: string, options: ForgetOptions): Promise<void> {
         const node = this.#nodeOf(sourceKey);
         if (node === undefined) {
             throw new BridgeError("device-not-found", `The Matter controller has no device "${sourceKey}"`);
         }
         await this.unpairNode(node.nodeId, options);
+    }
+
+    unitOf(sourceKey: string): string[] {
+        return [...(this.#nodeOf(sourceKey)?.units.keys() ?? [])];
     }
 
     /**
@@ -224,7 +231,7 @@ export class MatterControllerSource implements DeviceSource {
      * The device is told to drop the fabric, which fails when it is unreachable. With `force` the local pairing is
      * then deleted anyway; the device keeps the stale fabric until it is factory reset.
      */
-    async unpairNode(nodeId: string, options: { force: boolean }): Promise<void> {
+    async unpairNode(nodeId: string, options: ForgetOptions): Promise<void> {
         const node = this.#nodes.get(nodeId);
         if (node === undefined) {
             throw new BridgeError("device-not-found", `No paired Matter node ${nodeId}`);
@@ -232,20 +239,23 @@ export class MatterControllerSource implements DeviceSource {
         const sourceKeys = [...node.units.keys()];
         const connected = node.peer.lifecycle.connectionState === NodeConnectionState.Connected;
         try {
+            if (options.localOnly) {
+                throw new Error("only the local record is to be deleted");
+            }
             if (!connected && options.force) {
                 throw new Error("the node is not connected");
             }
             // Without a deadline this would wait for as long as matter.js keeps trying to reach the node.
             await withDeadline(node.peer.decommission(), UNPAIR_TIMEOUT_MS, () => new Error("no answer in time"));
         } catch (error) {
-            if (!options.force) {
+            if (!options.force && !options.localOnly) {
                 throw new DeviceUnreachableError(
                     `node ${nodeId}`,
                     "it could not be told to leave the fabric; retry when it is online or use force",
                     { cause: error },
                 );
             }
-            this.#log.warn(`Node ${nodeId} did not confirm leaving the fabric (${describeError(error)}); deleting it locally`);
+            this.#log.warn(`Node ${nodeId} was not told to leave the fabric (${describeError(error)}); deleting it locally`);
             await node.peer.delete();
         }
         this.#release(node);
@@ -343,6 +353,7 @@ export class MatterControllerSource implements DeviceSource {
                 throw new BridgeError("pairing-failed", `Pairing failed: ${reason}`, { cause: error });
             }
 
+            await this.#retireDeadTwins(peer);
             const node = this.#track(peer, request.name);
             // Commissioning ends before the first subscription is up; wait for it so the caller gets a device that
             // is reachable and whose state is known.
@@ -395,9 +406,9 @@ export class MatterControllerSource implements DeviceSource {
      * Resolves once every paired node is connected, or after `timeoutMs`. Used at startup so that devices are first
      * shown to Alexa with their real state instead of flickering through "unreachable".
      */
-    async waitUntilSettled(timeoutMs: number): Promise<void> {
+    async waitUntilSettled(timeoutMs: number, cancelled?: () => boolean): Promise<void> {
         const deadline = Date.now() + timeoutMs;
-        while (Date.now() < deadline) {
+        while (Date.now() < deadline && !cancelled?.()) {
             const pending = [...this.#nodes.values()].some(
                 node => node.peer.lifecycle.connectionState !== NodeConnectionState.Connected,
             );
@@ -405,6 +416,53 @@ export class MatterControllerSource implements DeviceSource {
                 return;
             }
             await new Promise(resolve => setTimeout(resolve, 100));
+        }
+    }
+
+    /**
+     * A unit that was factory reset and paired again shows up as a new node while its old node is still on the
+     * books. Before the new node is announced, every tracked node with the same physical identity is asked for a
+     * sign of life; one that stays silent is reported unreachable, which lets the core recognise the new node as
+     * the same device. A node that answers is a different unit and is left alone.
+     */
+    async #retireDeadTwins(fresh: ClientNode): Promise<void> {
+        const identity = unitIdentityOf(fresh);
+        if (identity === undefined) {
+            return;
+        }
+        for (const node of this.#nodes.values()) {
+            if (node.peer === fresh || unitIdentityOf(node.peer) !== identity) {
+                continue;
+            }
+            if (await this.#answers(node, TWIN_PROBE_TIMEOUT_MS)) {
+                continue;
+            }
+            this.#log.info(`Node ${node.nodeId} has the identity of the newly paired unit and no longer answers`);
+            node.reachable = false;
+            for (const unit of node.units.values()) {
+                this.#sink?.deviceState(unit.sourceKey, { reachable: false });
+            }
+        }
+    }
+
+    /** Whether a node answers a fresh read within `timeoutMs`. */
+    async #answers(node: TrackedNode, timeoutMs: number): Promise<boolean> {
+        if (node.peer.lifecycle.connectionState !== NodeConnectionState.Connected) {
+            return false;
+        }
+        const abort = new AbortController();
+        try {
+            await withDeadline(
+                node.peer.getStateOf(BasicInformationClient, ["nodeLabel"], { abort: abort.signal, includeKnownVersions: true }),
+                timeoutMs,
+                () => {
+                    abort.abort(new Error("probe deadline passed"));
+                    return new Error("no answer");
+                },
+            );
+            return true;
+        } catch {
+            return false;
         }
     }
 
@@ -631,7 +689,7 @@ function describeUnit(
 
     return {
         sourceKey,
-        hardwareKey: hardwareKeyOf(node, endpoint, info, bridged?.uniqueId),
+        hardwareKey: hardwareKeyOf(node, endpoint, bridged?.uniqueId),
         suggestedName: label,
         kind,
         info,
@@ -640,33 +698,53 @@ function describeUnit(
 
 /**
  * An identity for the physical unit that outlives a factory reset: the serial number where the device reports a
- * plausible one, otherwise the MAC address of its first network interface. The Matter UniqueID is deliberately not
- * used for directly paired devices because the specification has it change on factory reset.
+ * plausible one, together with the MAC address of its Wi-Fi or Ethernet interface, otherwise a MAC address alone.
+ * The Matter UniqueID is deliberately not used because the specification has it change on factory reset.
  */
-function hardwareKeyOf(
-    node: TrackedNode,
-    endpoint: Endpoint,
-    info: DeviceInfo,
-    bridgedUniqueId: string | undefined,
-): string | undefined {
-    const product = `${info.vendorId ?? "?"}:${info.productId ?? "?"}`;
+function unitIdentityOf(peer: ClientNode): string | undefined {
+    const basic = peer.maybeStateOf(BasicInformationClient);
+    const product = `${basic?.vendorId === undefined ? "?" : Number(basic.vendorId)}:${basic?.productId ?? "?"}`;
+    const interfaces = [...(peer.maybeStateOf(GeneralDiagnosticsClient)?.networkInterfaces ?? [])];
+    const macOf = (candidates: typeof interfaces): string | undefined => {
+        for (const networkInterface of candidates) {
+            const mac = Buffer.from(networkInterface.hardwareAddress as Uint8Array).toString("hex");
+            if (mac.length >= 12 && !/^0+$/.test(mac)) {
+                return mac;
+            }
+        }
+        return undefined;
+    };
+    // The MAC address of a Wi-Fi or Ethernet interface is fixed in the factory. A Thread interface reports an
+    // address the device may choose anew when it joins a network, so it identifies a unit only as a last resort.
+    const fixedMac = macOf(interfaces.filter(i => Number(i.type) === 1 || Number(i.type) === 2));
+    const serial = nonEmpty(basic?.serialNumber);
+    if (serial !== undefined && isPlausibleSerial(serial)) {
+        // Some products ship every unit with the same serial number; the MAC keeps such units apart.
+        return `serial:${product}:${serial}:${fixedMac ?? "-"}`;
+    }
+    const mac = fixedMac ?? macOf(interfaces);
+    return mac === undefined ? undefined : `mac:${mac}`;
+}
+
+function hardwareKeyOf(node: TrackedNode, endpoint: Endpoint, bridgedUniqueId: string | undefined): string | undefined {
     if (nonEmpty(bridgedUniqueId) !== undefined) {
         // Behind another bridge the bridged UniqueID is the only per-device identity there is.
-        const bridgeSerial = nonEmpty(node.peer.maybeStateOf(BasicInformationClient)?.serialNumber) ?? "?";
-        return `bridged:${product}:${bridgeSerial}:${bridgedUniqueId}`;
+        const basic = node.peer.maybeStateOf(BasicInformationClient);
+        const product = `${basic?.vendorId === undefined ? "?" : Number(basic.vendorId)}:${basic?.productId ?? "?"}`;
+        return `bridged:${product}:${nonEmpty(basic?.serialNumber) ?? "?"}:${bridgedUniqueId}`;
     }
-    const serial = nonEmpty(info.serialNumber);
-    if (serial !== undefined && serial.length >= 6 && !/^(.)\1+$/.test(serial)) {
-        return `serial:${product}:${serial}:${endpoint.number}`;
-    }
-    const interfaces = node.peer.maybeStateOf(GeneralDiagnosticsClient)?.networkInterfaces ?? [];
-    for (const networkInterface of interfaces) {
-        const mac = Buffer.from(networkInterface.hardwareAddress as Uint8Array).toString("hex");
-        if (mac.length >= 12 && !/^0+$/.test(mac)) {
-            return `mac:${mac}:${endpoint.number}`;
-        }
-    }
-    return undefined;
+    const identity = unitIdentityOf(node.peer);
+    return identity === undefined ? undefined : `${identity}:${endpoint.number}`;
+}
+
+/** False for serial numbers that are placeholders rather than the number of one unit. */
+export function isPlausibleSerial(serial: string): boolean {
+    return (
+        serial.length >= 6 &&
+        !/^(.)\1+$/.test(serial) &&
+        !/^(test|default|unknown|none|null|serial|sn\b|n\/a)/i.test(serial) &&
+        !["123456", "1234567", "12345678", "123456789", "1234567890", "0123456789"].includes(serial)
+    );
 }
 
 function summarize(node: TrackedNode): MatterNodeSummary {

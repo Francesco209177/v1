@@ -15,7 +15,10 @@ export interface BridgeConfig {
         matterLevel: LogLevelName;
     };
     network: {
-        /** Restrict mDNS and Matter to one interface, e.g. "eth0". Unset uses every interface. */
+        /**
+         * Announce and discover over mDNS on one interface only, e.g. "eth0". Unset uses every interface. This does
+         * not close the Matter ports on the other interfaces; use the host firewall for that.
+         */
         interface?: string;
         /** Use IPv4 in addition to IPv6 for Matter. */
         ipv4: boolean;
