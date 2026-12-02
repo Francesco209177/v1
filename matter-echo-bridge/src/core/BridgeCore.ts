@@ -66,7 +66,7 @@ const MAX_QUEUED_COMMANDS = 4;
  *
  * The core owns the current state of every device, decides which registry record a device reported by a source
  * belongs to, routes commands to the owning source under a deadline, and announces every change to the exposers. It
- * knows nothing about Matter, Hue or Alexa.
+ * knows nothing about Matter, WeMo or Alexa.
  */
 export class BridgeCore {
     readonly events: TypedEmitter<BridgeCoreEvents>;

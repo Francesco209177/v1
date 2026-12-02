@@ -10,6 +10,7 @@ import { ensurePrivateDir, readJsonFile, writeFileAtomic } from "../core/fsutil.
 import { createLog, type Log } from "../core/log.js";
 import type { Exposer } from "../northbound/Exposer.js";
 import { MatterBridgeExposer } from "../northbound/matter/MatterBridgeExposer.js";
+import { WemoExposer } from "../northbound/wemo/WemoExposer.js";
 import type { DeviceSource } from "../southbound/DeviceSource.js";
 import { MatterControllerSource } from "../southbound/matter/MatterControllerSource.js";
 import { VirtualSource } from "../southbound/virtual/VirtualSource.js";
@@ -50,6 +51,7 @@ export class BridgeApp {
     #eventLog: EventLog | undefined;
     #matter: MatterControllerSource | undefined;
     #matterBridge: MatterBridgeExposer | undefined;
+    #wemo: WemoExposer | undefined;
     #startedAt: number | undefined;
     #running = false;
 
@@ -75,6 +77,11 @@ export class BridgeApp {
     /** The Matter bridge, or `undefined` when it is disabled. */
     get matterBridge(): MatterBridgeExposer | undefined {
         return this.#matterBridge;
+    }
+
+    /** The WeMo emulation, or `undefined` when it is disabled. */
+    get wemo(): WemoExposer | undefined {
+        return this.#wemo;
     }
 
     get exposers(): readonly Exposer[] {
@@ -149,6 +156,19 @@ export class BridgeApp {
                 this.#matterBridge = bridge;
                 await this.#startExposer(bridge);
             }
+            if (config.wemo.enabled) {
+                const wemo = new WemoExposer({
+                    core,
+                    log: createLog("Wemo"),
+                    eventLog,
+                    basePort: config.wemo.basePort,
+                    address: config.wemo.address,
+                    ssdpPort: config.wemo.ssdpPort,
+                    allowedClients: config.wemo.allowedClients,
+                });
+                this.#wemo = wemo;
+                await this.#startExposer(wemo);
+            }
             for (const exposer of this.#extraExposers?.(this) ?? []) {
                 await this.#startExposer(exposer);
             }
@@ -178,6 +198,7 @@ export class BridgeApp {
         }
         this.#matter = undefined;
         this.#matterBridge = undefined;
+        this.#wemo = undefined;
         if (wasRunning) {
             this.#eventLog?.record({ level: "info", type: "shutdown", message: "Bridge stopped" });
         }

@@ -7,7 +7,7 @@
 export type DeviceKind = "plug" | "light";
 
 /** Northbound channels a device can be exposed through. */
-export type ExposureChannel = "matter" | "hue";
+export type ExposureChannel = "matter" | "wemo";
 
 /** Descriptive data about a device. Never used as an identity. */
 export interface DeviceInfo {
@@ -58,13 +58,16 @@ export interface DeviceRecord {
     kind: DeviceKind;
     /** Channels this device is exposed through. Empty means known but hidden from Alexa. */
     exposure: ExposureChannel[];
-    /** Light number in the Hue emulation, allocated once and never reused. */
-    hueId: number;
+    /**
+     * Small number allocated once per device and never reused. The WeMo emulation derives the device's TCP port
+     * from it, and Alexa identifies an emulated device by that port.
+     */
+    slot: number;
     createdAt: string;
     info: DeviceInfo;
 }
 
-/** State of a device while the bridge runs. Not persisted, except for {@link on}. */
+/** State of a device while the bridge runs. Not persisted. */
 export interface DeviceRuntimeState {
     on: boolean | undefined;
     reachable: boolean;
@@ -92,7 +95,7 @@ export interface DeviceChange {
 }
 
 /** Who asked for a state change. Recorded in the event log. */
-export type CommandOrigin = "matter" | "hue" | "admin" | "test";
+export type CommandOrigin = "matter" | "wemo" | "admin" | "test";
 
 export interface BridgeCoreEvents {
     deviceAdded: [device: BridgeDevice];

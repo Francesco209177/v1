@@ -6,7 +6,7 @@ import type { DeviceRecord, ExposureChannel, SourceDevice } from "./types.js";
 
 interface RegistryFile {
     version: 1;
-    nextHueId: number;
+    nextSlot: number;
     devices: DeviceRecord[];
 }
 
@@ -16,7 +16,7 @@ export const MAX_DEVICE_NAME_LENGTH = 32;
 /**
  * The persisted list of bridged devices.
  *
- * The registry is what keeps identities stable: a device keeps its id, its name and its Hue light number across
+ * The registry is what keeps identities stable: a device keeps its id, its name and its slot number across
  * restarts and across a new pairing of the same physical unit, so Alexa never sees a duplicate. Changes are written
  * to disk shortly after they happen; {@link flush} forces the write.
  */
@@ -24,7 +24,7 @@ export class DeviceRegistry {
     readonly #file: string | undefined;
     readonly #log: Log;
     readonly #devices = new Map<string, DeviceRecord>();
-    #nextHueId = 1;
+    #nextSlot = 1;
     #dirty = false;
     #writeTimer: NodeJS.Timeout | undefined;
     #writing: Promise<void> = Promise.resolve();
@@ -72,8 +72,8 @@ export class DeviceRegistry {
                 info: record.info ?? {},
             });
         }
-        const highestHueId = Math.max(0, ...data.devices.map(record => record.hueId ?? 0));
-        registry.#nextHueId = Math.max(data.nextHueId ?? 1, highestHueId + 1);
+        const highestSlot = Math.max(0, ...data.devices.map(record => record.slot ?? 0));
+        registry.#nextSlot = Math.max(data.nextSlot ?? 1, highestSlot + 1);
         return registry;
     }
 
@@ -130,7 +130,7 @@ export class DeviceRegistry {
             name: this.#uniqueName(sanitizeName(name ?? device.suggestedName), undefined),
             kind: device.kind,
             exposure: [...exposure],
-            hueId: this.#nextHueId++,
+            slot: this.#nextSlot++,
             createdAt: new Date().toISOString(),
             info: { ...device.info },
         };
@@ -263,7 +263,7 @@ export class DeviceRegistry {
             return;
         }
         this.#dirty = false;
-        const content: RegistryFile = { version: 1, nextHueId: this.#nextHueId, devices: this.list() };
+        const content: RegistryFile = { version: 1, nextSlot: this.#nextSlot, devices: this.list() };
         const text = `${JSON.stringify(content, undefined, 2)}\n`;
         this.#writing = this.#writing
             .then(() => writeFileAtomic(file, text))

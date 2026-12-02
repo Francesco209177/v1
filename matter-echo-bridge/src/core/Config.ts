@@ -50,18 +50,19 @@ export interface BridgeConfig {
         vendorId: number;
         productId: number;
     };
-    /** Emulation of a Philips Hue bridge, the fallback when Alexa cannot use the Matter bridge. */
-    hue: {
+    /**
+     * Emulation of Belkin WeMo sockets, the local fallback for an Echo that cannot use the Matter bridge. The
+     * protocol has no authentication, so it is off unless enabled here.
+     */
+    wemo: {
         enabled: boolean;
-        /** TCP port of the Hue API. Echo devices only talk to port 80. */
-        port: number;
-        /** Address to listen on. Unset listens on all IPv4 addresses. */
-        bindAddress?: string;
-        /** Address announced to Alexa. Unset uses the first non-internal IPv4 address. */
-        advertiseAddress?: string;
-        /** Require the link window (`meb hue link`) before a new client may register. */
-        requireLinkButton: boolean;
-        /** IP addresses allowed to use the Hue API. Empty allows every address of the local network. */
+        /** A device listens on this TCP port plus its slot number. */
+        basePort: number;
+        /** IPv4 address to listen on and to announce to Alexa. Unset uses the first non-internal IPv4 address. */
+        address?: string;
+        /** UDP port of the SSDP responder. Alexa only searches on 1900. */
+        ssdpPort: number;
+        /** IPv4 addresses allowed to use the emulated sockets. Empty allows every private address. */
         allowedClients: string[];
     };
     admin: {
@@ -98,10 +99,10 @@ export const DEFAULT_CONFIG: BridgeConfig = {
         vendorId: 0xfff1,
         productId: 0x8000,
     },
-    hue: {
+    wemo: {
         enabled: false,
-        port: 80,
-        requireLinkButton: true,
+        basePort: 49900,
+        ssdpPort: 1900,
         allowedClients: [],
     },
     admin: { socketPath: "admin.sock" },
@@ -172,24 +173,24 @@ export function configWarnings(config: BridgeConfig): string[] {
             `matterBridge.port is ${config.matterBridge.port}: Alexa only discovers Matter devices on port 5540`,
         );
     }
-    if (config.hue.enabled && config.hue.port !== 80) {
-        warnings.push(`hue.port is ${config.hue.port}: current Echo devices only talk to a Hue bridge on port 80`);
-    }
     const exposure = config.devices.defaultExposure;
-    if (exposure.includes("matter") && exposure.includes("hue")) {
+    if (exposure.includes("matter") && exposure.includes("wemo")) {
         warnings.push(
-            "devices.defaultExposure lists both matter and hue: Alexa will show every device twice if both paths are discovered",
+            "devices.defaultExposure lists both matter and wemo: Alexa will show every device twice if both paths are discovered",
         );
     }
     if (exposure.includes("matter") && !config.matterBridge.enabled) {
         warnings.push("devices.defaultExposure includes matter but matterBridge.enabled is false");
     }
-    if (exposure.includes("hue") && !config.hue.enabled) {
-        warnings.push("devices.defaultExposure includes hue but hue.enabled is false");
+    if (exposure.includes("wemo") && !config.wemo.enabled) {
+        warnings.push("devices.defaultExposure includes wemo but wemo.enabled is false");
     }
-    if (config.hue.enabled && !config.hue.requireLinkButton && config.hue.allowedClients.length === 0) {
+    if (config.wemo.enabled && config.wemo.ssdpPort !== 1900) {
+        warnings.push(`wemo.ssdpPort is ${config.wemo.ssdpPort}: Alexa only searches for WeMo devices on UDP port 1900`);
+    }
+    if (config.wemo.enabled && config.wemo.allowedClients.length === 0) {
         warnings.push(
-            "hue.requireLinkButton is false and hue.allowedClients is empty: every device on the local network can switch the plugs",
+            "wemo.enabled is true and wemo.allowedClients is empty: every device on the local network can switch the exposed plugs; list the IP addresses of your Echo devices",
         );
     }
     if (!config.controller.enabled && config.virtualDevices.length === 0) {
@@ -199,13 +200,12 @@ export function configWarnings(config: BridgeConfig): string[] {
 }
 
 const LOG_LEVELS: readonly string[] = ["debug", "info", "notice", "warn", "error", "fatal"];
-const CHANNELS: readonly string[] = ["matter", "hue"];
+const CHANNELS: readonly string[] = ["matter", "wemo"];
 
 /** Keys that may be absent from the defaults but are valid in a configuration file. */
 const OPTIONAL_KEYS: Record<string, "string" | "number"> = {
     "network.interface": "string",
-    "hue.bindAddress": "string",
-    "hue.advertiseAddress": "string",
+    "wemo.address": "string",
 };
 
 function merge(defaults: unknown, raw: Record<string, unknown>, path: string, problems: string[]): unknown {
@@ -297,17 +297,17 @@ function validate(config: BridgeConfig, problems: string[]): void {
         problems.push("controller.port and matterBridge.port must differ");
     }
 
-    port(config.hue.port, "hue.port");
-    for (const [index, client] of config.hue.allowedClients.entries()) {
-        if (typeof client !== "string" || !/^\d{1,3}(\.\d{1,3}){3}$/.test(client)) {
-            problems.push(`hue.allowedClients[${index}]: must be an IPv4 address`);
+    if (!Number.isInteger(config.wemo.basePort) || config.wemo.basePort < 1024 || config.wemo.basePort > 64000) {
+        problems.push("wemo.basePort: must be a port number between 1024 and 64000");
+    }
+    port(config.wemo.ssdpPort, "wemo.ssdpPort");
+    for (const [index, client] of config.wemo.allowedClients.entries()) {
+        if (typeof client !== "string" || !isIpv4(client)) {
+            problems.push(`wemo.allowedClients[${index}]: must be an IPv4 address`);
         }
     }
-    for (const key of ["bindAddress", "advertiseAddress"] as const) {
-        const value = config.hue[key];
-        if (value !== undefined && !/^\d{1,3}(\.\d{1,3}){3}$/.test(value)) {
-            problems.push(`hue.${key}: must be an IPv4 address`);
-        }
+    if (config.wemo.address !== undefined && !isIpv4(config.wemo.address)) {
+        problems.push("wemo.address: must be an IPv4 address");
     }
 
     if (config.admin.socketPath.trim().length === 0) {
@@ -316,7 +316,7 @@ function validate(config: BridgeConfig, problems: string[]): void {
 
     for (const [index, channel] of config.devices.defaultExposure.entries()) {
         if (!CHANNELS.includes(channel)) {
-            problems.push(`devices.defaultExposure[${index}]: must be "matter" or "hue"`);
+            problems.push(`devices.defaultExposure[${index}]: must be "matter" or "wemo"`);
         }
     }
 
@@ -335,4 +335,9 @@ function validate(config: BridgeConfig, problems: string[]): void {
         seen.add(device.id);
         text(device.name, `virtualDevices[${index}].name`, 32);
     }
+}
+
+function isIpv4(value: string): boolean {
+    const parts = value.split(".");
+    return parts.length === 4 && parts.every(part => /^\d{1,3}$/.test(part) && Number(part) <= 255);
 }
