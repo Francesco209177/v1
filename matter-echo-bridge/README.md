@@ -92,8 +92,10 @@ diagnostica. I dettagli sono in [docs/05-test.md](docs/05-test.md).
 - l'emulazione WeMo con questo modello di Echo;
 - l'immagine Docker, che in questo ambiente non ho potuto costruire.
 
-L'ambiente in cui il progetto è stato sviluppato non ha IPv6, quindi la catena sullo stack di rete reale gira
-solo nel workflow GitHub Actions del repository (`.github/workflows/matter-echo-bridge.yml`).
+L'ambiente in cui il progetto è stato sviluppato non ha IPv6. La catena sullo stack di rete reale (socket UDP,
+mDNS, IPv6) gira quindi nel workflow GitHub Actions del repository
+(`.github/workflows/matter-echo-bridge.yml`), dove è stata superata: presa, bridge e controller erano però sulla
+stessa macchina, non su dispositivi distinti di una rete domestica.
 
 Il bridge usa gli identificativi di test di Matter (vendor 0xFFF1): non è un prodotto certificato e non può
 esserlo senza l'adesione alla Connectivity Standards Alliance.

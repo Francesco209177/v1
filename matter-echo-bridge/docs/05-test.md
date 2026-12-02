@@ -11,6 +11,9 @@ node dist/src/cli/main.js selftest
 MEB_SOAK_SECONDS=3600 node --test dist/test/e2e/soak.test.js   # prova di durata
 ```
 
+`real-network` esegue presa, bridge e controller sullo stack di rete dell'host: prova che il bridge funziona su
+socket veri, ma i tre nodi stanno sulla stessa macchina. Non sostituisce il collaudo con l'Echo (5.4).
+
 I test end-to-end non usano mock del protocollo. Ogni presa, il bridge e il controller che fa la parte dell'Echo
 sono nodi Matter veri (matter.js), ciascuno su un proprio host di una rete IP simulata: scoperta mDNS, abbinamento,
 sessioni cifrate e sottoscrizioni sono quelle reali. La rete simulata permette di staccare un host, come un cavo.
@@ -35,7 +38,8 @@ dell'emulazione WeMo, interfaccia di amministrazione.
 
 ## 5.3 Risultati
 
-Eseguiti nell'ambiente di sviluppo (Node.js 22, Linux, senza IPv6):
+Eseguiti nell'ambiente di sviluppo (Node.js 22, Linux, senza IPv6) e, a ogni push, su un runner Linux di GitHub
+Actions che ha IPv6:
 
 | Suite | Esito |
 | --- | --- |
@@ -44,7 +48,7 @@ Eseguiti nell'ambiente di sviluppo (Node.js 22, Linux, senza IPv6):
 | `soak` da 20 secondi | superato |
 | `soak` da 240 secondi | superato: 564 comandi, 248 pressioni del pulsante, 19 interruzioni; nessuna conferma falsa, memoria stabile |
 | `selftest` | 10 passi, tutti superati |
-| `real-network` | saltato in sviluppo (niente IPv6); gira nel workflow GitHub Actions |
+| `real-network` | saltato in sviluppo (niente IPv6); **superato su GitHub Actions** il 2 dicembre 2026: scoperta mDNS e abbinamento di una presa in 5,4 s, abbinamento del bridge sulla porta 5540 e comando end-to-end in 1,5 s, su socket UDP, multicast e IPv6 reali |
 
 Problemi reali trovati dai test e corretti durante lo sviluppo:
 

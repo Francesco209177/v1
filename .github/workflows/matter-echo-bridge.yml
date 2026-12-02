@@ -9,6 +9,8 @@ on:
     paths:
       - "matter-echo-bridge/**"
       - ".github/workflows/matter-echo-bridge.yml"
+      # Le modifiche alla sola documentazione non consumano minuti.
+      - "!matter-echo-bridge/**/*.md"
   workflow_dispatch:
 
 concurrency:
