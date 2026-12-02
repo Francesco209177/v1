@@ -14,8 +14,9 @@ import { WemoExposer } from "../northbound/wemo/WemoExposer.js";
 import type { DeviceSource } from "../southbound/DeviceSource.js";
 import { MatterControllerSource } from "../southbound/matter/MatterControllerSource.js";
 import { VirtualSource } from "../southbound/virtual/VirtualSource.js";
+import { BRIDGE_VERSION } from "./version.js";
 
-export const BRIDGE_VERSION = "0.1.0";
+export { BRIDGE_VERSION } from "./version.js";
 
 export interface BridgeAppOptions {
     config: BridgeConfig;
@@ -220,6 +221,7 @@ export class BridgeApp {
                 name: device.record.name,
                 kind: device.record.kind,
                 source: device.record.source,
+                sourceKey: device.record.sourceKey,
                 exposure: device.record.exposure,
                 on: device.state.on ?? null,
                 reachable: device.state.reachable,
