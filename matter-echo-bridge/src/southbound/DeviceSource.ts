@@ -39,10 +39,13 @@ export interface DeviceSource {
     stop(): Promise<void>;
 
     /**
-     * Switches a device and resolves once the device confirmed. Rejects when the device does not confirm; the core
-     * applies its own deadline on top.
+     * Switches a device and resolves once the device confirmed. Rejects when the device does not confirm.
+     *
+     * The core applies its own deadline and aborts `signal` when it passes. A source must then stop trying to
+     * deliver the command: a command the user was told had failed must not switch the device seconds later, and it
+     * must not hold up the commands that follow.
      */
-    setOnOff(sourceKey: string, on: boolean): Promise<void>;
+    setOnOff(sourceKey: string, on: boolean, signal?: AbortSignal): Promise<void>;
 
     /**
      * Unpairs a device from the source. With `force` the local pairing is dropped even when the device cannot be

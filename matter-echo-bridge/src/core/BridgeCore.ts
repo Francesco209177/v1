@@ -251,11 +251,15 @@ export class BridgeCore {
                 throw new DeviceUnreachableError(record.name, "its source has not connected to it");
             }
             const timeoutMs = state.reachable ? this.#commandTimeoutMs : this.#unreachableCommandTimeoutMs;
-            await withDeadline(source.setOnOff(record.sourceKey, on), timeoutMs, () =>
-                state.reachable
+            const wasReachable = state.reachable;
+            const abort = new AbortController();
+            await withDeadline(source.setOnOff(record.sourceKey, on, abort.signal), timeoutMs, () => {
+                // Withdraw the command: it must neither arrive late nor block the next one.
+                abort.abort(new Error("command deadline passed"));
+                return wasReachable
                     ? new CommandTimeoutError(record.name, timeoutMs)
-                    : new DeviceUnreachableError(record.name, `no answer within ${timeoutMs} ms`),
-            );
+                    : new DeviceUnreachableError(record.name, `no answer within ${timeoutMs} ms`);
+            });
         } catch (error) {
             this.#metrics.failed++;
             const failure =
@@ -265,6 +269,12 @@ export class BridgeCore {
                           cause: error,
                       });
             state.lastError = failure.message;
+            // A device that did not answer is treated as unreachable from now on: Alexa is told right away and the
+            // next command fails fast. The source's next sign of life from the device reverses this.
+            const unanswered = failure instanceof CommandTimeoutError || failure instanceof DeviceUnreachableError;
+            if (unanswered && entry.attached) {
+                this.#apply(entry, { reachable: false });
+            }
             this.#eventLog.record({
                 level: "error",
                 type: "command-failed",
@@ -287,18 +297,21 @@ export class BridgeCore {
 
     #deviceAvailable(sourceKind: string, device: SourceDevice, reported: SourceDeviceState): void {
         let record = this.#registry.findBySource(sourceKind, device.sourceKey);
-        let rebound = false;
+        let staleSourceKey: string | undefined;
         if (record === undefined && device.hardwareKey !== undefined) {
-            // A known physical unit that comes back under a new source key was paired again. It keeps its record
-            // unless the old key is still live, which would mean two units claim the same hardware identity.
-            const candidates = this.#registry
-                .findByHardwareKey(sourceKind, device.hardwareKey)
-                .filter(candidate => !(this.#entries.get(candidate.id)?.attached ?? false));
+            // A known physical unit that comes back under a new source key was reset and paired again. It keeps its
+            // record, so Alexa keeps seeing the same device. A record whose unit still answers under the old key is
+            // not taken over: that would be a second unit claiming the same hardware identity.
+            const candidates = this.#registry.findByHardwareKey(sourceKind, device.hardwareKey).filter(candidate => {
+                const entry = this.#entries.get(candidate.id);
+                return entry === undefined || !entry.attached || !entry.state.reachable;
+            });
             if (candidates.length === 1) {
                 record = candidates[0];
-                rebound = true;
+                staleSourceKey = record?.sourceKey;
             }
         }
+        const rebound = staleSourceKey !== undefined;
 
         if (record === undefined) {
             record = this.#registry.create(sourceKind, device, this.#defaultExposure);
@@ -336,6 +349,14 @@ export class BridgeCore {
                 deviceId: record.id,
                 deviceName: record.name,
             });
+            // The previous pairing of the unit is dead weight the source would keep trying to reach.
+            const source = this.#sources.get(sourceKind);
+            if (source !== undefined && staleSourceKey !== undefined && staleSourceKey !== device.sourceKey) {
+                const stale = staleSourceKey;
+                source.forget(stale, { force: true }).catch(error => {
+                    this.#log.debug(`Stale pairing ${stale} of "${record?.name}" not removed: ${describeError(error)}`);
+                });
+            }
         }
         const change = this.#apply(entry, reported, { silent: true });
         if (infoChanged) {

@@ -122,7 +122,7 @@ export class BridgeApp {
                     fabricLabel: config.controller.fabricLabel,
                     port: config.controller.port,
                     ipv4: config.network.ipv4,
-                    subscribeMaxIntervalSeconds: config.controller.subscribeMaxIntervalSeconds,
+                    subscribeMaxIntervalSeconds: config.controller.subscribeMaxIntervalSeconds || undefined,
                     ble: config.controller.ble,
                     ownBridge: () => this.#matterBridge?.setupData(),
                 });

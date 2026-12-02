@@ -4,9 +4,10 @@ import { BridgedDeviceBasicInformationClient } from "@matter/main/behaviors/brid
 import { DescriptorClient } from "@matter/main/behaviors/descriptor";
 import { GeneralDiagnosticsClient } from "@matter/main/behaviors/general-diagnostics";
 import { OnOffClient } from "@matter/main/behaviors/on-off";
-import { ManualPairingCodeCodec, QrPairingCodeCodec } from "@matter/main/types";
+import { ManualPairingCodeCodec, QrPairingCodeCodec, StatusResponseError } from "@matter/main/types";
 import { type ClientNode, ControllerBehavior, NetworkClient, NodeConnectionState, type Peers } from "@matter/main/node";
 import type { EventLog } from "../../core/EventLog.js";
+import { withDeadline } from "../../core/BridgeCore.js";
 import { BridgeError, describeError, DeviceUnreachableError } from "../../core/errors.js";
 import type { Log } from "../../core/log.js";
 import type { DeviceInfo, DeviceKind, SourceDevice } from "../../core/types.js";
@@ -120,6 +121,9 @@ type CommissionOptions = Parameters<Peers["commission"]>[0];
 
 const SOURCE_KIND = "matter";
 
+/** How long a node gets to confirm that it left the fabric. */
+const UNPAIR_TIMEOUT_MS = 15_000;
+
 /** Matter device types that are lights; everything else with an On/Off cluster is presented as a plug. */
 const LIGHT_DEVICE_TYPES = new Set([0x0100, 0x0101, 0x010c, 0x010d]);
 
@@ -186,13 +190,23 @@ export class MatterControllerSource implements DeviceSource {
         }
     }
 
-    async setOnOff(sourceKey: string, on: boolean): Promise<void> {
+    async setOnOff(sourceKey: string, on: boolean, signal?: AbortSignal): Promise<void> {
         const unit = this.#unit(sourceKey);
         const commands = unit.endpoint.commandsOf(OnOffClient);
-        if (on) {
-            await commands.on();
-        } else {
-            await commands.off();
+        // matter.js abandons the invocation, retransmissions included, when the signal aborts.
+        const context = signal === undefined ? undefined : { abort: signal };
+        try {
+            if (on) {
+                await commands.on(undefined, context);
+            } else {
+                await commands.off(undefined, context);
+            }
+        } catch (error) {
+            if (error instanceof StatusResponseError) {
+                // The device answered, so it is reachable; it just refused.
+                throw new BridgeError("command-failed", `The device answered with status "${error.id}"`, { cause: error });
+            }
+            throw new DeviceUnreachableError(`node ${sourceKey}`, describeError(error), { cause: error });
         }
     }
 
@@ -216,8 +230,13 @@ export class MatterControllerSource implements DeviceSource {
             throw new BridgeError("device-not-found", `No paired Matter node ${nodeId}`);
         }
         const sourceKeys = [...node.units.keys()];
+        const connected = node.peer.lifecycle.connectionState === NodeConnectionState.Connected;
         try {
-            await node.peer.decommission();
+            if (!connected && options.force) {
+                throw new Error("the node is not connected");
+            }
+            // Without a deadline this would wait for as long as matter.js keeps trying to reach the node.
+            await withDeadline(node.peer.decommission(), UNPAIR_TIMEOUT_MS, () => new Error("no answer in time"));
         } catch (error) {
             if (!options.force) {
                 throw new DeviceUnreachableError(
@@ -472,14 +491,32 @@ export class MatterControllerSource implements DeviceSource {
                 return;
             }
             node.reachable = reachable;
-            for (const unit of node.units.values()) {
-                // On reconnect the cache was refreshed by the new subscription, so the state is reported with it.
-                const on = reachable ? unit.endpoint.maybeStateOf(OnOffClient)?.onOff : undefined;
-                this.#sink?.deviceState(unit.sourceKey, on === undefined ? { reachable } : { reachable, on });
+            if (!reachable) {
+                for (const unit of node.units.values()) {
+                    this.#sink?.deviceState(unit.sourceKey, { reachable: false });
+                }
+                return;
             }
+            // On reconnect the new subscription refreshed the cache, so the units are announced again with their
+            // current description and state. This also covers endpoints that appeared while the node was away.
+            this.#scan(node, { reannounce: true });
         };
         peer.lifecycle.connectionStateChanged.on(onConnection);
         node.observers.push(() => peer.lifecycle.connectionStateChanged.off(onConnection));
+
+        // Every report or keepalive of the subscription is a sign of life. It restores "reachable" for a unit the
+        // core marked unreachable after a command that went unanswered while the session itself survived.
+        const onAlive = () => {
+            if (!node.reachable) {
+                return;
+            }
+            for (const unit of node.units.values()) {
+                this.#sink?.deviceState(unit.sourceKey, { reachable: true });
+            }
+        };
+        const networkEvents = peer.eventsOf(NetworkClient);
+        networkEvents.subscriptionAlive.on(onAlive);
+        node.observers.push(() => networkEvents.subscriptionAlive.off(onAlive));
 
         if (peer.lifecycle.isSeeded) {
             this.#scan(node);
@@ -505,23 +542,26 @@ export class MatterControllerSource implements DeviceSource {
             .catch(error => this.#log.warn(`Node ${node.nodeId}: report interval not applied: ${describeError(error)}`));
     }
 
-    /** Reports every endpoint of a node that can be switched and that is not tracked yet. */
-    #scan(node: TrackedNode): void {
+    /**
+     * Reports the endpoints of a node that can be switched. New ones are tracked and announced; with `reannounce`
+     * the ones already tracked are announced again.
+     */
+    #scan(node: TrackedNode, options?: { reannounce?: boolean }): void {
         const switchable = [...node.peer.endpoints].filter(endpoint => isSwitchable(endpoint));
-        for (const endpoint of switchable) {
+        for (const [index, endpoint] of switchable.entries()) {
             const sourceKey = `${node.nodeId}/${endpoint.number}`;
-            if (node.units.has(sourceKey)) {
+            const known = node.units.has(sourceKey);
+            if (known && !options?.reannounce) {
                 continue;
             }
-            const unit: TrackedUnit = { sourceKey, endpoint, observers: [] };
-            node.units.set(sourceKey, unit);
-
-            const onOffChanged = (on: boolean) => this.#sink?.deviceState(sourceKey, { on });
-            const events = endpoint.eventsOf(OnOffClient);
-            events.onOff$Changed.on(onOffChanged);
-            unit.observers.push(() => events.onOff$Changed.off(onOffChanged));
-
-            const index = switchable.indexOf(endpoint);
+            if (!known) {
+                const unit: TrackedUnit = { sourceKey, endpoint, observers: [] };
+                node.units.set(sourceKey, unit);
+                const onOffChanged = (on: boolean) => this.#sink?.deviceState(sourceKey, { on });
+                const events = endpoint.eventsOf(OnOffClient);
+                events.onOff$Changed.on(onOffChanged);
+                unit.observers.push(() => events.onOff$Changed.off(onOffChanged));
+            }
             this.#sink?.deviceAvailable(describeUnit(node, endpoint, sourceKey, switchable.length, index), {
                 on: endpoint.maybeStateOf(OnOffClient)?.onOff,
                 reachable: node.reachable,

@@ -25,8 +25,12 @@ export interface BridgeConfig {
         enabled: boolean;
         port: number;
         fabricLabel: string;
-        /** See `MatterControllerOptions.subscribeMaxIntervalSeconds`. */
-        subscribeMaxIntervalSeconds?: number;
+        /**
+         * Longest interval in seconds at which a plug must report even when nothing changed. Matter declares a silent
+         * device lost only after this interval plus about 40 seconds of retransmissions, so a lower value detects a
+         * vanished plug sooner at the cost of a little more traffic. 0 lets matter.js choose per device.
+         */
+        subscribeMaxIntervalSeconds: number;
         /** Use Bluetooth LE for commissioning. Needs the optional `@matter/nodejs-ble` package. */
         ble: boolean;
         /** How long to wait at startup for paired plugs to connect before the devices are shown to Alexa. */
@@ -80,6 +84,7 @@ export const DEFAULT_CONFIG: BridgeConfig = {
         enabled: true,
         port: 5541,
         fabricLabel: "Matter Echo Bridge",
+        subscribeMaxIntervalSeconds: 30,
         ble: false,
         startupSettleSeconds: 8,
     },
@@ -199,7 +204,6 @@ const CHANNELS: readonly string[] = ["matter", "hue"];
 /** Keys that may be absent from the defaults but are valid in a configuration file. */
 const OPTIONAL_KEYS: Record<string, "string" | "number"> = {
     "network.interface": "string",
-    "controller.subscribeMaxIntervalSeconds": "number",
     "hue.bindAddress": "string",
     "hue.advertiseAddress": "string",
 };
@@ -275,9 +279,7 @@ function validate(config: BridgeConfig, problems: string[]): void {
     port(config.controller.port, "controller.port");
     text(config.controller.fabricLabel, "controller.fabricLabel", 32);
     range(config.controller.startupSettleSeconds, "controller.startupSettleSeconds", 0, 120);
-    if (config.controller.subscribeMaxIntervalSeconds !== undefined) {
-        range(config.controller.subscribeMaxIntervalSeconds, "controller.subscribeMaxIntervalSeconds", 1, 3600);
-    }
+    range(config.controller.subscribeMaxIntervalSeconds, "controller.subscribeMaxIntervalSeconds", 0, 3600);
 
     range(config.commands.timeoutMs, "commands.timeoutMs", 500, 60000);
     range(config.commands.unreachableTimeoutMs, "commands.unreachableTimeoutMs", 200, 60000);
