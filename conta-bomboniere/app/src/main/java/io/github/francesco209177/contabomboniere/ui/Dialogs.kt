@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import io.github.francesco209177.contabomboniere.R
 import io.github.francesco209177.contabomboniere.data.Delivery
 import io.github.francesco209177.contabomboniere.data.Ledger
@@ -53,6 +54,12 @@ import java.time.LocalDate
 
 private const val MAX_NOTE_LENGTH = 80
 private const val MILLIS_PER_DAY = 86_400_000L
+
+// Le finestre con un campo di testo prendono tutta la larghezza e si danno da sole il margine.
+// Con la larghezza scelta da Android, nelle prove con Robolectric un campo di testo dentro la
+// finestra non smette mai di ridisporsi e la prova resta in attesa per sempre.
+private val FormDialogProperties = DialogProperties(usePlatformDefaultWidth = false)
+private val FormDialogModifier = Modifier.padding(horizontal = 24.dp)
 
 /** Inserimento di una nuova consegna, oppure correzione di [existing]. */
 @Composable
@@ -75,6 +82,8 @@ fun DeliveryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = FormDialogModifier,
+        properties = FormDialogProperties,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -195,6 +204,8 @@ fun PersonNameDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = FormDialogModifier,
+        properties = FormDialogProperties,
         title = {
             Text(
                 if (person == null) {
