@@ -1,6 +1,6 @@
 # Compila l'APK di Conta Bomboniere a ogni push che tocca la cartella conta-bomboniere.
 # L'APK si scarica in fondo alla pagina dell'esecuzione, sotto Artifacts, insieme alle
-# anteprime delle schermate. Poi lo stesso APK viene collaudato su un emulatore Android.
+# anteprime delle schermate. Lo stesso APK viene poi collaudato su un emulatore Android.
 name: APK Conta Bomboniere
 
 on:
@@ -32,11 +32,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: APK
+      - name: Compila l'APK
         run: ./gradlew assembleRelease
-
-      - name: Prove
-        run: ./gradlew testDebugUnitTest
 
       - name: Rinomina l'APK
         run: cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/ContaBomboniere.apk"
@@ -47,11 +44,38 @@ jobs:
           path: ContaBomboniere.apk
           if-no-files-found: error
 
+  prove:
+    name: Prove automatiche
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: conta-bomboniere
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prove
+        run: ./gradlew testDebugUnitTest
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: anteprime
           path: conta-bomboniere/app/build/anteprime
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnosi
+          path: conta-bomboniere/app/build/diagnosi
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4

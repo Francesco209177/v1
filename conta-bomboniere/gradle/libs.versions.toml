@@ -9,6 +9,7 @@ serializationJson = "1.12.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 roborazzi = "1.80.0"
+espresso = "3.7.0"
 
 [libraries]
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -22,6 +23,7 @@ serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serializ
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
+espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

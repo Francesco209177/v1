@@ -78,7 +78,9 @@ fun PersonScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 text = { Text(stringResource(R.string.add_delivery)) },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                // Material toglie il testo del pulsante dalla lettura ad alta voce: l'etichetta
+                // per chi usa TalkBack deve stare sull'icona.
+                icon = { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_delivery)) },
                 onClick = onAddDelivery,
             )
         },

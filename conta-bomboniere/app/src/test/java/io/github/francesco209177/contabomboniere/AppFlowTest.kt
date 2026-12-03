@@ -33,6 +33,10 @@ class AppFlowTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    init {
+        failFastWhenNotIdle()
+    }
+
     private val ledgerFile: File
         get() = File(RuntimeEnvironment.getApplication().filesDir, BomboniereApplication.LEDGER_FILE_NAME)
 
@@ -87,7 +91,7 @@ class AppFlowTest {
     @Test
     fun `dalla scheda di una persona una consegna si corregge, si elimina e si ripristina`() {
         compose.onNodeWithText("Vecchia").performClick()
-        compose.onNodeWithText("Aggiungi consegna").performClick()
+        compose.onNodeWithContentDescription("Aggiungi consegna").performClick()
         addDelivery("30")
         compose.onNodeWithText("Totale").assertTextContains("30")
 

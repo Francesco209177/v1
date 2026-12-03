@@ -277,7 +277,8 @@ private fun PersonCard(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    // Accanto a un totale di tre o più cifre la data non sta su una riga sola.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

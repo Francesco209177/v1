@@ -87,4 +87,5 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.espresso.core)
 }

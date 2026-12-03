@@ -40,6 +40,10 @@ class PreviewScreenshots {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
+    init {
+        failFastWhenNotIdle()
+    }
+
     @Test
     fun `schermate con il tema chiaro`() {
         capture("1-conteggio")
