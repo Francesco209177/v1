@@ -59,8 +59,16 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            // Senza questa proprietà Roborazzi non scrive le immagini di anteprima.
-            all { it.systemProperty("roborazzi.test.record", "true") }
+            all {
+                // Senza questa proprietà Roborazzi non scrive le immagini di anteprima.
+                it.systemProperty("roborazzi.test.record", "true")
+                // Robolectric scarica da sé l'Android simulato: anche lui dalla copia di Maven Central.
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2",
+                )
+                it.systemProperty("robolectric.dependency.repo.id", "copia-di-maven-central")
+            }
         }
     }
 }
