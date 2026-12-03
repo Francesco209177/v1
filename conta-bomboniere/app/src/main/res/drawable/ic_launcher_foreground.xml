@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Ciuffo del sacchetto sopra il nodo -->
+    <path
+        android:fillColor="#FFE3EA"
+        android:pathData="M47,47 L37,32 Q54,25 71,32 L61,47 Z" />
+    <!-- Corpo del sacchetto -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,46 H62 C70,52 76,59 76,67 C76,78 66,85 54,85 C42,85 32,78 32,67 C32,59 38,52 46,46 Z" />
+    <!-- Cuore -->
+    <path
+        android:fillColor="#A63D5F"
+        android:pathData="M54,76 C47,70.5 44.5,67.5 44.5,64.5 C44.5,61.7 46.6,59.8 49,59.8 C51,59.8 52.8,60.9 54,62.7 C55.2,60.9 57,59.8 59,59.8 C61.4,59.8 63.5,61.7 63.5,64.5 C63.5,67.5 61,70.5 54,76 Z" />
+    <!-- Fiocco: due asole e il nodo -->
+    <path
+        android:fillColor="#F7C5D1"
+        android:pathData="M54,46.5 C47,38 39,38.5 38,43.5 C37,48.5 46,51 54,46.5 Z" />
+    <path
+        android:fillColor="#F7C5D1"
+        android:pathData="M54,46.5 C61,38 69,38.5 70,43.5 C71,48.5 62,51 54,46.5 Z" />
+    <path
+        android:fillColor="#E296AB"
+        android:pathData="M50,46.5 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z" />
+</vector>

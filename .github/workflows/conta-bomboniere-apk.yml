@@ -1,0 +1,62 @@
+# Compila l'APK di Conta Bomboniere a ogni push che tocca la cartella conta-bomboniere.
+# L'APK si scarica in fondo alla pagina dell'esecuzione, sotto Artifacts, insieme alle
+# anteprime delle schermate.
+name: APK Conta Bomboniere
+
+on:
+  push:
+    paths:
+      - "conta-bomboniere/**"
+      - ".github/workflows/conta-bomboniere-apk.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: conta-bomboniere-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: conta-bomboniere
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: APK
+        run: ./gradlew assembleRelease
+
+      - name: Prove
+        run: ./gradlew testDebugUnitTest
+
+      - name: Rinomina l'APK
+        run: cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/ContaBomboniere.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ContaBomboniere-apk
+          path: ContaBomboniere.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anteprime
+          path: conta-bomboniere/app/build/anteprime
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapporto-prove
+          path: conta-bomboniere/app/build/reports/tests
+          if-no-files-found: ignore

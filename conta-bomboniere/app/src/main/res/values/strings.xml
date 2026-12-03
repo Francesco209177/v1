@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Conta Bomboniere</string>
+
+    <!-- Schede e menu -->
+    <string name="tab_count">Conteggio</string>
+    <string name="tab_history">Storico</string>
+    <string name="menu_more">Altro</string>
+    <string name="menu_share">Condividi riepilogo</string>
+    <string name="menu_backup">Salva backup</string>
+    <string name="menu_restore">Ripristina backup</string>
+
+    <!-- Totali -->
+    <string name="period_all">Sempre</string>
+    <string name="total_all">Totale bomboniere</string>
+    <string name="total_year">Bomboniere nel %1$s</string>
+    <string name="total_month">Bomboniere di %1$s</string>
+    <string name="stat_total">Totale</string>
+    <plurals name="deliveries">
+        <item quantity="one">%1$s consegna</item>
+        <item quantity="other">%1$s consegne</item>
+    </plurals>
+    <string name="total_details">%1$s · ultima: %2$s</string>
+    <string name="no_deliveries_yet">Ancora nessuna consegna</string>
+    <string name="no_deliveries_in_period">Nessuna consegna in questo periodo</string>
+    <string name="person_last_delivery">Ultima: %1$s, +%2$s</string>
+    <string name="person_no_deliveries">Nessuna consegna</string>
+
+    <!-- Persone -->
+    <string name="add_person">Aggiungi persona</string>
+    <string name="new_person_title">Nuova persona</string>
+    <string name="rename_person_title">Rinomina %1$s</string>
+    <string name="person_name_label">Nome</string>
+    <string name="person_name_taken">C\'è già una persona con questo nome</string>
+    <string name="rename">Rinomina</string>
+    <string name="delete_person">Elimina persona</string>
+    <string name="delete_person_title">Eliminare %1$s?</string>
+    <string name="delete_person_empty">Non ha consegne registrate.</string>
+    <string name="delete_person_warning">Verranno eliminate anche le sue consegne (%1$s, %2$s bomboniere in tutto). Non si può annullare.</string>
+
+    <!-- Consegne -->
+    <string name="add_delivery">Aggiungi consegna</string>
+    <string name="add_delivery_for">Aggiungi consegna di %1$s</string>
+    <string name="new_delivery_title">%1$s · nuova consegna</string>
+    <string name="edit_delivery_title">%1$s · modifica consegna</string>
+    <string name="edit_delivery">Modifica</string>
+    <string name="delete_delivery">Elimina consegna</string>
+    <string name="quantity_label">Quante bomboniere</string>
+    <string name="date_label">Data</string>
+    <string name="change_date">Cambia data</string>
+    <string name="note_label">Nota (facoltativa)</string>
+    <plurals name="delivery_added">
+        <item quantity="one">Aggiunta %1$s bomboniera a %2$s</item>
+        <item quantity="other">Aggiunte %1$s bomboniere a %2$s</item>
+    </plurals>
+    <string name="delivery_updated">Consegna aggiornata</string>
+    <string name="delivery_deleted">Consegna eliminata</string>
+    <string name="history_empty_title">Ancora nessuna consegna</string>
+    <string name="history_empty_text">Nella scheda Conteggio tocca + accanto a una persona per registrare quante bomboniere ha portato.</string>
+    <string name="person_empty_text">Tocca «Aggiungi consegna» per registrare quante bomboniere ha portato.</string>
+
+    <!-- Pulsanti -->
+    <string name="save">Salva</string>
+    <string name="add">Aggiungi</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete">Elimina</string>
+    <string name="ok">OK</string>
+    <string name="back">Indietro</string>
+    <string name="undo">Annulla</string>
+
+    <!-- Riepilogo da condividere -->
+    <string name="share_title_all">Bomboniere al %1$s</string>
+    <string name="share_title_period">Bomboniere, %1$s</string>
+    <string name="share_total">Totale: %1$s</string>
+
+    <!-- Backup -->
+    <string name="backup_saved">Backup salvato</string>
+    <string name="backup_failed">Non sono riuscito a salvare il backup</string>
+    <string name="restore_invalid">Il file scelto non è un backup di Conta Bomboniere</string>
+    <string name="restore_done">Backup ripristinato</string>
+    <string name="restore_title">Ripristinare il backup?</string>
+    <string name="restore_text">I dati di adesso (%1$s) verranno sostituiti da quelli del backup: %2$s, %3$s.</string>
+    <plurals name="people">
+        <item quantity="one">%1$s persona</item>
+        <item quantity="other">%1$s persone</item>
+    </plurals>
+    <string name="restore_confirm">Ripristina</string>
+    <string name="no_file_picker">Su questo dispositivo non c\'è un\'app per scegliere i file</string>
+</resources>
