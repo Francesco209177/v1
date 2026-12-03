@@ -77,7 +77,8 @@ def main():
     adb("install", apk)
     start_app()
     wait_for("Totale bomboniere")
-    for name in ("Bono", "Vecchia", "Brenna", "Eroide"):
+    # Le altre persone stanno più in basso e su uno schermo piccolo non si vedono senza scorrere.
+    for name in ("Bono", "Vecchia"):
         wait_for(name)
     screenshot(folder, "1-primo-avvio")
 
