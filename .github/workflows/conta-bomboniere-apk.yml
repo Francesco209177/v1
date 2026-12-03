@@ -1,6 +1,6 @@
 # Compila l'APK di Conta Bomboniere a ogni push che tocca la cartella conta-bomboniere.
 # L'APK si scarica in fondo alla pagina dell'esecuzione, sotto Artifacts, insieme alle
-# anteprime delle schermate.
+# anteprime delle schermate. Poi lo stesso APK viene collaudato su un emulatore Android.
 name: APK Conta Bomboniere
 
 on:
@@ -59,4 +59,38 @@ jobs:
         with:
           name: rapporto-prove
           path: conta-bomboniere/app/build/reports/tests
+          if-no-files-found: ignore
+
+  collaudo:
+    name: Collaudo su emulatore
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ContaBomboniere-apk
+
+      # Senza KVM l'emulatore sarebbe troppo lento.
+      - name: Abilita KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: python3 conta-bomboniere/ci/collaudo.py ContaBomboniere.apk collaudo
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collaudo-emulatore
+          path: collaudo
           if-no-files-found: ignore

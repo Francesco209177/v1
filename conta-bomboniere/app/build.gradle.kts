@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "io.github.francesco209177.contabomboniere"
-    compileSdk = 37
+    // Compose 1.13 richiede almeno l'API 37.1.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.francesco209177.contabomboniere"
