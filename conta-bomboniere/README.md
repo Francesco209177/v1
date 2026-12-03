@@ -29,3 +29,6 @@ Servono JDK 21 e l'SDK Android (API 37).
 ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
 ./gradlew testDebugUnitTest   # prove; salva anche le anteprime in app/build/anteprime
 ```
+
+`ci/collaudo.py` installa l'APK su un emulatore pulito collegato con adb, registra una consegna e
+controlla che resti dopo il riavvio dell'app; GitHub Actions lo esegue a ogni compilazione.

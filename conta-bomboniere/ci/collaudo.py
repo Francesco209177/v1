@@ -85,6 +85,7 @@ def main():
     tap("Aggiungi consegna di Bono")
     wait_for("Quante bomboniere")
     adb("shell", "input", "text", "12")
+    wait_for("12")
     screenshot(folder, "2-nuova-consegna")
     tap("Salva")
     wait_for("Aggiunte 12 bomboniere a Bono")
