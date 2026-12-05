@@ -102,6 +102,8 @@ export interface OpzioniBanco {
   casa?: string;
   /** un secondo processo: stesso portafoglio, stesso Telegram, stessi prezzi e orologio di un altro banco */
   gemelloDi?: Banco;
+  /** come dal vivo: tiene da parte le barre di oggi e a fine giornata le salva in questa cartella */
+  salvaBarreIn?: string;
 }
 
 export function banco(o: OpzioniBanco = {}): Banco {
@@ -114,7 +116,7 @@ export function banco(o: OpzioniBanco = {}): Banco {
   const tg = o.gemelloDi?.tg ?? new TelegramFinto(CHAT, orologio);
   const motore = new MotoreFinto();
   const esecutore = new PortafoglioSimulato(o.gemelloDi ? fileSimulato(o.gemelloDi.ambiente) : fileSimulato(ambiente), regole.limiti.capitale);
-  const desk = new Desk({ regole, orologio, fonte, esecutore, cervello: new Cervello(motore.motore), telegram: new Telegram(tg.trasporto, CHAT, orologio), ambiente, segreti: ["TOKEN-SEGRETISSIMO", CHAT] });
+  const desk = new Desk({ regole, orologio, fonte, esecutore, cervello: new Cervello(motore.motore), telegram: new Telegram(tg.trasporto, CHAT, orologio), ambiente, segreti: ["TOKEN-SEGRETISSIMO", CHAT], salvaBarreIn: o.salvaBarreIn });
   if (!o.gemelloDi) tg.prossimoAggiornamento = desk.stato.ultimoAggiornamento + 1;
   const b: Banco = {
     casa,

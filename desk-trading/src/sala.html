@@ -1,0 +1,1340 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala operativa · desk simulato</title>
+<style>
+  /* I colori hanno un ruolo, non un nome: chiaro e scuro si scambiano qui e basta. */
+  .viz-root {
+    color-scheme: light;
+    --plane: #f9f9f9; --surface-1: #ffffff; --surface-2: #f3f3f3;
+    --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11, 11, 11, 0.10);
+    --su: #257de0; --giu: #ec4647; --accento: #257de0;
+    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+    --delta-su: #006c10; --delta-giu: #b3282a;
+    --velo: rgba(255, 255, 255, 0.72);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --plane: #0b0b0b; --surface-1: #191919; --surface-2: #222222;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
+      --su: #338ced; --giu: #eb6263; --accento: #338ced;
+      --delta-su: #53c556; --delta-giu: #f08a8b;
+      --velo: rgba(25, 25, 25, 0.72);
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --plane: #0b0b0b; --surface-1: #191919; --surface-2: #222222;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
+    --su: #338ced; --giu: #eb6263; --accento: #338ced;
+    --delta-su: #53c556; --delta-giu: #f08a8b;
+    --velo: rgba(25, 25, 25, 0.72);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--plane); color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p, figure { margin: 0; }
+  button, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muto { color: var(--text-secondary); }
+  [hidden] { display: none !important; }
+
+  /* ───────── testata e filtri: una riga sola, sopra tutto quello che governano */
+  .testata {
+    position: sticky; top: 0; z-index: 20;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "marchio filtri orologio";
+    align-items: center; gap: 8px 18px;
+    padding: 10px 20px; background: var(--surface-1); border-bottom: 1px solid var(--border);
+  }
+  .marchio { grid-area: marchio; }
+  .filtri { grid-area: filtri; }
+  .orologio { grid-area: orologio; }
+  .marchio { display: flex; align-items: center; gap: 10px; margin-right: 6px; }
+  .marchio h1 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  .bollo {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    font-size: 11px; font-weight: 650; letter-spacing: 0.08em;
+  }
+  .bollo::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--warning); transform: rotate(45deg); }
+  .filtri { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .filtri label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+  select, .tasto {
+    height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-1); color: var(--text-primary); cursor: pointer;
+  }
+  select:hover, .tasto:hover { background: var(--surface-2); }
+  select:focus-visible, .tasto:focus-visible, .titolo-scheda:focus-visible, #grafico:focus-visible, #tempo:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+  .tasto[aria-pressed="true"], .tasto[aria-checked="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  .tasto:disabled { opacity: 0.45; cursor: default; }
+  .gruppo { display: inline-flex; }
+  .gruppo .tasto { border-radius: 0; margin-left: -1px; }
+  .gruppo .tasto:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+  .gruppo .tasto:last-child { border-radius: 0 8px 8px 0; }
+  #gioca { min-width: 108px; font-weight: 600; }
+  .orologio { text-align: right; line-height: 1.2; white-space: nowrap; }
+  .orologio b { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .orologio span { display: block; font-size: 11px; color: var(--text-secondary); }
+
+  main { max-width: 1560px; margin: 0 auto; padding: 16px 20px 40px; display: grid; gap: 14px; }
+  .carta { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  .carta > h2, .capo h2 { font-size: 13px; font-weight: 650; }
+  .capo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 8px; }
+  .capo .spinta { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  /* ───────── le cifre in alto */
+  .cifre { display: grid; grid-template-columns: minmax(260px, 1.5fr) repeat(4, minmax(150px, 1fr)); gap: 14px; }
+  .cifra .etichetta { font-size: 12px; color: var(--text-secondary); }
+  .cifra .valore { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; margin-top: 2px; }
+  .cifra.eroe .valore { font-size: 50px; }
+  .cifra .sotto { font-size: 12px; color: var(--text-secondary); margin-top: 4px; min-height: 17px; }
+  .delta.su { color: var(--delta-su); }
+  .delta.giu { color: var(--delta-giu); }
+  .avvisi { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .avviso { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; }
+
+  /* i segni di esito: la forma e la parola dicono cosa è successo, il colore aiuta soltanto */
+  .segno { display: inline-block; width: 9px; height: 9px; flex: none; background: var(--text-secondary); border-radius: 50%; }
+  .segno.si { background: var(--good); }
+  .segno.no, .segno.veto { background: var(--critical); border-radius: 1px; }
+  .segno.allarme { background: var(--warning); border-radius: 1px; transform: rotate(45deg) scale(0.85); }
+  .segno.attesa { background: transparent; border: 2px solid var(--text-secondary); }
+  .esito { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+  /* ───────── griglia centrale */
+  .griglia { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+  .colonna { display: grid; gap: 14px; min-width: 0; }
+
+  /* ───────── il grafico */
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-secondary); }
+  figure > .legenda { margin-bottom: 8px; }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .legenda i { display: inline-block; flex: none; }
+  .chiave-su, .chiave-giu { width: 6px; height: 12px; border-radius: 1px; }
+  .chiave-su { background: var(--su); }
+  .chiave-giu { background: var(--giu); }
+  .chiave-sospetto { width: 6px; height: 12px; border-radius: 1px; background: var(--text-secondary); }
+  .chiave-linea { width: 16px; border-top: 1px dashed var(--text-secondary); }
+  .chiave-cerchio { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-secondary); }
+  .chiave-tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
+  .chiave-tri.compra { border-bottom: 9px solid var(--text-primary); }
+  .chiave-tri.vendi { border-top: 9px solid var(--text-primary); }
+  .prezzo-fuoco { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+  .quadro { position: relative; }
+  #grafico { display: block; width: 100%; height: 360px; border-radius: 8px; touch-action: none; }
+  #grafico text, #nastro text { font: 11px system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; fill: var(--text-secondary); }
+  #grafico text.forte { fill: var(--text-primary); font-weight: 600; }
+  .fumetto {
+    position: absolute; z-index: 5; pointer-events: none; min-width: 170px; max-width: 300px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); font-size: 12px;
+  }
+  .fumetto .quando { color: var(--text-secondary); margin-bottom: 4px; }
+  .fumetto dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; margin: 0; }
+  .fumetto dt { color: var(--text-secondary); }
+  .fumetto dd { margin: 0; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .fumetto .fatto { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--grid); }
+  .tabella-dati { max-height: 360px; overflow: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 11.5px; padding: 5px 8px; border-bottom: 1px solid var(--axis); position: sticky; top: 0; background: var(--surface-1); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  td.d, th.d { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  .scorre { max-height: 330px; overflow: auto; }
+  .perche { color: var(--text-secondary); display: block; max-width: 34ch; }
+
+  /* ───────── il nastro della giornata */
+  #nastro { display: block; width: 100%; height: 196px; cursor: pointer; touch-action: none; }
+  #tempo { width: 100%; margin: 2px 0 0; accent-color: var(--text-primary); }
+
+  /* ───────── i pezzi del desk */
+  .pezzi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .pezzo { display: flex; flex-direction: column; gap: 6px; transition: box-shadow 0.5s ease, border-color 0.5s ease; }
+  .pezzo.parla { border-color: var(--accento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accento) 22%, transparent); transition-duration: 0s; }
+  .pezzo h3 { font-size: 14px; font-weight: 650; }
+  .pezzo .chi { font-size: 11.5px; color: var(--text-secondary); }
+  .pezzo .conti { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; }
+  .pezzo .conti b { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .pezzo .ultima { font-size: 12px; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 35px; }
+
+  /* ───────── il telefono */
+  .telefono { position: sticky; top: 64px; }
+  .scocca {
+    border-radius: 34px; padding: 10px; background: var(--surface-1); border: 1px solid var(--border);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.16);
+  }
+  .schermo { border-radius: 26px; overflow: hidden; background: var(--plane); display: flex; flex-direction: column; height: min(690px, calc(100vh - 96px)); border: 1px solid var(--border); }
+  .barra-chat { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface-1); border-bottom: 1px solid var(--border); }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-size: 15px; }
+  .barra-chat b { display: block; font-size: 13.5px; }
+  .barra-chat small { color: var(--text-secondary); font-size: 11px; }
+  .chat { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .nuvola { max-width: 88%; padding: 7px 10px 8px; border-radius: 14px 14px 14px 4px; background: var(--surface-1); border: 1px solid var(--border); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; align-self: flex-start; }
+  .nuvola.mia { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: color-mix(in srgb, var(--accento) 16%, var(--surface-1)); }
+  .nuvola.persa { opacity: 0.55; }
+  .nuvola .capo-msg { display: block; font-size: 10.5px; color: var(--text-secondary); margin-bottom: 3px; }
+  .nuvola.nuova { animation: entra 0.22s ease-out; }
+  @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+  .tasti-finti { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 88%; align-self: flex-start; width: 88%; }
+  .tasti-finti span { text-align: center; padding: 6px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-1); font-size: 12px; color: var(--text-secondary); }
+  .tasti-finti span.scelto { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); font-weight: 600; }
+  .tasti-finti.chiusi span:not(.scelto) { opacity: 0.45; }
+  .piede-chat { padding: 8px 12px; font-size: 11px; color: var(--text-secondary); background: var(--surface-1); border-top: 1px solid var(--border); text-align: center; }
+
+  /* ───────── i titoli */
+  .titoli { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .titolo-scheda { text-align: left; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-1); cursor: pointer; }
+  .titolo-scheda:hover { background: var(--surface-2); }
+  .titolo-scheda[aria-pressed="true"] { border-color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-primary); }
+  .titolo-scheda b { font-size: 13.5px; }
+  .titolo-scheda .riga { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .titolo-scheda .p { font-size: 17px; font-weight: 650; }
+  .titolo-scheda small { font-size: 11.5px; color: var(--text-secondary); display: block; min-height: 16px; }
+
+  .due { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; }
+  .vuoto { padding: 44px 20px; text-align: center; color: var(--text-secondary); }
+  .vuoto code { background: var(--surface-2); padding: 1px 6px; border-radius: 5px; color: var(--text-primary); }
+  .nota-piede { font-size: 12px; color: var(--text-secondary); text-align: center; }
+
+  @media (max-width: 1180px) {
+    .griglia { grid-template-columns: minmax(0, 1fr); }
+    .telefono { position: static; max-width: 420px; justify-self: center; width: 100%; }
+    .cifre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cifra.eroe { grid-column: 1 / -1; }
+    .due { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 860px) {
+    .testata { position: static; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "marchio orologio" "filtri filtri"; }
+  }
+  @media (max-width: 640px) {
+    .cifra.eroe .valore { font-size: 40px; }
+    main { padding: 12px 10px 32px; }
+    .testata { padding: 8px 10px; }
+    .pezzi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nuvola.nuova { animation: none; }
+    .pezzo, .pezzo.parla { transition: none; box-shadow: none; }
+  }
+</style>
+</head>
+<body class="viz-root">
+
+<header class="testata">
+  <div class="marchio">
+    <h1>Sala operativa</h1>
+    <span class="bollo" title="Tutto quello che vedi è un portafoglio simulato: nessun soldo vero">SIMULAZIONE</span>
+  </div>
+  <div class="filtri">
+    <select id="ambito" aria-label="Quali giornate guardare: dal vivo, replay o addestramento"></select>
+    <label>Giorno <select id="giorno"></select></label>
+    <label>Titolo <select id="fuoco" title="Il titolo a fuoco nel grafico"></select></label>
+    <button class="tasto" id="gioca" type="button">▶ Riproduci</button>
+    <div class="gruppo" role="radiogroup" aria-label="Velocità di riproduzione" id="velocita">
+      <button class="tasto" type="button" role="radio" data-v="60" title="Un minuto di borsa al secondo">60×</button>
+      <button class="tasto" type="button" role="radio" data-v="300" title="Cinque minuti di borsa al secondo">300×</button>
+      <button class="tasto" type="button" role="radio" data-v="900" title="Un quarto d'ora di borsa al secondo">900×</button>
+    </div>
+    <button class="tasto" id="vivo" type="button" aria-pressed="false" title="Segue il desk mentre lavora">● Dal vivo</button>
+    <button class="tasto" id="tema" type="button" title="Passa da chiaro a scuro e viceversa">Tema</button>
+  </div>
+  <div class="orologio" aria-live="off"><b id="ora">--:--</b><span id="oraMia"></span></div>
+</header>
+
+<main id="sala" hidden>
+  <section class="cifre" aria-label="Portafoglio simulato">
+    <div class="carta cifra eroe">
+      <div class="etichetta">Patrimonio simulato</div>
+      <div class="valore" id="patrimonio">–</div>
+      <div class="sotto" id="patrimonioSotto"></div>
+      <div class="avvisi" id="avvisi"></div>
+    </div>
+    <div class="carta cifra">
+      <div class="etichetta">Risultato del giorno</div>
+      <div class="valore delta" id="risultato">–</div>
+      <div class="sotto" id="risultatoSotto"></div>
+    </div>
+    <div class="carta cifra">
+      <div class="etichetta">Saldo libero</div>
+      <div class="valore" id="saldo">–</div>
+      <div class="sotto" id="saldoSotto"></div>
+    </div>
+    <div class="carta cifra">
+      <div class="etichetta">Posizioni aperte</div>
+      <div class="valore" id="aperte">–</div>
+      <div class="sotto" id="aperteSotto"></div>
+    </div>
+    <div class="carta cifra">
+      <div class="etichetta">Operazioni registrate oggi</div>
+      <div class="valore" id="operazioni">–</div>
+      <div class="sotto" id="operazioniSotto"></div>
+    </div>
+  </section>
+
+  <div class="griglia">
+    <div class="colonna">
+      <figure class="carta">
+        <div class="capo">
+          <h2 id="titoloGrafico">Candele a un minuto</h2>
+          <span class="prezzo-fuoco num" id="prezzoFuoco"></span>
+          <span class="muto num" id="variazioneFuoco"></span>
+          <div class="spinta">
+            <div class="gruppo" role="radiogroup" aria-label="Quanti minuti mostrare" id="finestra">
+              <button class="tasto" type="button" role="radio" data-m="30">30 min</button>
+              <button class="tasto" type="button" role="radio" data-m="90">90 min</button>
+              <button class="tasto" type="button" role="radio" data-m="0">giornata</button>
+            </div>
+            <button class="tasto" id="vediTabella" type="button" aria-pressed="false">Tabella</button>
+          </div>
+        </div>
+        <div class="legenda" aria-label="Legenda">
+          <span><i class="chiave-su"></i>minuto chiuso in salita</span>
+          <span><i class="chiave-giu"></i>in discesa</span>
+          <span><i class="chiave-sospetto"></i>minuto sospetto, non usato</span>
+          <span><i class="chiave-cerchio"></i>segnale del tecnico</span>
+          <span><i class="chiave-tri compra"></i>acquisto registrato</span>
+          <span><i class="chiave-tri vendi"></i>vendita registrata</span>
+          <span><i class="chiave-linea"></i>stop e obiettivo della posizione</span>
+        </div>
+        <div class="quadro">
+          <svg id="grafico" tabindex="0" role="img" aria-label="Candele a un minuto"></svg>
+          <div class="fumetto" id="fumetto" hidden></div>
+          <div class="tabella-dati" id="tabellaDati" hidden></div>
+        </div>
+      </figure>
+
+      <section class="carta" aria-label="Il nastro della giornata">
+        <div class="capo">
+          <h2>Il nastro della giornata</h2>
+          <div class="legenda">
+            <span><i class="segno si"></i>sì, via libera, registrata</span>
+            <span><i class="segno no"></i>no, veto, scaduta</span>
+            <span><i class="segno allarme"></i>allarme</span>
+            <span><i class="segno" style="transform:scale(.6)"></i>altro</span>
+          </div>
+          <span class="spinta muto" id="notaNastro"></span>
+        </div>
+        <div class="quadro">
+          <svg id="nastro" role="img" aria-label="Tutti gli eventi della giornata, un rigo per ogni pezzo del desk"></svg>
+          <div class="fumetto" id="fumettoNastro" hidden></div>
+        </div>
+        <input id="tempo" type="range" min="0" max="1" step="60000" value="0" aria-label="Il momento della giornata che stai guardando">
+      </section>
+
+      <section class="pezzi" id="pezzi" aria-label="I pezzi del desk"></section>
+    </div>
+
+    <aside class="telefono" aria-label="I messaggi su Telegram">
+      <div class="scocca">
+        <div class="schermo">
+          <div class="barra-chat"><div class="avatar">🧪</div><div><b>Il mio desk</b><small id="statoBot">bot · solo la mia chat</small></div></div>
+          <div class="chat" id="chat"></div>
+          <div class="piede-chat">Da qui si guarda soltanto: i tasti veri sono su Telegram.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="carta">
+    <div class="capo"><h2>Titoli seguiti</h2><span class="muto">tocca un titolo per metterlo a fuoco</span></div>
+    <div class="titoli" id="titoli"></div>
+  </section>
+
+  <div class="due">
+    <section class="carta">
+      <div class="capo"><h2>Posizioni</h2></div>
+      <div class="scorre" id="posizioni"></div>
+    </section>
+    <section class="carta">
+      <div class="capo"><h2>Segnali e decisioni</h2><span class="muto">dal più recente: tecnico → gestore → controllore → io → esecutore</span></div>
+      <div class="scorre" id="giri"></div>
+    </section>
+  </div>
+  <p class="nota-piede" id="piede"></p>
+</main>
+
+<div class="carta vuoto" id="vuoto" hidden style="max-width:720px;margin:40px auto">
+  <p><b>Non c'è ancora nessuna giornata da mostrare.</b></p>
+  <p style="margin-top:8px">Rigioca una giornata salvata con <code>bun run replay --giorno AAAA-MM-GG</code>, oppure accendi il desk: questa pagina si aggiorna da sola.</p>
+</div>
+
+<script>
+"use strict";
+// La sala legge e disegna. Non manda niente al desk: non c'è una sola richiesta che non sia una lettura.
+const MIN = 60000;
+const NS = "http://www.w3.org/2000/svg";
+const $ = (id) => document.getElementById(id);
+
+/** Crea un elemento. Ogni testo passa da textContent: nel registro c'è anche quello che scrivono Claude e Telegram. */
+function el(tag, attr, ...figli) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const f of figli) if (f != null) e.append(f);
+  return e;
+}
+function svg(tag, attr, testo) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attr || {})) if (v != null) e.setAttribute(k, v);
+  if (testo != null) e.textContent = testo;
+  return e;
+}
+const vuota = (nodo) => { while (nodo.firstChild) nodo.firstChild.remove(); return nodo; };
+// I colori si leggono dal tema una volta sola, non a ogni candela: si rileggono quando il tema cambia.
+const coloriLetti = new Map();
+function colore(nome) {
+  let c = coloriLetti.get(nome);
+  if (c === undefined) coloriLetti.set(nome, (c = getComputedStyle(document.body).getPropertyValue(nome).trim()));
+  return c;
+}
+
+// I numeri si scrivono come nei messaggi del desk e in REGOLE.md: punto per i decimali, mai un separatore delle migliaia nei prezzi.
+const cent = (x) => Math.round(x * 100) / 100 || 0;
+const interi = { format: (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") };
+const soldi = (x) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(2));
+const conSegno = (x) => ((x = cent(x)) > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
+const percento = (x) => conSegno(x * 100) + "%";
+const quanti = (n, uno, molti) => n + " " + (n === 1 ? uno : molti);
+
+const RUOLI = [
+  { id: "analista", nome: "Analista", chi: "Claude · solo ricerca web" },
+  { id: "tecnico", nome: "Tecnico", chi: "codice · prezzi al minuto" },
+  { id: "gestore", nome: "Gestore", chi: "Claude · dà un parere, sì o no" },
+  { id: "controllore", nome: "Controllore", chi: "codice · i limiti di REGOLE.md" },
+  { id: "esecutore", nome: "Esecutore", chi: "codice · portafoglio simulato" },
+  { id: "io", nome: "Io", chi: "Telegram · l'ultima parola" },
+];
+const RIGHI = [...RUOLI.map((r) => ({ id: r.id, nome: r.nome })), { id: "sistema", nome: "Desk" }];
+
+const S = {
+  indice: null, ambito: "", giorno: "",
+  eventi: [], tempi: [], barre: {}, totale: 0,
+  fuso: "UTC", apertura: null, chiusura: null, titoli: [], stato: null,
+  inizio: 0, fine: 0, t: 0,
+  velocita: 300, inMoto: false, vivo: false,
+  fuocoScelto: "", finestra: 90, tabella: false,
+  cursore: null, ultimoAggiornamento: 0,
+};
+let D = derivato();
+let oraBorsa = formatoOra("UTC");
+const oraMia = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+function formatoOra(fuso) {
+  try {
+    return new Intl.DateTimeFormat("it-IT", { timeZone: fuso, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  } catch {
+    return new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  }
+}
+const hhmm = (t) => oraBorsa.format(new Date(t));
+
+// ───────────────────────────── dagli eventi allo stato del desk in un certo momento
+
+function derivato() {
+  return {
+    n: 0, saldo: null, posizioni: [], incassato: 0, acquisti: 0, vendite: 0, allarmi: 0,
+    giri: new Map(), ordine: [], tocchi: new Map(),
+    ruoli: Object.fromEntries(RIGHI.map((r) => [r.id, { conta: {}, ultimo: null }])),
+    messaggi: [], movimenti: [], segnali: [], sospetti: [], tratte: [],
+    fermo: false, inPausa: false, bloccati: new Set(), fermi: new Set(), telegramGiu: false, ultimoTitolo: null,
+  };
+}
+
+function applica(e) {
+  const d = e.dati || {};
+  const k = e.ruolo + "/" + e.tipo;
+  const ruolo = D.ruoli[e.ruolo];
+  const conta = (voce, chi = ruolo) => { if (chi) chi.conta[voce] = (chi.conta[voce] || 0) + 1; };
+  if (ruolo && k !== "sistema/messaggio") ruolo.ultimo = e;
+  let giro = null;
+  if (typeof d.idGiro === "string") {
+    giro = D.giri.get(d.idGiro);
+    if (!giro) {
+      giro = { id: d.idGiro, titolo: e.titolo, ts: e.ts, lato: null, regola: null, prezzo: null, quantita: null, prep: null, gestore: null, controllore: null, io: null, esecutore: null };
+      D.giri.set(giro.id, giro);
+      D.ordine.push(giro.id);
+    }
+  }
+  if (k === "sistema/giornata" || k === "esecutore/registrata" || k === "esecutore/riconciliata") {
+    if (typeof d.saldo === "number") D.saldo = d.saldo;
+    if (Array.isArray(d.posizioni)) D.posizioni = d.posizioni;
+  }
+  switch (k) {
+    case "sistema/giornata":
+      for (const p of D.posizioni) D.tratte.push({ titolo: p.titolo, da: Math.max(p.apertaAlle || 0, S.inizio), a: null, stop: p.stop, obiettivo: p.obiettivo });
+      break;
+    case "tecnico/segnale":
+      conta("segnali");
+      Object.assign(giro, { lato: "compra", regola: d.regola, prezzo: d.prezzo });
+      D.segnali.push({ titolo: e.titolo, t: d.minuto, prezzo: d.prezzo });
+      break;
+    case "tecnico/segnale_uscita":
+    case "sistema/chiusura":
+      if (e.ruolo === "tecnico") conta("uscite");
+      if (giro) Object.assign(giro, { lato: "vendi", regola: d.motivo, prezzo: d.prezzo });
+      break;
+    case "tecnico/minuto_sospetto": conta("sospetti"); D.sospetti.push({ titolo: e.titolo, t: d.minuto }); break;
+    case "tecnico/prezzo_fermo": conta("fermi"); D.fermi.add(e.titolo); break;
+    case "tecnico/prezzo_ripartito": D.fermi.delete(e.titolo); break;
+    case "analista/note": conta("note"); break;
+    case "analista/errore": conta("errori"); break;
+    case "gestore/parere":
+      conta(d.decisione === "proponi" ? "si" : "no");
+      if (giro) giro.gestore = { esito: d.decisione === "proponi" ? "si" : "no", parola: d.decisione === "proponi" ? "sì" : "no", testo: String(d.perche || ""), fiducia: d.fiducia };
+      break;
+    case "gestore/errore":
+      conta("errori");
+      if (giro) giro.gestore = { esito: "allarme", parola: "errore", testo: e.testo };
+      break;
+    case "controllore/via_libera":
+      conta("si");
+      if (giro) { giro.quantita = d.quantita; giro.controllore = { esito: "si", parola: "via libera", testo: d.quantita + " pezzi" + (d.ridotta ? ", " + d.ridotta : "") }; }
+      break;
+    case "controllore/rifiuto":
+      conta("veto");
+      if (giro) giro.controllore = { esito: "veto", parola: "veto", testo: String(e.testo || "").replace(/^Rifiutata [^:]+: /, "") };
+      break;
+    case "controllore/stop": D.fermo = true; break;
+    case "controllore/pausa": D.inPausa = true; break;
+    case "controllore/ripresa": D.fermo = false; D.inPausa = false; break;
+    case "esecutore/preparata":
+      conta("preparate");
+      if (giro && d.preparazione) { giro.prep = d.preparazione.id; giro.quantita = d.preparazione.quantita; giro.esecutore = { esito: "attesa", parola: "preparata", testo: "aspetta il mio tocco" }; }
+      break;
+    case "esecutore/registrata":
+    case "esecutore/riconciliata": {
+      conta("registrate");
+      const m = d.movimento;
+      if (!m) break;
+      D.movimenti.push(m);
+      if (m.lato === "compra") {
+        D.acquisti++;
+        D.tratte.push({ titolo: m.titolo, da: m.ts, a: null, stop: d.stop, obiettivo: d.obiettivo });
+      } else {
+        D.vendite++;
+        D.incassato += m.risultato || 0;
+        const aperta = D.tratte.findLast((x) => x.titolo === m.titolo && x.a === null);
+        if (aperta) aperta.a = m.ts;
+      }
+      if (giro) giro.esecutore = { esito: "si", parola: "registrata", testo: "a " + soldi(m.prezzo) + (m.risultato == null ? "" : ", risultato " + conSegno(m.risultato)) };
+      break;
+    }
+    case "esecutore/annullata":
+      conta("annullate");
+      if (giro && (!giro.esecutore || giro.esecutore.esito !== "si")) giro.esecutore = { esito: "no", parola: "ritirata", testo: "niente è stato registrato" };
+      break;
+    case "esecutore/doppione":
+      if (giro) giro.esecutore = { esito: "no", parola: "già fatta", testo: "non si rifà" };
+      break;
+    case "esecutore/incerto":
+      conta("incerte");
+      D.bloccati.add(e.titolo);
+      if (giro) giro.esecutore = { esito: "allarme", parola: "esito incerto", testo: "titolo bloccato, nessun secondo tentativo" };
+      break;
+    case "esecutore/non_registrata":
+      if (giro) giro.esecutore = { esito: "no", parola: "non registrata", testo: "da solo non riprova" };
+      break;
+    case "io/tocco":
+      conta(d.scelta === "si" ? "si" : "no");
+      if (!D.tocchi.has(d.idPreparazione)) D.tocchi.set(d.idPreparazione, d.scelta);
+      if (giro && !giro.io) giro.io = { esito: d.scelta === "si" ? "si" : "no", parola: d.scelta === "si" ? "Procedi" : "Lascia stare", testo: "" };
+      break;
+    case "io/comando":
+      conta("comandi");
+      D.messaggi.push({ mio: true, ts: e.ts, testo: String(d.comando || "") });
+      break;
+    case "io/messaggio":
+      D.messaggi.push({ mio: true, ts: e.ts, testo: "(un messaggio che non è un comando)" });
+      break;
+    case "io/sblocco": D.bloccati.delete(e.titolo); break;
+    case "sistema/scaduta":
+      conta("scadute", D.ruoli.io);
+      if (giro) {
+        giro.io = { esito: "no", parola: "scaduta", testo: "nessuna risposta in 10 minuti" };
+        if (giro.esecutore && giro.esecutore.esito === "attesa") giro.esecutore = { esito: "no", parola: "abbandonata", testo: "niente è stato registrato" };
+      }
+      break;
+    case "sistema/messaggio":
+      D.messaggi.push({ mio: false, ts: e.ts, testo: String(e.testo || ""), tasti: Boolean(d.tasti), consegnato: d.consegnato !== false, giro: d.idGiro });
+      break;
+    case "sistema/allarme": D.allarmi++; break;
+    case "sistema/telegram_giu": D.telegramGiu = true; break;
+    case "sistema/telegram_su": D.telegramGiu = false; break;
+  }
+  if (e.titolo && (e.ruolo === "tecnico" || e.ruolo === "gestore" || e.ruolo === "controllore" || e.ruolo === "esecutore")) D.ultimoTitolo = e.titolo;
+}
+
+/** Quanti eventi sono già successi al momento t. */
+function contaFino(t) {
+  let lo = 0, hi = S.tempi.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (S.tempi[m] <= t) lo = m + 1; else hi = m; }
+  return lo;
+}
+function portaA(n) {
+  if (n < D.n) D = derivato();
+  for (let i = D.n; i < n; i++) applica(S.eventi[i]);
+  D.n = n;
+}
+
+/** L'ultima barra già chiusa di quel titolo al momento t (indice), oppure -1. */
+function ultimaBarra(titolo, t) {
+  const b = S.barre[titolo] || [];
+  let lo = 0, hi = b.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (b[m][0] + MIN <= t) lo = m + 1; else hi = m; }
+  return lo - 1;
+}
+function prezzoA(titolo, t) {
+  const i = ultimaBarra(titolo, t);
+  return i < 0 ? null : S.barre[titolo][i][4];
+}
+const fuoco = () => S.fuocoScelto || D.ultimoTitolo || (D.posizioni[0] && D.posizioni[0].titolo) || S.titoli[0] || "";
+
+// ───────────────────────────── le cifre in alto
+
+function disegnaCifre() {
+  let valore = 0, inCorso = 0;
+  for (const p of D.posizioni) {
+    const prezzo = prezzoA(p.titolo, S.t) ?? p.prezzoCarico;
+    valore += p.quantita * prezzo;
+    inCorso += p.quantita * (prezzo - p.prezzoCarico);
+  }
+  const haSaldo = typeof D.saldo === "number";
+  $("patrimonio").textContent = haSaldo ? soldi(D.saldo + valore) : "–";
+  $("patrimonioSotto").textContent = haSaldo ? "saldo " + soldi(D.saldo) + " + posizioni " + soldi(valore) + " ai prezzi delle " + hhmm(S.t) : "il portafoglio di questa giornata non è nel registro";
+  inCorso = cent(inCorso);
+  const risultato = cent(D.incassato + inCorso);
+  const r = $("risultato");
+  r.textContent = (risultato > 0 ? "▲ " : risultato < 0 ? "▼ " : "") + conSegno(risultato);
+  r.className = "valore delta " + (risultato > 0 ? "su" : risultato < 0 ? "giu" : "");
+  $("risultatoSotto").textContent = "incassato " + conSegno(D.incassato) + " · in corso " + conSegno(inCorso);
+  $("saldo").textContent = soldi(D.saldo);
+  $("saldoSotto").textContent = haSaldo && valore ? "il " + ((valore / (D.saldo + valore)) * 100).toFixed(1) + "% del patrimonio è investito" : "tutto in contanti";
+  $("aperte").textContent = interi.format(D.posizioni.length);
+  $("aperteSotto").textContent = D.posizioni.map((p) => p.titolo).join(", ") || "nessuna";
+  $("operazioni").textContent = interi.format(D.acquisti + D.vendite);
+  $("operazioniSotto").textContent = quanti(D.acquisti, "acquisto", "acquisti") + " · " + quanti(D.vendite, "vendita", "vendite") + " · " + quanti(D.allarmi, "allarme", "allarmi");
+
+  const avvisi = vuota($("avvisi"));
+  const avviso = (segno, testo) => avvisi.append(el("span", { class: "avviso" }, el("i", { class: "segno " + segno }), testo));
+  if (D.fermo) avviso("veto", "/stop attivo: niente operazioni nuove");
+  if (D.inPausa) avviso("allarme", "in pausa: non rispondevo");
+  for (const t of D.bloccati) avviso("allarme", t + " bloccato dopo un esito incerto");
+  for (const t of D.fermi) avviso("allarme", "prezzi di " + t + " fermi");
+  if (D.telegramGiu) avviso("allarme", "Telegram non risponde");
+}
+
+// ───────────────────────────── il grafico a candele
+
+let G = null; // la geometria dell'ultimo disegno: serve al cursore
+
+function finestra() {
+  const giornoDa = Math.floor(S.inizio / MIN) * MIN;
+  const giornoA = Math.ceil(S.fine / MIN) * MIN;
+  if (!S.finestra) return [giornoDa, giornoA + MIN];
+  const quanti = S.finestra;
+  let t1 = Math.floor(S.t / MIN) * MIN + 3 * MIN;
+  let t0 = t1 - quanti * MIN;
+  if (t0 < giornoDa) { t0 = giornoDa; t1 = t0 + quanti * MIN; }
+  return [t0, t1];
+}
+
+function tacche(min, max, quante) {
+  const passoGrezzo = (max - min) / quante;
+  const potenza = Math.pow(10, Math.floor(Math.log10(passoGrezzo)));
+  const passo = [1, 2, 2.5, 5, 10].map((m) => m * potenza).find((p) => p >= passoGrezzo) || passoGrezzo;
+  const out = [];
+  for (let v = Math.ceil(min / passo) * passo; v <= max + passo * 1e-6; v += passo) out.push(v);
+  return out;
+}
+
+function disegnaGrafico() {
+  const titolo = fuoco();
+  const tutte = S.barre[titolo] || [];
+  const tela = vuota($("grafico"));
+  const L = tela.clientWidth || 800, A = 360;
+  tela.setAttribute("viewBox", "0 0 " + L + " " + A);
+  const m = { su: 26, destra: 64, giu: 26, sinistra: 8 };
+  const [t0, t1] = finestra();
+  const fino = ultimaBarra(titolo, S.t);
+  const viste = [];
+  for (let i = 0; i <= fino; i++) if (tutte[i][0] >= t0 && tutte[i][0] < t1) viste.push(tutte[i]);
+
+  const prezzo = prezzoA(titolo, S.t);
+  $("titoloGrafico").textContent = titolo ? titolo + " · candele a un minuto" : "Candele a un minuto";
+  $("prezzoFuoco").textContent = prezzo == null ? "" : soldi(prezzo);
+  const primo = tutte[0] ? tutte[0][1] : null;
+  $("variazioneFuoco").textContent = prezzo == null || !primo ? "" : percento(prezzo / primo - 1) + " dall'apertura";
+  tela.setAttribute("aria-label", titolo ? "Candele a un minuto di " + titolo + " dalle " + hhmm(t0) + " alle " + hhmm(t1) + ". I valori sono nella tabella." : "Candele a un minuto");
+
+  if (!viste.length) {
+    G = null;
+    tela.append(svg("text", { x: L / 2, y: A / 2, "text-anchor": "middle" }, titolo ? "Nessun prezzo di " + titolo + " in questo momento della giornata" : "Nessun titolo da mostrare"));
+    return;
+  }
+  const tratte = D.tratte.filter((x) => x.titolo === titolo && x.da < t1 && (x.a ?? S.t) >= t0);
+  let basso = Math.min(...viste.map((b) => b[3]));
+  let alto = Math.max(...viste.map((b) => b[2]));
+  for (const x of tratte) for (const v of [x.stop, x.obiettivo]) if (typeof v === "number") { basso = Math.min(basso, v); alto = Math.max(alto, v); }
+  const margine = (alto - basso || alto * 0.002 || 1) * 0.12;
+  basso -= margine; alto += margine;
+  const slot = (L - m.sinistra - m.destra) / ((t1 - t0) / MIN);
+  const x = (t) => m.sinistra + ((t - t0) / MIN) * slot + slot / 2;
+  const y = (v) => m.su + (1 - (v - basso) / (alto - basso)) * (A - m.su - m.giu);
+  G = { titolo, t0, t1, slot, x, y, m, L, A, viste };
+
+  // griglia e assi: sottili, un passo sopra la superficie
+  const griglia = svg("g");
+  for (const v of tacche(basso, alto, 5)) {
+    griglia.append(svg("line", { x1: m.sinistra, x2: L - m.destra, y1: y(v), y2: y(v), stroke: colore("--grid"), "stroke-width": 1 }));
+    griglia.append(svg("text", { x: L - m.destra + 8, y: y(v) + 4 }, soldi(v)));
+  }
+  const quanti = (t1 - t0) / MIN;
+  const ogni = quanti <= 40 ? 5 : quanti <= 120 ? 15 : quanti <= 240 ? 30 : 60;
+  const sfasamento = minutiLocali(t0) - ((t0 / MIN) % 1440);
+  for (let t = t0; t < t1; t += MIN) {
+    if (((t / MIN + sfasamento) % 1440 + 1440) % ogni !== 0) continue;
+    griglia.append(svg("line", { x1: x(t) - slot / 2, x2: x(t) - slot / 2, y1: A - m.giu, y2: A - m.giu + 4, stroke: colore("--axis") }));
+    griglia.append(svg("text", { x: x(t) - slot / 2, y: A - 8, "text-anchor": "middle" }, hhmm(t)));
+  }
+  griglia.append(svg("line", { x1: m.sinistra, x2: L - m.destra, y1: A - m.giu, y2: A - m.giu, stroke: colore("--axis") }));
+  tela.append(griglia);
+
+  // stop e obiettivo finché la posizione è aperta
+  const livelli = svg("g");
+  for (const tr of tratte) {
+    const da = Math.max(x(Math.max(tr.da, t0)) - slot / 2, m.sinistra);
+    const a = Math.min(x(Math.min(tr.a ?? S.t, t1 - MIN)) + slot / 2, L - m.destra);
+    for (const [nome, v] of [["stop", tr.stop], ["obiettivo", tr.obiettivo]]) {
+      if (typeof v !== "number") continue;
+      livelli.append(svg("line", { x1: da, x2: a, y1: y(v), y2: y(v), stroke: colore("--text-secondary"), "stroke-width": 1, "stroke-dasharray": "4 3" }));
+      // la scritta sta all'inizio del tratto: alla fine ci sono il segno e la scritta della vendita
+      livelli.append(svg("text", { x: da + 4, y: y(v) + (nome === "stop" ? 13 : -5), "text-anchor": "start" }, nome + " " + soldi(v)));
+    }
+  }
+  tela.append(livelli);
+
+  // le candele
+  const corpo = Math.max(1, Math.min(slot - 2, 14));
+  const sospetti = new Set(D.sospetti.filter((s) => s.titolo === titolo).map((s) => s.t));
+  const candele = svg("g");
+  for (const b of viste) {
+    const tinta = sospetti.has(b[0]) ? colore("--text-secondary") : b[4] >= b[1] ? colore("--su") : colore("--giu");
+    const cx = x(b[0]);
+    candele.append(svg("line", { x1: cx, x2: cx, y1: y(b[2]), y2: y(b[3]), stroke: tinta, "stroke-width": 1 }));
+    const sopra = y(Math.max(b[1], b[4]));
+    candele.append(svg("rect", { x: cx - corpo / 2, y: sopra, width: corpo, height: Math.max(1, y(Math.min(b[1], b[4])) - sopra), rx: corpo >= 4 ? 1 : 0, fill: tinta }));
+  }
+  tela.append(candele);
+
+  // segnali, acquisti e vendite: inchiostro neutro, la forma dice cosa sono
+  const segni = svg("g");
+  const superficie = colore("--surface-1"), inchiostro = colore("--text-primary");
+  const barraDi = (t) => viste.find((b) => b[0] === Math.floor(t / MIN) * MIN) || viste.findLast((b) => b[0] <= t);
+  for (const s of D.segnali) {
+    if (s.titolo !== titolo || s.t < t0 || s.t >= t1) continue;
+    segni.append(svg("circle", { cx: x(s.t), cy: y(s.prezzo), r: 4.5, fill: superficie, stroke: colore("--text-secondary"), "stroke-width": 1.5 }));
+  }
+  for (const mv of D.movimenti) {
+    if (mv.titolo !== titolo || mv.ts < t0 || mv.ts >= t1) continue;
+    const b = barraDi(mv.ts);
+    if (!b) continue;
+    const cx = x(Math.floor(mv.ts / MIN) * MIN);
+    const compra = mv.lato === "compra";
+    const punta = compra ? y(b[3]) + 7 : y(b[2]) - 7;
+    const base = compra ? punta + 11 : punta - 11;
+    segni.append(svg("path", { d: "M" + cx + " " + punta + " L" + (cx - 7) + " " + base + " L" + (cx + 7) + " " + base + " Z", fill: inchiostro, stroke: superficie, "stroke-width": 2, "stroke-linejoin": "round" }));
+    const scritta = (compra ? "compra " : "vendi ") + mv.quantita + " a " + soldi(mv.prezzo) + (mv.risultato == null ? "" : " · " + conSegno(mv.risultato));
+    const aDestra = cx > L - m.destra - 150;
+    segni.append(svg("text", { x: cx + (aDestra ? -11 : 11), y: compra ? base + 2 : base + 6, "text-anchor": aDestra ? "end" : "start", class: "forte", "paint-order": "stroke", stroke: superficie, "stroke-width": 3 }, scritta));
+  }
+  tela.append(segni);
+  tela.append(svg("g", { id: "cursore" }));
+  disegnaCursore();
+  if (S.tabella) disegnaTabella();
+}
+
+function minutiLocali(t) {
+  const [h, mi] = hhmm(t).split(":").map(Number);
+  return h * 60 + mi;
+}
+
+function disegnaCursore() {
+  const gruppo = document.getElementById("cursore");
+  const fumetto = $("fumetto");
+  if (!gruppo) return;
+  vuota(gruppo);
+  const b = G && S.cursore != null ? G.viste.find((v) => v[0] === S.cursore) : null;
+  if (!b) { fumetto.hidden = true; return; }
+  const cx = G.x(b[0]);
+  gruppo.append(svg("line", { x1: cx, x2: cx, y1: G.m.su - 6, y2: G.A - G.m.giu, stroke: colore("--text-secondary"), "stroke-width": 1 }));
+  gruppo.append(svg("circle", { cx, cy: G.y(b[4]), r: 4, fill: colore("--text-primary"), stroke: colore("--surface-1"), "stroke-width": 2 }));
+
+  vuota(fumetto);
+  fumetto.append(el("div", { class: "quando", text: hhmm(b[0]) + " in borsa · " + oraMia.format(new Date(b[0])) + " da te" }));
+  const dl = el("dl");
+  for (const [nome, v] of [["Chiusura", soldi(b[4])], ["Apertura", soldi(b[1])], ["Massimo", soldi(b[2])], ["Minimo", soldi(b[3])], ["Volume", interi.format(b[5])]]) dl.append(el("dt", { text: nome }), el("dd", { text: v }));
+  fumetto.append(dl);
+  const fatti = [];
+  for (let i = 0; i < D.n && fatti.length < 4; i++) {
+    const e = S.eventi[i];
+    if (e.titolo !== G.titolo || e.tipo === "messaggio") continue;
+    const minuto = e.dati && typeof e.dati.minuto === "number" ? e.dati.minuto : Math.floor(S.tempi[i] / MIN) * MIN;
+    if (minuto === b[0]) fatti.push(e);
+  }
+  for (const e of fatti) fumetto.append(el("div", { class: "fatto", text: nomeRuolo(e.ruolo) + ": " + accorcia(e.testo, 150) }));
+  fumetto.hidden = false;
+  const larghezza = fumetto.offsetWidth;
+  fumetto.style.left = Math.max(0, cx + 14 + larghezza > G.L ? cx - 14 - larghezza : cx + 14) + "px";
+  fumetto.style.top = "8px";
+}
+
+const nomeRuolo = (id) => (RIGHI.find((r) => r.id === id) || { nome: id }).nome;
+const accorcia = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+
+function disegnaTabella() {
+  const dove = vuota($("tabellaDati"));
+  if (!G) { dove.append(el("p", { class: "muto", text: "Nessun prezzo da mostrare." })); return; }
+  const corpo = el("tbody");
+  for (const b of [...G.viste].reverse()) {
+    corpo.append(el("tr", null, el("td", { class: "num", text: hhmm(b[0]) }), ...[b[1], b[2], b[3], b[4]].map((v) => el("td", { class: "d", text: soldi(v) })), el("td", { class: "d", text: interi.format(b[5]) })));
+  }
+  dove.append(el("table", null, el("thead", null, el("tr", null, el("th", { text: "Minuto" }), ...["Apertura", "Massimo", "Minimo", "Chiusura", "Volume"].map((t) => el("th", { class: "d", text: t })))), corpo));
+}
+
+function puntaGrafico(evento) {
+  if (!G) return;
+  const r = $("grafico").getBoundingClientRect();
+  const px = ((evento.clientX - r.left) / r.width) * G.L;
+  const t = G.t0 + Math.floor((px - G.m.sinistra) / G.slot) * MIN;
+  const vicina = G.viste.reduce((a, b) => (Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a));
+  if (S.cursore !== vicina[0]) { S.cursore = vicina[0]; disegnaCursore(); }
+}
+
+// ───────────────────────────── il nastro della giornata
+
+let N = null;
+
+function esitoDi(e) {
+  const k = e.ruolo + "/" + e.tipo, d = e.dati || {};
+  if (k === "gestore/parere") return d.decisione === "proponi" ? "si" : "no";
+  if (k === "io/tocco") return d.scelta === "si" ? "si" : "no";
+  if (k === "controllore/via_libera" || k === "esecutore/registrata" || k === "esecutore/riconciliata") return "si";
+  if (k === "controllore/rifiuto" || k === "sistema/scaduta" || k === "esecutore/annullata" || k === "esecutore/non_registrata") return "no";
+  if (["sistema/allarme", "gestore/errore", "analista/errore", "esecutore/incerto", "tecnico/prezzo_fermo", "tecnico/minuto_sospetto", "sistema/errore_prezzi", "sistema/telegram_giu", "controllore/pausa", "controllore/stop"].includes(k)) return "allarme";
+  return "altro";
+}
+
+function disegnaNastro() {
+  const tela = vuota($("nastro"));
+  const L = tela.clientWidth || 800, A = 196;
+  tela.setAttribute("viewBox", "0 0 " + L + " " + A);
+  const m = { sinistra: 84, destra: 24, su: 6 };
+  const altoPrezzo = 38, rigo = 18, sottoPrezzo = m.su + altoPrezzo + 8;
+  const durata = Math.max(S.fine - S.inizio, MIN);
+  const x = (t) => m.sinistra + ((t - S.inizio) / durata) * (L - m.sinistra - m.destra);
+  const fondo = sottoPrezzo + RIGHI.length * rigo;
+  N = { x, m, L, A, durata, punti: [] };
+
+  // in alto la giornata del titolo a fuoco, una linea sola
+  const titolo = fuoco();
+  const barre = S.barre[titolo] || [];
+  tela.append(svg("text", { x: 0, y: m.su + altoPrezzo / 2 + 4 }, accorcia(titolo || "prezzo", 11)));
+  if (barre.length > 1) {
+    const basso = Math.min(...barre.map((b) => b[4])), alto = Math.max(...barre.map((b) => b[4]));
+    const y = (v) => m.su + (1 - (v - basso) / (alto - basso || 1)) * altoPrezzo;
+    tela.append(svg("path", { d: barre.map((b, i) => (i ? "L" : "M") + x(b[0] + MIN).toFixed(1) + " " + y(b[4]).toFixed(1)).join(" "), fill: "none", stroke: colore("--text-primary"), "stroke-width": 1.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  }
+  tela.append(svg("rect", { id: "riquadro", y: m.su - 3, height: altoPrezzo + 6, fill: "none", stroke: colore("--text-secondary"), "stroke-width": 1, rx: 3 }));
+
+  // un rigo per ogni pezzo del desk
+  const tinte = { si: colore("--good"), no: colore("--critical"), allarme: colore("--warning"), altro: colore("--text-secondary") };
+  RIGHI.forEach((r, i) => {
+    const cy = sottoPrezzo + i * rigo + rigo / 2;
+    tela.append(svg("line", { x1: m.sinistra, x2: L - m.destra, y1: cy, y2: cy, stroke: colore("--grid"), "stroke-width": 1 }));
+    tela.append(svg("text", { x: 0, y: cy + 4 }, r.nome));
+  });
+  S.eventi.forEach((e, i) => {
+    if (e.tipo === "messaggio") return;
+    const riga = RIGHI.findIndex((r) => r.id === e.ruolo);
+    if (riga < 0) return;
+    const esito = esitoDi(e);
+    const cx = x(S.tempi[i]), cy = sottoPrezzo + riga * rigo + rigo / 2;
+    N.punti.push({ cx, cy, i });
+    if (esito === "si") tela.append(svg("circle", { cx, cy, r: 4, fill: tinte.si, stroke: colore("--surface-1"), "stroke-width": 1.5 }));
+    else if (esito === "no") tela.append(svg("rect", { x: cx - 3.5, y: cy - 3.5, width: 7, height: 7, rx: 1, fill: tinte.no, stroke: colore("--surface-1"), "stroke-width": 1.5 }));
+    else if (esito === "allarme") tela.append(svg("rect", { x: cx - 3.5, y: cy - 3.5, width: 7, height: 7, rx: 1, fill: tinte.allarme, stroke: colore("--surface-1"), "stroke-width": 1.5, transform: "rotate(45 " + cx + " " + cy + ")" }));
+    else tela.append(svg("circle", { cx, cy, r: 2, fill: tinte.altro }));
+  });
+
+  // le ore in basso
+  const sfasamento = minutiLocali(S.inizio) - ((Math.floor(S.inizio / MIN)) % 1440);
+  const ogni = durata / MIN > 300 ? 60 : durata / MIN > 100 ? 30 : 10;
+  for (let t = Math.ceil(S.inizio / MIN) * MIN; t <= S.fine; t += MIN) {
+    if (((t / MIN + sfasamento) % 1440 + 1440) % ogni !== 0) continue;
+    tela.append(svg("line", { x1: x(t), x2: x(t), y1: fondo, y2: fondo + 4, stroke: colore("--axis") }));
+    tela.append(svg("text", { x: x(t), y: fondo + 17, "text-anchor": "middle" }, hhmm(t)));
+  }
+  tela.append(svg("line", { x1: m.sinistra, x2: L - m.destra, y1: fondo, y2: fondo, stroke: colore("--axis") }));
+  // quello che deve ancora succedere resta velato; la riga dice dove siamo
+  tela.append(svg("rect", { id: "futuro", y: 0, height: fondo, fill: colore("--velo") }));
+  tela.append(svg("line", { id: "testina", y1: 0, y2: fondo + 4, stroke: colore("--text-primary"), "stroke-width": 2 }));
+  muoviTestina();
+}
+
+function muoviTestina() {
+  if (!N) return;
+  const px = N.x(S.t);
+  const futuro = document.getElementById("futuro"), testina = document.getElementById("testina"), riquadro = document.getElementById("riquadro");
+  if (!futuro) return;
+  futuro.setAttribute("x", px);
+  futuro.setAttribute("width", Math.max(0, N.L - px));
+  testina.setAttribute("x1", px);
+  testina.setAttribute("x2", px);
+  const [t0, t1] = finestra();
+  const da = Math.max(N.x(t0), N.m.sinistra), a = Math.min(N.x(t1), N.L - N.m.destra);
+  riquadro.setAttribute("x", da);
+  riquadro.setAttribute("width", Math.max(0, a - da));
+}
+
+function tempoDaNastro(evento) {
+  const r = $("nastro").getBoundingClientRect();
+  const px = ((evento.clientX - r.left) / r.width) * N.L;
+  const quota = (px - N.m.sinistra) / (N.L - N.m.sinistra - N.m.destra);
+  return S.inizio + Math.max(0, Math.min(1, quota)) * N.durata;
+}
+
+function puntaNastro(evento) {
+  const fumetto = $("fumettoNastro");
+  if (!N) return;
+  const r = $("nastro").getBoundingClientRect();
+  const px = ((evento.clientX - r.left) / r.width) * N.L, py = ((evento.clientY - r.top) / r.height) * N.A;
+  let meglio = null, distanza = 14 * 14;
+  for (const p of N.punti) {
+    const d2 = (p.cx - px) * (p.cx - px) + (p.cy - py) * (p.cy - py);
+    if (d2 < distanza) { distanza = d2; meglio = p; }
+  }
+  if (!meglio) { fumetto.hidden = true; return; }
+  const e = S.eventi[meglio.i];
+  vuota(fumetto);
+  fumetto.append(el("div", { class: "quando", text: hhmm(S.tempi[meglio.i]) + " · " + nomeRuolo(e.ruolo) + (e.titolo ? " · " + e.titolo : "") }));
+  fumetto.append(el("div", { text: accorcia(e.testo, 220) }));
+  fumetto.hidden = false;
+  const scala = r.width / N.L;
+  const larghezza = fumetto.offsetWidth;
+  fumetto.style.left = Math.max(0, Math.min(r.width - larghezza, meglio.cx * scala + 12)) + "px";
+  fumetto.style.top = Math.max(0, meglio.cy * (r.height / N.A) - fumetto.offsetHeight - 10) + "px";
+}
+
+// ───────────────────────────── i pezzi del desk
+
+const VOCI = {
+  analista: [["note", "note", "altro"], ["errori", "errori", "allarme"]],
+  tecnico: [["segnali", "segnali", "altro"], ["uscite", "uscite", "altro"], ["sospetti", "minuti sospetti", "allarme"], ["fermi", "prezzi fermi", "allarme"]],
+  gestore: [["si", "sì", "si"], ["no", "no", "no"], ["errori", "errori", "allarme"]],
+  controllore: [["si", "via libera", "si"], ["veto", "veto", "veto"]],
+  esecutore: [["preparate", "preparate", "attesa"], ["registrate", "registrate", "si"], ["incerte", "incerte", "allarme"]],
+  io: [["si", "Procedi", "si"], ["no", "Lascia stare", "no"], ["scadute", "scadute", "no"]],
+};
+const ultimoVisto = {};
+
+function creaPezzi() {
+  const dove = vuota($("pezzi"));
+  for (const r of RUOLI) {
+    dove.append(el("article", { class: "carta pezzo", id: "pezzo-" + r.id },
+      el("div", null, el("h3", { text: r.nome }), el("div", { class: "chi", text: r.chi })),
+      el("div", { class: "conti", id: "conti-" + r.id }),
+      el("div", { class: "ultima", id: "ultima-" + r.id })));
+  }
+}
+
+function disegnaPezzi(conLampo) {
+  for (const r of RUOLI) {
+    const stato = D.ruoli[r.id];
+    const conti = vuota($("conti-" + r.id));
+    for (const [voce, nome, segno] of VOCI[r.id]) {
+      const n = stato.conta[voce] || 0;
+      if (!n && segno === "allarme") continue;
+      conti.append(el("span", { class: "esito" }, el("i", { class: "segno " + segno }), el("b", { text: String(n) }), nome));
+    }
+    const ultimo = stato.ultimo;
+    $("ultima-" + r.id).textContent = ultimo ? hhmm(Date.parse(ultimo.ts)) + " · " + ultimo.testo : "oggi non ha ancora detto niente";
+    const chiave = ultimo ? ultimo.ts + ultimo.tipo : "";
+    if (conLampo && chiave && ultimoVisto[r.id] !== chiave) {
+      const carta = $("pezzo-" + r.id);
+      carta.classList.add("parla");
+      setTimeout(() => carta.classList.remove("parla"), 60);
+    }
+    ultimoVisto[r.id] = chiave;
+  }
+}
+
+// ───────────────────────────── il telefono
+
+let chiaveChat = "";
+
+function disegnaTelefono(conEntrata) {
+  const scadute = D.ruoli.io.conta.scadute || 0;
+  const chiave = D.messaggi.length + ":" + D.tocchi.size + ":" + scadute;
+  if (chiave === chiaveChat) return;
+  const prima = Number(chiaveChat.split(":")[0]) || 0;
+  chiaveChat = chiave;
+  const chat = vuota($("chat"));
+  const mostrati = D.messaggi.slice(-60);
+  const daDove = D.messaggi.length - mostrati.length;
+  mostrati.forEach((msg, n) => {
+    const nuova = conEntrata && daDove + n >= prima;
+    if (msg.mio) {
+      chat.append(el("div", { class: "nuvola mia" + (nuova ? " nuova" : "") }, el("span", { class: "capo-msg", text: "io · " + hhmm(Date.parse(msg.ts)) }), msg.testo));
+      return;
+    }
+    const a = msg.testo.indexOf("\n");
+    const capo = a > 0 ? msg.testo.slice(0, a) : "";
+    const corpo = a > 0 ? msg.testo.slice(a + 1) : msg.testo;
+    chat.append(el("div", { class: "nuvola" + (msg.consegnato ? "" : " persa") + (nuova ? " nuova" : "") }, el("span", { class: "capo-msg", text: capo + (msg.consegnato ? "" : " · non consegnato") }), corpo));
+    if (msg.tasti) {
+      const giro = D.giri.get(msg.giro);
+      const scelta = giro && giro.prep ? D.tocchi.get(giro.prep) : null;
+      const scaduta = giro && giro.io && giro.io.parola === "scaduta";
+      chat.append(el("div", { class: "tasti-finti" + (scelta || scaduta ? " chiusi" : ""), "aria-label": scelta ? "Ho risposto " + (scelta === "si" ? "Procedi" : "Lascia stare") : scaduta ? "Proposta scaduta senza risposta" : "In attesa della mia risposta" },
+        el("span", { class: scelta === "si" ? "scelto" : "", text: "✅ Procedi" }),
+        el("span", { class: scelta === "no" ? "scelto" : "", text: "❌ Lascia stare" })));
+    }
+  });
+  if (!mostrati.length) chat.append(el("p", { class: "muto", style: "text-align:center;margin-top:30px", text: "Ancora nessun messaggio." }));
+  chat.scrollTop = chat.scrollHeight;
+  $("statoBot").textContent = D.telegramGiu ? "Telegram non risponde" : "bot · solo la mia chat";
+}
+
+// ───────────────────────────── titoli, posizioni, giri
+
+function disegnaTitoli() {
+  const dove = vuota($("titoli"));
+  const aFuoco = fuoco();
+  for (const t of S.titoli) {
+    const b = S.barre[t] || [];
+    const prezzo = prezzoA(t, S.t);
+    const primo = b[0] ? b[0][1] : null;
+    const pos = D.posizioni.find((p) => p.titolo === t);
+    const note = [];
+    if (pos) note.push(pos.quantita + " in portafoglio");
+    if (D.bloccati.has(t)) note.push("bloccato");
+    if (D.fermi.has(t)) note.push("prezzi fermi");
+    const scheda = el("button", { class: "titolo-scheda", type: "button", "aria-pressed": t === aFuoco ? "true" : "false", "data-titolo": t },
+      el("div", { class: "riga" }, el("b", { text: t }), el("span", { class: "num muto", text: prezzo == null || !primo ? "" : percento(prezzo / primo - 1) })),
+      el("div", { class: "p num", text: prezzo == null ? "–" : soldi(prezzo) }),
+      el("small", { text: note.join(" · ") }));
+    dove.append(scheda);
+  }
+  if (!S.titoli.length) dove.append(el("p", { class: "muto", text: "Nel registro di questa giornata non c'è l'elenco dei titoli." }));
+}
+
+function tabella(intestazioni, righe, seVuota) {
+  if (!righe.length) return el("p", { class: "muto", text: seVuota });
+  return el("table", null, el("thead", null, el("tr", null, ...intestazioni.map(([t, d]) => el("th", { class: d ? "d" : "", text: t })))), el("tbody", null, ...righe));
+}
+
+function disegnaPosizioni() {
+  const righe = D.posizioni.map((p) => {
+    const prezzo = prezzoA(p.titolo, S.t) ?? p.prezzoCarico;
+    const inCorso = cent((prezzo - p.prezzoCarico) * p.quantita);
+    return el("tr", null,
+      el("td", null, el("b", { text: p.titolo })),
+      el("td", { class: "d", text: interi.format(p.quantita) }),
+      el("td", { class: "d", text: soldi(p.prezzoCarico) }),
+      el("td", { class: "d", text: soldi(prezzo) }),
+      el("td", { class: "d" }, el("span", { class: "delta " + (inCorso > 0 ? "su" : inCorso < 0 ? "giu" : ""), text: (inCorso > 0 ? "▲ " : inCorso < 0 ? "▼ " : "") + conSegno(inCorso) })),
+      el("td", { class: "d", text: p.stop == null ? "–" : soldi(p.stop) }),
+      el("td", { class: "d", text: p.obiettivo == null ? "–" : soldi(p.obiettivo) }));
+  });
+  vuota($("posizioni")).append(tabella([["Titolo"], ["Pezzi", 1], ["Carico", 1], ["Adesso", 1], ["In corso", 1], ["Stop", 1], ["Obiettivo", 1]], righe, "Nessuna posizione aperta in questo momento."));
+}
+
+function cella(passo) {
+  if (!passo) return el("td", null, el("span", { class: "muto", text: "–" }));
+  return el("td", null, el("span", { class: "esito" }, el("i", { class: "segno " + passo.esito }), passo.parola), passo.testo ? el("span", { class: "perche", text: accorcia(passo.testo, 140) }) : null);
+}
+
+function disegnaGiri() {
+  const righe = D.ordine.slice(-40).reverse().map((id) => {
+    const g = D.giri.get(id);
+    const cosa = g.lato ? (g.lato === "compra" ? "compra" : "vendi") + (g.quantita ? " " + g.quantita : "") + (g.prezzo ? " a " + soldi(g.prezzo) : "") : "–";
+    return el("tr", null,
+      el("td", { class: "num", text: hhmm(Date.parse(g.ts)) }),
+      el("td", null, el("b", { text: g.titolo || "–" })),
+      el("td", null, cosa, g.regola ? el("span", { class: "perche", text: g.regola }) : null),
+      cella(g.lato === "vendi" && !g.gestore ? { esito: "altro", parola: "non interpellato", testo: "le uscite non passano dal gestore" } : g.gestore),
+      cella(g.controllore), cella(g.io), cella(g.esecutore));
+  });
+  vuota($("giri")).append(tabella([["Ora"], ["Titolo"], ["Operazione"], ["Gestore"], ["Controllore"], ["Io"], ["Esecutore"]], righe, "Oggi il tecnico non ha ancora visto segnali."));
+}
+
+// ───────────────────────────── il disegno d'insieme
+
+const visto = { n: -1, minuto: -1, fuoco: null, finestra: -1 };
+
+function disegna(tutto) {
+  const prima = D.n;
+  const indietro = contaFino(S.t) < D.n;
+  portaA(contaFino(S.t));
+  const minuto = Math.floor(S.t / MIN);
+  const aFuoco = fuoco();
+  const cambiatiEventi = tutto || visto.n !== D.n;
+  const cambiatoMinuto = tutto || visto.minuto !== minuto;
+  const cambiatoFuoco = tutto || visto.fuoco !== aFuoco;
+  if (indietro) chiaveChat = "";
+
+  $("ora").textContent = hhmm(S.t);
+  $("oraMia").textContent = S.giorno + " · " + oraMia.format(new Date(S.t)) + " da te";
+  $("tempo").value = String(S.t);
+  if (cambiatiEventi || cambiatoMinuto) { disegnaCifre(); disegnaPosizioni(); disegnaTitoli(); }
+  if (cambiatiEventi || cambiatoMinuto || cambiatoFuoco || visto.finestra !== S.finestra) disegnaGrafico();
+  if (cambiatoFuoco) { disegnaNastro(); $("fuoco").value = S.fuocoScelto; disegnaTitoli(); }
+  if (cambiatiEventi) { disegnaPezzi(!tutto && !indietro && D.n > prima); disegnaTelefono(!tutto && !indietro); disegnaGiri(); }
+  muoviTestina();
+  Object.assign(visto, { n: D.n, minuto, fuoco: aFuoco, finestra: S.finestra });
+}
+
+function aggiornaComandi() {
+  const allaFine = S.t >= S.fine;
+  $("gioca").textContent = S.inMoto ? "⏸ Pausa" : allaFine ? "↺ Dall'inizio" : "▶ Riproduci";
+  for (const b of $("velocita").children) b.setAttribute("aria-checked", String(Number(b.dataset.v) === S.velocita));
+  for (const b of $("finestra").children) b.setAttribute("aria-checked", String(Number(b.dataset.m) === S.finestra));
+  const puoVivo = S.ambito === "vivo" && S.indice && S.giorno === ((S.indice.ambiti.find((a) => a.id === "vivo") || { giorni: [] }).giorni.at(-1) || "");
+  $("vivo").disabled = !puoVivo;
+  $("vivo").setAttribute("aria-pressed", String(S.vivo));
+  $("vediTabella").setAttribute("aria-pressed", String(S.tabella));
+  $("grafico").style.display = S.tabella ? "none" : "block";
+  $("tabellaDati").hidden = !S.tabella;
+  if (S.tabella) { $("fumetto").hidden = true; disegnaTabella(); }
+}
+
+let ultimoFotogramma = 0;
+function fotogramma(adesso) {
+  if (!S.inMoto) return;
+  const passato = Math.min(adesso - ultimoFotogramma, 250);
+  ultimoFotogramma = adesso;
+  S.t = Math.min(S.fine, S.t + passato * S.velocita);
+  if (S.t >= S.fine) S.inMoto = false;
+  disegna(false);
+  if (S.inMoto) requestAnimationFrame(fotogramma);
+  else aggiornaComandi();
+}
+function gioca() {
+  if (S.inMoto) S.inMoto = false;
+  else {
+    S.vivo = false;
+    if (S.t >= S.fine) S.t = S.inizio;
+    S.inMoto = true;
+    ultimoFotogramma = performance.now();
+    requestAnimationFrame(fotogramma);
+  }
+  aggiornaComandi();
+}
+function vaiA(t) {
+  S.vivo = false;
+  S.inMoto = false;
+  S.t = Math.max(S.inizio, Math.min(S.fine, t));
+  disegna(false);
+  aggiornaComandi();
+}
+
+// ───────────────────────────── i dati: solo letture
+
+async function prendi(indirizzo) {
+  const r = await fetch(indirizzo, { cache: "no-store" });
+  if (!r.ok) throw new Error("risposta " + r.status);
+  return r.json();
+}
+
+function confini() {
+  let inizio = Infinity, fine = -Infinity;
+  if (S.tempi.length) { inizio = S.tempi[0]; fine = S.tempi.at(-1); }
+  for (const b of Object.values(S.barre)) if (b.length) { inizio = Math.min(inizio, b[0][0]); fine = Math.max(fine, b.at(-1)[0] + MIN); }
+  S.inizio = Number.isFinite(inizio) ? inizio : Date.now();
+  S.fine = Number.isFinite(fine) ? Math.max(fine, S.inizio + MIN) : S.inizio + MIN;
+  $("tempo").min = String(S.inizio);
+  $("tempo").max = String(S.fine);
+}
+
+async function caricaGiornata(ambito, giorno, ora) {
+  const g = await prendi("/api/giornata?ambito=" + encodeURIComponent(ambito) + "&giorno=" + encodeURIComponent(giorno));
+  Object.assign(S, { ambito, giorno, eventi: g.eventi, totale: g.totale, barre: g.barre, fuso: g.fuso, apertura: g.apertura, chiusura: g.chiusura, titoli: g.titoli, stato: g.stato, inMoto: false, cursore: null, fuocoScelto: g.titoli.includes(S.fuocoScelto) ? S.fuocoScelto : "" });
+  S.tempi = S.eventi.map((e) => Date.parse(e.ts));
+  oraBorsa = formatoOra(S.fuso);
+  confini();
+  D = derivato();
+  chiaveChat = "";
+  const ultimoVivo = (S.indice.ambiti.find((a) => a.id === "vivo") || { giorni: [] }).giorni.at(-1);
+  S.vivo = ambito === "vivo" && giorno === ultimoVivo && !ora;
+  S.t = S.fine;
+  if (ora) {
+    const [h, mi] = ora.split(":").map(Number);
+    const cercato = S.tempi.concat(Object.values(S.barre).flatMap((b) => b.map((x) => x[0]))).find((t) => minutiLocali(t) === h * 60 + mi);
+    if (cercato) S.t = Math.floor(cercato / MIN) * MIN;
+  }
+  const scelta = vuota($("fuoco"));
+  scelta.append(el("option", { value: "", text: "segue l'ultimo segnale" }));
+  for (const t of S.titoli) scelta.append(el("option", { value: t, text: t }));
+  scelta.value = S.fuocoScelto;
+  S.ultimoAggiornamento = Date.now();
+  riempiScelte();
+  $("piede").textContent = "Fuso della borsa: " + S.fuso + (S.apertura ? " · il desk opera dalle " + S.apertura + " alle " + S.chiusura : "") + " · " + interi.format(S.totale) + " eventi nel registro di questa giornata.";
+  disegna(true);
+  aggiornaComandi();
+}
+
+async function rinfresca() {
+  if (!S.vivo || !S.giorno) return;
+  try {
+    const indice = await prendi("/api/indice");
+    S.indice = indice;
+    const ultimo = (indice.ambiti.find((a) => a.id === "vivo") || { giorni: [] }).giorni.at(-1);
+    if (ultimo && ultimo !== S.giorno) { await caricaGiornata("vivo", ultimo); return; }
+    const g = await prendi("/api/giornata?ambito=vivo&giorno=" + encodeURIComponent(S.giorno) + "&da=" + S.totale);
+    if (g.totale < S.totale) { await caricaGiornata("vivo", S.giorno); return; }
+    for (const e of g.eventi) { S.eventi.push(e); S.tempi.push(Date.parse(e.ts)); }
+    Object.assign(S, { totale: g.totale, barre: g.barre, stato: g.stato });
+    for (const t of g.titoli) if (!S.titoli.includes(t)) S.titoli.push(t);
+    confini();
+    S.ultimoAggiornamento = Date.now();
+    $("notaNastro").textContent = "";
+    if (S.vivo) { S.t = S.fine; disegnaNastro(); disegna(false); }
+  } catch {
+    // Se il servizio non risponde resta l'ultima fotografia: nessun errore a schermo, solo l'ora dell'ultimo aggiornamento.
+    $("notaNastro").textContent = "ultima lettura alle " + oraMia.format(new Date(S.ultimoAggiornamento));
+  }
+}
+
+function riempiScelte() {
+  const pieni = S.indice.ambiti.filter((a) => a.giorni.length);
+  const ambiti = vuota($("ambito"));
+  for (const a of pieni) ambiti.append(el("option", { value: a.id, text: a.nome }));
+  if (S.ambito) ambiti.value = S.ambito;
+  const giorni = vuota($("giorno"));
+  const scelto = pieni.find((a) => a.id === (S.ambito || ambiti.value)) || pieni[0];
+  for (const g of [...(scelto ? scelto.giorni : [])].reverse()) giorni.append(el("option", { value: g, text: g }));
+  if (S.giorno && scelto && scelto.giorni.includes(S.giorno)) giorni.value = S.giorno;
+}
+
+/** Apre una giornata. Se il servizio non risponde resta a schermo quella di prima, con una nota discreta. */
+async function apri(ambito, giorno, ora) {
+  try {
+    await caricaGiornata(ambito, giorno, ora);
+    $("notaNastro").textContent = "";
+  } catch {
+    $("notaNastro").textContent = "non riesco a leggere il " + giorno + ": resto sull'ultima fotografia";
+    riempiScelte();
+  }
+}
+
+/** Ogni tanto rilegge l'elenco delle giornate: un replay finito adesso compare senza ricaricare la pagina. */
+async function rinfrescaElenco() {
+  if (!S.giorno || S.vivo) return;
+  try {
+    const indice = await prendi("/api/indice");
+    if (JSON.stringify(indice) === JSON.stringify(S.indice)) return;
+    S.indice = indice;
+    riempiScelte();
+    aggiornaComandi();
+  } catch {
+    // il servizio è spento: va bene così, si guarda quello che c'è
+  }
+}
+
+async function avvia() {
+  const parametri = new URLSearchParams(location.hash.slice(1));
+  if (parametri.get("tema") === "dark" || parametri.get("tema") === "light") document.documentElement.dataset.theme = parametri.get("tema");
+  creaPezzi();
+  try {
+    S.indice = await prendi("/api/indice");
+  } catch {
+    S.indice = { ambiti: [] };
+  }
+  const pieni = S.indice.ambiti.filter((a) => a.giorni.length);
+  $("vuoto").hidden = pieni.length > 0;
+  $("sala").hidden = pieni.length === 0;
+  if (!pieni.length) { setTimeout(avvia, 10000); return; }
+  const ambito = pieni.find((a) => a.id === parametri.get("ambito")) || pieni[0];
+  const giorno = ambito.giorni.includes(parametri.get("giorno")) ? parametri.get("giorno") : ambito.giorni.at(-1);
+  if (parametri.get("fuoco")) S.fuocoScelto = parametri.get("fuoco");
+  if (parametri.get("finestra")) S.finestra = Number(parametri.get("finestra")) || 0;
+  await apri(ambito.id, giorno, parametri.get("ora"));
+}
+
+// ───────────────────────────── i comandi della pagina (nessuno arriva al desk)
+
+$("ambito").addEventListener("change", () => {
+  const ambito = S.indice.ambiti.find((a) => a.id === $("ambito").value);
+  if (ambito && ambito.giorni.length) apri(ambito.id, ambito.giorni.at(-1));
+});
+$("giorno").addEventListener("change", () => apri(S.ambito, $("giorno").value));
+$("fuoco").addEventListener("change", () => { S.fuocoScelto = $("fuoco").value; S.cursore = null; disegna(false); });
+$("titoli").addEventListener("click", (e) => {
+  const scheda = e.target.closest("[data-titolo]");
+  if (!scheda) return;
+  S.fuocoScelto = scheda.dataset.titolo;
+  S.cursore = null;
+  disegna(false);
+});
+$("gioca").addEventListener("click", gioca);
+$("velocita").addEventListener("click", (e) => { const v = Number(e.target.dataset.v); if (v) { S.velocita = v; aggiornaComandi(); } });
+$("finestra").addEventListener("click", (e) => { if (e.target.dataset.m == null) return; S.finestra = Number(e.target.dataset.m); S.cursore = null; aggiornaComandi(); disegna(false); });
+$("vivo").addEventListener("click", () => { S.vivo = !S.vivo; S.inMoto = false; if (S.vivo) { S.t = S.fine; disegna(false); rinfresca(); } aggiornaComandi(); });
+$("vediTabella").addEventListener("click", () => { S.tabella = !S.tabella; aggiornaComandi(); });
+$("tema").addEventListener("click", () => {
+  const scuro = getComputedStyle(document.body).colorScheme === "dark";
+  document.documentElement.dataset.theme = scuro ? "light" : "dark";
+  coloriLetti.clear();
+  disegnaNastro();
+  disegna(true);
+});
+$("tempo").addEventListener("input", () => vaiA(Number($("tempo").value)));
+
+const grafico = $("grafico");
+grafico.addEventListener("pointermove", puntaGrafico);
+grafico.addEventListener("pointerleave", () => { S.cursore = null; disegnaCursore(); });
+grafico.addEventListener("keydown", (e) => {
+  if (!G || !G.viste.length) return;
+  if (e.key === "Escape") { S.cursore = null; disegnaCursore(); return; }
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  const i = S.cursore == null ? G.viste.length - 1 : G.viste.findIndex((b) => b[0] === S.cursore) + (e.key === "ArrowLeft" ? -1 : 1);
+  S.cursore = G.viste[Math.max(0, Math.min(G.viste.length - 1, i))][0];
+  disegnaCursore();
+});
+grafico.addEventListener("focus", () => { if (G && S.cursore == null && G.viste.length) { S.cursore = G.viste.at(-1)[0]; disegnaCursore(); } });
+grafico.addEventListener("blur", () => { S.cursore = null; disegnaCursore(); });
+
+const nastro = $("nastro");
+let trascina = false;
+nastro.addEventListener("pointerdown", (e) => { trascina = true; nastro.setPointerCapture(e.pointerId); vaiA(tempoDaNastro(e)); });
+nastro.addEventListener("pointermove", (e) => { if (trascina) vaiA(tempoDaNastro(e)); puntaNastro(e); });
+nastro.addEventListener("pointerup", () => { trascina = false; });
+nastro.addEventListener("pointerleave", () => { $("fumettoNastro").hidden = true; });
+
+let ridisegno = 0;
+new ResizeObserver(() => { clearTimeout(ridisegno); ridisegno = setTimeout(() => { if (S.giorno) { disegnaNastro(); disegna(true); } }, 80); }).observe(document.querySelector(".colonna"));
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { coloriLetti.clear(); if (S.giorno) { disegnaNastro(); disegna(true); } });
+
+setInterval(rinfresca, 5000);
+setInterval(rinfrescaElenco, 60000);
+avvia();
+</script>
+</body>
+</html>

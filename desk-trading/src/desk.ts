@@ -1,5 +1,5 @@
 // Il desk: mette in fila i pezzi. Segnale → gestore → controllore → preparazione → messaggio → mio tocco → registrazione.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { borsaChiusa } from "./calendario.ts";
 import { type Appunto, type Cervello, ErroreCervello, type Parere, rigaAppunto } from "./cervello.ts";
@@ -407,7 +407,9 @@ export class Desk {
     this.barreOggi.set(titolo, oggi);
     const cartella = dirBarreOggi(this.p.ambiente);
     mkdirSync(cartella, { recursive: true });
-    writeFileSync(join(cartella, `${titolo}.json`), JSON.stringify({ titolo, giorno: this.stato.giornata.giorno, barre: oggi }));
+    const file = join(cartella, `${titolo}.json`);
+    writeFileSync(`${file}.tmp`, JSON.stringify({ titolo, giorno: this.stato.giornata.giorno, barre: oggi }));
+    renameSync(`${file}.tmp`, file);
   }
 
   // ───────────────────────────── il giro di un'operazione
