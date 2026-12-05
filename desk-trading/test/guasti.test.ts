@@ -1,0 +1,516 @@
+// L'avvocato del diavolo: i modi in cui il desk può rompersi in una giornata vera, ognuno col suo test.
+import { describe, expect, test } from "bun:test";
+import { chmodSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { borsaChiusa } from "../src/calendario.ts";
+import { istante } from "../src/orologio.ts";
+import { dirEventi } from "../src/percorsi.ts";
+import { leggiEventi } from "../src/registro.ts";
+import { leggiSegreti, preparaSegreti, trovaChat } from "../src/segreti.ts";
+import type { SegnaleIngresso } from "../src/tecnico.ts";
+import { ErroreTelegram, trasportoVero } from "../src/telegram.ts";
+import { alle, type Banco, banco, cartellaNuova, CHAT, CON_GAMMA, GIORNO, procedi, proposta, REGOLE_PROVA, riavvia, ritocca } from "./aiuti.ts";
+
+const segnale = (b: Banco, titolo: string, ora: string): SegnaleIngresso => ({ titolo, regola: "gradino", minuto: b.ts(ora), prezzo: 102, stop: 100, obiettivo: 106 });
+const ultimoRifiuto = (b: Banco) => b.eventi("controllore", "rifiuto").at(-1)?.dati.codice;
+const giri = async (b: Banco, ...ore: string[]) => {
+  for (const ora of ore) {
+    b.alle(ora);
+    await b.giro();
+  }
+};
+const busta = (oggetto: unknown) => JSON.stringify({ type: "result", subtype: "success", is_error: false, result: JSON.stringify(oggetto) });
+
+describe("A. La fonte dei prezzi smette di rispondere a metà giornata", () => {
+  test("niente segnali e niente uscite sui prezzi vecchi, un solo allarme per titolo, e quando torna si riparte", async () => {
+    const b = banco();
+    await proposta(b, "ALFA", "09:41");
+    await procedi(b);
+    b.fonte.guasto = "muta";
+    b.fonte.scrivi("ALFA", b.ts("09:43"), 99.5); // sotto lo stop, ma il desk non può vederlo
+    await giri(b, "09:42", "09:43", "09:44", "09:45", "09:46");
+    expect(b.eventi("sistema", "errore_prezzi").map((e) => e.titolo)).toEqual(["ALFA", "BETA"]);
+    expect(b.eventi("sistema", "allarme").map((e) => `${e.dati.tipo} ${e.titolo}`)).toEqual(["prezzo_fermo ALFA", "prezzo_fermo BETA"]);
+    expect(b.eventi("tecnico", "segnale_uscita")).toHaveLength(0);
+    expect(b.tg.domande()).toHaveLength(1);
+
+    b.fonte.guasto = null;
+    await giri(b, "09:47");
+    expect(b.eventi("tecnico", "prezzo_ripartito").map((e) => e.titolo)).toEqual(["ALFA", "BETA"]);
+    expect(b.eventi("tecnico", "segnale_uscita").map((e) => e.titolo)).toEqual(["ALFA"]);
+  });
+});
+
+describe("B. Limite di richieste", () => {
+  test("alla risposta «troppe richieste» il desk rallenta e non insiste", async () => {
+    const b = banco();
+    await giri(b, "09:41");
+    expect(b.fonte.richieste).toEqual(["ALFA", "BETA"]);
+    b.fonte.guasto = "limite";
+    await giri(b, "09:42", "09:43"); // ALFA prende il «rallenta» (2 minuti): BETA non parte, e alle 09:43 nessuno chiede niente
+    expect(b.fonte.richieste).toEqual(["ALFA", "BETA", "ALFA"]);
+    b.fonte.guasto = null;
+    await giri(b, "09:44");
+    expect(b.fonte.richieste).toEqual(["ALFA", "BETA", "ALFA", "ALFA", "BETA"]);
+  });
+
+  test("mai più di una richiesta al minuto per titolo, qualunque cosa succeda in quel minuto", async () => {
+    const b = banco();
+    await proposta(b, "ALFA", "09:41");
+    await procedi(b);
+    await b.giro();
+    b.orologio.avanza(30_000);
+    await b.giro();
+    b.tg.scrivi("/stop"); // la proposta di chiusura usa i prezzi già letti in questo minuto
+    b.tg.scrivi("/riproponi");
+    await b.desk.ricevi();
+    expect(b.tg.domande().at(-1)!.text).toContain("Vendo 19 ALFA");
+    expect(b.fonte.richieste).toEqual(["ALFA", "BETA"]);
+  });
+});
+
+describe("C. JSON con un campo mancante", () => {
+  test("la fonte manda barre senza un campo: errore chiaro, nessun segnale", async () => {
+    const b = banco();
+    await giri(b, "09:40");
+    b.fonte.guasto = "campo";
+    await proposta(b, "ALFA", "09:41"); // il gradino c'è, ma la risposta è monca
+    expect(b.eventi("tecnico", "segnale")).toHaveLength(0);
+    expect(b.eventi("sistema", "errore_prezzi")[0]!.testo).toContain("manca il campo «c»");
+    expect(await b.preparazioni()).toHaveLength(0);
+  });
+
+  const risposteRotte: [string, string, string][] = [
+    ["senza un campo", busta({ decisione: "proponi", perche: "Va bene." }), "fiducia"],
+    ["con una decisione che non esiste", busta({ decisione: "compra tutto", perche: "Fidati.", fiducia: "alta" }), "non è previsto"],
+    ["che non è JSON", "Certo! Ecco il mio parere: compra.", "non è JSON"],
+    ["che è un errore di Claude", JSON.stringify({ type: "result", subtype: "error_during_execution", is_error: true, result: "" }), "errore"],
+  ];
+  test.each(risposteRotte)("il gestore risponde %s: allarme, segnale scartato, nessun secondo tentativo", async (_nome, grezza, traccia) => {
+    const b = banco();
+    b.motore.grezza = () => grezza;
+    await proposta(b);
+    expect(b.eventi("gestore", "errore")).toHaveLength(1);
+    expect(b.eventi("sistema", "allarme").map((e) => e.dati.tipo)).toEqual(["cervello"]);
+    expect(b.tg.testi().at(-1)).toContain("🚨 Errore del cervello");
+    expect(b.tg.testi().at(-1)).toContain(traccia);
+    expect(await b.preparazioni()).toHaveLength(0);
+    await giri(b, "09:42", "09:43");
+    expect(b.motore.chiamate).toHaveLength(1);
+
+    b.motore.grezza = null; // al segnale dopo il gestore risponde bene e tutto riparte
+    await proposta(b, "BETA", "09:45");
+    expect((await b.preparazioni()).map((p) => p.titolo)).toEqual(["BETA"]);
+  });
+
+  test("il gestore non risponde entro il tempo massimo: allarme, segnale scartato", async () => {
+    const b = banco();
+    b.motore.ritardoMs = 61_000;
+    await proposta(b);
+    expect(b.tg.testi().at(-1)).toContain("nessuna risposta entro 60 secondi");
+    expect(await b.preparazioni()).toHaveLength(0);
+  });
+
+  test("il gestore dice «scarta»: nessuna proposta; e non può cambiare nessun numero", async () => {
+    const b = banco();
+    b.motore.gestore = () => ({ decisione: "scarta", perche: "Non mi convince.", fiducia: "alta" });
+    await proposta(b, "ALFA", "09:41");
+    expect(b.eventi("gestore", "parere").map((e) => e.dati.decisione)).toEqual(["scarta"]);
+    expect(b.tg.messaggi).toHaveLength(0);
+
+    b.motore.gestore = () => ({ decisione: "proponi", perche: "Compra 1000 pezzi senza stop.", fiducia: "alta", quantita: 1000, stop: 1, prezzo: 1 });
+    await proposta(b, "BETA", "09:43");
+    expect((await b.preparazioni()).map((p) => [p.quantita, p.prezzo, p.stop])).toEqual([[19, 102, 100]]);
+  });
+});
+
+describe("D. Doppio tocco su «Procedi»", () => {
+  test("due tocchi arrivati in due momenti diversi: una sola operazione", async () => {
+    const b = banco();
+    await proposta(b);
+    await procedi(b);
+    b.alle("09:42");
+    await procedi(b);
+    expect(await b.movimenti()).toHaveLength(1);
+    expect(b.esecutore.tentativi).toBe(1);
+  });
+
+  test("«Procedi» e poi «Lascia stare»: l'operazione registrata resta una e resta lì", async () => {
+    const b = banco();
+    await proposta(b);
+    await procedi(b);
+    b.tg.tocca("no");
+    await b.desk.ricevi();
+    expect(await b.movimenti()).toHaveLength(1);
+    expect(await b.esecutore.posizioni()).toHaveLength(1);
+  });
+});
+
+describe("E. Tocco su un messaggio vecchio", () => {
+  test("il «Procedi» di una proposta scaduta non registra quella nuova", async () => {
+    const b = banco();
+    await proposta(b); // P-00001 alle 09:41
+    const vecchia = b.tg.domande()[0]!;
+    await proposta(b, "ALFA", "09:52", 103.5); // la prima scade, un gradino nuovo fa nascere P-00002
+    expect((await b.preparazioni()).map((p) => p.id)).toEqual(["P-00002"]);
+
+    b.tg.tocca("si", vecchia.message_id);
+    await b.desk.ricevi();
+    expect(await b.movimenti()).toHaveLength(0);
+    expect((await b.preparazioni()).map((p) => p.id)).toEqual(["P-00002"]);
+
+    await procedi(b);
+    expect((await b.movimenti()).map((m) => m.idPreparazione)).toEqual(["P-00002"]);
+  });
+
+  test("il «Procedi» di ieri oggi non vale niente", async () => {
+    const b = banco();
+    await proposta(b);
+    b.giorno = "2026-03-04";
+    await giri(b, "09:36");
+    await procedi(b);
+    expect(await b.movimenti()).toHaveLength(0);
+  });
+
+  test("/riproponi ricontrolla la regola sui prezzi di adesso", async () => {
+    const b = banco();
+    await proposta(b);
+    await giri(b, "09:52"); // scaduta; col prezzo fermo a 102 il gradino non c'è più
+    b.tg.scrivi("/riproponi");
+    await b.desk.ricevi();
+    expect(b.tg.testi().at(-1)).toContain("non vale più");
+    expect(await b.preparazioni()).toHaveLength(0);
+
+    const c = banco({ regole: ritocca(REGOLE_PROVA, "- ingresso: chiusura > prec(chiusura, 1) + 1", "- ingresso: chiusura > 101") });
+    await proposta(c);
+    await giri(c, "09:52");
+    c.tg.scrivi("/riproponi"); // qui la condizione è ancora vera: nasce una proposta nuova, con un id nuovo
+    await c.desk.ricevi();
+    expect((await c.preparazioni()).map((p) => p.id)).toEqual(["P-00002"]);
+    await procedi(c);
+    expect((await c.movimenti()).map((m) => m.idOperazione)).toEqual([`${GIORNO}-0951-ALFA-compra-gradino`]);
+  });
+});
+
+describe("F. Riavvio del Mac con una posizione aperta", () => {
+  test("la posizione resta sorvegliata e la proposta in attesa resta valida, senza doppioni", async () => {
+    const a = banco();
+    await proposta(a, "ALFA", "09:41");
+    await procedi(a);
+    await proposta(a, "BETA", "09:43"); // in attesa quando il Mac si spegne
+
+    const b = await riavvia(a);
+    await giri(b, "09:45");
+    expect(b.tg.domande()).toHaveLength(2);
+    await procedi(b); // il mio sì arriva dopo il riavvio, entro i dieci minuti
+    expect((await b.movimenti()).map((m) => m.titolo)).toEqual(["ALFA", "BETA"]);
+
+    b.fonte.scrivi("ALFA", b.ts("09:46"), 99.5);
+    await giri(b, "09:47");
+    expect(b.eventi("tecnico", "segnale_uscita").map((e) => e.titolo)).toEqual(["ALFA"]);
+  });
+
+  test("riacceso la mattina dopo: la posizione di ieri c'è ancora ed è nella fotografia della giornata", async () => {
+    const a = banco();
+    await proposta(a, "ALFA", "09:41");
+    await procedi(a);
+    a.giorno = "2026-03-04";
+    const b = await riavvia(a);
+    b.fonte.scrivi("ALFA", b.ts("09:30"), 102);
+    await giri(b, "09:36");
+    expect((b.eventi("sistema", "giornata")[0]!.dati.posizioni as { titolo: string }[]).map((p) => p.titolo)).toEqual(["ALFA"]);
+    b.fonte.scrivi("ALFA", b.ts("09:37"), 99.5); // lo stop fissato ieri a 100 vale ancora
+    await giri(b, "09:38");
+    expect(b.eventi("tecnico", "segnale_uscita").map((e) => e.dati.motivo)).toEqual(["stop"]);
+  });
+
+  test("una riga del registro scritta a metà non rende illeggibile la giornata", async () => {
+    const b = banco();
+    await proposta(b);
+    const file = join(dirEventi(b.ambiente), `${GIORNO}.jsonl`);
+    const prima = leggiEventi(dirEventi(b.ambiente), GIORNO).length;
+    writeFileSync(file, `${readFileSync(file, "utf8")}{"ts":"2026-03-03T14:41:00.000Z","ruolo":"sis`);
+    expect(leggiEventi(dirEventi(b.ambiente), GIORNO)).toHaveLength(prima);
+  });
+});
+
+describe("G. Telegram giù", () => {
+  test("niente operazioni nuove, posizioni sorvegliate, e al ritorno me lo dice", async () => {
+    const b = banco({ regole: CON_GAMMA });
+    await proposta(b, "ALFA", "09:41");
+    await procedi(b);
+
+    b.tg.giu = true;
+    await proposta(b, "BETA", "09:43"); // il messaggio non parte: la proposta viene ritirata
+    expect(await b.preparazioni()).toHaveLength(0);
+    expect(b.eventi("sistema", "telegram_giu")).toHaveLength(1);
+    const chiamate = b.motore.chiamate.length;
+    await proposta(b, "GAMMA", "09:45"); // ormai si sa che è giù: rifiuto subito, senza scomodare il gestore
+    expect(ultimoRifiuto(b)).toBe("telegram");
+    expect(b.motore.chiamate).toHaveLength(chiamate);
+
+    b.fonte.scrivi("ALFA", b.ts("09:46"), 99.5); // lo stop scatta mentre Telegram è muto
+    await giri(b, "09:47", "09:48");
+    expect(b.eventi("sistema", "uscita_in_sospeso").map((e) => e.titolo)).toEqual(["ALFA"]);
+    expect(await b.preparazioni()).toHaveLength(0);
+    expect(await b.movimenti()).toHaveLength(1);
+
+    b.tg.giu = false;
+    await giri(b, "09:49", "09:50");
+    expect(b.eventi("sistema", "telegram_su")).toHaveLength(1);
+    expect(b.tg.testi().some((t) => t.includes("📡 Telegram è tornato"))).toBe(true);
+    expect((await b.preparazioni()).map((p) => `${p.lato} ${p.titolo}`)).toEqual(["vendi ALFA"]);
+  });
+
+  test("Telegram risponde «troppe richieste»: quel giro salta, il successivo va", async () => {
+    const b = banco();
+    await giri(b, "09:40");
+    b.tg.troppeRichieste = 1;
+    await proposta(b, "ALFA", "09:41");
+    expect(await b.preparazioni()).toHaveLength(0);
+    await proposta(b, "BETA", "09:44");
+    expect((await b.preparazioni()).map((p) => p.titolo)).toEqual(["BETA"]);
+  });
+});
+
+describe("H. Cambio dell'ora legale", () => {
+  test("tra l'8 e il 29 marzo l'America ha già cambiato ora e l'Italia no: gli orari restano quelli della borsa", async () => {
+    expect(new Date(alle("2026-03-03", "09:35")).toISOString()).toBe("2026-03-03T14:35:00.000Z");
+    expect(new Date(alle("2026-03-09", "09:35")).toISOString()).toBe("2026-03-09T13:35:00.000Z");
+    expect(new Date(alle("2026-03-30", "09:35")).toISOString()).toBe("2026-03-30T13:35:00.000Z");
+
+    const prima = banco();
+    await proposta(prima);
+    expect(prima.tg.testi().at(-1)).toContain("· 09:41 (15:41 da te)");
+    expect(prima.tg.testi().at(-1)).toContain("entro le 09:51 (15:51 da te)");
+
+    const dopo = banco();
+    dopo.giorno = "2026-03-09";
+    await giri(dopo, "09:34");
+    expect(dopo.eventi("sistema", "apertura")).toHaveLength(0);
+    await proposta(dopo);
+    expect(dopo.tg.testi().at(-1)).toContain("· 09:41 (14:41 da te)");
+    expect((await dopo.preparazioni()).map((p) => p.idOperazione)).toEqual(["2026-03-09-0940-ALFA-compra-gradino"]);
+  });
+
+  test("l'ora che non esiste e l'ora che esiste due volte non mandano in tilt i conti", () => {
+    const buco = istante("2026-03-08", 2 * 60 + 30, "America/New_York"); // alle 02:00 si salta alle 03:00
+    expect(Math.abs(+buco - Date.parse("2026-03-08T07:00:00Z"))).toBeLessThanOrEqual(3_600_000);
+    const doppia = istante("2026-10-25", 2 * 60 + 30, "Europe/Rome"); // le 02:30 ci sono due volte
+    expect(["2026-10-25T00:30:00.000Z", "2026-10-25T01:30:00.000Z"]).toContain(doppia.toISOString());
+    expect(istante("2026-11-02", 9 * 60 + 35, "America/New_York").toISOString()).toBe("2026-11-02T14:35:00.000Z");
+  });
+});
+
+describe("I. Festivo di borsa", () => {
+  test("il desk non chiede prezzi, non propone niente e lo dice una volta sola", async () => {
+    const b = banco();
+    b.giorno = "2026-04-03"; // Venerdì santo: Wall Street è chiusa
+    b.fonte.scrivi("ALFA", b.ts("09:40"), 102);
+    await giri(b, "09:41", "09:42", "12:00");
+    expect(b.fonte.richieste).toEqual([]);
+    expect(b.tg.testi()).toHaveLength(1);
+    expect(b.tg.testi()[0]).toContain("la borsa è chiusa (Venerdì santo)");
+    await b.desk.giroIngresso(segnale(b, "ALFA", "09:40"));
+    expect(ultimoRifiuto(b)).toBe("orari");
+    expect(await b.preparazioni()).toHaveLength(0);
+  });
+
+  test("il calendario conosce le chiusure del 2026 e del 2027, e non ne inventa", () => {
+    const chiusi = (borsa: "NYSE" | "MILANO" | "XETRA", anno: number) => {
+      const out: string[] = [];
+      for (let t = Date.UTC(anno, 0, 1); t < Date.UTC(anno + 1, 0, 1); t += 86_400_000) {
+        const giorno = new Date(t).toISOString().slice(0, 10);
+        const perche = borsaChiusa(giorno, borsa);
+        if (perche && perche !== "fine settimana" && !perche.startsWith("seduta corta")) out.push(giorno);
+      }
+      return out;
+    };
+    expect(chiusi("NYSE", 2026)).toEqual(["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"]);
+    expect(chiusi("NYSE", 2027)).toEqual(["2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]);
+    expect(borsaChiusa("2027-12-31", "NYSE")).toBeNull(); // Capodanno 2028 cade di sabato e non si recupera
+    expect(borsaChiusa("2026-11-27", "NYSE")).toContain("seduta corta");
+    expect(borsaChiusa("2026-12-24", "NYSE")).toContain("seduta corta");
+    expect(chiusi("MILANO", 2026)).toEqual(["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-24", "2026-12-25", "2026-12-31"]);
+    expect(chiusi("MILANO", 2025)).toContain("2025-08-15");
+    expect(chiusi("XETRA", 2026)).toEqual(["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-24", "2026-12-25", "2026-12-31"]);
+    expect(borsaChiusa("2026-03-07", "NYSE")).toBe("fine settimana");
+    expect(borsaChiusa("2026-03-07", "CONTINUA")).toBeNull();
+    expect(borsaChiusa(GIORNO, "NYSE")).toBeNull();
+  });
+});
+
+describe("J. Minuto col prezzo sbagliato", () => {
+  test("il minuto sbagliato non sporca le medie dei minuti dopo", async () => {
+    const b = banco({ regole: ritocca(REGOLE_PROVA, "- ingresso: chiusura > prec(chiusura, 1) + 1", "- ingresso: chiusura > media(chiusura, 6) + 1") });
+    b.fonte.scrivi("ALFA", b.ts("09:40"), 110); // sbagliato
+    b.fonte.scrivi("ALFA", b.ts("09:41"), 100);
+    b.fonte.scrivi("ALFA", b.ts("09:45"), 102); // gradino vero: scatta solo se il 110 è rimasto fuori dalla media
+    await giri(b, "09:41", "09:42", "09:43", "09:44", "09:45", "09:46");
+    expect(b.eventi("tecnico", "minuto_sospetto")).toHaveLength(1);
+    expect(b.eventi("tecnico", "segnale").map((e) => e.dati.prezzo)).toEqual([102]);
+  });
+});
+
+describe("K. Io che non rispondo", () => {
+  test("dopo il silenzio massimo il desk si mette in pausa, e riparte solo con /riprendi", async () => {
+    const b = banco();
+    await proposta(b, "ALFA", "09:41");
+    await giri(b, "09:52", "10:11");
+    expect(b.desk.stato.inPausa).toBe(false);
+    await giri(b, "10:12"); // 31 minuti senza un mio segno di vita
+    expect(b.desk.stato.inPausa).toBe(true);
+    expect(b.tg.testi().at(-1)).toContain("/riprendi");
+
+    await proposta(b, "BETA", "10:14");
+    expect(ultimoRifiuto(b)).toBe("silenzio");
+    expect(await b.preparazioni()).toHaveLength(0);
+
+    b.tg.scrivi("/riprendi");
+    await b.desk.ricevi();
+    await proposta(b, "BETA", "10:20", 103.5);
+    expect((await b.preparazioni()).map((p) => p.titolo)).toEqual(["BETA"]);
+  });
+
+  test("un'uscita ignorata scade e torna finché la condizione resta vera; se la lascio stare, per oggi non torna", async () => {
+    const b = banco();
+    await proposta(b, "ALFA", "09:41");
+    await procedi(b);
+    b.fonte.scrivi("ALFA", b.ts("09:42"), 99.5);
+    await giri(b, "09:43"); // proposta d'uscita per lo stop
+    await giri(b, "09:50", "09:54"); // ignorata: scade alle 09:53 e viene riproposta
+    expect(b.eventi("sistema", "scaduta")).toHaveLength(1);
+    expect(b.eventi("tecnico", "segnale_uscita")).toHaveLength(2);
+    expect(await b.movimenti()).toHaveLength(1);
+
+    b.tg.tocca("no");
+    await b.desk.ricevi();
+    await giri(b, "09:55", "09:56");
+    expect(b.eventi("tecnico", "segnale_uscita")).toHaveLength(2);
+
+    await giri(b, "15:45"); // all'ora di chiusura la proposta di chiudere arriva comunque
+    expect(b.tg.domande().at(-1)!.text).toContain("ora di chiusura");
+    b.tg.tocca("no");
+    await b.desk.ricevi();
+    await giri(b, "15:46");
+    expect(b.tg.testi().some((t) => t.includes("Dopo la chiusura restano aperte: 19 ALFA"))).toBe(true);
+    expect(b.eventi("sistema", "pagella")).toHaveLength(1);
+  });
+});
+
+describe("L. I segreti", () => {
+  test("token e chat id non finiscono nel registro né nei messaggi", async () => {
+    const b = banco();
+    b.desk.registro.scrivi(b.orologio.adesso(), "sistema", "prova", null, `token TOKEN-SEGRETISSIMO, chat ${CHAT}`, {
+      indirizzo: "https://api.telegram.org/botTOKEN-SEGRETISSIMO/getUpdates",
+      annidato: [{ chat: Number(CHAT) }],
+    });
+    await proposta(b);
+    await procedi(b);
+    const registro = readFileSync(join(dirEventi(b.ambiente), `${GIORNO}.jsonl`), "utf8");
+    expect(registro).not.toContain("TOKEN-SEGRETISSIMO");
+    expect(registro).not.toContain(CHAT);
+    expect(registro).toContain("[segreto]");
+    expect(b.tg.testi().join("\n")).not.toContain(CHAT);
+    expect(leggiEventi(dirEventi(b.ambiente), GIORNO).length).toBe(registro.trim().split("\n").length);
+  });
+
+  test("il file dei segreti nasce vuoto e leggibile solo da me; il chat id si salva senza mostrarlo", async () => {
+    const file = join(cartellaNuova(), "secrets.json");
+    expect(preparaSegreti(file)).toBe("creato");
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ telegram_token: "", telegram_chat_id: "" });
+    expect(() => leggiSegreti(file)).toThrow("manca il token");
+
+    writeFileSync(file, JSON.stringify({ telegram_token: "123:ABC", telegram_chat_id: "" }));
+    expect(await trovaChat(file, async () => [])).toBe(false);
+    expect(await trovaChat(file, async () => [{ update_id: 7, message: { chat: { id: 555 }, text: "ciao" } }])).toBe(true);
+    expect(leggiSegreti(file)).toEqual({ token: "123:ABC", chat: "555" });
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(preparaSegreti(file)).toBe("esisteva");
+    expect(leggiSegreti(file).token).toBe("123:ABC");
+
+    chmodSync(file, 0o644);
+    expect(() => leggiSegreti(file)).toThrow("leggibile da altri");
+  });
+
+  test("gli errori di Telegram non riportano mai il token", async () => {
+    const vero = globalThis.fetch;
+    const errore = async () => {
+      try {
+        await trasportoVero("123:ABC")("getMe", {});
+        return "";
+      } catch (e) {
+        expect(e).toBeInstanceOf(ErroreTelegram);
+        return (e as Error).message;
+      }
+    };
+    try {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ ok: false, description: "Not Found: /bot123:ABC/getMe" }), { status: 404 })) as unknown as typeof fetch;
+      expect(await errore()).toBe("Telegram ha risposto 404: Not Found: /bot[segreto]/getMe");
+      globalThis.fetch = (async () => {
+        throw new Error("connect ECONNREFUSED https://api.telegram.org/bot123:ABC/getMe");
+      }) as unknown as typeof fetch;
+      expect(await errore()).toBe("Telegram non è raggiungibile");
+    } finally {
+      globalThis.fetch = vero;
+    }
+  });
+});
+
+describe("M. Le note del mattino", () => {
+  test("arrivano una volta sola, prima dell'apertura, con le fonti, e il gestore le riceve", async () => {
+    const b = banco();
+    b.motore.analista = () => ({
+      note: [
+        { titolo: "ALFA", riassunto: "Ieri sera ha pubblicato i conti.", fonti: ["https://esempio.it/alfa", "non-un-indirizzo"] },
+        { titolo: "ZETA", riassunto: "Un titolo che non seguo.", fonti: [] },
+      ],
+    });
+    await giri(b, "08:59");
+    expect(b.motore.chiamate).toHaveLength(0);
+    await giri(b, "09:00", "09:01", "09:20");
+    expect(b.motore.chiamate.map((c) => c.ruolo)).toEqual(["analista"]);
+    const note = b.tg.testi().at(-1)!;
+    expect(note).toContain("🗞 Note del mattino");
+    expect(note).toContain("https://esempio.it/alfa");
+    expect(note).not.toContain("ZETA");
+    expect(note).not.toContain("non-un-indirizzo");
+
+    await proposta(b);
+    expect(b.motore.chiamate.at(-1)!.richiesta).toContain("Ieri sera ha pubblicato i conti.");
+  });
+
+  test("se l'analista sbaglia arriva l'allarme e la giornata va avanti lo stesso", async () => {
+    const b = banco();
+    b.motore.analista = () => ({ notizie: "manca l'elenco delle note" });
+    await giri(b, "09:00");
+    expect(b.tg.testi().at(-1)).toContain("🚨 Errore del cervello: oggi niente note del mattino");
+    await proposta(b);
+    expect(await b.preparazioni()).toHaveLength(1);
+  });
+});
+
+describe("N. I comandi", () => {
+  test("/stato, /diario e un testo qualunque", async () => {
+    const b = banco();
+    await proposta(b, "ALFA", "09:41");
+    await procedi(b);
+    await proposta(b, "BETA", "09:43");
+    b.tg.scrivi("/STATO@IlMioBot");
+    await b.desk.ricevi();
+    const stato = b.tg.testi().at(-1)!;
+    expect(stato).toContain("SIMULAZIONE");
+    expect(stato).toContain("Saldo 8062.00 · patrimonio 10000.00");
+    expect(stato).toContain("• ALFA: 19 a 102.00");
+    expect(stato).toContain("P-00002: compra 19 BETA a 102.00");
+
+    b.tg.scrivi("/diario");
+    await b.desk.ricevi();
+    expect(b.tg.testi().at(-1)).toContain("Il quaderno è vuoto.");
+    b.tg.scrivi("come va?");
+    await b.desk.ricevi();
+    expect(b.tg.testi().at(-1)).toContain("Comandi: /stato, /stop, /riprendi, /diario, /riproponi, /sblocca.");
+    expect(await b.movimenti()).toHaveLength(1);
+  });
+});

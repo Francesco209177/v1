@@ -1,0 +1,12 @@
+{
+  "name": "desk-trading",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "replay": "bun run src/replay.ts",
+    "addestramento": "bun run src/addestramento.ts",
+    "web": "bun run src/web.ts",
+    "desk": "bun run src/vivo.ts"
+  }
+}
