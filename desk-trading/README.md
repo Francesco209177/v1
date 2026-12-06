@@ -18,8 +18,15 @@ Serve [Bun](https://bun.sh) (provato con la 1.4). Non ci sono dipendenze da inst
 
 ## Preparare il PC (Linux)
 
+Un passo alla volta: dopo aver installato Bun il terminale non lo conosce ancora, finché non rileggi `~/.bashrc`.
+
 ```sh
-curl -fsSL https://bun.sh/install | bash          # Bun (gli serve «unzip»); poi riapri il terminale
+curl -fsSL https://bun.sh/install | bash          # Bun (gli serve «unzip»)
+source ~/.bashrc                                   # oppure chiudi e riapri il terminale
+bun --version                                      # deve rispondere con un numero
+```
+
+```sh
 git clone https://github.com/Francesco209177/v1.git
 cd v1 && git checkout claude/new-session-iqz96h && cd desk-trading
 bun test                                           # deve finire tutto verde
