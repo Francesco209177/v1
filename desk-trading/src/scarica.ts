@@ -2,7 +2,7 @@
 // Servono a replay e addestramento. Una settimana già salvata non si riscarica, tranne con --forza.
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { fonteDalVivo } from "./fonte.ts";
+import { fonteDalVivo, salvaCodaDiIeri } from "./fonte.ts";
 import { aggiungiGiorni, giornoLocale, istante, lunediDi } from "./orologio.ts";
 import { dirBarre } from "./percorsi.ts";
 import { ErroreFonte, type FonteConStorico, salvaBarre } from "./prezzi.ts";
@@ -27,6 +27,8 @@ export interface EsitoScarica {
   saltate: number;
   /** titoli per cui la fonte non ha dato niente, o ha dato errore */
   vuoti: string[];
+  /** tra quelli, i titoli di cui si sono salvati almeno gli ultimi minuti dell'ultima seduta, presi dal vivo */
+  code?: string[];
 }
 
 /** I lunedì delle settimane da guardare, dal più vecchio. */
@@ -75,6 +77,15 @@ export async function scarica(o: OpzioniScarica): Promise<EsitoScarica> {
       di(`${titolo}: ${e instanceof ErroreFonte ? e.message : "errore imprevisto"}.`);
     }
   }
+  // Dove lo storico non c'è: almeno gli ultimi minuti dell'ultima seduta finita, se la fonte dal vivo li ha ancora.
+  if (!o.settimana) {
+    for (const titolo of esito.vuoti) {
+      const riga = await salvaCodaDiIeri(o.fonte, titolo, { cartella: o.cartella, fuso, borsa: o.regole.orari.borsa }, o.adesso);
+      if (!riga) continue;
+      di(riga);
+      (esito.code ??= []).push(titolo);
+    }
+  }
   return esito;
 }
 
@@ -91,8 +102,10 @@ if (import.meta.main) {
     const esito = await scarica({ fonte, regole, cartella: dirBarre(), adesso: new Date(), settimana, forza: process.argv.includes("--forza"), di: (riga) => console.log(riga) });
     console.log(`\nFatto: ${esito.scritte} file di settimana scritti, ${esito.saltate} già presenti e lasciati stare.`);
     if (esito.vuoti.length) {
-      console.log(`Senza barre: ${esito.vuoti.join(", ")}. Su questi titoli replay e addestramento non possono girare finché le giornate non le salva il desk dal vivo, una al giorno.`);
-      process.exit(1);
+      console.log(`Senza le settimane passate: ${esito.vuoti.join(", ")}. Su questi titoli replay e addestramento non possono girare finché le giornate non le salva il desk dal vivo, una al giorno.`);
+      const tutteLeCode = esito.vuoti.every((t) => esito.code?.includes(t));
+      if (tutteLeCode) console.log("Per partire dal vivo però basta così: di ogni titolo ho salvato gli ultimi minuti dell'ultima seduta, quindi la «chiusura di ieri» c'è.");
+      else process.exit(1);
     }
   } catch (e) {
     console.error(e instanceof Error ? e.message : "errore imprevisto");

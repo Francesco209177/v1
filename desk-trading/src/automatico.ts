@@ -359,14 +359,17 @@ if (import.meta.main) {
     if (process.argv.includes("--da-capo")) rmSync(ambiente.base, { recursive: true, force: true });
     const orologio = new OrologioSpostato(Date.now());
     const dove: DoveViva = { cartella: dirBarre(), cartellaOggi: dirBarreOggi(ambiente), fuso: regole.orari.fuso, borsa: regole.orari.borsa, apertura: regole.orari.apertura, intervallo: regole.orari.intervallo };
-    const recupero = await recuperaStoria(indicata, regole.titoli, dove, new Date());
-    // Se di ieri mancano i minuti, la regola che parte dalla chiusura di ieri resterebbe muta: si ripiega sulla chiusura ufficiale.
+    for (const riga of await recuperaStoria(indicata, regole.titoli, dove, new Date())) console.log(riga);
+    // Se di ieri non c'è proprio niente, la regola che parte dalla chiusura di ieri resterebbe muta: si ripiega sulla chiusura ufficiale.
     const ripiego = await chiusureDiIeri(indicata, regole, dove.cartella, new Date());
-    const avvisi = recupero.filter((r) => !r.includes("recuperate dalla fonte") && !ripiego.barre.has(r.split(":")[0]!));
+    const avvisi: string[] = [];
     if (ripiego.barre.size) {
-      avvisi.push(`Del ${ripiego.ieri} la fonte non ha dato i prezzi al minuto. Come «chiusura di ieri» uso la chiusura ufficiale di quel giorno: ${[...ripiego.barre].map(([titolo, b]) => `${titolo} ${soldi(b.c)}`).join(", ")}.`);
+      avvisi.push(`Del ${ripiego.ieri} non ho i prezzi al minuto. Come «chiusura di ieri» uso la chiusura ufficiale di quel giorno: ${[...ripiego.barre].map(([titolo, b]) => `${titolo} ${soldi(b.c)}`).join(", ")}.`);
     }
-    for (const riga of [...recupero.filter((r) => r.includes("recuperate dalla fonte")), ...avvisi]) console.log(riga);
+    if (ripiego.senza.length) {
+      avvisi.push(`Del ${ripiego.ieri} non ho nessun prezzo per ${ripiego.senza.join(", ")}: se la fonte non manda più nemmeno gli ultimi minuti di quel giorno, oggi su questi titoli la regola che parte dalla chiusura di ieri resta muta.`);
+    }
+    for (const riga of avvisi) console.log(riga);
 
     let cervello: Cervello;
     let gestore: string;

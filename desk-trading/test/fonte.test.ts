@@ -316,6 +316,55 @@ describe("la memoria: giornate salvate davanti, minuti di oggi dietro", () => {
   });
 });
 
+describe("dove lo storico non c'è (Milano su EODHD): gli ultimi minuti di ieri si prendono dal vivo", () => {
+  /** Come EODHD coi titoli di Milano: dal vivo risponde, lo storico dice che il titolo non lo conosce. */
+  function senzaStorico(): UltimeDueOre {
+    const viva = new UltimeDueOre();
+    viva.tutte = minuti(VEN, "09:00", "17:30", 20);
+    viva.storico = async (titolo) => {
+      throw new ErroreFonte(`${titolo}: la fonte non conosce questo titolo`, "dati");
+    };
+    return viva;
+  }
+  const DOMENICA = "2026-11-15";
+
+  test("all'accensione salva la coda dell'ultima seduta, e la mattina dopo la chiusura di ieri c'è", async () => {
+    const d = dove();
+    const viva = senzaStorico();
+    const righe = await recuperaStoria(viva, ["ENI.MI"], d, new Date(quando(DOMENICA, "19:00")));
+    expect(righe).toHaveLength(1);
+    expect(righe[0]).toContain(`dal vivo c'erano ancora i suoi ultimi 120 minuti (fino alle 17:30): salvati`);
+    expect(new FonteSalvata(d.cartella).giorni("ENI.MI", ROMA)).toEqual([VEN]);
+    // La seconda volta c'è già: nessuna riga.
+    expect(await recuperaStoria(viva, ["ENI.MI"], d, new Date(quando(LUN, "08:50")))).toEqual([]);
+
+    // Lunedì la fonte dal vivo ha ormai solo i minuti di lunedì: ieri arriva da quello che è stato salvato.
+    viva.tutte = minuti(LUN, "09:00", "12:00", 20.5);
+    const barre = await new FonteViva(viva, d).barre("ENI.MI", new Date(quando(LUN, "12:00")));
+    const diVenerdi = barre.filter((b) => giornoLocale(b.t, ROMA) === VEN);
+    expect(diVenerdi).toHaveLength(120);
+    expect(diVenerdi.at(-1)!.c).toBe(20);
+  });
+
+  test("se dal vivo non c'è più niente di ieri resta l'avviso di prima", async () => {
+    const viva = senzaStorico();
+    viva.tutte = minuti(GIO, "09:00", "17:30", 20);
+    const righe = await recuperaStoria(viva, ["ENI.MI"], dove(), new Date(quando(DOMENICA, "19:00")));
+    expect(righe[0]).toContain("non sono riuscito a recuperare le sedute passate");
+    expect(righe[0]).toContain("la fonte non conosce questo titolo");
+  });
+
+  test("bun run scarica: le settimane passate non ci sono, ma la coda di ieri la salva e lo dice", async () => {
+    const cartella = join(cartellaNuova(), "barre");
+    const righe: string[] = [];
+    const esito = await scarica({ fonte: senzaStorico(), regole: REGOLE_MILANO, cartella, adesso: new Date(quando(DOMENICA, "19:00")), di: (r) => righe.push(r) });
+    expect(esito).toEqual({ scritte: 0, saltate: 0, vuoti: ["ENI.MI", "ENEL.MI"], code: ["ENI.MI", "ENEL.MI"] });
+    expect(righe.filter((r) => r.includes("la fonte non conosce questo titolo"))).toHaveLength(2);
+    expect(righe.filter((r) => r.includes("salvati, così la chiusura di ieri c'è"))).toHaveLength(2);
+    expect(new FonteSalvata(cartella).giorni("ENEL.MI", ROMA)).toEqual([VEN]);
+  });
+});
+
 describe("il desk con una giornata a metà", () => {
   test("niente nuovi ingressi su quel titolo, un solo avviso, e la posizione aperta resta sorvegliata", async () => {
     const b = banco();

@@ -39,6 +39,7 @@ export const FONTI: FonteNota[] = [
     cosa: [
       "È un fornitore di dati a pagamento. I prezzi al minuto in tempo reale non sono nel piano gratuito: guarda sul loro listino quale piano li comprende («Real-time» per le azioni europee e «Intraday»).",
       "I prezzi europei vengono da Cboe Europe, un mercato dove si scambiano gli stessi titoli di Borsa Italiana: i prezzi sono quasi gli stessi, gli scambi sono meno. Un minuto senza scambi non ha barra.",
+      "Per i titoli di Milano dà solo i minuti dal vivo (le ultime due ore): lo storico delle giornate passate non ce l'ha, quindi «bun run scarica» non trova niente e le giornate si accumulano una al giorno, salvate dal desk acceso.",
       "Le sigle sono le loro: il codice di Borsa Italiana più «.MI» (ENI.MI, ENEL.MI, ISP.MI). In REGOLE.md i titoli vanno scritti così.",
       "Le loro condizioni lasciano a un privato tenere e analizzare i dati per sé, e vietano di passarli ad altri. Avvertono anche che i dati possono non essere esatti né sempre puntuali.",
       "Serve la chiave («API token») che trovi nella tua pagina personale sul loro sito: è un segreto come il token del bot.",
@@ -212,7 +213,24 @@ export class FonteViva implements FontePrezzi {
 }
 
 /**
+ * Quello che la fonte dal vivo ha ancora dell'ultima seduta finita (di solito le sue ultime due ore): si salva.
+ * Serve dove lo storico non c'è: così la chiusura di ieri non manca. Restituisce la riga da mostrare, o null se non c'era niente.
+ */
+export async function salvaCodaDiIeri(fonte: FontePrezzi, titolo: string, dove: Pick<DoveViva, "cartella" | "fuso" | "borsa">, adesso: Date): Promise<string | null> {
+  const ieri = sedutaPrima(giornoLocale(adesso, dove.fuso), dove.borsa);
+  try {
+    const coda = chiuse(await fonte.barre(titolo, adesso), adesso).filter((b) => giornoLocale(b.t, dove.fuso) === ieri);
+    if (!coda.length) return null;
+    salvaBarre(dove.cartella, titolo, coda, dove.fuso);
+    return `${titolo}: lo storico della fonte non ha il ${ieri}, ma dal vivo c'erano ancora i suoi ultimi ${coda.length} minuti (fino alle ${oraLocale(coda.at(-1)!.t + MINUTO, dove.fuso)}): salvati, così la chiusura di ieri c'è.`;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * All'accensione: se dell'ultima seduta non ci sono le barre salvate, si chiedono alla fonte e si salvano.
+ * Se lo storico non le ha, si prendono almeno gli ultimi minuti che la fonte dal vivo ha ancora.
  * Restituisce le righe da mostrare a chi guarda il terminale.
  */
 export async function recuperaStoria(fonte: FonteConStorico, titoli: string[], dove: DoveViva, adesso: Date): Promise<string[]> {
@@ -222,20 +240,21 @@ export async function recuperaStoria(fonte: FonteConStorico, titoli: string[], d
   for (let n = 1; n < GIORNI_DI_STORIA; n++) da = sedutaPrima(da, dove.borsa);
   const righe: string[] = [];
   for (const titolo of titoli) {
+    let riga: string;
+    let presa = false;
     try {
       const salvate = new FonteSalvata(dove.cartella);
       if (salvate.giorni(titolo, dove.fuso).includes(ieri)) continue;
       const barre = (await fonte.storico(titolo, istante(da, 0, dove.fuso), istante(giorno, 0, dove.fuso))).filter((b) => giornoLocale(b.t, dove.fuso) < giorno);
       if (barre.length) salvaBarre(dove.cartella, titolo, barre, dove.fuso);
-      const presa = barre.some((b) => giornoLocale(b.t, dove.fuso) === ieri);
-      righe.push(
-        presa
-          ? `${titolo}: recuperate dalla fonte le barre delle ultime sedute.`
-          : `${titolo}: la fonte non ha dato le barre dell'ultima seduta (${ieri}). Oggi le regole che guardano a ieri su questo titolo restano mute.`,
-      );
+      presa = barre.some((b) => giornoLocale(b.t, dove.fuso) === ieri);
+      riga = presa
+        ? `${titolo}: recuperate dalla fonte le barre delle ultime sedute.`
+        : `${titolo}: la fonte non ha dato le barre dell'ultima seduta (${ieri}). Oggi le regole che guardano a ieri su questo titolo restano mute.`;
     } catch (e) {
-      righe.push(`${titolo}: non sono riuscito a recuperare le sedute passate (${e instanceof ErroreFonte ? e.message : "errore imprevisto"}).`);
+      riga = `${titolo}: non sono riuscito a recuperare le sedute passate (${e instanceof ErroreFonte ? e.message : "errore imprevisto"}).`;
     }
+    righe.push((presa ? null : await salvaCodaDiIeri(fonte, titolo, dove, adesso)) ?? riga);
   }
   return righe;
 }
