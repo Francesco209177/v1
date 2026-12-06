@@ -64,6 +64,8 @@ bun run addestramento                     # una settimana salvata, due volte: co
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
 bun run web                               # la sala operativa: http://127.0.0.1:4173
 bun run prova                             # la prova del canale Telegram, a desk spento  [--minuti N]
+bun run dimostrazione                     # una giornata finta di dieci minuti sul mio Telegram: prezzi e orario inventati,
+                                          #   portafoglio di prova. Per capire come funziona, anche senza fonte dei prezzi
 bun run desk                              # dal vivo, sul portafoglio simulato, in questo terminale (Ctrl-C per spegnere)
 bun run accendi                           # dal vivo come servizio: parte ora e a ogni avvio del PC
 bun run spegni                            # lo spegne e toglie l'avvio automatico
@@ -72,6 +74,20 @@ bun run tokyo <comando>                   # lo stesso comando (regole, fonte, sc
                                           #   sui file del desk di Tokyo, separati da quelli del desk di sempre
 ```
 
+- **Dimostrazione**: serve a vedere il desk al lavoro prima di avere una fonte dei prezzi. Gira il desk vero, con le
+  regole di `REGOLE.md` e il bot Telegram vero, ma i prezzi li scrive un copione e l'orologio è finto (una mattina
+  dell'ultima seduta già finita, al passo di un minuto vero al minuto). Tre titoli, una storia alla volta: il primo fa
+  un gradino in su, arriva la proposta di acquisto e, dopo che l'ho comprato, sale fino all'obiettivo; il secondo dopo
+  l'acquisto scende fino allo stop; il terzo si può comprare o lasciar stare. Poi l'orologio salta all'ora di chiusura:
+  il desk propone di chiudere quello che è rimasto aperto e manda la pagella. I prezzi seguono quello che faccio io, e
+  se non rispondo le proposte scadono come sempre. Ogni messaggio comincia con «🎭 DIMOSTRAZIONE · prezzi e orario
+  inventati»; il parere del gestore è finto (non chiama Claude); il portafoglio è in
+  `~/.desk-trading/replay/dimostrazione/` e si svuota a ogni partenza, le proposte partono da `P-90001` così un loro
+  tasto toccato più tardi non trova niente nel desk vero, e in `dati/barre` non si scrive niente. Si fa a desk spento
+  (`bun run spegni`): il bot ha un solo ascoltatore alla volta. I messaggi arrivati al bot prima della partenza
+  vengono saltati. **Il risultato della pagella della dimostrazione non dice niente su come va la regola**: i prezzi
+  sono inventati apposta per far vedere un guadagno e una perdita. Se le regole di `REGOLE.md` non scattano con un
+  gradino in su fino al 2,5% su un titolo fermo, il comando lo dice e non parte.
 - **Replay** e **addestramento** usano Telegram e utente finti, scrivono in `~/.desk-trading/replay/` e
   `~/.desk-trading/addestramento/` e non toccano mai i file del vivo. L'addestramento scrive le pagelle e gli appunti
   (`~/.desk-trading/diario/appunti.md`, al massimo dieci, ognuno con giornata e titolo).

@@ -26,6 +26,23 @@ export class OrologioFinto implements Orologio {
   }
 }
 
+/** L'orologio della dimostrazione: cammina col passo di quello vero, ma parte da un'ora scelta. */
+export class OrologioSpostato implements Orologio {
+  private scarto = 0;
+  constructor(
+    inizio: Date | number,
+    private vero: () => number = Date.now,
+  ) {
+    this.imposta(inizio);
+  }
+  adesso(): Date {
+    return new Date(this.vero() + this.scarto);
+  }
+  imposta(t: Date | number): void {
+    this.scarto = +t - this.vero();
+  }
+}
+
 export interface Parti {
   anno: number;
   mese: number;

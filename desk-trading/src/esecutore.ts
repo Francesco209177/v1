@@ -57,11 +57,13 @@ export class PortafoglioSimulato implements Esecutore {
   constructor(
     private file: string,
     private capitaleIniziale: number,
+    /** da che numero partono le proposte di un portafoglio nuovo: la dimostrazione parte alta, così i suoi tasti non si confondono mai con quelli del desk */
+    private primoNumero = 0,
   ) {}
 
   private leggi(): Libro {
     if (!existsSync(this.file)) {
-      return { versione: 1, saldo: centesimi(this.capitaleIniziale), posizioni: {}, movimenti: [], preparazioni: {}, contatore: 0 };
+      return { versione: 1, saldo: centesimi(this.capitaleIniziale), posizioni: {}, movimenti: [], preparazioni: {}, contatore: this.primoNumero };
     }
     return JSON.parse(readFileSync(this.file, "utf8")) as Libro;
   }
