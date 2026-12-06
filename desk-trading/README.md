@@ -88,7 +88,8 @@ Il desk parla con te solo da un bot tuo, in una chat privata. Token e chat id st
 
    Incolla (nel terminale: Ctrl+Shift+V) e premi Invio: mentre incolli non compare niente. Il comando chiede a
    Telegram se riconosce il token, lo scrive in `~/.desk-trading/secrets.json` con permessi 600 e salva anche la tua
-   chat, prendendola dall'ultimo messaggio ricevuto dal bot. Un token che Telegram non riconosce non viene salvato.
+   chat, prendendola dall'ultimo messaggio ricevuto dal bot: se non ce n'è nessuno te lo dice e aspetta un minuto che
+   tu gliene scriva uno. Un token che Telegram non riconosce non viene salvato.
 5. Prova il canale, anche prima di avere regole e prezzi:
 
    ```sh

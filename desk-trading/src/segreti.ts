@@ -123,14 +123,17 @@ export async function chiediNascosto(domanda: string): Promise<string | null> {
   }
 }
 
-/** Salva il chat id dell'ultimo messaggio ricevuto dal bot, senza mostrare né il token né l'id. */
-export async function trovaChat(file = fileSegreti(), trasporto?: Trasporto): Promise<boolean> {
+/**
+ * Salva il chat id dell'ultimo messaggio ricevuto dal bot, senza mostrare né il token né l'id.
+ * Con attesaSec aspetta fino a quel tempo che ne arrivi uno, se in attesa non ce n'è nessuno.
+ */
+export async function trovaChat(file = fileSegreti(), trasporto?: Trasporto, attesaSec = 0): Promise<boolean> {
   const s = leggi(file);
   const token = tokenDi(s, file);
   const chiama = trasporto ?? trasportoVero(token);
   let aggiornamenti: { message?: { chat?: { id?: number } } }[];
   try {
-    aggiornamenti = (await chiama("getUpdates", { timeout: 0, allowed_updates: ["message"] })) as typeof aggiornamenti;
+    aggiornamenti = (await chiama("getUpdates", { timeout: attesaSec, allowed_updates: ["message"] })) as typeof aggiornamenti;
   } catch (e) {
     if (e instanceof ErroreTelegram && e.stato === TOKEN_RIFIUTATO) {
       throw new Error(`${e.message}. Chiedi a BotFather quello valido (/token, poi scegli il bot) e salvalo con «${COMANDO_TOKEN}», mai in chat.`);
@@ -142,6 +145,13 @@ export async function trovaChat(file = fileSegreti(), trasporto?: Trasporto): Pr
   writeFileSync(file, `${JSON.stringify({ ...s, telegram_chat_id: String(chat) }, null, 2)}\n`, { mode: 0o600 });
   chmodSync(file, 0o600);
   return true;
+}
+
+/** Cerca la mia chat; se il bot non ha messaggi in attesa lo dice e aspetta un minuto che gliene scriva uno. */
+async function cercaChat(): Promise<boolean> {
+  if (await trovaChat()) return true;
+  console.log("Il bot non ha messaggi in attesa. Scrivigli adesso una parola da Telegram, nella chat privata col bot: aspetto un minuto…");
+  return trovaChat(fileSegreti(), undefined, 50);
 }
 
 if (import.meta.main) {
@@ -158,11 +168,16 @@ if (import.meta.main) {
         console.log("Token salvato, ma Telegram non è raggiungibile: non ho potuto verificarlo. Quando la rete torna lancia «bun run src/segreti.ts chat».");
       } else {
         console.log(`Token salvato: Telegram lo riconosce, è quello di @${esito.bot}.`);
-        const trovata = await trovaChat().catch(() => false);
-        console.log(trovata ? "Chat id salvato (non lo mostro). Ora puoi lanciare «bun run prova»." : "Manca solo la tua chat: scrivi una parola al bot da Telegram, poi lancia «bun run src/segreti.ts chat».");
+        const trovata = await cercaChat().catch(() => false);
+        console.log(trovata ? "Chat id salvato (non lo mostro). Ora puoi lanciare «bun run prova»." : "Non è arrivato niente: manca ancora la tua chat. Lancia «bun run src/segreti.ts chat» e scrivi al bot mentre aspetta.");
       }
     } else if (azione === "chat") {
-      console.log((await trovaChat()) ? "Chat id salvato nel file dei segreti (non lo mostro)." : "Il bot non ha ancora ricevuto messaggi: scrivigli qualcosa da Telegram e rilancia.");
+      if (await cercaChat()) {
+        console.log("Chat id salvato nel file dei segreti (non lo mostro). Ora puoi lanciare «bun run prova».");
+      } else {
+        console.log("Non è arrivato niente. Controlla di scrivere proprio al tuo bot (in chat privata, non a BotFather) e rilancia.");
+        process.exit(1);
+      }
     } else {
       console.error("Uso: bun run src/segreti.ts prepara | token | chat");
       process.exit(1);

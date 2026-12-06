@@ -435,6 +435,22 @@ describe("L. I segreti", () => {
     expect(() => leggiSegreti(file)).toThrow("leggibile da altri");
   });
 
+  test("se il bot non ha messaggi in attesa, la ricerca della chat può aspettare che gliene scriva uno", async () => {
+    const file = join(cartellaNuova(), "secrets.json");
+    writeFileSync(file, JSON.stringify({ telegram_token: "123:ABC", telegram_chat_id: "" }), { mode: 0o600 });
+    const attese: unknown[] = [];
+    // Il long polling di Telegram: senza attesa risponde subito «niente», con l'attesa risponde quando arriva il messaggio.
+    const trasporto = async (_metodo: string, parametri: Record<string, unknown>) => {
+      attese.push(parametri.timeout);
+      return parametri.timeout === 0 ? [] : [{ update_id: 9, message: { chat: { id: 555 }, text: "ciao" } }];
+    };
+    expect(await trovaChat(file, trasporto)).toBe(false);
+    expect(leggiSegreti.bind(null, file)).toThrow("manca il chat id");
+    expect(await trovaChat(file, trasporto, 50)).toBe(true);
+    expect(attese).toEqual([0, 50]);
+    expect(leggiSegreti(file)).toEqual({ token: "123:ABC", chat: "555" });
+  });
+
   test("un token che Telegram non riconosce: lo dice in chiaro, dice cosa fare e non lo mostra", async () => {
     const file = join(cartellaNuova(), "secrets.json");
     writeFileSync(file, JSON.stringify({ telegram_token: "123:VECCHIO", telegram_chat_id: "" }), { mode: 0o600 });
