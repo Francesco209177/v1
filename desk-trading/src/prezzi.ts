@@ -61,21 +61,32 @@ export function ferma(barre: Barra[], adesso: Date): boolean {
   return !ultima || +adesso - (ultima.t + MINUTO) > FERMA_DOPO_MS;
 }
 
-export function mediana(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
-
-/** Per ogni barra: è lontanissima dai minuti che la precedono? Il confronto resta dentro la stessa giornata. */
+/**
+ * Per ogni barra: è lontanissima dai minuti che la precedono? Il confronto resta dentro la stessa giornata.
+ * Si rifà a ogni minuto su tutta la coda di ogni titolo: per questo i pochi prezzi della finestra si tengono
+ * in ordine man mano che si raccolgono, invece di ordinarli ogni volta.
+ */
 export function segnaSospette(barre: Barra[], giorni: string[]): boolean[] {
-  return barre.map((b, i) => {
-    const prima: number[] = [];
-    for (let k = i - 1; k >= 0 && prima.length < FINESTRA_MEDIANA && giorni[k] === giorni[i]; k--) prima.push(barre[k]!.c);
-    if (prima.length < MINIMO_PER_GIUDICARE) return false;
-    const m = mediana(prima);
-    return [b.c, b.h, b.l].some((p) => Math.abs(p - m) / m > SCARTO_SOSPETTO);
-  });
+  const prima = new Array<number>(FINESTRA_MEDIANA);
+  const esito = new Array<boolean>(barre.length);
+  for (let i = 0; i < barre.length; i++) {
+    let n = 0;
+    for (let k = i - 1; k >= 0 && n < FINESTRA_MEDIANA && giorni[k] === giorni[i]; k--) {
+      const c = barre[k]!.c;
+      let j = n++;
+      for (; j > 0 && prima[j - 1]! > c; j--) prima[j] = prima[j - 1]!;
+      prima[j] = c;
+    }
+    if (n < MINIMO_PER_GIUDICARE) {
+      esito[i] = false;
+      continue;
+    }
+    const m = n % 2 ? prima[n >> 1]! : (prima[(n >> 1) - 1]! + prima[n >> 1]!) / 2;
+    const b = barre[i]!;
+    const lontano = (p: number) => Math.abs(p - m) / m > SCARTO_SOSPETTO;
+    esito[i] = lontano(b.c) || lontano(b.h) || lontano(b.l);
+  }
+  return esito;
 }
 
 /** Tiene la promessa del contratto: al massimo una richiesta al minuto per titolo. */
