@@ -23,11 +23,13 @@ export interface Posizione {
   idOperazione: string;
 }
 
-/** La prova che ho toccato «Procedi»: nasce solo da un aggiornamento Telegram della mia chat. */
+/** La prova che ho detto «Procedi»: nasce solo da un tasto toccato nella mia chat Telegram o da una mia risposta per posta col riferimento della proposta. */
 export interface Tocco {
   idPreparazione: string;
   ricevutoAlle: number;
   idAggiornamento: number;
+  /** da dove è arrivato; se manca, da Telegram */
+  canale?: "posta";
 }
 
 export interface Movimento {
@@ -43,7 +45,7 @@ export interface Movimento {
   risultato: number | null;
   regola: string;
   motivo: string;
-  tocco: { ricevutoAlle: number; idAggiornamento: number };
+  tocco: { ricevutoAlle: number; idAggiornamento: number; canale?: "posta" };
 }
 
 export interface OperazioneProposta {
