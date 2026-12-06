@@ -105,7 +105,11 @@ if (import.meta.main) {
       console.log(`Senza le settimane passate: ${esito.vuoti.join(", ")}. Su questi titoli replay e addestramento non possono girare finché le giornate non le salva il desk dal vivo, una al giorno.`);
       const tutteLeCode = esito.vuoti.every((t) => esito.code?.includes(t));
       if (tutteLeCode) console.log("Per partire dal vivo però basta così: di ogni titolo ho salvato gli ultimi minuti dell'ultima seduta, quindi la «chiusura di ieri» c'è.");
-      else process.exit(1);
+      else {
+        const senzaNiente = esito.vuoti.filter((t) => !esito.code?.includes(t));
+        if (esito.code?.length) console.log(`Per partire dal vivo: degli altri ho salvato gli ultimi minuti dell'ultima seduta, ma di ${senzaNiente.join(", ")} la fonte non ha dato niente. Lì le regole che partono dalla chiusura di ieri restano mute; se «bun run fonte» dice che la sigla non c'è, toglila da REGOLE.md.`);
+        process.exit(1);
+      }
     }
   } catch (e) {
     console.error(e instanceof Error ? e.message : "errore imprevisto");

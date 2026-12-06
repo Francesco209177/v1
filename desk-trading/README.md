@@ -98,7 +98,9 @@ bun run tokyo <comando>                   # lo stesso comando (regole, fonte, sc
   mai toccato. Il portafoglio di prova continua da un giorno all'altro (`--da-capo` lo azzera). Sul Telegram vero
   arriva una copia di quello che il desk dice (proposta e registrazione, allarmi, pagella), senza tasti, più un
   riepilogo a ogni ora intera — per prima cosa se oggi si è guadagnato o perso — e il conto finale alla chiusura; ogni
-  messaggio comincia con «🤖 PROVA AUTOMATICA · ogni proposta la approvo io». Comandi: `/stato` e `/stop`. All'avvio
+  messaggio comincia con «🤖 PROVA AUTOMATICA · approvo tutto da solo, tu non devi toccare niente». Con tanti titoli
+  gli allarmi «prezzo fermo» e «giornata a metà» non arrivano uno per uno: finiscono in due righe del riepilogo
+  dell'ora, titolo per titolo. Comandi: `/stato` e `/stop`. All'avvio
   prova se Claude Code risponde: se sì ogni segnale passa dal parere del gestore, se no valgono le regole da sole e lo
   dice (`--senza-gestore` le sceglie apposta). **Se i prezzi arrivano in ritardo** (più di due minuti e mezzo, fino a
   45) lavora in differita: l'orologio del desk resta indietro di quel tanto, lo dice, e le ore dei messaggi sono
@@ -106,7 +108,9 @@ bun run tokyo <comando>                   # lo stesso comando (regole, fonte, sc
   così va bene per questa prova, non per il desk vero. Se i prezzi di oggi non arrivano proprio lo dice e resta la
   strada di `bun run sera`. **Se della seduta di ieri la fonte non ha i minuti**, come «chiusura di ieri» usa la
   chiusura ufficiale di quel giorno (un prezzo vero, uno solo: resta in memoria, non finisce in `dati/barre`) e lo
-  scrive all'avvio. Si fa a desk spento e si lascia aperto il terminale: Ctrl-C la ferma.
+  scrive all'avvio. Per Milano EODHD non ha né i minuti passati né la chiusura ufficiale: lì `bun run scarica` (e
+  l'avvio della prova) salvano gli ultimi minuti dell'ultima seduta, che la fonte dà ancora dal vivo, e bastano per
+  la «chiusura di ieri». Si fa a desk spento e si lascia aperto il terminale: Ctrl-C la ferma.
 - **Replay** e **addestramento** usano Telegram e utente finti, scrivono in `~/.desk-trading/replay/` e
   `~/.desk-trading/addestramento/` e non toccano mai i file del vivo. L'addestramento scrive le pagelle e gli appunti
   (`~/.desk-trading/diario/appunti.md`, al massimo dieci, ognuno con giornata e titolo).

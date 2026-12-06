@@ -23,7 +23,7 @@ import { prendiLucchetto } from "./vivo.ts";
 const MINUTO = 60_000;
 const RITARDO_DOPO_IL_MINUTO_MS = 5000;
 /** La prima riga di ogni messaggio: qui le proposte non aspettano me. */
-export const ETICHETTA_AUTOMATICA = "🤖 PROVA AUTOMATICA · ogni proposta la approvo io";
+export const ETICHETTA_AUTOMATICA = "🤖 PROVA AUTOMATICA · approvo tutto da solo, tu non devi toccare niente";
 /** Le proposte della prova automatica partono da qui (P-50001): nei registri non si confondono con quelle del desk. */
 export const PRIMA_PROPOSTA_AUTOMATICA = 50_000;
 const CHAT_FINTA = "1";
@@ -36,6 +36,8 @@ const ATTESA_PRIMI_PREZZI_MS = 45 * MINUTO;
 /** Un riepilogo dell'ora si manda solo nei primi minuti dell'ora. */
 const FINESTRA_RIEPILOGO_MIN = 5;
 const RIGHE_OPERAZIONI = 12;
+/** Quanti titoli al massimo si elencano in una riga del riepilogo. */
+const TITOLI_IN_ELENCO = 12;
 
 const somma = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 const conSegno = (x: number) => `${x >= 0 ? "+" : ""}${soldi(x)}`;
@@ -140,6 +142,10 @@ export class Automatico {
   private tarato = false;
   private riepilogati = new Set<string>();
   private fineDetta = "";
+  /** oggi, per titolo: quante volte i prezzi si sono fermati per più di 3 minuti */
+  private fermi = new Map<string, number>();
+  /** oggi: i titoli su cui il desk non propone più ingressi perché i prezzi hanno un vuoto */
+  private senzaIngressi = new Set<string>();
 
   constructor(private o: OpzioniAutomatico) {
     if (o.ambiente.ambito === "vivo") throw new Error("La prova automatica non gira mai sul portafoglio del desk.");
@@ -148,7 +154,10 @@ export class Automatico {
     // Quello che il desk dice senza chiedere niente arriva anche a me. Le domande coi tasti restano al gemello finto: risponde lui.
     const specchio: Trasporto = async (metodo, p) => {
       const esito = await this.finto.trasporto(metodo, p);
-      if (metodo === "sendMessage" && !p.reply_markup) await this.aMe(String(p.text));
+      if (metodo === "sendMessage" && !p.reply_markup) {
+        if (this.daParte(String(p.text))) this.o.di?.(String(p.text));
+        else await this.aMe(String(p.text));
+      }
       return esito;
     };
     this.desk = new Desk({
@@ -166,6 +175,24 @@ export class Automatico {
       salvaBarreIn: o.salvaBarreIn,
     });
     this.finto.prossimoAggiornamento = this.desk.stato.ultimoAggiornamento + 1;
+  }
+
+  /**
+   * Con tanti titoli gli avvisi «prezzo fermo» e «giornata a metà» riempirebbero Telegram: restano sul terminale,
+   * si contano, e a me arrivano raccolti nel riepilogo dell'ora. true: questo messaggio è uno di quelli.
+   */
+  private daParte(testo: string): boolean {
+    const fermo = /🚨 Prezzo fermo su (\S+)/.exec(testo);
+    if (fermo) {
+      this.fermi.set(fermo[1]!, (this.fermi.get(fermo[1]!) ?? 0) + 1);
+      return true;
+    }
+    const vuoto = /🚨 Su (\S+) [^\n]*oggi non propongo ingressi su questo titolo/.exec(testo);
+    if (vuoto) {
+      this.senzaIngressi.add(vuoto[1]!);
+      return true;
+    }
+    return false;
   }
 
   private async aMe(testo: string): Promise<void> {
@@ -186,11 +213,11 @@ export class Automatico {
     const partenza = movimenti.length ? `continua dalle sedute di prima (saldo ${soldi(saldo)}${aperte})` : `parte da ${soldi(saldo)}`;
     await this.nota(
       [
-        `▶️ Prova automatica partita. Seguo i prezzi veri di ${titoli.join(", ")} dalle ${hhmm(orari.apertura)} alle ${hhmm(orari.chiusura)}, ora della borsa, e ogni proposta la approvo io al posto tuo, senza chiederti niente.`,
+        `▶️ Prova automatica partita. Seguo i prezzi veri di ${titoli.length > TITOLI_IN_ELENCO ? `${titoli.length} titoli (${titoli.slice(0, 3).join(", ")} e gli altri ${titoli.length - 3} di REGOLE.md)` : titoli.join(", ")} dalle ${hhmm(orari.apertura)} alle ${hhmm(orari.chiusura)}, ora della borsa, e ogni proposta la approvo io (il programma) al posto tuo: tu su Telegram non devi toccare niente.`,
         `Il portafoglio è di prova, separato da quello del desk: ${partenza}.`,
         `Gestore: ${this.o.gestore}.`,
         ...(this.o.avvisi ?? []).map((a) => `⚠️ ${a}`),
-        "Ti scrivo le operazioni man mano, un riepilogo a ogni ora e la pagella alla chiusura. Comandi: /stato (la situazione adesso), /stop (mi fermo).",
+        "Ti scrivo le operazioni man mano, un riepilogo a ogni ora e la pagella alla chiusura. Gli avvisi sui prezzi fermi li raccolgo nel riepilogo. Comandi: /stato (la situazione adesso), /stop (mi fermo).",
       ].join("\n"),
     );
   }
@@ -205,6 +232,8 @@ export class Automatico {
       this.giornoVero = giorno;
       this.tarato = false;
       this.ritardoMin = 0;
+      this.fermi.clear();
+      this.senzaIngressi.clear();
       this.o.orologio.imposta(vero);
     }
     const ora = minutiLocali(vero, orari.fuso);
@@ -322,6 +351,15 @@ export class Automatico {
       righe.push(`Ancora aperte (${conSegno(inSospeso)} se si vendessero adesso):`);
       for (const p of posizioni) righe.push(`  ${p.quantita} ${p.titolo} comprate a ${soldi(p.prezzoCarico)}, adesso ${soldi(prezzi[p.titolo]!)} (${conSegno(centesimi((prezzi[p.titolo]! - p.prezzoCarico) * p.quantita))})`);
     } else righe.push("Ancora aperte: nessuna");
+    if (this.fermi.size) {
+      const elenco = [...this.fermi].sort((a, b) => b[1] - a[1]);
+      const primi = elenco.slice(0, TITOLI_IN_ELENCO).map(([t, n]) => (n > 1 ? `${t} ×${n}` : t));
+      righe.push(`Oggi prezzi fermi per più di 3 minuti (lì niente segnali finché non ripartono): ${primi.join(", ")}${elenco.length > primi.length ? ` e altri ${elenco.length - primi.length}` : ""}`);
+    }
+    if (this.senzaIngressi.size) {
+      const elenco = [...this.senzaIngressi];
+      righe.push(`Oggi senza nuovi acquisti, perché i loro prezzi hanno un vuoto: ${elenco.slice(0, TITOLI_IN_ELENCO).join(", ")}${elenco.length > TITOLI_IN_ELENCO ? ` e altri ${elenco.length - TITOLI_IN_ELENCO}` : ""}`);
+    }
     righe.push(`Patrimonio di prova: ${soldi(patrimonio)} (partito da ${soldi(limiti.capitale)}: ${conSegno(centesimi(patrimonio - limiti.capitale))})`);
     if (this.ritardoMin) righe.push(`In differita di ${this.ritardoMin} minuti rispetto alla borsa.`);
     return righe.join("\n");

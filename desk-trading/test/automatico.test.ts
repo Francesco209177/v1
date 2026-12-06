@@ -111,6 +111,7 @@ async function palco(scena: Scena = {}) {
   const aMe: string[] = [];
   const stato = { telegramGiu: false };
   const prezzi = new Map<string, number>();
+  const muti: { titolo: string; da: number; a: number }[] = [];
   const opzioni: OpzioniAutomatico = {
     regole,
     orologio,
@@ -137,11 +138,19 @@ async function palco(scena: Scena = {}) {
     while (adesso < meta) {
       adesso += MINUTO;
       const t = Math.floor(adesso / MINUTO) * MINUTO - MINUTO;
-      if (t >= apre && t < chiude) for (const titolo of regole.titoli) copione.aggiungi(titolo, t, prezzi.get(`${titolo}@${t}`) ?? copione.prezzo(titolo));
+      if (t >= apre && t < chiude) {
+        for (const titolo of regole.titoli) {
+          // Un minuto senza scambi non ha barra, come sulla fonte vera.
+          if (muti.some((m) => m.titolo === titolo && t >= m.da && t < m.a)) continue;
+          copione.aggiungi(titolo, t, prezzi.get(`${titolo}@${t}`) ?? copione.prezzo(titolo));
+        }
+      }
       await chi.giro();
     }
   };
-  return { regole, casa, cartella, ambiente, orologio, copione, fonte, opzioni, prova, aMe, stato, prezzo, fino, ripiego, salta: (ms: number) => void (adesso += ms) };
+  /** Tra quelle due ore quel titolo non scambia: niente barre. */
+  const senzaScambi = (titolo: string, da: string, a: string) => void muti.push({ titolo, da: alle(da), a: alle(a) });
+  return { regole, casa, cartella, ambiente, orologio, copione, fonte, opzioni, prova, aMe, stato, prezzo, fino, ripiego, senzaScambi, salta: (ms: number) => void (adesso += ms) };
 }
 
 const operazioni = (movimenti: { lato: string; titolo: string }[]) => movimenti.map((m) => `${m.lato} ${m.titolo}`);
@@ -196,7 +205,10 @@ describe("la prova automatica", () => {
     p.prezzo("ALFA", "16:50", 10.2);
     await p.fino("17:00");
     expect(await p.prova.esecutore.movimenti()).toEqual([]);
-    expect(p.aMe.some((t) => t.includes("non dall'apertura"))).toBe(true);
+    // L'avviso «giornata a metà» non arriva titolo per titolo: sta raccolto nel riepilogo dell'ora.
+    expect(p.aMe.some((t) => t.includes("non dall'apertura"))).toBe(false);
+    await p.fino("17:01");
+    expect(p.aMe.find((t) => t.includes("⏱ Riepilogo delle 17:00"))).toContain("Oggi senza nuovi acquisti, perché i loro prezzi hanno un vuoto: ALFA, BETA, GAMMA, DELTA");
     await p.fino("17:45");
     expect(p.prova.desk.stato.giornata.pagellaFatta).toBe(true);
     expect(p.aMe.some((t) => t.includes(`📒 Pagella del ${GIORNO}`))).toBe(true);
@@ -321,6 +333,21 @@ describe("la prova automatica", () => {
     expect(chieste[0]).toContain(`/api/eod/ENI.MI?from=${VENERDI}&to=${VENERDI}`);
     expect(await fonte.chiusuraDelGiorno("VUOTO.MI", VENERDI)).toBeNull();
     expect(await fonte.chiusuraDelGiorno("ENI.MI", GIORNO)).toBeNull();
+  });
+
+  test("un titolo che scambia poco non mi riempie Telegram: i prezzi fermi stanno raccolti nel riepilogo", async () => {
+    const p = await palco();
+    await p.prova.avvia();
+    // DELTA resta due volte senza scambi per una decina di minuti; ALFA intanto lavora come sempre.
+    p.senzaScambi("DELTA", "09:10", "09:20");
+    p.senzaScambi("DELTA", "09:35", "09:45");
+    p.prezzo("ALFA", "09:30", 10.2);
+    await p.fino("10:01");
+    expect(p.aMe.some((t) => t.includes("Prezzo fermo"))).toBe(false);
+    expect(operazioni(await p.prova.esecutore.movimenti())).toEqual(["compra ALFA"]);
+    const r = p.aMe.find((t) => t.includes("⏱ Riepilogo delle 10:00"))!;
+    expect(r).toContain("Oggi prezzi fermi per più di 3 minuti (lì niente segnali finché non ripartono): DELTA ×2");
+    expect(r).not.toContain("senza nuovi acquisti");
   });
 
   test("se Telegram non mi raggiunge la prova va avanti lo stesso", async () => {
