@@ -55,8 +55,9 @@ bun run regole                            # legge REGOLE.md: dice cosa ha capito
 bun run fonte                             # quale fonte dei prezzi è indicata, e se i suoi prezzi arrivano in tempo
 bun run scarica                           # le settimane passate, dalla fonte, in dati/barre  [--settimana AAAA-MM-GG] [--forza]
 bun run replay --giorno AAAA-MM-GG        # rigioca una giornata salvata  [--utente approva|rifiuta|ignora] [--velocita N]
-bun run storico                           # tutte le giornate salvate, in fila sullo stesso portafoglio, e una tabella
-                                          #   di com'è andata  [--da AAAA-MM-GG] [--a AAAA-MM-GG]
+bun run storico                           # tutte le giornate salvate, in fila sullo stesso portafoglio: una tabella di
+                                          #   com'è andata e il foglio Excel con tutte le operazioni
+                                          #   [--da AAAA-MM-GG] [--a AAAA-MM-GG] [--senza-telegram]
 bun run sera                              # a borsa chiusa: scarica la seduta, la rigioca sul portafoglio delle sere prima
                                           #   e manda la pagella su Telegram  [--dal AAAA-MM-GG] [--da-capo]
                                           #   [--senza-scaricare] [--senza-telegram]
@@ -102,7 +103,8 @@ bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Te
   riepilogo a ogni ora intera — per prima cosa se oggi si è guadagnato o perso — e il conto finale alla chiusura; ogni
   messaggio comincia con «🤖 PROVA AUTOMATICA · approvo tutto da solo, tu non devi toccare niente». Con tanti titoli
   gli allarmi «prezzo fermo» e «giornata a metà» non arrivano uno per uno: finiscono in due righe del riepilogo
-  dell'ora, titolo per titolo. Comandi: `/stato` e `/stop`. All'avvio
+  dell'ora, titolo per titolo. Alla chiusura, con la pagella, arriva il foglio Excel con tutte le operazioni della
+  prova (resta anche in `dati/prova-automatica.xlsx`). Comandi: `/stato`, `/excel` (il foglio adesso) e `/stop`. All'avvio
   prova se Claude Code risponde: se sì ogni segnale passa dal parere del gestore, se no valgono le regole da sole e lo
   dice (`--senza-gestore` le sceglie apposta). **Se i prezzi arrivano in ritardo** (più di due minuti e mezzo, fino a
   45) lavora in differita: l'orologio del desk resta indietro di quel tanto, lo dice, e le ore dei messaggi sono
@@ -119,7 +121,14 @@ bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Te
 - **Storico** rigioca ogni seduta finita di cui ci sono le barre di tutti i titoli, dalla più vecchia, e ogni giornata
   parte dal portafoglio lasciato da quella prima. La prima riga del riepilogo dice se in tutto si è guadagnato o perso, e
   quanto. La tabella finisce anche in `dati/storico.csv` (si apre con LibreOffice o Excel). È la regola da sola: ogni
-  proposta approvata in automatico, il gestore non scarta niente, niente commissioni. Ci mette un paio di secondi a giornata.
+  proposta approvata in automatico, il gestore non scarta niente, niente commissioni. Ci mette qualche secondo a
+  giornata con pochi titoli, circa mezz'ora con cento titoli e quattro mesi di giornate: prima di partire lo dice.
+- **Il foglio Excel** (`dati/storico.xlsx`; sul desk del Nasdaq `dati/storico-nasdaq.xlsx`) lo scrive lo storico
+  alla fine, e se il bot è configurato lo manda anche su Telegram (`--senza-telegram` per non mandarlo). Dentro:
+  «In breve» (guadagnato o perso, e i conti), «Operazioni» (un acquisto con la sua vendita per riga: ore, prezzi,
+  pezzi, risultato, come è uscita), «Giorno per giorno», «Per titolo» e «Come leggere». È un `.xlsx` scritto dal
+  programma senza librerie (`src/xlsx.ts`); i totali sono formule, col valore già calcolato accanto. Resta sul mio
+  computer: `dati/*.xlsx` non entra in git.
 - **Sera** è il desk per chi di giorno non può guardare il telefono. Va lanciata a borsa chiusa (la fonte chiude la
   giornata due o tre ore dopo la fine della seduta): scarica le barre che mancano, rigioca la seduta e manda la pagella su
   Telegram. Il suo portafoglio (`~/.desk-trading/replay/sera/`) continua da una sera all'altra e non è quello del vivo.

@@ -149,6 +149,38 @@ export function trasportoVero(token: string): Trasporto {
   };
 }
 
+export interface FileDaMandare {
+  nome: string;
+  contenuto: Uint8Array;
+  /** quello che si legge sotto il file */
+  didascalia: string;
+}
+
+const DIDASCALIA_MASSIMA = 1000;
+const TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/**
+ * Manda un file alla mia chat (sendDocument): serve al foglio Excel delle operazioni.
+ * Se Telegram non lo prende dice perché, e come sempre il perché non contiene mai il token.
+ */
+export async function mandaFile(token: string, chat: string, file: FileDaMandare, chiama: typeof fetch = fetch): Promise<{ partito: true } | { partito: false; perche: string }> {
+  const corpo = new FormData();
+  corpo.set("chat_id", chat);
+  const didascalia = comandiDelDesk(file.didascalia);
+  corpo.set("caption", didascalia.length > DIDASCALIA_MASSIMA ? `${didascalia.slice(0, DIDASCALIA_MASSIMA)}…` : didascalia);
+  corpo.set("document", new Blob([file.contenuto as Uint8Array<ArrayBuffer>], { type: file.nome.endsWith(".xlsx") ? TIPO_XLSX : "application/octet-stream" }), file.nome);
+  let risposta: Response;
+  try {
+    risposta = await chiama(`https://api.telegram.org/bot${token}/sendDocument`, { method: "POST", body: corpo, signal: AbortSignal.timeout(60_000) });
+  } catch {
+    return { partito: false, perche: "Telegram non è raggiungibile" };
+  }
+  const esito = (await risposta.json().catch(() => null)) as { ok?: boolean; description?: string } | null;
+  if (esito?.ok) return { partito: true };
+  if (risposta.status === TOKEN_RIFIUTATO) return { partito: false, perche: "Telegram non riconosce il token del bot" };
+  return { partito: false, perche: `Telegram ha risposto ${risposta.status}: ${String(esito?.description ?? "risposta illeggibile").split(token).join("[segreto]")}` };
+}
+
 interface MessaggioFinto {
   message_id: number;
   chat_id: string;

@@ -1,12 +1,14 @@
 // La prova automatica: i prezzi veri di oggi, il desk vero e, al posto mio, un utente finto che approva ogni proposta.
 // È il replay fatto in diretta: il portafoglio è di prova, mai quello del desk, dove senza il mio tocco non si registra niente.
 // Su Telegram arrivano i fatti, un riepilogo a ogni ora e la pagella. bun run automatico
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import { type Borsa, borsaChiusa, inIntervallo } from "./calendario.ts";
 import { Cervello, estrai, type Motore, motoreClaude, MotoreFinto } from "./cervello.ts";
 import { Desk } from "./desk.ts";
 import { conEtichetta, type OrologioMobile } from "./dimostrazione.ts";
 import { PortafoglioSimulato } from "./esecutore.ts";
+import { type DatiFoglio, didascaliaFoglio, fileFoglio, foglioOperazioni, giorniDaiMovimenti } from "./foglio.ts";
 import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria, sedutaPrima, senzaFonte } from "./fonte.ts";
 import { intestazione, soldi } from "./messaggi.ts";
 import { giornoLocale, hhmm, istante, minutiLocali, oraLocale, OrologioSpostato } from "./orologio.ts";
@@ -16,7 +18,7 @@ import type { Regole } from "./regole.ts";
 import { regoleOppureEsci } from "./replay.ts";
 import { leggiChiaveFonte, leggiSegreti } from "./segreti.ts";
 import { daTenereSveglio, Sveglio } from "./sveglio.ts";
-import { Telegram, TelegramFinto, type Trasporto, trasportoVero } from "./telegram.ts";
+import { type FileDaMandare, mandaFile, Telegram, TelegramFinto, type Trasporto, trasportoVero } from "./telegram.ts";
 import { type Barra, centesimi, type Movimento } from "./tipi.ts";
 import { prendiLucchetto } from "./vivo.ts";
 
@@ -60,6 +62,8 @@ export interface OpzioniAutomatico {
   ambiente: Ambiente;
   /** manda un messaggio a me (dal vivo: il Telegram vero). false se non è partito: la prova va avanti lo stesso. */
   manda: (testo: string) => Promise<boolean>;
+  /** consegna il foglio Excel con tutte le operazioni (dal vivo: lo salva sul computer e me lo manda su Telegram). true se mi è arrivato. */
+  consegna?: (file: FileDaMandare) => Promise<boolean>;
   /** cose da dirmi subito all'avvio (per esempio: mancano le barre di ieri) */
   avvisi?: string[];
   salvaBarreIn?: string;
@@ -229,7 +233,7 @@ export class Automatico {
         `Il portafoglio è di prova, separato da quello del desk: ${partenza}.`,
         `Gestore: ${this.o.gestore}.`,
         ...(this.o.avvisi ?? []).map((a) => `⚠️ ${a}`),
-        "Ti scrivo le operazioni man mano, un riepilogo a ogni ora e la pagella alla chiusura. Gli avvisi sui prezzi fermi e i segnali rifiutati dai limiti li raccolgo nel riepilogo. Comandi: /stato (la situazione adesso), /stop (mi fermo).",
+        `Ti scrivo le operazioni man mano, un riepilogo a ogni ora e la pagella alla chiusura${this.o.consegna ? ", insieme al foglio Excel con tutte le operazioni" : ""}. Gli avvisi sui prezzi fermi e i segnali rifiutati dai limiti li raccolgo nel riepilogo. Comandi: /stato (la situazione adesso), ${this.o.consegna ? "/excel (il foglio con le operazioni fatte finora), " : ""}/stop (mi fermo).`,
       ].join("\n"),
     );
   }
@@ -338,6 +342,7 @@ export class Automatico {
       if (this.fineDetta !== giorno) {
         this.fineDetta = giorno;
         await this.nota(await this.riepilogo("🏁 Fine giornata", null));
+        await this.consegnaFoglio();
       }
       return;
     }
@@ -406,6 +411,37 @@ export class Automatico {
     return righe.join("\n");
   }
 
+  /** Il foglio Excel con tutte le operazioni della prova, dalla prima giornata a adesso. null finché non ce n'è nemmeno una. */
+  async foglio(): Promise<FileDaMandare | null> {
+    const adesso = this.o.orologio.adesso();
+    const [saldo, posizioni, movimenti] = await Promise.all([this.esecutore.saldo(), this.esecutore.posizioni(), this.esecutore.movimenti()]);
+    if (!movimenti.length) return null;
+    const prezzi: Record<string, number> = {};
+    for (const p of posizioni) {
+      const { barre } = await this.desk.prezzi.barre(p.titolo, adesso);
+      prezzi[p.titolo] = chiuse(barre, adesso).at(-1)?.c ?? p.prezzoCarico;
+    }
+    const dati: DatiFoglio = {
+      prova: "Prova automatica",
+      come: "Prezzi veri seguiti in diretta; ogni proposta è stata approvata in automatico dal programma, su un portafoglio di prova separato da quello del desk.",
+      regole: this.o.regole,
+      movimenti,
+      giornate: giorniDaiMovimenti(movimenti, this.o.regole.orari.fuso),
+      patrimonio: centesimi(saldo + somma(posizioni.map((p) => prezzi[p.titolo]! * p.quantita))),
+      prezzi,
+    };
+    return { nome: basename(fileFoglio("prova-automatica")), contenuto: foglioOperazioni(dati), didascalia: didascaliaFoglio(dati) };
+  }
+
+  /** Prepara il foglio e lo consegna. "vuoto": non c'è ancora nessuna operazione da metterci. */
+  private async consegnaFoglio(): Promise<"arrivato" | "non_arrivato" | "vuoto"> {
+    const file = this.o.consegna ? await this.foglio() : null;
+    if (!file) return "vuoto";
+    const arrivato = await this.o.consegna!(file).catch(() => false);
+    if (!arrivato) this.nonConsegnati++;
+    return arrivato ? "arrivato" : "non_arrivato";
+  }
+
   /** Quello che scrivo io al bot mentre la prova gira. «ferma»: ho chiesto di fermarla. */
   async comando(testo: string): Promise<"continua" | "ferma"> {
     const nome = (testo.trim().split(/\s+/)[0] ?? "").toLowerCase().replace(/@.*$/, "");
@@ -418,7 +454,13 @@ export class Automatico {
       await this.nota(`🛑 Prova automatica fermata. ${aperte.length ? `Nel portafoglio di prova restano aperte: ${aperte.join(", ")}.` : "Nel portafoglio di prova non resta niente di aperto."} Per ripartire: «bun run automatico» nel terminale.`);
       return "ferma";
     }
-    await this.nota("In prova automatica capisco solo /stato e /stop.");
+    if (nome === "/excel" && this.o.consegna) {
+      const esito = await this.consegnaFoglio();
+      if (esito === "vuoto") await this.nota("Non c'è ancora nessuna operazione: il foglio Excel sarebbe vuoto.");
+      if (esito === "non_arrivato") await this.nota("Il foglio Excel l'ho preparato, ma Telegram non l'ha preso: lo trovi sul computer, nella cartella «dati» del progetto.");
+      return "continua";
+    }
+    await this.nota(`In prova automatica capisco solo /stato${this.o.consegna ? ", /excel" : ""} e /stop.`);
     return "continua";
   }
 }
@@ -472,6 +514,16 @@ if (import.meta.main) {
       gestore,
       ambiente,
       manda: async (testo) => (await telegram.manda(testo)) !== null,
+      consegna: async (file) => {
+        // Il foglio resta anche sul computer, accanto alle barre: a ogni chiusura quello nuovo prende il posto del vecchio.
+        const dove = fileFoglio("prova-automatica");
+        mkdirSync(dirname(dove), { recursive: true });
+        writeFileSync(dove, file.contenuto);
+        console.log(`\nFoglio Excel con tutte le operazioni: ${dove}`);
+        const esito = await mandaFile(segreti.token, segreti.chat, { ...file, didascalia: `${ETICHETTA_AUTOMATICA}\n${file.didascalia}` });
+        if (!esito.partito) console.log(`Su Telegram il foglio non è partito: ${esito.perche}.`);
+        return esito.partito;
+      },
       avvisi,
       salvaBarreIn: dirBarre(),
       segreti: [segreti.token, segreti.chat, leggiChiaveFonte()].filter(Boolean),

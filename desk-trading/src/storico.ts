@@ -3,12 +3,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { borsaChiusa } from "./calendario.ts";
 import { PortafoglioSimulato } from "./esecutore.ts";
+import { type DatiFoglio, didascaliaFoglio, fileFoglio, foglioOperazioni, type GiornoFoglio } from "./foglio.ts";
 import { giornoSettimana, istante } from "./orologio.ts";
 import type { Pagella } from "./pagella.ts";
 import { type Ambiente, ambienteDi, dirBarre, fileSimulato } from "./percorsi.ts";
 import { FonteSalvata } from "./prezzi.ts";
 import type { Regole } from "./regole.ts";
 import { argomento, regoleOppureEsci, riproduci } from "./replay.ts";
+import { leggiSegreti } from "./segreti.ts";
+import { mandaFile } from "./telegram.ts";
 import { centesimi, type Movimento } from "./tipi.ts";
 
 export interface RigaStorico {
@@ -99,10 +102,23 @@ const conSegno = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(2)}`;
 const COLONNE = ["Giorno", "Segnali", "Proposte", "Acquisti", "Vendite", "Incassato", "Patrimonio", "Note"];
 const LARGHEZZE = [10, 7, 8, 8, 7, 10, 10, 0];
 
+const noteDi = ({ pagella: p }: RigaStorico): string => [p.aperte.length ? `restano aperte ${p.aperte.join(", ")}` : "", p.allarmi ? `allarmi ${p.allarmi}` : ""].filter(Boolean).join("; ");
+
 function celle(r: RigaStorico): string[] {
   const { pagella: p } = r;
-  const note = [p.aperte.length ? `restano aperte ${p.aperte.join(", ")}` : "", p.allarmi ? `allarmi ${p.allarmi}` : ""].filter(Boolean).join("; ");
-  return [r.giorno, String(p.segnali), String(p.proposte), String(p.acquisti), String(p.vendite), conSegno(p.risultato), r.patrimonio.toFixed(2), note];
+  return [r.giorno, String(p.segnali), String(p.proposte), String(p.acquisti), String(p.vendite), conSegno(p.risultato), r.patrimonio.toFixed(2), noteDi(r)];
+}
+
+/** Le stesse righe della tabella, come le vuole il foglio Excel. */
+export const giornateDelFoglio = (righe: RigaStorico[]): GiornoFoglio[] =>
+  righe.map((r) => ({ giorno: r.giorno, segnali: r.pagella.segnali, proposte: r.pagella.proposte, acquisti: r.pagella.acquisti, vendite: r.pagella.vendite, incassato: r.pagella.risultato, patrimonio: r.patrimonio, note: noteDi(r) }));
+
+/** Quanto ci vuole, a spanne: ogni minuto di ogni giornata si ricontrollano tutti i titoli. */
+export function quantoCiVuole(giornate: number, titoli: number): string {
+  const secondi = giornate * titoli * 0.2;
+  if (secondi < 90) return "Ci vuole meno di un paio di minuti.";
+  const minuti = Math.ceil(secondi / 60 / 5) * 5;
+  return `Con ${titoli} titoli è un lavoro lungo: su per giù ${minuti} minuti. Lascia aperto il terminale: scrivo una riga per ogni giornata finita, e alla fine il riepilogo e il foglio Excel.`;
 }
 
 const inColonna = (valori: string[]): string => valori.map((v, i) => (i === 0 || i === valori.length - 1 ? v.padEnd(LARGHEZZE[i]!) : v.padStart(LARGHEZZE[i]!))).join("  ").trimEnd();
@@ -142,7 +158,7 @@ if (import.meta.main) {
   const da = argomento("da");
   const a = argomento("a");
   if ([da, a].some((g) => g !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(g))) {
-    console.error("Uso: bun run storico [--da AAAA-MM-GG] [--a AAAA-MM-GG]");
+    console.error("Uso: bun run storico [--da AAAA-MM-GG] [--a AAAA-MM-GG] [--senza-telegram]");
     process.exit(1);
   }
   const regole = regoleOppureEsci();
@@ -151,7 +167,7 @@ if (import.meta.main) {
     const giorni = giornateComplete(fonte, regole, new Date(), da, a);
     if (!giorni.length) throw new Error(`In ${dirBarre()} non c'è nessuna seduta finita con le barre di tutti i titoli${da || a ? " in quel periodo" : ""}: prima vanno scaricate con «bun run scarica».`);
     const ambiente = ambienteDi("replay", "storico");
-    console.log(`Rigioco ${giorni.length} ${giorni.length === 1 ? "giornata" : "giornate"}, dal ${giorni[0]} al ${giorni.at(-1)}, in fila sullo stesso portafoglio simulato (parte da ${regole.limiti.capitale.toFixed(2)}). Ci vuole un paio di secondi a giornata.\n`);
+    console.log(`Rigioco ${giorni.length} ${giorni.length === 1 ? "giornata" : "giornate"}, dal ${giorni[0]} al ${giorni.at(-1)}, in fila sullo stesso portafoglio simulato (parte da ${regole.limiti.capitale.toFixed(2)}). ${quantoCiVuole(giorni.length, regole.titoli.length)}\n`);
     console.log(testataStorico());
     const righe = await rigioca({ giorni, regole, cartellaBarre: dirBarre(), ambiente, daCapo: true, fonte, di: (riga) => console.log(rigaStorico(riga)) });
     const movimenti = await new PortafoglioSimulato(fileSimulato(ambiente), regole.limiti.capitale).movimenti();
@@ -160,6 +176,35 @@ if (import.meta.main) {
     mkdirSync(dirname(csv), { recursive: true });
     writeFileSync(csv, `${csvStorico(righe)}\r\n`);
     console.log(`\nLa tabella è anche in ${csv} (si apre con LibreOffice o Excel).`);
+
+    // Il foglio Excel con tutte le operazioni, una per riga: resta sul computer e, se il bot è pronto, arriva anche su Telegram.
+    const posizioni = await new PortafoglioSimulato(fileSimulato(ambiente), regole.limiti.capitale).posizioni();
+    const prezzi = Object.fromEntries(posizioni.map((p) => [p.titolo, fonte.delGiorno(p.titolo, giorni.at(-1)!, regole.orari.fuso).at(-1)?.c ?? p.prezzoCarico]));
+    const dati: DatiFoglio = {
+      prova: "Prova storica",
+      come: "Le giornate sono state rigiocate in fila sui prezzi salvati; ogni proposta è stata approvata in automatico e il gestore non ha scartato niente: è la regola da sola.",
+      regole,
+      movimenti,
+      giornate: giornateDelFoglio(righe),
+      patrimonio: righe.at(-1)!.patrimonio,
+      prezzi,
+    };
+    const contenuto = foglioOperazioni(dati);
+    const excel = fileFoglio("storico");
+    writeFileSync(excel, contenuto);
+    console.log(`Il foglio Excel con tutte le operazioni, una per riga, è in ${excel}`);
+    if (!process.argv.includes("--senza-telegram")) {
+      let segreti: ReturnType<typeof leggiSegreti> | null = null;
+      try {
+        segreti = leggiSegreti();
+      } catch {
+        // Senza bot il foglio resta solo sul computer: per la prova storica Telegram non è obbligatorio.
+      }
+      if (segreti) {
+        const esito = await mandaFile(segreti.token, segreti.chat, { nome: basename(excel), contenuto, didascalia: didascaliaFoglio(dati) });
+        console.log(esito.partito ? "Te l'ho mandato anche su Telegram." : `Su Telegram non sono riuscito a mandarlo (${esito.perche}): il file sul computer c'è lo stesso.`);
+      }
+    }
   } catch (e) {
     console.error(e instanceof Error ? e.message : "errore imprevisto");
     process.exit(1);

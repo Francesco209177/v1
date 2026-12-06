@@ -6,6 +6,8 @@ dati/barre-tokyo/
 dati/barre-nasdaq/
 # La tabella di «bun run storico» è fatta coi miei prezzi e le mie regole: resta sul mio computer.
 dati/storico*.csv
+# Lo stesso per i fogli Excel con le operazioni (prova storica e prova automatica).
+dati/*.xlsx
 # Le regole del desk di Tokyo sono mie, come quelle che scrivo in REGOLE.md: restano sul mio computer.
 REGOLE.tokyo.md
 # Lo stesso per il desk del Nasdaq.

@@ -12,7 +12,7 @@ import { istante, oraLocale, OrologioSpostato } from "../src/orologio.ts";
 import { ambienteDi, dirBarreOggi, fileSimulato } from "../src/percorsi.ts";
 import { type FonteConStorico, type FontePrezzi, salvaBarre } from "../src/prezzi.ts";
 import { leggiRegole } from "../src/regole.ts";
-import { Telegram, TelegramFinto } from "../src/telegram.ts";
+import { type FileDaMandare, Telegram, TelegramFinto } from "../src/telegram.ts";
 import type { Barra } from "../src/tipi.ts";
 import { cartellaNuova, CHAT } from "./aiuti.ts";
 
@@ -116,6 +116,8 @@ async function palco(scena: Scena = {}) {
   });
   const ripiego = await chiusureDiIeri(conStorico, regole, cartella, new Date(adesso));
   const aMe: string[] = [];
+  /** i fogli Excel che mi sono stati consegnati */
+  const fogli: FileDaMandare[] = [];
   const stato = { telegramGiu: false };
   const prezzi = new Map<string, number>();
   const muti: { titolo: string; da: number; a: number }[] = [];
@@ -130,6 +132,11 @@ async function palco(scena: Scena = {}) {
     manda: async (testo) => {
       if (stato.telegramGiu) return false;
       aMe.push(testo);
+      return true;
+    },
+    consegna: async (file) => {
+      if (stato.telegramGiu) return false;
+      fogli.push(file);
       return true;
     },
     salvaBarreIn: cartella,
@@ -157,7 +164,7 @@ async function palco(scena: Scena = {}) {
   };
   /** Tra quelle due ore quel titolo non scambia: niente barre. */
   const senzaScambi = (titolo: string, da: string, a: string) => void muti.push({ titolo, da: alle(da), a: alle(a) });
-  return { regole, casa, cartella, ambiente, orologio, copione, fonte, opzioni, prova, aMe, stato, prezzo, fino, ripiego, senzaScambi, salta: (ms: number) => void (adesso += ms) };
+  return { regole, casa, cartella, ambiente, orologio, copione, fonte, opzioni, prova, aMe, fogli, stato, prezzo, fino, ripiego, senzaScambi, salta: (ms: number) => void (adesso += ms) };
 }
 
 const operazioni = (movimenti: { lato: string; titolo: string }[]) => movimenti.map((m) => `${m.lato} ${m.titolo}`);
@@ -240,6 +247,44 @@ describe("la prova automatica", () => {
     expect(p.aMe.filter((t) => t.includes("⏱ Riepilogo delle")).map((t) => t.match(/Riepilogo delle (\d\d:\d\d)/)![1])).toEqual(["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]);
     expect(p.aMe.filter((t) => t.includes("🏁 Fine giornata")).length).toBe(1);
     expect(p.aMe.some((t) => t.includes("🚨"))).toBe(false);
+    // Con la pagella arriva, una volta sola, il foglio Excel con tutte le operazioni della prova.
+    expect(p.fogli.length).toBe(1);
+    expect(p.fogli[0]!.nome).toMatch(/^prova-automatica.*\.xlsx$/);
+    expect(p.fogli[0]!.didascalia).toContain("🧪 SIMULAZIONE · Prova automatica:");
+    expect(p.fogli[0]!.didascalia).toContain("(1 chiusa)");
+    // Un file .xlsx è uno zip: comincia con «PK».
+    expect([...p.fogli[0]!.contenuto.subarray(0, 2)]).toEqual([0x50, 0x4b]);
+  });
+
+  test("/excel manda subito il foglio con le operazioni fatte finora; senza operazioni lo dice e non manda niente", async () => {
+    const p = await palco();
+    await p.prova.avvia();
+    expect(p.aMe[0]).toContain("/excel (il foglio con le operazioni fatte finora)");
+    expect(p.aMe[0]).toContain("la pagella alla chiusura, insieme al foglio Excel con tutte le operazioni");
+    await p.fino("09:05");
+    expect(await p.prova.comando("/excel")).toBe("continua");
+    expect(p.fogli.length).toBe(0);
+    expect(p.aMe.at(-1)).toContain("Non c'è ancora nessuna operazione: il foglio Excel sarebbe vuoto.");
+    p.prezzo("ALFA", "09:10", 10.2);
+    await p.fino("09:15");
+    expect(await p.prova.comando("/excel")).toBe("continua");
+    expect(p.fogli.length).toBe(1);
+    // La posizione è ancora aperta: nel foglio c'è, ma non conta tra le chiuse.
+    expect(p.fogli[0]!.didascalia).toContain("(0 chiuse)");
+    // Se Telegram non prende il file lo dico, e il foglio resta sul computer.
+    p.stato.telegramGiu = true;
+    const prima = p.prova.nonConsegnati;
+    await p.prova.comando("/excel");
+    expect(p.fogli.length).toBe(1);
+    expect(p.prova.nonConsegnati).toBeGreaterThan(prima);
+  });
+
+  test("una giornata senza nessuna operazione finisce senza foglio: non ci sarebbe niente da metterci", async () => {
+    const p = await palco({ inizio: "16:40" });
+    await p.prova.avvia();
+    await p.fino("17:45");
+    expect(p.aMe.filter((t) => t.includes("🏁 Fine giornata")).length).toBe(1);
+    expect(p.fogli).toEqual([]);
   });
 
   test("prezzi in ritardo di un quarto d'ora: lavora in differita, lo dice, e non perde l'apertura", async () => {
@@ -431,7 +476,7 @@ describe("la prova automatica", () => {
     expect(p.aMe.at(-1)).toContain("📍 Situazione adesso — oggi finora: IN PARI (0.00)");
     expect(p.aMe.at(-1)).toContain("ALFA comprate a 10.20");
     expect(await p.prova.comando("ciao")).toBe("continua");
-    expect(p.aMe.at(-1)).toContain("capisco solo /stato e /stop");
+    expect(p.aMe.at(-1)).toContain("capisco solo /stato, /excel e /stop");
     expect(await p.prova.comando("/stop@un_bot")).toBe("ferma");
     expect(p.aMe.at(-1)).toContain("🛑 Prova automatica fermata");
     expect(p.aMe.at(-1)).toContain("restano aperte: ALFA");
