@@ -37,6 +37,20 @@ export const TASTI_PROPOSTA = (idPreparazione: string): Tasto[] => [
   { testo: "❌ Lascia stare", dati: `no:${idPreparazione}` },
 ];
 
+export interface Segno {
+  type: "code";
+  offset: number;
+  length: number;
+}
+
+/**
+ * Telegram prende «REGOLE.md» per l'indirizzo di un sito (.md è un dominio vero) e ne fa un link verso l'esterno.
+ * Segnato come codice resta un nome di file: non si apre niente, e toccandolo si copia. Gli indirizzi veri non si toccano.
+ */
+export function nomiDiFile(testo: string): Segno[] {
+  return [...testo.matchAll(/(?<![\w/.:@-])[A-Za-z0-9_-]+\.md(?![\w/-]|\.\w)/g)].map((m) => ({ type: "code", offset: m.index, length: m[0].length }));
+}
+
 /** L'unico posto in cui nasce la prova di un tocco: da un «Procedi» arrivato dalla mia chat. */
 export function toccoDa(a: Aggiornamento): Tocco | null {
   return a.tipo === "tocco" && a.scelta === "si" ? { idPreparazione: a.idPreparazione, ricevutoAlle: a.ricevutoAlle, idAggiornamento: a.id } : null;
@@ -70,6 +84,8 @@ export class Telegram {
     const corto = testo.length > LUNGHEZZA_MASSIMA ? `${testo.slice(0, LUNGHEZZA_MASSIMA)}…` : testo;
     const parametri: Record<string, unknown> = { chat_id: this.chat, text: corto, disable_web_page_preview: true };
     if (tasti) parametri.reply_markup = { inline_keyboard: [tasti.map((t) => ({ text: t.testo, callback_data: t.dati }))] };
+    const segni = nomiDiFile(corto);
+    if (segni.length > 0) parametri.entities = segni;
     const m = (await this.chiama("sendMessage", parametri)) as { message_id?: number } | null;
     return typeof m?.message_id === "number" ? m.message_id : null;
   }
@@ -137,6 +153,7 @@ interface MessaggioFinto {
   text: string;
   date: number;
   reply_markup?: { inline_keyboard: { text: string; callback_data: string }[][] };
+  entities?: Segno[];
 }
 
 /** Il gemello finto della Bot API: stesse forme di richiesta e risposta, tutto in memoria. */
@@ -165,6 +182,13 @@ export class TelegramFinto {
     if (metodo === "sendMessage") {
       const m: MessaggioFinto = { message_id: this.prossimoMessaggio++, chat_id: String(p.chat_id), text: String(p.text), date: adesso };
       if (p.reply_markup) m.reply_markup = p.reply_markup as MessaggioFinto["reply_markup"];
+      if (p.entities !== undefined) {
+        // Come la Bot API vera: un segno che esce dal testo fa rifiutare tutto il messaggio.
+        const segni = p.entities as Segno[];
+        const valido = Array.isArray(segni) && segni.every((e) => e.type === "code" && Number.isInteger(e.offset) && Number.isInteger(e.length) && e.offset >= 0 && e.length > 0 && e.offset + e.length <= m.text.length);
+        if (!valido) throw new ErroreTelegram("Telegram ha risposto 400: Bad Request: can't parse entities", 0, 400);
+        m.entities = segni;
+      }
       this.messaggi.push(m);
       return { message_id: m.message_id, date: m.date, chat: { id: Number(m.chat_id) }, text: m.text };
     }

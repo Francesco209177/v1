@@ -9,7 +9,7 @@ import { leggiEventi } from "../src/registro.ts";
 import { leggiSegreti, preparaSegreti, salvaToken, trovaChat } from "../src/segreti.ts";
 import type { SegnaleIngresso } from "../src/tecnico.ts";
 import { provaCanale, statoPreparazione } from "../src/prova.ts";
-import { ErroreTelegram, Telegram, TelegramFinto, trasportoVero } from "../src/telegram.ts";
+import { ErroreTelegram, nomiDiFile, Telegram, TelegramFinto, trasportoVero } from "../src/telegram.ts";
 import { alle, type Banco, banco, cartellaNuova, CHAT, CON_GAMMA, ESTRANEO, GIORNO, procedi, proposta, REGOLE_PROVA, riavvia, ritocca, SORGENTI } from "./aiuti.ts";
 
 const segnale = (b: Banco, titolo: string, ora: string): SegnaleIngresso => ({ titolo, regola: "gradino", minuto: b.ts(ora), prezzo: 102, stop: 100, obiettivo: 106 });
@@ -691,6 +691,44 @@ describe("N. I comandi", () => {
     expect(apertura).toContain("/stato, /stop, /riprendi");
     expect(b.tg.domande()).toHaveLength(0); // nessun tasto: non è una proposta
     expect(await b.preparazioni()).toHaveLength(0);
+  });
+});
+
+describe("P. I messaggi non portano fuori", () => {
+  test("«REGOLE.md» in un messaggio resta un nome di file: Telegram non ne fa un link a un sito", async () => {
+    const b = banco();
+    const telegram = new Telegram(b.tg.trasporto, CHAT, b.orologio);
+    const testo = "🧪 SIMULAZIONE · prova\n✋ REGOLE.md non è completo (fuori dagli orari di «REGOLE.md»). Vedi anche README.md.";
+    expect(await telegram.manda(testo)).not.toBeNull();
+    const arrivato = b.tg.messaggi.at(-1)!;
+    expect(arrivato.text).toBe(testo);
+    // Le posizioni sono quelle che vuole Telegram (unità UTF-16), anche dopo un'emoji.
+    expect(arrivato.entities?.map((e) => [e.type, testo.slice(e.offset, e.offset + e.length)])).toEqual([
+      ["code", "REGOLE.md"],
+      ["code", "REGOLE.md"],
+      ["code", "README.md"],
+    ]);
+
+    // Un messaggio senza nomi di file parte com'era; gli indirizzi veri delle fonti restano indirizzi.
+    await telegram.manda("📰 Note del mattino. Fonti: https://esempio.it/notizie/pagina.md e www.esempio.md/oggi");
+    expect(b.tg.messaggi.at(-1)!.entities).toBeUndefined();
+    expect(nomiDiFile("sito.md/pagina, a@posta.md, sotto.dominio.md, file.md.bak")).toEqual([]);
+  });
+
+  test("tutti i messaggi del desk che nominano REGOLE.md arrivano segnati così", async () => {
+    const b = banco();
+    b.alle("09:44");
+    await b.desk.apri();
+    b.tg.scrivi("/stop");
+    await b.desk.ricevi();
+    b.tg.scrivi("/riprendi");
+    await b.desk.ricevi();
+    const conNome = b.tg.messaggi.filter((m) => m.text.includes("REGOLE.md"));
+    expect(conNome.length).toBeGreaterThan(0);
+    for (const m of conNome) {
+      const segnati = (m.entities ?? []).map((e) => m.text.slice(e.offset, e.offset + e.length));
+      expect(segnati.filter((nome) => nome === "REGOLE.md").length).toBe(m.text.split("REGOLE.md").length - 1);
+    }
   });
 });
 
