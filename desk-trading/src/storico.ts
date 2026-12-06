@@ -108,16 +108,23 @@ export function riepiloga(righe: RigaStorico[], movimenti: Movimento[], capitale
 }
 
 const conSegno = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(2)}`;
-const COLONNE = ["Giorno", "Segnali", "Proposte", "Acquisti", "Vendite", "Incassato", "Patrimonio", "Note"];
-const LARGHEZZE = [10, 7, 8, 8, 7, 10, 10, 0];
+const COLONNE = ["Giorno", "Segnali", "Proposte", "Long", "Short", "Uscite", "Incassato", "Patrimonio", "Note"];
+const LARGHEZZE = [10, 7, 8, 5, 5, 6, 10, 10, 0];
+/** Cosa contano le tre colonne in mezzo: si scrive sopra la tabella. */
+export const LEGENDA_STORICO = "«Long» e «Short»: quante posizioni ha aperto quel giorno, comprando oppure vendendo allo scoperto. «Uscite»: quante ne ha chiuse.";
 
-/** Nella tabella a schermo gli short del giorno stanno nelle note; nel foglio Excel hanno una colonna loro. */
-const noteDi = ({ pagella: p }: RigaStorico, conShort = true): string =>
-  [conShort && p.short ? `short ${p.short}` : "", p.aperte.length ? `restano aperte ${p.aperte.join(", ")}` : "", p.allarmi ? `allarmi ${p.allarmi}` : ""].filter(Boolean).join("; ");
+const noteDi = ({ pagella: p }: RigaStorico): string => [p.aperte.length ? `restano aperte ${p.aperte.join(", ")}` : "", p.allarmi ? `allarmi ${p.allarmi}` : ""].filter(Boolean).join("; ");
+
+/**
+ * Nella pagella uno short è una vendita che apre e un acquisto che chiude: qui si rimette in ordine,
+ * quante posizioni aperte long, quante short, e quante chiuse.
+ */
+const entrateUscite = (p: RigaStorico["pagella"]) => ({ entrateLong: p.acquisti - p.shortChiusi, entrateShort: p.short, uscite: p.vendite - p.short + p.shortChiusi });
 
 function celle(r: RigaStorico): string[] {
   const { pagella: p } = r;
-  return [r.giorno, String(p.segnali), String(p.proposte), String(p.acquisti), String(p.vendite), conSegno(p.risultato), r.patrimonio.toFixed(2), noteDi(r)];
+  const { entrateLong, entrateShort, uscite } = entrateUscite(p);
+  return [r.giorno, String(p.segnali), String(p.proposte), String(entrateLong), String(entrateShort), String(uscite), conSegno(p.risultato), r.patrimonio.toFixed(2), noteDi(r)];
 }
 
 /** Le stesse righe della tabella, come le vuole il foglio Excel. */
@@ -128,13 +135,10 @@ export const giornateDelFoglio = (righe: RigaStorico[]): GiornoFoglio[] =>
       giorno: r.giorno,
       segnali: p.segnali,
       proposte: p.proposte,
-      // Nella pagella uno short è una vendita che apre e un acquisto che chiude: qui si rimette in ordine per entrate e uscite.
-      entrateLong: p.acquisti - p.shortChiusi,
-      entrateShort: p.short,
-      uscite: p.vendite - p.short + p.shortChiusi,
+      ...entrateUscite(p),
       incassato: p.risultato,
       patrimonio: r.patrimonio,
-      note: noteDi(r, false),
+      note: noteDi(r),
     };
   });
 
@@ -175,7 +179,7 @@ export function testoRiepilogo(r: Riepilogo): string {
 /** La stessa tabella in un file che si apre con LibreOffice o Excel: punto e virgola tra le colonne, virgola nei decimali. */
 export function csvStorico(righe: RigaStorico[]): string {
   const numero = (x: string) => x.replace("+", "").replace(".", ",");
-  return [COLONNE, ...righe.map(celle)].map((riga, n) => riga.map((cella, i) => (n > 0 && (i === 5 || i === 6) ? numero(cella) : cella)).join(";")).join("\r\n");
+  return [COLONNE, ...righe.map(celle)].map((riga, n) => riga.map((cella, i) => (n > 0 && (i === 6 || i === 7) ? numero(cella) : cella)).join(";")).join("\r\n");
 }
 
 /** Accanto alla cartella delle barre: dati/storico.csv (dati/storico-tokyo.csv per la borsa di Tokyo). */
@@ -195,6 +199,7 @@ if (import.meta.main) {
     if (!giorni.length) throw new Error(`In ${dirBarre()} non c'è nessuna seduta finita con le barre di tutti i titoli${da || a ? " in quel periodo" : ""}: prima vanno scaricate con «bun run scarica».`);
     const ambiente = ambienteDi("replay", "storico");
     console.log(`Rigioco ${giorni.length} ${giorni.length === 1 ? "giornata" : "giornate"}, dal ${giorni[0]} al ${giorni.at(-1)}, in fila sullo stesso portafoglio simulato (parte da ${regole.limiti.capitale.toFixed(2)}). ${quantoCiVuole(giorni.length, regole.titoli.length)}\n`);
+    console.log(`${LEGENDA_STORICO}\n`);
     console.log(testataStorico());
     const righe = await rigioca({ giorni, regole, cartellaBarre: dirBarre(), ambiente, daCapo: true, fonte, di: (riga) => console.log(rigaStorico(riga)) });
     const movimenti = await new PortafoglioSimulato(fileSimulato(ambiente), regole.limiti.capitale).movimenti();

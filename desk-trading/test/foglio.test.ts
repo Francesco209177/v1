@@ -423,8 +423,8 @@ describe("la prova storica e il suo foglio", () => {
     const pagella = { giorno: "2026-12-01", segnali: 9, proponi: 5, scarta: 0, erroriCervello: 0, rifiuti: {}, proposte: 8, approvate: 8, lasciate: 0, scadute: 0, acquisti: 4, vendite: 4, short: 2, shortChiusi: 1, risultato: 6, saldo: 2000, aperte: ["AAA.US", "BBB.US"], allarmi: 0 };
     const righe: RigaStorico[] = [{ giorno: "2026-12-01", pagella, patrimonio: 3006 }];
     expect(giornateDelFoglio(righe)[0]).toMatchObject({ entrateLong: 3, entrateShort: 2, uscite: 3, note: "restano aperte AAA.US, BBB.US" });
-    // Nella tabella a schermo le colonne restano quelle di sempre: gli short del giorno si leggono nelle note.
-    expect(rigaStorico(righe[0]!)).toContain("short 2; restano aperte AAA.US, BBB.US");
+    // Anche nella tabella a schermo: 3 long, 2 short, 3 uscite, ognuno nella sua colonna.
+    expect(rigaStorico(righe[0]!)).toBe("2026-12-01        9         8      3      2       3       +6.00     3006.00  restano aperte AAA.US, BBB.US");
   });
 
   test("prima di partire dice quanto ci vuole: con cento titoli non sono due minuti", () => {

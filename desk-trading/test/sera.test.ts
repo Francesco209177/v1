@@ -89,9 +89,10 @@ describe("bun run storico: le giornate in fila sullo stesso portafoglio", () => 
   test("la tabella si legge a schermo e si apre come foglio di calcolo", async () => {
     const { casa, cartellaBarre } = prepara({ [MARTEDI]: BUONA, [MERCOLEDI]: CATTIVA });
     const righe = await rigioca({ giorni: [MARTEDI, MERCOLEDI], regole: REGOLE, cartellaBarre, ambiente: ambienteDi("replay", "storico", casa), daCapo: true });
-    expect(testataStorico()).toBe("Giorno      Segnali  Proposte  Acquisti  Vendite   Incassato  Patrimonio  Note");
-    expect(rigaStorico(righe[0]!)).toBe("2026-03-03        3         6         3        3      +28.50    10028.50");
-    expect(csvStorico(righe).split("\r\n")).toEqual(["Giorno;Segnali;Proposte;Acquisti;Vendite;Incassato;Patrimonio;Note", "2026-03-03;3;6;3;3;28,50;10028,50;", "2026-03-04;1;2;1;1;-47,50;9981,00;"]);
+    // Tre colonne dicono cos'è successo: posizioni aperte long, aperte short, e chiuse.
+    expect(testataStorico()).toBe("Giorno      Segnali  Proposte   Long  Short  Uscite   Incassato  Patrimonio  Note");
+    expect(rigaStorico(righe[0]!)).toBe("2026-03-03        3         6      3      0       3      +28.50    10028.50");
+    expect(csvStorico(righe).split("\r\n")).toEqual(["Giorno;Segnali;Proposte;Long;Short;Uscite;Incassato;Patrimonio;Note", "2026-03-03;3;6;3;0;3;28,50;10028,50;", "2026-03-04;1;2;1;0;1;-47,50;9981,00;"]);
     expect(fileCsvStorico("/qui/dati/barre")).toBe("/qui/dati/storico.csv");
     expect(fileCsvStorico("/qui/dati/barre-tokyo")).toBe("/qui/dati/storico-tokyo.csv");
   });
