@@ -219,6 +219,15 @@ export class Desk {
     });
   }
 
+  /** Il messaggio d'apertura: dice che il desk è acceso, su cosa lavora e come gli si parla. */
+  async apri(): Promise<void> {
+    return this.inFila(async () => {
+      const { titoli, orari } = this.p.regole;
+      await this.manda(null, `👋 Desk acceso sul portafoglio simulato. Seguo ${titoli.join(", ")} dalle ${hhmm(orari.apertura)} alle ${hhmm(orari.chiusura)}, ora della borsa. Comandi: ${COMANDI.join(", ")}.`);
+      this.salva();
+    });
+  }
+
   // ───────────────────────────── il minuto
 
   /** Da chiamare una volta al minuto. Decide in che momento della giornata siamo e fa quello che tocca. */

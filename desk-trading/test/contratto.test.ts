@@ -726,11 +726,12 @@ describe("16. Nessun valore di trading nel codice", () => {
     expect(() => leggiRegole(REGOLE_PROVA)).not.toThrow();
   });
 
-  test("il REGOLE.md del progetto è lo schema vuoto, e così com'è nessun comando parte", () => {
+  test("con lo schema vuoto di REGOLE.md, così come esce dalla guida, nessun comando parte", () => {
+    // Si prova su una copia dello schema: il REGOLE.md del progetto è mio, e quando lo compilo questo test non deve accorgersene.
     const progetto = join(SORGENTI, "..");
-    expect(() => leggiRegole(readFileSync(join(progetto, "REGOLE.md"), "utf8"))).toThrow(ErroreRegole);
-    const ambiente: Record<string, string | undefined> = { ...process.env, DESK_HOME: cartellaNuova() };
-    delete ambiente.DESK_REGOLE;
+    const schemaVuoto = join(import.meta.dir, "fixtures", "REGOLE.vuoto.md");
+    expect(() => leggiRegole(readFileSync(schemaVuoto, "utf8"))).toThrow(ErroreRegole);
+    const ambiente: Record<string, string | undefined> = { ...process.env, DESK_HOME: cartellaNuova(), DESK_REGOLE: schemaVuoto };
     for (const comando of [["src/replay.ts", "--giorno", GIORNO], ["src/addestramento.ts", "--finto"], ["src/vivo.ts"]]) {
       const figlio = Bun.spawnSync(["bun", "run", ...comando], { cwd: progetto, env: ambiente, stdout: "pipe", stderr: "pipe" });
       expect(figlio.exitCode).toBe(1);

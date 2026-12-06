@@ -64,6 +64,7 @@ if (import.meta.main) {
     process.on("SIGTERM", spegni);
 
     await desk.avvia();
+    await desk.apri();
     console.log("Desk acceso sul portafoglio SIMULATO. Parla solo su Telegram; per spegnerlo: Ctrl-C.");
     // Telegram in long polling: i tocchi arrivano subito, senza aspettare il giro del minuto.
     (async () => {

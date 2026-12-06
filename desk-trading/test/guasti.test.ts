@@ -3,13 +3,14 @@ import { describe, expect, test } from "bun:test";
 import { chmodSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { borsaChiusa } from "../src/calendario.ts";
-import { istante } from "../src/orologio.ts";
+import { istante, OrologioFinto } from "../src/orologio.ts";
 import { dirEventi } from "../src/percorsi.ts";
 import { leggiEventi } from "../src/registro.ts";
 import { leggiSegreti, preparaSegreti, trovaChat } from "../src/segreti.ts";
 import type { SegnaleIngresso } from "../src/tecnico.ts";
-import { ErroreTelegram, trasportoVero } from "../src/telegram.ts";
-import { alle, type Banco, banco, cartellaNuova, CHAT, CON_GAMMA, GIORNO, procedi, proposta, REGOLE_PROVA, riavvia, ritocca } from "./aiuti.ts";
+import { provaCanale, statoPreparazione } from "../src/prova.ts";
+import { ErroreTelegram, Telegram, TelegramFinto, trasportoVero } from "../src/telegram.ts";
+import { alle, type Banco, banco, cartellaNuova, CHAT, CON_GAMMA, ESTRANEO, GIORNO, procedi, proposta, REGOLE_PROVA, riavvia, ritocca, SORGENTI } from "./aiuti.ts";
 
 const segnale = (b: Banco, titolo: string, ora: string): SegnaleIngresso => ({ titolo, regola: "gradino", minuto: b.ts(ora), prezzo: 102, stop: 100, obiettivo: 106 });
 const ultimoRifiuto = (b: Banco) => b.eventi("controllore", "rifiuto").at(-1)?.dati.codice;
@@ -512,5 +513,124 @@ describe("N. I comandi", () => {
     await b.desk.ricevi();
     expect(b.tg.testi().at(-1)).toContain("Comandi: /stato, /stop, /riprendi, /diario, /riproponi, /sblocca.");
     expect(await b.movimenti()).toHaveLength(1);
+  });
+
+  test("il messaggio d'apertura dice che è una simulazione, cosa segue e in che orari", async () => {
+    const b = banco();
+    await b.desk.avvia();
+    await b.desk.apri();
+    expect(b.tg.testi()).toHaveLength(1);
+    const apertura = b.tg.testi()[0]!;
+    expect(apertura).toContain("🧪 SIMULAZIONE · desk · 09:30 (15:30 da te)");
+    expect(apertura).toContain("Desk acceso sul portafoglio simulato. Seguo ALFA, BETA dalle 09:35 alle 15:45, ora della borsa.");
+    expect(apertura).toContain("/stato, /stop, /riprendi");
+    expect(b.tg.domande()).toHaveLength(0); // nessun tasto: non è una proposta
+    expect(await b.preparazioni()).toHaveLength(0);
+  });
+});
+
+describe("O. La prova del canale Telegram, prima di accendere il desk", () => {
+  const prepara = () => {
+    const orologio = new OrologioFinto(alle(GIORNO, "09:00"));
+    const finto = new TelegramFinto(CHAT, orologio);
+    return { orologio, finto, righe: [] as string[], telegram: new Telegram(finto.trasporto, CHAT, orologio) };
+  };
+  /** Fa girare la prova: a ogni giro succede una delle azioni, poi la prova finisce. */
+  const gira = (p: ReturnType<typeof prepara>, azioni: (() => void)[]) => {
+    let giro = 0;
+    return provaCanale(p.telegram, {
+      orologio: p.orologio,
+      attesaSec: 0,
+      stato: () => "✋ REGOLE.md non è ancora completo (13 cose da sistemare)",
+      di: (riga) => p.righe.push(riga),
+      continua: () => {
+        azioni[giro]?.();
+        return giro++ < azioni.length;
+      },
+    });
+  };
+
+  test("arriva il messaggio d'apertura coi due tasti, /stato risponde e ogni tocco viene riconosciuto", async () => {
+    const p = prepara();
+    const esito = await gira(p, [() => p.finto.scrivi("/Stato@IlMioBot"), () => p.finto.tocca("si"), () => p.finto.tocca("no")]);
+    expect(esito).toEqual({ consegnato: true, errore: "", comandi: 1, tocchi: 2, estranei: 0 });
+    const testi = p.finto.testi();
+    expect(testi).toHaveLength(4);
+    expect(testi.every((t) => t.startsWith("🧪 SIMULAZIONE · prova · "))).toBe(true);
+    expect(testi[0]).toContain("Prova del canale: il desk riesce a scriverti.");
+    expect(p.finto.domande()).toHaveLength(1);
+    expect(p.finto.domande()[0]!.reply_markup!.inline_keyboard[0]!.map((t) => t.text)).toEqual(["✅ Procedi", "❌ Lascia stare"]);
+    expect(testi[1]).toContain("Il canale funziona");
+    expect(testi[1]).toContain("REGOLE.md non è ancora completo (13 cose da sistemare)");
+    expect(testi[2]).toContain("Tocco ricevuto: «✅ Procedi». È una prova: non c'era niente da registrare.");
+    expect(testi[3]).toContain("Tocco ricevuto: «❌ Lascia stare»");
+  });
+
+  test("da un'altra chat: nessuna risposta, nessun comando, e a schermo non compare nessun id", async () => {
+    const p = prepara();
+    const esito = await gira(p, [
+      () => {
+        p.finto.scrivi("/stato", ESTRANEO);
+        p.finto.scrivi("/stop", ESTRANEO);
+        p.finto.tocca("si", undefined, ESTRANEO);
+      },
+    ]);
+    expect(esito).toMatchObject({ consegnato: true, comandi: 0, tocchi: 0, estranei: 3 });
+    expect(p.finto.messaggi).toHaveLength(1); // solo l'apertura, mandata a me
+    expect(p.finto.messaggi[0]!.chat_id).toBe(CHAT);
+    const aSchermo = p.righe.join("\n");
+    expect(aSchermo).toContain("Ignorato qualcosa arrivato da un'altra chat");
+    expect(aSchermo).not.toContain(ESTRANEO);
+    expect(aSchermo).not.toContain(CHAT);
+  });
+
+  test("un comando vero scritto durante la prova non viene eseguito, e la risposta lo dice", async () => {
+    const p = prepara();
+    await gira(p, [
+      () => {
+        p.finto.scrivi("/stop");
+        p.finto.scrivi("come va?");
+      },
+    ]);
+    const testi = p.finto.testi();
+    expect(testi[1]).toContain("In prova non eseguo «/stop»: riscrivilo quando il desk vero è acceso.");
+    expect(testi[2]).toContain("In prova rispondo solo a /stato e ai due tasti.");
+  });
+
+  test("Telegram non risponde: all'inizio la prova lo dice e si ferma, a metà aspetta e riprende", async () => {
+    const giu = prepara();
+    giu.finto.giu = true;
+    expect(await gira(giu, [() => {}])).toMatchObject({ consegnato: false, errore: "Telegram non è raggiungibile", comandi: 0 });
+
+    const p = prepara();
+    const esito = await gira(p, [
+      () => {
+        p.finto.giu = true;
+      },
+      () => {
+        p.finto.giu = false;
+        p.finto.scrivi("/stato");
+      },
+    ]);
+    expect(esito).toMatchObject({ consegnato: true, comandi: 1 });
+    expect(p.righe.some((r) => r.startsWith("Telegram non risponde"))).toBe(true);
+  });
+
+  test("/stato in prova dice cosa manca al desk vero: le regole e la fonte dei prezzi", () => {
+    const prima = process.env.DESK_REGOLE;
+    try {
+      process.env.DESK_REGOLE = join(import.meta.dir, "fixtures", "REGOLE.vuoto.md");
+      expect(statoPreparazione()).toBe("✋ REGOLE.md non è ancora completo (13 cose da sistemare)\n✋ La fonte dei prezzi non è ancora indicata");
+      process.env.DESK_REGOLE = join(import.meta.dir, "fixtures", "REGOLE.prova.md");
+      expect(statoPreparazione()).toContain("✅ REGOLE.md è pronto (2 titoli, 1 regola)");
+    } finally {
+      if (prima === undefined) delete process.env.DESK_REGOLE;
+      else process.env.DESK_REGOLE = prima;
+    }
+  });
+
+  test("la prova non ha modo di toccare il portafoglio: nel suo codice non c'è né il desk né l'esecutore", () => {
+    const codice = readFileSync(join(SORGENTI, "prova.ts"), "utf8");
+    for (const vietato of ["esecutore", "PortafoglioSimulato", ".registra(", ".prepara(", "desk.ts", "cervello"]) expect(codice).not.toContain(vietato);
   });
 });

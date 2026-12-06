@@ -24,14 +24,7 @@ Il desk non inventa niente al posto tuo. Finché queste tre cose non ci sono, `b
 2. **La fonte dei prezzi** — `src/fonte.ts` è vuoto di proposito: va scelta da te, dopo averne letto le condizioni d'uso,
    e deve dare barre a un minuto con meno di 3 minuti di ritardo. Basta un oggetto con
    `barre(titolo, adesso)` che restituisce `{ t, o, h, l, c, v }` (`t` = inizio del minuto in millisecondi).
-3. **I segreti di Telegram** — stanno in `~/.desk-trading/secrets.json`, leggibile solo da te:
-
-   ```sh
-   bun run src/segreti.ts prepara   # crea il file coi campi vuoti (permessi 600)
-   # apri il file e incolla TU il token di BotFather: mai in chat, mai in Claude Code
-   # scrivi un messaggio qualunque al tuo bot da Telegram, poi:
-   bun run src/segreti.ts chat      # salva il chat id senza mostrarlo
-   ```
+3. **Il bot di Telegram** — i passi sono nella sezione «Aprire Telegram» qui sotto.
 
 `CONTRATTO.md` (l'Appendice A della guida) non è in questo repository: copialo a mano nella cartella del progetto.
 
@@ -43,6 +36,7 @@ bun run replay --giorno AAAA-MM-GG        # rigioca una giornata salvata  [--ute
 bun run addestramento                     # una settimana salvata, due volte: col gestore e con le regole da sole
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
 bun run web                               # la sala operativa: http://127.0.0.1:4173
+bun run prova                             # la prova del canale Telegram, a desk spento  [--minuti N]
 bun run desk                              # dal vivo, sul portafoglio simulato
 ```
 
@@ -54,6 +48,48 @@ bun run desk                              # dal vivo, sul portafoglio simulato
   Se per un titolo mancano, il replay non parte: con un buco darebbe numeri falsi.
 - **Su Telegram**: `/stato`, `/stop` (niente operazioni nuove, proposte di chiusura), `/riprendi`, `/diario`,
   `/riproponi` (ricontrolla le proposte scadute sui prezzi di adesso), `/sblocca TITOLO` (dopo un esito incerto).
+
+### Aprire Telegram
+
+Il desk parla con te solo da un bot tuo, in una chat privata. Token e chat id stanno in
+`~/.desk-trading/secrets.json` (permessi 600) e non compaiono mai in chat, nei messaggi, nel registro o a schermo.
+
+1. Su Telegram scrivi a **@BotFather**, comando `/newbot`, e scegli nome e indirizzo del bot. Ti dà un **token**:
+   non incollarlo in Claude Code né in nessuna chat.
+2. Apri la chat col tuo bot e scrivigli un messaggio qualunque: così la chat esiste.
+3. Sul Mac, nella cartella del progetto:
+
+   ```sh
+   bun run src/segreti.ts prepara   # crea ~/.desk-trading/secrets.json coi campi vuoti, permessi 600
+   ```
+
+4. Apri quel file con un editor, incolla il token tra le virgolette di `telegram_token`, salva.
+5. Fai trovare al desk la tua chat (prende l'ultimo messaggio ricevuto dal bot, senza mostrare niente):
+
+   ```sh
+   bun run src/segreti.ts chat
+   ```
+
+6. Prova il canale, anche prima di avere regole e prezzi:
+
+   ```sh
+   bun run prova                    # dura 10 minuti, o Ctrl-C
+   ```
+
+   Devi ricevere il messaggio d'apertura coi due tasti; `/stato` deve risponderti (e dirti cosa manca ancora al desk
+   vero); toccando un tasto devi leggere quale è arrivato. Poi la prova al contrario: fai scrivere al bot da un altro
+   account. Non deve ricevere nessuna risposta, e nel terminale compare solo «Ignorato qualcosa arrivato da un'altra chat».
+
+Da sapere:
+
+- **Solo chat privata**, non un gruppo: il desk accetta solo quello che arriva dalla tua chat privata col bot.
+  Il passo 5 salva la chat dell'ultimo messaggio ricevuto dal bot: fallo subito dopo avergli scritto tu. Se il
+  messaggio d'apertura della prova non ti arriva, la chat salvata non è la tua: riscrivi al bot e ripeti il passo 5.
+- **Un bot dedicato**, senza webhook e senza altri programmi che lo ascoltano: il desk usa il long polling
+  (`getUpdates`) e un bot ha un solo ascoltatore alla volta. Per questo la prova si fa a desk spento.
+- In prova gli altri comandi (`/stop`, `/riprendi`…) **non vengono eseguiti**, e la risposta lo dice.
+- Se un token finisce per sbaglio in una chat o in un log: `/revoke` da BotFather, e incolla nel file quello nuovo.
+- Quando il desk vero si accende (`bun run desk`) manda lui il suo messaggio d'apertura, con titoli e orari.
 
 ### La sala operativa
 
@@ -156,6 +192,8 @@ per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT
 - Calendario delle borse calcolato per regola (festività fisse e mobili); le sedute ridotte del NYSE sono trattate come
   chiuse; chiusure straordinarie non previste.
 - Dopo la pagella della sera il desk smette di chiedere prezzi fino all'apertura successiva.
+- La prova del canale (`bun run prova`) è una mia lettura di «avvia il desk in modalità prova» della guida: prova
+  Telegram da solo, senza regole e senza prezzi, così si può fare subito.
 - Non provati qui, perché servono il tuo Mac e i tuoi servizi: Telegram vero, la fonte dei prezzi, l'avvio automatico
   (launchd) e l'analista con la ricerca web. La chiamata al gestore con `claude -p` è stata provata una volta, con dati
   inventati.
