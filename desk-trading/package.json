@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "bun test",
+    "regole": "bun run src/controlla.ts",
     "replay": "bun run src/replay.ts",
     "addestramento": "bun run src/addestramento.ts",
     "web": "bun run src/web.ts",

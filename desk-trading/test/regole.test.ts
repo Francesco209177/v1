@@ -5,6 +5,7 @@ import { ErroreRegole, leggiQuantita, leggiRegole } from "../src/regole.ts";
 import type { Barra } from "../src/tipi.ts";
 import { alle, FUSO, REGOLE_PROVA, ritocca } from "./aiuti.ts";
 import { giornoLocale } from "../src/orologio.ts";
+import { riassuntoRegole } from "../src/controlla.ts";
 
 const MINUTO = 60_000;
 const INIZIO = alle("2026-03-03", "09:30");
@@ -209,5 +210,38 @@ describe("REGOLE.md: cosa viene letto", () => {
     expect(leggiQuantita("30 minuti")).toEqual({ valore: 30, percento: false });
     expect(leggiQuantita("200 €")).toEqual({ valore: 200, percento: false });
     for (const no of ["1.000", "0", "-5", "abc", "", "10 pezzi"]) expect(typeof leggiQuantita(no)).toBe("string");
+  });
+});
+
+describe("bun run regole: cosa ha capito il desk", () => {
+  test("ripete titoli, regole, limiti e orari così come sono scritti, senza aggiungere niente", () => {
+    const righe = riassuntoRegole(leggiRegole(REGOLE_PROVA), new Date(alle("2026-03-03", "08:00")));
+    const testo = righe.join("\n");
+    expect(testo).toContain("Titoli (2): ALFA, BETA");
+    expect(testo).toContain("ingresso:  chiusura > prec(chiusura, 1) + 1");
+    expect(testo).toContain("stop:      chiusura - 2");
+    expect(testo).toContain("importo:   non indicato");
+    expect(testo).toContain("costo massimo operazione:   100 ");
+    expect(testo).toContain("peso massimo posizione:     20% del patrimonio");
+    expect(testo).toContain("silenzio massimo:           30 minuti");
+    expect(testo).toContain("apertura:         09:35");
+    expect(testo).toContain("chiusura:         15:45");
+    // Ogni numero del riassunto sta in REGOLE.md: qui non nasce nessun valore.
+    const scritti = new Set(REGOLE_PROVA.match(/\d+/g));
+    for (const riga of righe.filter((r) => !r.includes("Sul tuo orologio"))) {
+      for (const n of riga.match(/\d+/g) ?? []) expect([riga, n, scritti.has(n)]).toEqual([riga, n, true]);
+    }
+  });
+
+  test("gli orari sul mio orologio seguono il cambio dell'ora, e un giorno di borsa chiusa viene detto", () => {
+    const il = (giorno: string) => riassuntoRegole(leggiRegole(REGOLE_PROVA), new Date(alle(giorno, "08:00"))).join("\n");
+    expect(il("2026-03-03")).toContain("Sul tuo orologio (Europe/Rome), oggi: dalle 15:35 alle 21:45.");
+    // tra l'8 e il 29 marzo l'America ha già l'ora legale e l'Italia no
+    expect(il("2026-03-10")).toContain("Sul tuo orologio (Europe/Rome), oggi: dalle 14:35 alle 20:45.");
+    expect(il("2026-03-03")).not.toContain("borsa è chiusa");
+    expect(il("2026-03-07")).toContain("Oggi la borsa è chiusa (fine settimana).");
+    // chi sta nello stesso fuso della borsa non ha bisogno della traduzione
+    const aNewYork = riassuntoRegole(leggiRegole(ritocca(REGOLE_PROVA, "mio fuso: Europe/Rome", "mio fuso: America/New_York")), new Date(alle("2026-03-03", "08:00"))).join("\n");
+    expect(aNewYork).not.toContain("Sul tuo orologio");
   });
 });

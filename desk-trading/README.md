@@ -40,6 +40,7 @@ rispondere. Il desk lo chiama da solo (`claude -p`) per l'analista e per il gest
 Il desk non inventa niente al posto tuo. Finché queste tre cose non ci sono, `bun run desk` si ferma e dice cosa manca.
 
 1. **`REGOLE.md`** — titoli, regole, limiti e orari li scrivi tu (formato qui sotto). Adesso contiene solo lo schema vuoto.
+   `bun run regole` lo controlla senza accendere niente: se si legge, ripete in parole cosa ha capito il desk.
 2. **La fonte dei prezzi** — `src/fonte.ts` è vuoto di proposito: va scelta da te, dopo averne letto le condizioni d'uso,
    e deve dare barre a un minuto con meno di 3 minuti di ritardo. Basta un oggetto con
    `barre(titolo, adesso)` che restituisce `{ t, o, h, l, c, v }` (`t` = inizio del minuto in millisecondi).
@@ -51,6 +52,7 @@ Il desk non inventa niente al posto tuo. Finché queste tre cose non ci sono, `b
 
 ```sh
 bun test                                  # i 16 test del contratto + guasti + regole + sala
+bun run regole                            # legge REGOLE.md: dice cosa ha capito, oppure tutto quello che non va
 bun run replay --giorno AAAA-MM-GG        # rigioca una giornata salvata  [--utente approva|rifiuta|ignora] [--velocita N]
 bun run addestramento                     # una settimana salvata, due volte: col gestore e con le regole da sole
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
