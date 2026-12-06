@@ -30,6 +30,12 @@ export interface FontePrezzi {
   barre(titolo: string, adesso: Date): Promise<Barra[]>;
   /** Se le barre di oggi di quel titolo hanno un vuoto (desk acceso tardi, o spento a lungo), dice quale. Chi non lo sa dire non lo dichiara. */
   incompleto?(titolo: string, adesso: Date): string | null;
+  /**
+   * Se l'ultima risposta per quel titolo aveva solo minuti fuori dalla seduta regolare (in America si scambia anche
+   * prima dell'apertura e dopo la chiusura), l'inizio dell'ultimo di quei minuti. Serve a non scambiare un titolo
+   * che risponde per una sigla sbagliata.
+   */
+  fuoriSeduta?(titolo: string): number | null;
 }
 
 /** Una fonte che sa anche tornare indietro: serve a scaricare le giornate per replay e addestramento. */

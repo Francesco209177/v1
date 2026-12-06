@@ -373,7 +373,7 @@ describe("dove lo storico non c'è (Milano su EODHD): gli ultimi minuti di ieri 
     viva.tutte = minuti(GIO, "09:00", "17:30", 20);
     const esito = await scarica({ fonte: viva, regole: REGOLE_MILANO, cartella, adesso: new Date(quando(DOMENICA, "19:00")), di: (r) => righe.push(r) });
     expect(esito).toEqual({ scritte: 0, saltate: 0, vuoti: ["ENI.MI", "ENEL.MI"] });
-    expect(righe).toEqual(["ENI.MI: ENI.MI: la fonte non conosce questo titolo.", "ENEL.MI: ENEL.MI: la fonte non conosce questo titolo."]);
+    expect(righe).toEqual(["ENI.MI: la fonte non conosce questo titolo.", "ENEL.MI: la fonte non conosce questo titolo."]);
   });
 });
 

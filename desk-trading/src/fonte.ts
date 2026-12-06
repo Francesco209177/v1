@@ -1,10 +1,11 @@
 // La fonte dei prezzi dal vivo. Il contratto dice «dalla fonte che indico»: la indico io con «bun run fonte», dopo averne letto le condizioni.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 import { type Borsa, borsaChiusa, dentroIntervallo, type Intervallo } from "./calendario.ts";
 import { chiaveCredibile, FonteEodhd } from "./eodhd.ts";
 import { aggiungiGiorni, giornoLocale, hhmm, istante, minutiLocali, oraLocale } from "./orologio.ts";
-import { casaDesk } from "./percorsi.ts";
+import { casaDesk, fileSegreti } from "./percorsi.ts";
 import { chiuse, ErroreFonte, ferma, type FonteConStorico, type FontePrezzi, FonteSalvata, salvaBarre, validaBarre } from "./prezzi.ts";
 import { caricaRegole, ErroreRegole, type Regole } from "./regole.ts";
 import { chiediNascosto, leggiChiaveFonte, salvaChiaveFonte } from "./segreti.ts";
@@ -17,6 +18,8 @@ const GIORNI_DI_STORIA = 6;
 const TOLLERANZA_APERTURA_MS = 15 * MINUTO;
 /** Un vuoto più lungo di così in mezzo alla giornata vuol dire che il desk non stava guardando. */
 const BUCO_MS = 30 * MINUTO;
+/** Quante richieste alla fonte partono insieme quando si provano tutti i titoli. */
+const INSIEME = 8;
 
 // ───────────────────────────── quale fonte
 
@@ -40,12 +43,13 @@ export const FONTI: FonteNota[] = [
       "È un fornitore di dati a pagamento. I prezzi al minuto in tempo reale non sono nel piano gratuito: guarda sul loro listino quale piano li comprende («Real-time» per le azioni europee e «Intraday»).",
       "I prezzi europei vengono da Cboe Europe, un mercato dove si scambiano gli stessi titoli di Borsa Italiana: i prezzi sono quasi gli stessi, gli scambi sono meno. Un minuto senza scambi non ha barra.",
       "Per i titoli di Milano dà solo i minuti dal vivo (le ultime due ore): lo storico delle giornate passate non ce l'ha, quindi «bun run scarica» non trova niente e le giornate si accumulano una al giorno, salvate dal desk acceso.",
-      "Le sigle sono le loro: il codice di Borsa Italiana più «.MI» (ENI.MI, ENEL.MI, ISP.MI). In REGOLE.md i titoli vanno scritti così.",
+      "Le sigle sono le loro: il codice di Borsa Italiana più «.MI» (ENI.MI, ENEL.MI, ISP.MI); per l'America il codice più «.US» (AAPL.US, MSFT.US). In REGOLE.md i titoli vanno scritti così.",
+      "Dei titoli americani ha anche lo storico al minuto degli ultimi 120 giorni: «bun run scarica» lo prende tutto. Tiene solo la seduta regolare, dalle 09:30 alle 16:00 di New York.",
       "Le loro condizioni lasciano a un privato tenere e analizzare i dati per sé, e vietano di passarli ad altri. Avvertono anche che i dati possono non essere esatti né sempre puntuali.",
       "Serve la chiave («API token») che trovi nella tua pagina personale sul loro sito: è un segreto come il token del bot.",
       "In tempo reale il desk ci legge solo le borse americane e quelle europee. Tokyo no: per quella borsa non c'è, tra le fonti che il desk sa leggere, nessuna che dia i minuti in tempo reale.",
     ],
-    borse: ["NYSE", "MILANO", "XETRA"],
+    borse: ["NYSE", "NASDAQ", "MILANO", "XETRA"],
     condizioni: ["https://eodhd.com/financial-apis/terms-conditions", "https://eodhd.com/pricing"],
     crea: (chiaveSegreta) => new FonteEodhd(chiaveSegreta),
   },
@@ -68,6 +72,21 @@ export function fonteIndicata(casa = casaDesk()): FonteNota | null {
   const nota = FONTI.find((f) => f.chiave === scelta);
   if (!nota) throw new ErroreFonte(`${file} non dice una fonte che conosco: indicala di nuovo con «bun run fonte».`, "configurazione");
   return nota;
+}
+
+/**
+ * Su un secondo desk la chiave della stessa fonte c'è già: è quella salvata per il desk di sempre, sullo stesso computer.
+ * Vuota se questo è il desk di sempre, se lì la fonte è un'altra o se la chiave non c'è.
+ */
+export function chiaveDelDeskDiSempre(fonte: string, casaQui = casaDesk(), casaDiSempre = join(homedir(), ".desk-trading")): string {
+  if (resolve(casaQui) === resolve(casaDiSempre)) return "";
+  try {
+    if (fonteIndicata(casaDiSempre)?.chiave !== fonte) return "";
+    const chiave = leggiChiaveFonte(fileSegreti(casaDiSempre));
+    return chiaveCredibile(chiave) ? chiave : "";
+  } catch {
+    return "";
+  }
 }
 
 export function indicaFonte(chiave: string, casa = casaDesk(), adesso = new Date()): void {
@@ -263,8 +282,8 @@ export async function recuperaStoria(fonte: FonteConStorico, titoli: string[], d
 
 export interface EsitoTitolo {
   titolo: string;
-  /** fresco: il desk darebbe segnali. vecchio: l'ultimo minuto è fermo da più di 3 minuti. */
-  stato: "fresco" | "vecchio" | "vuoto" | "errore";
+  /** fresco: il desk darebbe segnali. vecchio: l'ultimo minuto è fermo da più di 3 minuti. fuori: risponde, ma solo con minuti fuori dalla seduta regolare. */
+  stato: "fresco" | "vecchio" | "vuoto" | "fuori" | "errore";
   ultimaAlle: number | null;
   minutiFa: number | null;
   errore: string;
@@ -272,17 +291,22 @@ export interface EsitoTitolo {
 
 /** Chiede alla fonte gli ultimi minuti di ogni titolo e li giudica con lo stesso metro del desk. */
 export async function controllaFonte(fonte: FontePrezzi, titoli: string[], adesso: Date): Promise<EsitoTitolo[]> {
-  const esiti: EsitoTitolo[] = [];
-  for (const titolo of titoli) {
+  const fa = (t: number) => Math.floor((+adesso - t - MINUTO) / MINUTO);
+  const uno = async (titolo: string): Promise<EsitoTitolo> => {
     try {
       const barre = chiuse(await fonte.barre(titolo, adesso), adesso);
       const ultima = barre.at(-1);
-      if (!ultima) esiti.push({ titolo, stato: "vuoto", ultimaAlle: null, minutiFa: null, errore: "" });
-      else esiti.push({ titolo, stato: ferma(barre, adesso) ? "vecchio" : "fresco", ultimaAlle: ultima.t + MINUTO, minutiFa: Math.floor((+adesso - ultima.t - MINUTO) / MINUTO), errore: "" });
+      if (ultima) return { titolo, stato: ferma(barre, adesso) ? "vecchio" : "fresco", ultimaAlle: ultima.t + MINUTO, minutiFa: fa(ultima.t), errore: "" };
+      const fuori = fonte.fuoriSeduta?.(titolo) ?? null;
+      if (fuori !== null) return { titolo, stato: "fuori", ultimaAlle: fuori + MINUTO, minutiFa: fa(fuori), errore: "" };
+      return { titolo, stato: "vuoto", ultimaAlle: null, minutiFa: null, errore: "" };
     } catch (e) {
-      esiti.push({ titolo, stato: "errore", ultimaAlle: null, minutiFa: null, errore: e instanceof ErroreFonte ? e.message : "la fonte dei prezzi non risponde" });
+      return { titolo, stato: "errore", ultimaAlle: null, minutiFa: null, errore: e instanceof ErroreFonte ? e.message : "la fonte dei prezzi non risponde" };
     }
-  }
+  };
+  // Pochi insieme: con cento titoli, uno alla volta, ci vorrebbe un minuto buono.
+  const esiti: EsitoTitolo[] = [];
+  for (let i = 0; i < titoli.length; i += INSIEME) esiti.push(...(await Promise.all(titoli.slice(i, i + INSIEME).map(uno))));
   return esiti;
 }
 
@@ -302,10 +326,11 @@ export function raccontaControllo(esiti: EsitoTitolo[], regole: Regole, adesso: 
     if (e.stato === "errore") return `✋ ${e.titolo}: ${e.errore}`;
     if (e.stato === "vuoto") return `✋ ${e.titolo}: la fonte non ha dato nessun prezzo. La sigla è scritta come la vuole la fonte?`;
     const quando = `ultimo prezzo delle ${oraLocale(e.ultimaAlle!, fuso)}${giornoLocale(e.ultimaAlle!, fuso) === giorno ? "" : ` del ${giornoLocale(e.ultimaAlle!, fuso)}`}, ${quanto(e.minutiFa!)}`;
+    if (e.stato === "fuori") return `·  ${e.titolo}: risponde, ${quando}. È un prezzo di fuori seduta (prima dell'apertura o dopo la chiusura): il desk quei minuti non li guarda`;
     if (chiusa) return `·  ${e.titolo}: ${quando}`;
     return e.stato === "fresco" ? `✅ ${e.titolo}: ${quando}` : `✋ ${e.titolo}: ${quando}: è troppo vecchio`;
   });
-  const rispondono = esiti.filter((e) => e.stato === "fresco" || e.stato === "vecchio").length;
+  const rispondono = esiti.filter((e) => e.stato === "fresco" || e.stato === "vecchio" || e.stato === "fuori").length;
   righe.push("");
   if (chiusa) {
     righe.push(`Adesso la borsa è chiusa (${chiusa}): che i prezzi siano vecchi è normale.`);
@@ -372,9 +397,13 @@ if (import.meta.main) {
       for (const riga of nota.condizioni) console.log(`  ${riga}`);
       console.log(`\nSe le hai lette e ti vanno bene, indicala così (ti chiederà la chiave, senza mostrarla):\n  bun run fonte ${nota.chiave} --ho-letto`);
     } else if (nota) {
-      const incollata = await chiediNascosto(`Incolla qui la chiave di ${nota.nome} e premi Invio (mentre incolli non compare niente): `);
-      if (incollata === null) throw new Error("Questo terminale non mi lascia nascondere quello che scrivi: non chiedo la chiave.");
-      const chiaveSegreta = incollata.replace(/\x1b\[20[01]~/g, "").trim();
+      let chiaveSegreta = chiaveDelDeskDiSempre(nota.chiave);
+      if (chiaveSegreta) console.log(`Uso la chiave di ${nota.nome} che hai già salvato per il desk di sempre (non la mostro).`);
+      else {
+        const incollata = await chiediNascosto(`Incolla qui la chiave di ${nota.nome} e premi Invio (mentre incolli non compare niente): `);
+        if (incollata === null) throw new Error("Questo terminale non mi lascia nascondere quello che scrivi: non chiedo la chiave.");
+        chiaveSegreta = incollata.replace(/\x1b\[20[01]~/g, "").trim();
+      }
       if (!chiaveCredibile(chiaveSegreta)) throw new Error("Non ho salvato niente: quello che hai incollato non ha la forma di una chiave (lettere e cifre tutte attaccate). Copiala di nuovo dalla tua pagina sul sito della fonte e rilancia.");
       const fonte = nota.crea(chiaveSegreta);
       let titoloDiProva = "ENI.MI";

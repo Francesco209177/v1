@@ -75,6 +75,8 @@ bun run spegni                            # lo spegne e toglie l'avvio automatic
 bun run stato                             # acceso o spento, e le ultime righe che ha scritto
 bun run tokyo <comando>                   # lo stesso comando (regole, fonte, scarica, replay, addestramento, web, desk)
                                           #   sui file del desk di Tokyo, separati da quelli del desk di sempre
+bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Telegram suo: token, chat, prova, regole,
+                                          #   fonte, scarica, automatico, sera, storico, replay, addestramento, web, desk
 ```
 
 - **Dimostrazione**: serve a vedere il desk al lavoro prima di avere una fonte dei prezzi. Gira il desk vero, con le
@@ -271,7 +273,7 @@ non va e non parte. Se una regola non si traduce in un calcolo preciso, si ferma
 - silenzio massimo: … minuti       (se non rispondo per così tanto, il desk va in pausa)
 
 ## Orari
-- borsa: NYSE | MILANO | XETRA | TOKYO | CONTINUA
+- borsa: NYSE | NASDAQ | MILANO | XETRA | TOKYO | CONTINUA
 - fuso: …                          (serve solo con CONTINUA)
 - mio fuso: …                      (facoltativo, es. Europe/Rome: i messaggi mostrano anche la mia ora; senza, vale quello del computer)
 - note del mattino: HH:MM          (facoltativa)
@@ -302,6 +304,7 @@ Finché non ci sono abbastanza minuti per calcolare una regola, quella regola no
 | pagelle e appunti | `~/.desk-trading/diario/` |
 | barre salvate | `dati/barre/` (fuori da git) |
 | il desk di Tokyo (`bun run tokyo …`) | `REGOLE.tokyo.md`, `dati/barre-tokyo/`, `~/.desk-trading-tokyo/` (tutti fuori da git) |
+| il desk del Nasdaq (`bun run nasdaq …`) | `REGOLE.nasdaq.md`, `dati/barre-nasdaq/`, `~/.desk-trading-nasdaq/` con i segreti del suo bot (tutti fuori da git) |
 
 Variabili d'ambiente: `DESK_HOME` (al posto di `~/.desk-trading`), `DESK_REGOLE`, `DESK_DATI`, `DESK_MODELLO` (il modello
 per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT`.
@@ -339,6 +342,17 @@ per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT
   lì non registra niente (la proposta scade da sola). L'intervallo è un fatto della borsa, come le festività: non si
   scrive in `REGOLE.md`. Gli importi di `REGOLE.md` sono nella valuta dei prezzi, quindi per Tokyo in yen; il desk
   conta i pezzi uno per uno e non conosce il lotto minimo di 100 azioni della borsa vera.
+- **Nasdaq** (`bun run nasdaq …`, `borsa: NASDAQ`): un secondo desk con file suoi e un bot di Telegram suo, che può
+  restare acceso insieme a quello di sempre. Calendario e fuso sono quelli di New York (le sedute corte il desk le
+  salta); gli orari di `REGOLE.nasdaq.md` sono nell'ora di New York (apertura 09:30) e i messaggi li mostrano accanto
+  alla mia. I titoli si scrivono come li vuole EODHD (`AAPL.US`); gli importi sono in dollari. `bun run nasdaq token`
+  salva il token del bot nuovo senza mostrarlo, `bun run nasdaq fonte eodhd --ho-letto` riusa la chiave già salvata
+  per il desk di sempre, `bun run nasdaq scarica` prende i 120 giorni di minuti che EODHD ha per i titoli americani
+  (solo la seduta regolare, tre titoli alla volta: per cento titoli sono circa 250 MB e qualche minuto). Fuori seduta
+  la fonte dà i minuti di prima dell'apertura e del dopo chiusura: `bun run nasdaq fonte` dice che il titolo risponde
+  e non li scambia per una sigla sbagliata. I comandi che il programma suggerisce, a schermo e su Telegram, portano
+  «nasdaq» davanti. Con cento titoli e tre posti, nella prova automatica i segnali rifiutati dal controllore non
+  arrivano uno per uno: sono contati nel riepilogo dell'ora.
 - **Tokyo dal vivo non parte**: nessuna delle fonti che il desk sa leggere dà i minuti di Tokyo in tempo reale, e con
   prezzi più vecchi di 3 minuti il desk non propone niente. `bun run desk` e `bun run fonte` lo dicono. Le giornate già
   chiuse si possono rivedere con `bun run replay` se le barre al minuto sono in `dati/barre`.

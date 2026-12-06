@@ -42,6 +42,9 @@ function settimaneDa(o: OpzioniScarica): string[] {
   return lista;
 }
 
+/** Quanti titoli si scaricano insieme: lo storico al minuto di un titolo americano pesa qualche megabyte a richiesta. */
+const TITOLI_INSIEME = 3;
+
 export async function scarica(o: OpzioniScarica): Promise<EsitoScarica> {
   const di = o.di ?? (() => {});
   const { fuso } = o.regole.orari;
@@ -49,27 +52,20 @@ export async function scarica(o: OpzioniScarica): Promise<EsitoScarica> {
   const esito: EsitoScarica = { scritte: 0, saltate: 0, vuoti: [] };
   // Dove lo storico manca si prova ancora a prendere gli ultimi minuti dal vivo: la riga del «non c'è» si dice solo se va male anche lì.
   const nonCe = new Map<string, string>();
-  const manca = (titolo: string, riga: string) => {
-    esito.vuoti.push(titolo);
-    if (o.settimana) di(riga);
-    else nonCe.set(titolo, riga);
-  };
-  for (const titolo of o.regole.titoli) {
+
+  /** Un titolo: la riga da dire, e se è rimasto senza niente. */
+  const uno = async (titolo: string): Promise<{ riga: string; vuoto: boolean }> => {
     const file = (lunedi: string) => join(o.cartella, lunedi, `${titolo}.json`);
     // La settimana in corso non è mai finita: si aggiorna sempre, senza perdere quello che c'è.
     const mancano = settimaneDa(o).filter((l) => o.forza || l === questa || !existsSync(file(l)));
     esito.saltate += settimaneDa(o).length - mancano.length;
-    if (!mancano.length) {
-      di(`${titolo}: c'è già tutto.`);
-      continue;
-    }
+    if (!mancano.length) return { riga: `${titolo}: c'è già tutto.`, vuoto: false };
     try {
       const da = istante(mancano[0]!, 0, fuso);
       const a = new Date(Math.min(+istante(aggiungiGiorni(mancano.at(-1)!, 7), 0, fuso), +o.adesso));
       const barre = (await o.fonte.storico(titolo, da, a)).filter((b) => mancano.includes(lunediDi(giornoLocale(b.t, fuso))));
       if (!barre.length) {
-        manca(titolo, `${titolo}: la fonte non ha dato nessuna barra da un minuto per ${mancano.length === 1 ? `la settimana del ${mancano[0]}` : `le settimane dal ${mancano[0]} al ${mancano.at(-1)}`}.`);
-        continue;
+        return { riga: `${titolo}: la fonte non ha dato nessuna barra da un minuto per ${mancano.length === 1 ? `la settimana del ${mancano[0]}` : `le settimane dal ${mancano[0]} al ${mancano.at(-1)}`}.`, vuoto: true };
       }
       const trovate = [...new Set(barre.map((b) => lunediDi(giornoLocale(b.t, fuso))))].sort();
       // Con --forza la settimana si rifà da capo; altrimenti le barre nuove si aggiungono a quelle salvate.
@@ -77,10 +73,25 @@ export async function scarica(o: OpzioniScarica): Promise<EsitoScarica> {
       salvaBarre(o.cartella, titolo, barre, fuso);
       esito.scritte += trovate.length;
       const giornate = new Set(barre.map((b) => giornoLocale(b.t, fuso))).size;
-      di(`${titolo}: ${barre.length} barre, ${giornate} ${giornate === 1 ? "giornata" : "giornate"}, dal ${giornoLocale(barre[0]!.t, fuso)} al ${giornoLocale(barre.at(-1)!.t, fuso)}.`);
+      return { riga: `${titolo}: ${barre.length} barre, ${giornate} ${giornate === 1 ? "giornata" : "giornate"}, dal ${giornoLocale(barre[0]!.t, fuso)} al ${giornoLocale(barre.at(-1)!.t, fuso)}.`, vuoto: false };
     } catch (e) {
-      manca(titolo, `${titolo}: ${e instanceof ErroreFonte ? e.message : "errore imprevisto"}.`);
+      const perche = e instanceof ErroreFonte ? e.message : "errore imprevisto";
+      // Certi errori della fonte portano già il titolo davanti: non si ripete.
+      return { riga: `${perche.startsWith(`${titolo}:`) ? "" : `${titolo}: `}${perche}.`, vuoto: true };
     }
+  };
+
+  const { titoli } = o.regole;
+  for (let i = 0; i < titoli.length; i += TITOLI_INSIEME) {
+    const gruppo = titoli.slice(i, i + TITOLI_INSIEME);
+    const fatti = await Promise.all(gruppo.map(uno));
+    fatti.forEach(({ riga, vuoto }, n) => {
+      const titolo = gruppo[n]!;
+      if (!vuoto) return di(riga);
+      esito.vuoti.push(titolo);
+      if (o.settimana) di(riga);
+      else nonCe.set(titolo, riga);
+    });
   }
   // Dove lo storico non c'è: almeno gli ultimi minuti dell'ultima seduta finita, se la fonte dal vivo li ha ancora.
   if (!o.settimana) {

@@ -357,6 +357,18 @@ describe("la prova automatica", () => {
     expect(operazioni(await p.prova.esecutore.movimenti())).toEqual(["compra ALFA"]);
   });
 
+  test("con più segnali che posti, i rifiuti del controllore non mi riempiono Telegram: stanno contati nel riepilogo", async () => {
+    const p = await palco();
+    await p.prova.avvia();
+    // Tutti e quattro fanno il gradino nello stesso minuto, ma i posti sono tre.
+    for (const titolo of ["ALFA", "BETA", "GAMMA", "DELTA"]) p.prezzo(titolo, "09:10", p.copione.prezzo(titolo) * 1.02);
+    await p.fino("10:01");
+    expect(operazioni(await p.prova.esecutore.movimenti()).filter((o) => o.startsWith("compra"))).toHaveLength(3);
+    expect(p.aMe.some((t) => t.includes("⛔"))).toBe(false);
+    const r = p.aMe.find((t) => t.includes("⏱ Riepilogo delle 10:00"))!;
+    expect(r).toContain("Oggi il controllore ha rifiutato 1 segnale d'acquisto: 1 perché le posizioni aperte erano già al massimo");
+  });
+
   test("un titolo che scambia poco non mi riempie Telegram: i prezzi fermi stanno raccolti nel riepilogo", async () => {
     const p = await palco();
     await p.prova.avvia();

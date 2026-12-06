@@ -1,5 +1,6 @@
 // Il canale: un bot Telegram in long polling. Ascolta e risponde solo alla mia chat.
 import type { Orologio } from "./orologio.ts";
+import { comandiDelDesk } from "./percorsi.ts";
 import type { Tocco } from "./tipi.ts";
 
 export class ErroreTelegram extends Error {
@@ -129,7 +130,8 @@ export function trasportoVero(token: string): Trasporto {
       risposta = await fetch(`https://api.telegram.org/bot${token}/${metodo}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(parametri),
+        // Su un secondo desk i comandi suggeriti nei messaggi portano il suo nome («bun run nasdaq automatico»).
+        body: JSON.stringify(typeof parametri.text === "string" ? { ...parametri, text: comandiDelDesk(parametri.text) } : parametri),
         signal: AbortSignal.timeout((Number(parametri.timeout ?? 0) + 15) * 1000),
       });
     } catch {

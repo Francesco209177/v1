@@ -148,6 +148,8 @@ export class Automatico {
   private fermi = new Map<string, number>();
   /** oggi: i titoli su cui il desk non propone più ingressi perché i prezzi hanno un vuoto */
   private senzaIngressi = new Set<string>();
+  /** I segnali d'acquisto che il controllore ha rifiutato oggi: con cento titoli e tre posti sono tanti. */
+  private rifiuti = { pieno: 0, altro: 0, caro: new Map<string, number>() };
 
   constructor(private o: OpzioniAutomatico) {
     if (o.ambiente.ambito === "vivo") throw new Error("La prova automatica non gira mai sul portafoglio del desk.");
@@ -180,7 +182,7 @@ export class Automatico {
   }
 
   /**
-   * Con tanti titoli gli avvisi «prezzo fermo» e «giornata a metà» riempirebbero Telegram: restano sul terminale,
+   * Con tanti titoli gli avvisi «prezzo fermo» e «giornata a metà» e i rifiuti del controllore riempirebbero Telegram: restano sul terminale,
    * si contano, e a me arrivano raccolti nel riepilogo dell'ora. true: questo messaggio è uno di quelli.
    */
   private daParte(testo: string): boolean {
@@ -192,6 +194,14 @@ export class Automatico {
     const vuoto = /🚨 Su (\S+) [^\n]*oggi non propongo ingressi su questo titolo/.exec(testo);
     if (vuoto) {
       this.senzaIngressi.add(vuoto[1]!);
+      return true;
+    }
+    const rifiuto = /⛔ Rifiutata dal controllore: compra (?:\d+ )?(\S+) a [^\n]*\nMotivo: ([^\n]*)/.exec(testo);
+    if (rifiuto) {
+      const [, titolo, motivo] = rifiuto as unknown as [string, string, string];
+      if (motivo.includes("posizioni aperte o in attesa")) this.rifiuti.pieno++;
+      else if (motivo.includes("nemmeno un pezzo")) this.rifiuti.caro.set(titolo, (this.rifiuti.caro.get(titolo) ?? 0) + 1);
+      else this.rifiuti.altro++;
       return true;
     }
     return false;
@@ -219,7 +229,7 @@ export class Automatico {
         `Il portafoglio è di prova, separato da quello del desk: ${partenza}.`,
         `Gestore: ${this.o.gestore}.`,
         ...(this.o.avvisi ?? []).map((a) => `⚠️ ${a}`),
-        "Ti scrivo le operazioni man mano, un riepilogo a ogni ora e la pagella alla chiusura. Gli avvisi sui prezzi fermi li raccolgo nel riepilogo. Comandi: /stato (la situazione adesso), /stop (mi fermo).",
+        "Ti scrivo le operazioni man mano, un riepilogo a ogni ora e la pagella alla chiusura. Gli avvisi sui prezzi fermi e i segnali rifiutati dai limiti li raccolgo nel riepilogo. Comandi: /stato (la situazione adesso), /stop (mi fermo).",
       ].join("\n"),
     );
   }
@@ -236,6 +246,7 @@ export class Automatico {
       this.ritardoMin = 0;
       this.fermi.clear();
       this.senzaIngressi.clear();
+      this.rifiuti = { pieno: 0, altro: 0, caro: new Map() };
       this.o.orologio.imposta(vero);
     }
     const ora = minutiLocali(vero, orari.fuso);
@@ -368,7 +379,7 @@ export class Automatico {
     righe.push(`Da stamattina: ${conta(oggi)} · incassato ${conSegno(incassato)}`);
     if (posizioni.length) {
       righe.push(`Ancora aperte (${conSegno(inSospeso)} se si vendessero adesso):`);
-      for (const p of posizioni) righe.push(`  ${p.quantita} ${p.titolo} comprate a ${soldi(p.prezzoCarico)}, adesso ${soldi(prezzi[p.titolo]!)} (${conSegno(centesimi((prezzi[p.titolo]! - p.prezzoCarico) * p.quantita))})`);
+      for (const p of posizioni) righe.push(`  ${p.quantita} ${p.titolo} ${p.quantita === 1 ? "comprata" : "comprate"} a ${soldi(p.prezzoCarico)}, adesso ${soldi(prezzi[p.titolo]!)} (${conSegno(centesimi((prezzi[p.titolo]! - p.prezzoCarico) * p.quantita))})`);
     } else righe.push("Ancora aperte: nessuna");
     if (this.fermi.size) {
       const elenco = [...this.fermi].sort((a, b) => b[1] - a[1]);
@@ -378,6 +389,17 @@ export class Automatico {
     if (this.senzaIngressi.size) {
       const elenco = [...this.senzaIngressi];
       righe.push(`Oggi senza nuovi acquisti, perché i loro prezzi hanno un vuoto: ${elenco.slice(0, TITOLI_IN_ELENCO).join(", ")}${elenco.length > TITOLI_IN_ELENCO ? ` e altri ${elenco.length - TITOLI_IN_ELENCO}` : ""}`);
+    }
+    const { pieno, altro, caro } = this.rifiuti;
+    const troppoCari = [...caro.values()].reduce((a, b) => a + b, 0);
+    if (pieno + altro + troppoCari) {
+      const totale = pieno + altro + troppoCari;
+      const perche = [
+        pieno ? `${pieno} perché le posizioni aperte erano già al massimo` : null,
+        troppoCari ? `${troppoCari} perché nemmeno un pezzo stava nei limiti (${[...caro.keys()].slice(0, TITOLI_IN_ELENCO).join(", ")}${caro.size > TITOLI_IN_ELENCO ? ` e altri ${caro.size - TITOLI_IN_ELENCO}` : ""})` : null,
+        altro ? `${altro} per gli altri limiti di REGOLE.md` : null,
+      ].filter((x) => x !== null);
+      righe.push(`Oggi il controllore ha rifiutato ${totale} ${totale === 1 ? "segnale" : "segnali"} d'acquisto: ${perche.join(", ")}`);
     }
     righe.push(`Patrimonio di prova: ${soldi(patrimonio)} (partito da ${soldi(limiti.capitale)}: ${conSegno(centesimi(patrimonio - limiti.capitale))})`);
     if (this.ritardoMin) righe.push(`In differita di ${this.ritardoMin} minuti rispetto alla borsa.`);

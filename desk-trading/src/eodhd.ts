@@ -21,10 +21,14 @@ const inSeduta = (mercato: "eu" | "us") => (b: Barra): boolean => {
   return m >= SEDUTA_USA.da && m < SEDUTA_USA.a;
 };
 
-export type Scarica = (indirizzo: string) => Promise<{ stato: number; corpo: string }>;
+export type Scarica = (indirizzo: string, tempoMs?: number) => Promise<{ stato: number; corpo: string }>;
 
-export const scaricaVero: Scarica = async (indirizzo) => {
-  const r = await fetch(indirizzo, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
+/** Dal vivo una risposta arriva in un attimo. Cento giorni di minuti di un titolo americano sono qualche megabyte: lì si aspetta di più. */
+const TEMPO_VIVO_MS = 20_000;
+const TEMPO_STORICO_MS = 3 * MINUTO;
+
+export const scaricaVero: Scarica = async (indirizzo, tempoMs = TEMPO_VIVO_MS) => {
+  const r = await fetch(indirizzo, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(tempoMs) });
   return { stato: r.status, corpo: await r.text() };
 };
 
@@ -68,6 +72,7 @@ export function leggiStoriche(corpo: string, titolo: string): Barra[] {
 export class FonteEodhd implements FonteConStorico {
   nome = "EODHD";
   giorniDiStorico = 120;
+  private soloFuori = new Map<string, number>();
 
   constructor(
     private chiave: string,
@@ -75,10 +80,10 @@ export class FonteEodhd implements FonteConStorico {
   ) {}
 
   /** L'indirizzo porta la chiave: non finisce mai in un messaggio d'errore. */
-  private async chiedi(indirizzo: string, titolo: string): Promise<string> {
+  private async chiedi(indirizzo: string, titolo: string, tempoMs = TEMPO_VIVO_MS): Promise<string> {
     let risposta: { stato: number; corpo: string };
     try {
-      risposta = await this.scarica(indirizzo);
+      risposta = await this.scarica(indirizzo, tempoMs);
     } catch {
       throw new ErroreFonte("la fonte dei prezzi non risponde", "rete");
     }
@@ -95,7 +100,15 @@ export class FonteEodhd implements FonteConStorico {
   async barre(titolo: string, _adesso: Date): Promise<Barra[]> {
     const { mercato, vivo } = mercatoDi(titolo);
     const corpo = await this.chiedi(`${VIVO}?market=${mercato}&symbol=${encodeURIComponent(vivo)}&api_token=${encodeURIComponent(this.chiave)}`, titolo);
-    return leggiVive(corpo, titolo).filter(inSeduta(mercato));
+    const tutte = leggiVive(corpo, titolo);
+    const diSeduta = tutte.filter(inSeduta(mercato));
+    if (!diSeduta.length && tutte.length) this.soloFuori.set(titolo, tutte.at(-1)!.t);
+    else this.soloFuori.delete(titolo);
+    return diSeduta;
+  }
+
+  fuoriSeduta(titolo: string): number | null {
+    return this.soloFuori.get(titolo) ?? null;
   }
 
   /** Le giornate passate. La fonte le chiude due o tre ore dopo la fine della seduta, e fuori dall'America non le garantisce al minuto. */
@@ -107,6 +120,7 @@ export class FonteEodhd implements FonteConStorico {
       const corpo = await this.chiedi(
         `${STORICO}${encodeURIComponent(storico)}?interval=1m&fmt=json&from=${Math.floor(inizio / 1000)}&to=${Math.ceil(fine / 1000)}&api_token=${encodeURIComponent(this.chiave)}`,
         titolo,
+        TEMPO_STORICO_MS,
       );
       tutte.push(...leggiStoriche(corpo, titolo));
     }

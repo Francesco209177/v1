@@ -1,10 +1,12 @@
 // I giorni di borsa chiusa. Le festività della borsa non sono le nostre: stanno qui, con un test.
 import { giornoSettimana } from "./orologio.ts";
 
-export type Borsa = "NYSE" | "MILANO" | "XETRA" | "TOKYO" | "CONTINUA";
+export type Borsa = "NYSE" | "NASDAQ" | "MILANO" | "XETRA" | "TOKYO" | "CONTINUA";
 
 export const FUSO_BORSA: Record<Borsa, string | null> = {
   NYSE: "America/New_York",
+  // Il Nasdaq apre, chiude e fa festa negli stessi giorni e alle stesse ore del NYSE.
+  NASDAQ: "America/New_York",
   MILANO: "Europe/Rome",
   XETRA: "Europe/Berlin",
   TOKYO: "Asia/Tokyo",
@@ -161,7 +163,7 @@ function feste(borsa: Borsa, anno: number): Map<string, string> {
   let f = memo.get(chiave);
   if (!f) {
     f =
-      borsa === "NYSE"
+      borsa === "NYSE" || borsa === "NASDAQ"
         ? nyse(anno)
         : borsa === "TOKYO"
           ? tokyo(anno)
