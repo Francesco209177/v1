@@ -5,7 +5,7 @@ import { Cervello, MotoreFinto } from "../src/cervello.ts";
 import { riassuntoRegole } from "../src/controlla.ts";
 import { Desk } from "../src/desk.ts";
 import { PortafoglioSimulato } from "../src/esecutore.ts";
-import { controllaFonte, type DoveViva, FONTI, fonteDalVivo, FonteViva, indicaFonte, nonCopre, raccontaControllo, sedutaPrima } from "../src/fonte.ts";
+import { controllaFonte, type DoveViva, FONTI, fonteDalVivo, FonteViva, indicaFonte, nonCopre, raccontaControllo, sedutaPrima, senzaFonte } from "../src/fonte.ts";
 import { aggiungiGiorni, giornoSettimana, istante, minutiDi, OrologioFinto } from "../src/orologio.ts";
 import { ambienteDi, fileSimulato } from "../src/percorsi.ts";
 import { ErroreFonte, type FontePrezzi } from "../src/prezzi.ts";
@@ -249,6 +249,12 @@ describe("Tokyo: la fonte dei prezzi", () => {
     expect((errore as ErroreFonte).tipo).toBe("configurazione");
     expect((errore as ErroreFonte).message).toContain("dal vivo, su TOKYO, non parte");
     expect((errore as ErroreFonte).message).not.toContain("CHIAVE-SEGRETISSIMA");
+  });
+
+  test("nessuna fonte nota copre Tokyo: il desk lo dice prima ancora di chiedere Telegram e chiavi", () => {
+    expect(senzaFonte("MILANO")).toBeNull();
+    expect(senzaFonte("CONTINUA")).toBeNull();
+    expect(senzaFonte("TOKYO")).toContain("dal vivo, su TOKYO, non parte");
   });
 
   test("«bun run fonte» nell'intervallo non giudica il ritardo: i prezzi vecchi lì sono normali", async () => {

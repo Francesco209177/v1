@@ -4,7 +4,7 @@ import { dirname } from "node:path";
 import { Cervello, motoreClaude } from "./cervello.ts";
 import { Desk } from "./desk.ts";
 import { PortafoglioSimulato } from "./esecutore.ts";
-import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria } from "./fonte.ts";
+import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria, senzaFonte } from "./fonte.ts";
 import { OrologioVero } from "./orologio.ts";
 import { ambienteDi, dirBarre, dirBarreOggi, fileLucchetto, fileSimulato } from "./percorsi.ts";
 import { regoleOppureEsci } from "./replay.ts";
@@ -62,6 +62,8 @@ export function prendiLucchetto(file = fileLucchetto()): boolean {
 if (import.meta.main) {
   const regole = regoleOppureEsci();
   try {
+    const scoperta = senzaFonte(regole.orari.borsa);
+    if (scoperta) throw new Error(scoperta);
     const segreti = leggiSegreti();
     const indicata = fonteDalVivo(undefined, regole.orari.borsa);
     if (!prendiLucchetto()) throw new Error("Il desk è già in esecuzione: non ne parte un secondo sullo stesso portafoglio.");

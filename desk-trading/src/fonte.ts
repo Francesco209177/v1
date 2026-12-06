@@ -80,6 +80,12 @@ export function nonCopre(nota: FonteNota, borsa: Borsa): string | null {
   return `${nota.nome} non dà i minuti in tempo reale della borsa ${borsa} (il desk ci legge solo ${nota.borse.join(", ")}). Con prezzi vecchi di più di 3 minuti il desk non propone niente: dal vivo, su ${borsa}, non parte. Le giornate già chiuse si possono rivedere con «bun run replay», se le barre sono in dati/barre.`;
 }
 
+/** Se nessuna delle fonti che il desk sa leggere copre quella borsa, lo dice subito: inutile preparare Telegram e chiavi per un desk che non può partire. */
+export function senzaFonte(borsa: Borsa): string | null {
+  if (borsa === "CONTINUA" || FONTI.some((f) => f.borse.includes(borsa))) return null;
+  return `Nessuna delle fonti di prezzi che il desk sa leggere dà i minuti in tempo reale della borsa ${borsa}. Con prezzi vecchi di più di 3 minuti il desk non propone niente: dal vivo, su ${borsa}, non parte. Le giornate già chiuse si possono rivedere con il replay, se le barre al minuto sono nella cartella dei dati.`;
+}
+
 /** La fonte indicata, pronta a rispondere. Se non è indicata, non copre la borsa di REGOLE.md o le manca la chiave, lo dice e non ne usa un'altra. */
 export function fonteDalVivo(casa = casaDesk(), borsa?: Borsa): FonteConStorico {
   const nota = fonteIndicata(casa);
@@ -320,7 +326,14 @@ if (import.meta.main) {
     const nota = FONTI.find((f) => f.chiave === azione);
     if (!azione) {
       const indicata = fonteIndicata();
-      if (!indicata) {
+      let scoperta: string | null = null;
+      try {
+        scoperta = senzaFonte(caricaRegole().orari.borsa);
+      } catch (e) {
+        if (!(e instanceof ErroreRegole)) throw e;
+      }
+      if (scoperta) console.log(`✋ ${scoperta}`);
+      else if (!indicata) {
         console.log("Nessuna fonte dei prezzi indicata: il desk dal vivo non parte.\n");
         console.log("Fonti che il desk sa leggere:");
         for (const f of FONTI) console.log(`  ${f.chiave}  →  ${f.nome}. Per saperne di più e indicarla: «bun run fonte ${f.chiave}»`);
