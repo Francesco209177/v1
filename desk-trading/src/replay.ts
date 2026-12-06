@@ -36,6 +36,8 @@ export interface OpzioniReplay {
   daCapo?: boolean;
   /** minuti di borsa al secondo: 0 = alla massima velocità */
   velocita?: number;
+  /** le barre già lette da un replay precedente: con tante giornate in fila evita di rileggere ogni volta tutti i file */
+  fonte?: FonteSalvata;
 }
 
 export interface EsitoReplay {
@@ -56,7 +58,7 @@ export function controllaBarre(fonte: FonteSalvata, regole: Regole, giorno: stri
 export async function riproduci(o: OpzioniReplay): Promise<EsitoReplay> {
   const { regole, giorno, ambiente } = o;
   const { orari } = regole;
-  const fonte = new FonteSalvata(o.cartellaBarre);
+  const fonte = o.fonte ?? new FonteSalvata(o.cartellaBarre);
   controllaBarre(fonte, regole, giorno, o.cartellaBarre);
   const fileEventi = join(dirEventi(ambiente), `${giorno}.jsonl`);
   rmSync(fileEventi, { force: true });

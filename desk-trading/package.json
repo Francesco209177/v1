@@ -8,6 +8,8 @@
     "fonte": "bun run src/fonte.ts",
     "scarica": "bun run src/scarica.ts",
     "replay": "bun run src/replay.ts",
+    "storico": "bun run src/storico.ts",
+    "sera": "bun run src/sera.ts",
     "addestramento": "bun run src/addestramento.ts",
     "web": "bun run src/web.ts",
     "prova": "bun run src/prova.ts",

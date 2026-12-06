@@ -50,11 +50,16 @@ Il desk non inventa niente al posto tuo. Finché queste tre cose non ci sono, `b
 ## I comandi
 
 ```sh
-bun test                                  # i 16 test del contratto + guasti + regole + fonte + sala
+bun test                                  # i 16 test del contratto + guasti + regole + fonte + sala + giornate in fila
 bun run regole                            # legge REGOLE.md: dice cosa ha capito, oppure tutto quello che non va
 bun run fonte                             # quale fonte dei prezzi è indicata, e se i suoi prezzi arrivano in tempo
 bun run scarica                           # le settimane passate, dalla fonte, in dati/barre  [--settimana AAAA-MM-GG] [--forza]
 bun run replay --giorno AAAA-MM-GG        # rigioca una giornata salvata  [--utente approva|rifiuta|ignora] [--velocita N]
+bun run storico                           # tutte le giornate salvate, in fila sullo stesso portafoglio, e una tabella
+                                          #   di com'è andata  [--da AAAA-MM-GG] [--a AAAA-MM-GG]
+bun run sera                              # a borsa chiusa: scarica la seduta, la rigioca sul portafoglio delle sere prima
+                                          #   e manda la pagella su Telegram  [--dal AAAA-MM-GG] [--da-capo]
+                                          #   [--senza-scaricare] [--senza-telegram]
 bun run addestramento                     # una settimana salvata, due volte: col gestore e con le regole da sole
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
 bun run web                               # la sala operativa: http://127.0.0.1:4173
@@ -70,6 +75,17 @@ bun run tokyo <comando>                   # lo stesso comando (regole, fonte, sc
 - **Replay** e **addestramento** usano Telegram e utente finti, scrivono in `~/.desk-trading/replay/` e
   `~/.desk-trading/addestramento/` e non toccano mai i file del vivo. L'addestramento scrive le pagelle e gli appunti
   (`~/.desk-trading/diario/appunti.md`, al massimo dieci, ognuno con giornata e titolo).
+- **Storico** rigioca ogni seduta finita di cui ci sono le barre di tutti i titoli, dalla più vecchia, e ogni giornata
+  parte dal portafoglio lasciato da quella prima. La prima riga del riepilogo dice se in tutto si è guadagnato o perso, e
+  quanto. La tabella finisce anche in `dati/storico.csv` (si apre con LibreOffice o Excel). È la regola da sola: ogni
+  proposta approvata in automatico, il gestore non scarta niente, niente commissioni. Ci mette un paio di secondi a giornata.
+- **Sera** è il desk per chi di giorno non può guardare il telefono. Va lanciata a borsa chiusa (la fonte chiude la
+  giornata due o tre ore dopo la fine della seduta): scarica le barre che mancano, rigioca la seduta e manda la pagella su
+  Telegram. Il suo portafoglio (`~/.desk-trading/replay/sera/`) continua da una sera all'altra e non è quello del vivo.
+  La stessa seduta non si rigioca due volte; se salto una sera, la volta dopo recupera in ordine quelle rimaste indietro.
+  La prima volta parte dall'ultima seduta finita, oppure dal giorno indicato con `--dal`; `--da-capo` butta il
+  portafoglio delle sere e ricomincia. Come nello storico, ogni proposta è approvata in automatico: dice cosa avrebbe
+  fatto la regola, non cosa avrei deciso io.
 - **Le barre salvate** stanno in `dati/barre/<lunedì della settimana>/<TITOLO>.json`
   (`{ "titolo": "...", "barre": [{ "t", "o", "h", "l", "c", "v" }] }`). Dal vivo il desk le salva da solo a fine giornata.
   Se per un titolo mancano, il replay non parte: con un buco darebbe numeri falsi.
