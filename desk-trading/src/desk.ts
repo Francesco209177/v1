@@ -9,7 +9,6 @@ import { dettagliIngresso, dettagliUscita, domanda, intestazione, nomeOperazione
 import { giornoLocale, hhmm, minutiLocali, oraLocale, type Orologio } from "./orologio.ts";
 import { calcolaPagella, type Fotografia, testoPagella } from "./pagella.ts";
 import { type Ambiente, dirBarreOggi, dirEventi, dirPagelle, fileAppunti, fileStato } from "./percorsi.ts";
-import { type ArrivoPosta, nuovoRif, type Posta } from "./posta.ts";
 import { type FontePrezzi, Prezzi, salvaBarre } from "./prezzi.ts";
 import { Registro, type RuoloEvento } from "./registro.ts";
 import type { Regole } from "./regole.ts";
@@ -30,8 +29,6 @@ export interface Pezzi {
   esecutore: Esecutore;
   cervello: Cervello;
   telegram: Telegram;
-  /** il secondo canale, se l'ho configurato: quello che il desk dice arriva anche per mail, e alle proposte si può rispondere da lì */
-  posta?: Posta;
   ambiente: Ambiente;
   /** false: niente note del mattino (replay e addestramento) */
   analista?: boolean;
@@ -61,8 +58,6 @@ export class Desk {
   /** messaggi che non sono partiti mentre Telegram non rispondeva: al ritorno lo si dice */
   private nonConsegnati = 0;
   private ritornoDaDire = false;
-  /** true mentre rispondo a un comando scritto su Telegram: quelle risposte restano lì, non partono anche per posta */
-  private rispostaAComando = false;
 
   constructor(private p: Pezzi) {
     this.registro = new Registro(dirEventi(p.ambiente), p.regole.orari.fuso, p.segreti ?? []);
@@ -94,7 +89,6 @@ export class Desk {
   private segnaTelegram(risponde: boolean): void {
     if (!risponde && !this.telegramGiuDetto) {
       this.evento("sistema", "telegram_giu", null, "Telegram non risponde: niente operazioni nuove; le posizioni aperte restano sorvegliate.");
-      this.scriviPerPosta(null, "🚨 Telegram non risponde: finché non torna non preparo operazioni nuove. Le posizioni aperte restano sorvegliate, e quello che ho da dirti intanto te lo scrivo qui.");
     } else if (risponde && this.telegramGiuDetto) {
       this.evento("sistema", "telegram_su", null, "Telegram è tornato a rispondere.");
       this.ritornoDaDire = this.nonConsegnati > 0;
@@ -111,49 +105,13 @@ export class Desk {
     await this.manda(null, `📡 Telegram è tornato. Mentre non rispondeva non ti sono arrivati ${persi} messaggi e non ho preparato nessuna operazione: scrivi /stato per vedere com'è la situazione.`);
   }
 
-  /** Scrive su Telegram e, se c'è, anche per posta. Le proposte coi tasti e le risposte ai comandi la posta le tratta a parte. */
-  private async manda(idGiro: string | null, corpo: string, tasti?: Tasto[], anchePerPosta = true): Promise<number | null> {
+  private async manda(idGiro: string | null, corpo: string, tasti?: Tasto[]): Promise<number | null> {
     const testo = `${intestazione(idGiro, this.adesso(), this.p.regole.orari)}\n${corpo}`;
     const idMessaggio = await this.p.telegram.manda(testo, tasti);
     this.evento("sistema", "messaggio", null, testo, { idGiro, idMessaggio, consegnato: idMessaggio !== null, tasti: Boolean(tasti) });
     if (idMessaggio === null) this.nonConsegnati++;
-    if (anchePerPosta && !this.rispostaAComando) this.p.posta?.manda({ oggetto: oggettoDi(corpo), testo });
     this.segnaTelegram(idMessaggio !== null);
     return idMessaggio;
-  }
-
-  /** Una mail che su Telegram non ha un gemello: la risposta a qualcosa che mi è arrivato per posta, o l'avviso che Telegram tace. */
-  private scriviPerPosta(idGiro: string | null, corpo: string): void {
-    if (!this.p.posta) return;
-    const testo = `${intestazione(idGiro, this.adesso(), this.p.regole.orari)}\n${corpo}`;
-    this.evento("sistema", "posta", null, testo, { idGiro });
-    this.p.posta.manda({ oggetto: oggettoDi(corpo), testo });
-  }
-
-  /** La posta è un canale in più: se si guasta il desk va avanti su Telegram e lo dice una volta sola. Quando torna, dice cosa si è perso. */
-  private async segnaPosta(): Promise<void> {
-    const posta = this.p.posta;
-    if (!posta) return;
-    const { spedizione, lettura } = posta.guasti();
-    if (spedizione !== null) {
-      if (this.accendi("posta:spedizione")) {
-        this.evento("sistema", "posta_giu", null, `La posta non parte (${spedizione}): il desk continua su Telegram.`);
-        await this.manda(null, `📧 La posta non parte (${spedizione}). Continuo su Telegram come sempre: proposte e tasti arrivano qui.`, undefined, false);
-      }
-    } else if (this.spegni("posta:spedizione")) {
-      const perse = posta.perse();
-      this.evento("sistema", "posta_su", null, "La posta è ripartita.");
-      await this.manda(null, `📧 La posta è ripartita.${perse ? ` Nel frattempo ${perse} messaggi ti sono arrivati solo su Telegram.` : ""}`);
-    }
-    if (lettura !== null) {
-      if (this.accendi("posta:lettura")) {
-        this.evento("sistema", "posta_sorda", null, `Non riesco a leggere la casella di posta (${lettura}): le risposte valgono solo da Telegram.`);
-        await this.manda(null, `📧 Non riesco a leggere le risposte che mandi per posta (${lettura}). Finché non torna, per rispondere usa i tasti di Telegram.`);
-      }
-    } else if (this.spegni("posta:lettura")) {
-      this.evento("sistema", "posta_sente", null, "La casella di posta si legge di nuovo.");
-      await this.manda(null, "📧 Ho ripreso a leggere le risposte che mandi per posta.");
-    }
   }
 
   private async allarme(tipo: string, titolo: string | null, testo: string, idGiro: string | null = null): Promise<void> {
@@ -265,8 +223,7 @@ export class Desk {
   async apri(): Promise<void> {
     return this.inFila(async () => {
       const { titoli, orari } = this.p.regole;
-      const posta = this.p.posta ? " Ti scrivo anche per posta: alle proposte puoi rispondere da Telegram oppure da lì, vale la prima risposta che arriva." : "";
-      await this.manda(null, `👋 Desk acceso sul portafoglio simulato. Seguo ${titoli.join(", ")} dalle ${hhmm(orari.apertura)} alle ${hhmm(orari.chiusura)}, ora della borsa. Comandi: ${COMANDI.join(", ")}.${posta}`);
+      await this.manda(null, `👋 Desk acceso sul portafoglio simulato. Seguo ${titoli.join(", ")} dalle ${hhmm(orari.apertura)} alle ${hhmm(orari.chiusura)}, ora della borsa. Comandi: ${COMANDI.join(", ")}.`);
       this.salva();
     });
   }
@@ -328,7 +285,6 @@ export class Desk {
     } else if (this.stato.fermo) {
       await this.giroTitoli(adesso, "emergenza");
     }
-    await this.segnaPosta();
     await this.diRitorno();
     this.salva();
   }
@@ -619,11 +575,8 @@ export class Desk {
       idGiro: giro.id,
       preparazione: prep,
     });
-    // Su Telegram la proposta sono due messaggi; per posta è una mail sola coi due tasti, che parte solo se Telegram l'ha consegnata.
-    const particolari = dettagli(prep);
-    const quesito = domanda(prep, perche, this.p.regole.orari);
-    const primo = await this.manda(giro.id, particolari, undefined, false);
-    const secondo = primo === null ? null : await this.manda(giro.id, quesito, TASTI_PROPOSTA(prep.id), false);
+    const primo = await this.manda(giro.id, dettagli(prep));
+    const secondo = primo === null ? null : await this.manda(giro.id, domanda(prep, perche, this.p.regole.orari), TASTI_PROPOSTA(prep.id));
     if (secondo === null) {
       await this.p.esecutore.annulla(prep.id);
       giro.stato = "annullata";
@@ -632,11 +585,6 @@ export class Desk {
     }
     giro.stato = "in_attesa";
     this.stato.attesaDal ??= +adesso;
-    if (this.p.posta) {
-      giro.rifPosta = nuovoRif();
-      this.p.posta.manda({ oggetto: oggettoDi(quesito), testo: `${intestazione(giro.id, adesso, this.p.regole.orari)}\n${particolari}\n\n${quesito}`, proposta: { rif: giro.rifPosta, id: prep.id } });
-      this.evento("sistema", "posta", giro.titolo, `La proposta ${prep.id} è partita anche per posta, coi due tasti.`, { idGiro: giro.id, idPreparazione: prep.id });
-    }
     this.salva();
   }
 
@@ -658,14 +606,8 @@ export class Desk {
     if (a.tipo === "estraneo") {
       this.evento("sistema", "estraneo", null, "Messaggio o tocco da una chat che non è la tua: ignorato, nessun comando eseguito.");
     } else if (a.tipo === "messaggio" || a.tipo === "tocco") {
-      if (a.tipo === "messaggio") {
-        this.rispostaAComando = true;
-        try {
-          await this.comando(a.testo);
-        } finally {
-          this.rispostaAComando = false;
-        }
-      } else await this.tocco(a);
+      if (a.tipo === "messaggio") await this.comando(a.testo);
+      else await this.tocco(a);
       // Ti sei fatto vivo: il conto del silenzio riparte, e solo se resta qualcosa a cui rispondere.
       const inAttesa = Object.values(this.stato.giri).some((x) => x.stato === "in_attesa");
       this.stato.attesaDal = inAttesa ? a.ricevutoAlle : null;
@@ -673,72 +615,14 @@ export class Desk {
     this.salva();
   }
 
-  // ───────────────────────────── quello che arriva per posta
-
-  /** true se c'è una proposta a cui posso ancora rispondere per posta: dal vivo, finché è così la casella si guarda più spesso. */
-  get aspettaRisposta(): boolean {
-    return Object.values(this.stato.giri).some((x) => x.stato === "in_attesa" && x.rifPosta !== undefined);
-  }
-
-  /** Legge le risposte arrivate per posta. Una risposta vale quanto un tasto di Telegram: stessa scadenza, stessi doppioni, niente secondi tentativi. */
-  async riceviPosta(): Promise<number> {
-    const posta = this.p.posta;
-    if (!posta) return 0;
-    const letto = await posta.arrivi(this.stato.posta ?? null);
-    if (!letto) return 0;
-    const { validita } = letto.cursore;
-    for (const a of letto.arrivi) await this.inFila(() => this.gestisciPosta(a, validita));
-    await this.inFila(async () => {
-      const visto = this.stato.posta?.validita === validita ? this.stato.posta.ultimo : 0;
-      this.stato.posta = { validita, ultimo: Math.max(visto, letto.cursore.ultimo) };
-      this.salva();
-    });
-    return letto.arrivi.length;
-  }
-
-  private async gestisciPosta(a: ArrivoPosta, validita: number): Promise<void> {
-    const visto = this.stato.posta;
-    if (visto && visto.validita === validita && a.uid <= visto.ultimo) return;
-    this.stato.posta = { validita, ultimo: a.uid };
-    if (a.tipo === "estranea") {
-      this.evento("sistema", "estraneo", null, "È arrivata per posta una risposta a una proposta, ma non dal tuo indirizzo: ignorata, niente registrato.");
-      this.salva();
-      return;
-    }
-    const giro = Object.values(this.stato.giri).find((x) => x.rifPosta === a.rif);
-    if (!giro?.idPreparazione) {
-      this.evento("io", "posta_sconosciuta", null, "Hai risposto per posta a una proposta che non conosco più (troppo vecchia): niente registrato.");
-    } else if (a.tipo === "incerta") {
-      this.evento("io", "posta_incerta", giro.titolo, `Hai risposto per posta alla proposta ${giro.idPreparazione}, ma la prima riga non è né SI né NO: niente registrato.`, {
-        idGiro: giro.id,
-        idPreparazione: giro.idPreparazione,
-      });
-      const ancora = giro.stato === "in_attesa" ? "Se vuoi rispondere, nella prima riga scrivi solo SI oppure NO, oppure usa i due tasti." : "Quella proposta comunque non è più in attesa.";
-      this.scriviPerPosta(giro.id, `🤔 Non ho capito la tua risposta alla proposta ${giro.idPreparazione}: non ho registrato niente. ${ancora}`);
-    } else {
-      await this.tocco({ id: a.uid, tipo: "tocco", scelta: a.scelta, idPreparazione: giro.idPreparazione, idRichiamo: "", ricevutoAlle: a.ricevutoAlle, canale: "posta" });
-    }
-    // Ti sei fatto vivo anche così: il conto del silenzio riparte.
-    const inAttesa = Object.values(this.stato.giri).some((x) => x.stato === "in_attesa");
-    this.stato.attesaDal = inAttesa ? a.ricevutoAlle : null;
-    this.salva();
-  }
-
   private async tocco(a: Extract<Aggiornamento, { tipo: "tocco" }>): Promise<void> {
     const giro = Object.values(this.stato.giri).find((x) => x.idPreparazione === a.idPreparazione);
-    const perPosta = a.canale === "posta";
-    const tasto = a.scelta === "si" ? "Procedi" : "Lascia stare";
-    this.evento("io", "tocco", giro?.titolo ?? null, perPosta ? `Hai risposto «${tasto}» per posta alla proposta ${a.idPreparazione}.` : `Hai toccato «${tasto}» sulla proposta ${a.idPreparazione}.`, {
+    this.evento("io", "tocco", giro?.titolo ?? null, `Hai toccato «${a.scelta === "si" ? "Procedi" : "Lascia stare"}» sulla proposta ${a.idPreparazione}.`, {
       scelta: a.scelta,
       idPreparazione: a.idPreparazione,
       idGiro: giro?.id ?? null,
-      ...(perPosta ? { canale: "posta" } : {}),
     });
-    /** Su Telegram spegne la rotellina del tasto. Per posta risponde con una mail, ma solo se non sta già per partire un messaggio intero. */
-    const rispondi = async (testo: string, segueMessaggio = false): Promise<void> => {
-      if (!perPosta) return this.p.telegram.conferma(a.idRichiamo, testo);
-      if (!segueMessaggio) this.scriviPerPosta(giro?.id ?? null, `↩️ La tua risposta per posta sulla proposta ${a.idPreparazione}: ${testo}`);
-    };
+    const rispondi = (testo: string) => this.p.telegram.conferma(a.idRichiamo, testo);
     if (!giro) return rispondi("Proposta sconosciuta o troppo vecchia: non registro niente.");
     if (giro.stato !== "in_attesa") {
       const gia: Partial<Record<Giro["stato"], string>> = {
@@ -750,7 +634,7 @@ export class Desk {
       return rispondi(gia[giro.stato] ?? "Questa proposta non è più valida: non registro niente.");
     }
     if (giro.scadeAlle !== null && a.ricevutoAlle > giro.scadeAlle) {
-      await rispondi("Proposta scaduta: non registro niente.", true);
+      await rispondi("Proposta scaduta: non registro niente.");
       return this.scade(giro);
     }
     const { orari } = this.p.regole;
@@ -763,7 +647,7 @@ export class Desk {
       await this.p.esecutore.annulla(a.idPreparazione);
       if (giro.lato === "vendi") this.stato.giornata.lasciate.push(`${giro.titolo}:${giro.motivo}`);
       this.evento("esecutore", "annullata", giro.titolo, `Proposta ${a.idPreparazione} lasciata stare: niente è stato registrato.`, { idGiro: giro.id, idPreparazione: a.idPreparazione });
-      await rispondi("Lasciata stare.", true);
+      await rispondi("Lasciata stare.");
       await this.manda(giro.id, `❌ Lasciata stare: ${nomeOperazione(giro)}. Niente è stato registrato.`);
       return;
     }
@@ -777,13 +661,11 @@ export class Desk {
     } catch {
       esito = { esito: "incerto", motivo: "il portafoglio ha dato un errore durante la registrazione" };
     }
-    await rispondi(esito.esito === "registrata" ? "Registrata." : "Guarda il messaggio qui sotto.", true);
+    await rispondi(esito.esito === "registrata" ? "Registrata." : "Guarda il messaggio qui sotto.");
     if ("movimento" in esito) {
       if (esito.esito === "registrata") return this.registrata(giro, esito.movimento);
       giro.stato = "registrata";
-      this.doppione(giro);
-      if (perPosta) this.scriviPerPosta(giro.id, `↩️ La tua risposta per posta sulla proposta ${a.idPreparazione}: già registrata, non la rifaccio.`);
-      return;
+      return this.doppione(giro);
     }
     if (esito.esito === "scaduta") return this.scade(giro);
     if (esito.esito === "incerto") {
@@ -967,12 +849,6 @@ export class Desk {
       await this.allarme("cervello", null, `Errore del cervello: stasera il quaderno di appunti resta com'era (${perche}).`);
     }
   }
-}
-
-/** L'oggetto di una mail: la scritta SIMULAZIONE e la prima riga di quello che il desk ha da dire. */
-function oggettoDi(corpo: string): string {
-  const riga = corpo.split("\n")[0] ?? "";
-  return `🧪 SIMULAZIONE · ${riga.length > 110 ? `${riga.slice(0, 110)}…` : riga}`;
 }
 
 export function scriviAppunti(file: string, appunti: Appunto[]): void {

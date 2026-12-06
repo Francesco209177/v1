@@ -2,7 +2,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { NotaMattino, Parere } from "./cervello.ts";
-import type { Cursore } from "./posta.ts";
 import type { Lato } from "./tipi.ts";
 
 export type StatoGiro =
@@ -34,8 +33,6 @@ export interface Giro {
   scadeAlle: number | null;
   parere: Parere | null;
   riproposta: boolean;
-  /** il riferimento scritto nella mail della proposta: chi risponde per posta deve riportarlo. Non finisce mai nel registro. */
-  rifPosta?: string;
 }
 
 export interface Giornata {
@@ -65,8 +62,6 @@ export interface StatoDesk {
   attesaDal: number | null;
   giri: Record<string, Giro>;
   giornata: Giornata;
-  /** fin dove ho letto la casella di posta del desk; manca se il desk parla solo su Telegram */
-  posta?: Cursore;
 }
 
 export const giornataNuova = (giorno: string): Giornata => ({

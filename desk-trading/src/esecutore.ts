@@ -186,7 +186,7 @@ export class PortafoglioSimulato implements Esecutore {
         risultato,
         regola: p.regola,
         motivo: p.motivo,
-        tocco: { ricevutoAlle: tocco.ricevutoAlle, idAggiornamento: tocco.idAggiornamento, ...(tocco.canale ? { canale: tocco.canale } : {}) },
+        tocco: { ricevutoAlle: tocco.ricevutoAlle, idAggiornamento: tocco.idAggiornamento },
       };
       l.movimenti.push(movimento);
       p.stato = "registrata";

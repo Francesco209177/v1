@@ -26,8 +26,7 @@ export interface Tasto {
 
 export type Aggiornamento =
   | { id: number; tipo: "messaggio"; testo: string; ricevutoAlle: number }
-  /** canale "posta": non è un tasto di Telegram ma una mia risposta per mail, che il desk tratta allo stesso modo */
-  | { id: number; tipo: "tocco"; scelta: "si" | "no"; idPreparazione: string; idRichiamo: string; ricevutoAlle: number; canale?: "posta" }
+  | { id: number; tipo: "tocco"; scelta: "si" | "no"; idPreparazione: string; idRichiamo: string; ricevutoAlle: number }
   /** estraneo: viene da una chat che non è la mia. ignoto: è mio ma non è né testo né un tasto del desk. */
   | { id: number; tipo: "estraneo" | "ignoto"; ricevutoAlle: number };
 
@@ -52,10 +51,9 @@ export function nomiDiFile(testo: string): Segno[] {
   return [...testo.matchAll(/(?<![\w/.:@-])[A-Za-z0-9_-]+\.md(?![\w/-]|\.\w)/g)].map((m) => ({ type: "code", offset: m.index, length: m[0].length }));
 }
 
-/** L'unico posto in cui nasce la prova di un tocco: da un «Procedi» arrivato dalla mia chat, o da una mia risposta per posta. */
+/** L'unico posto in cui nasce la prova di un tocco: da un «Procedi» arrivato dalla mia chat. */
 export function toccoDa(a: Aggiornamento): Tocco | null {
-  if (a.tipo !== "tocco" || a.scelta !== "si") return null;
-  return { idPreparazione: a.idPreparazione, ricevutoAlle: a.ricevutoAlle, idAggiornamento: a.id, ...(a.canale ? { canale: a.canale } : {}) };
+  return a.tipo === "tocco" && a.scelta === "si" ? { idPreparazione: a.idPreparazione, ricevutoAlle: a.ricevutoAlle, idAggiornamento: a.id } : null;
 }
 
 export class Telegram {

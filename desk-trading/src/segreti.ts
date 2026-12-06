@@ -1,4 +1,4 @@
-// I segreti: token del bot, chat id e password della posta stanno in ~/.desk-trading/secrets.json, leggibile solo da me. Non si stampano mai.
+// I segreti: token del bot e chat id stanno in ~/.desk-trading/secrets.json, leggibile solo da me. Non si stampano mai.
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileSegreti } from "./percorsi.ts";
@@ -16,16 +16,6 @@ interface FileSegreti {
   telegram_chat_id: string;
   /** la chiave della fonte dei prezzi, se la fonte ne vuole una */
   chiave_fonte?: string;
-  /** la casella Gmail del desk, la sua «password per le app» e l'indirizzo a cui voglio ricevere: ci sono solo se uso anche la posta */
-  posta_indirizzo?: string;
-  posta_password?: string;
-  posta_destinatario?: string;
-}
-
-export interface SegretiPosta {
-  indirizzo: string;
-  password: string;
-  destinatario: string;
 }
 
 /** Crea il file coi campi vuoti e i permessi 600. Se esiste già non lo tocca. */
@@ -98,24 +88,12 @@ export async function salvaToken(incollato: string, file = fileSegreti(), traspo
 
   const prima = seSiLegge(file);
   const chat = typeof prima.telegram_chat_id === "string" ? prima.telegram_chat_id : "";
-  scrivi(file, { ...altriSegreti(prima), telegram_token: token, telegram_chat_id: chat });
-  return { salvato: true, bot };
-}
-
-function scrivi(file: string, segreti: FileSegreti): void {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  writeFileSync(file, `${JSON.stringify(segreti, null, 2)}\n`, { mode: 0o600 });
+  const nuovo: FileSegreti = { telegram_token: token, telegram_chat_id: chat };
+  if (typeof prima.chiave_fonte === "string" && prima.chiave_fonte) nuovo.chiave_fonte = prima.chiave_fonte;
+  writeFileSync(file, `${JSON.stringify(nuovo, null, 2)}\n`, { mode: 0o600 });
   chmodSync(file, 0o600);
-}
-
-/** Quello che nel file non è né token né chat id e va conservato quando lo si riscrive: la chiave della fonte e la posta. */
-function altriSegreti(prima: Partial<FileSegreti>): Partial<FileSegreti> {
-  const altri: Partial<FileSegreti> = {};
-  for (const campo of ["chiave_fonte", "posta_indirizzo", "posta_password", "posta_destinatario"] as const) {
-    const valore = prima[campo];
-    if (typeof valore === "string" && valore) altri[campo] = valore;
-  }
-  return altri;
+  return { salvato: true, bot };
 }
 
 /** Quello che c'è nel file, se c'è e si legge; altrimenti niente. Serve a riscriverlo senza perdere gli altri segreti. */
@@ -137,46 +115,12 @@ export function leggiChiaveFonte(file = fileSegreti()): string {
 /** Salva la chiave della fonte senza toccare token e chat id. Con una chiave vuota la toglie. */
 export function salvaChiaveFonte(chiave: string, file = fileSegreti()): void {
   const prima = seSiLegge(file);
-  const nuovo: FileSegreti = { ...altriSegreti(prima), telegram_token: String(prima.telegram_token ?? ""), telegram_chat_id: String(prima.telegram_chat_id ?? "") };
-  delete nuovo.chiave_fonte;
+  const nuovo: FileSegreti = { telegram_token: String(prima.telegram_token ?? ""), telegram_chat_id: String(prima.telegram_chat_id ?? "") };
   if (chiave) nuovo.chiave_fonte = chiave;
   else if (!existsSync(file)) return;
-  scrivi(file, nuovo);
-}
-
-/** La casella del desk, se l'ho configurata; null se il desk parla solo su Telegram. La password, come il token, non si stampa mai. */
-export function leggiPosta(file = fileSegreti()): SegretiPosta | null {
-  if (!existsSync(file)) return null;
-  const s = leggi(file);
-  const indirizzo = String(s.posta_indirizzo ?? "").trim();
-  const password = String(s.posta_password ?? "").trim();
-  if (!indirizzo || !password) return null;
-  return { indirizzo, password, destinatario: String(s.posta_destinatario ?? "").trim() || indirizzo };
-}
-
-/** Salva la casella del desk senza toccare gli altri segreti. */
-export function salvaPosta(posta: SegretiPosta, file = fileSegreti()): void {
-  const prima = seSiLegge(file);
-  scrivi(file, {
-    ...altriSegreti(prima),
-    telegram_token: String(prima.telegram_token ?? ""),
-    telegram_chat_id: String(prima.telegram_chat_id ?? ""),
-    posta_indirizzo: posta.indirizzo,
-    posta_password: posta.password,
-    posta_destinatario: posta.destinatario,
-  });
-}
-
-/** Toglie la casella dal file dei segreti: il desk torna a parlare solo su Telegram. false se non c'era. */
-export function togliPosta(file = fileSegreti()): boolean {
-  const prima = seSiLegge(file);
-  if (!prima.posta_indirizzo && !prima.posta_password) return false;
-  const nuovo: FileSegreti = { ...altriSegreti(prima), telegram_token: String(prima.telegram_token ?? ""), telegram_chat_id: String(prima.telegram_chat_id ?? "") };
-  delete nuovo.posta_indirizzo;
-  delete nuovo.posta_password;
-  delete nuovo.posta_destinatario;
-  scrivi(file, nuovo);
-  return true;
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, `${JSON.stringify(nuovo, null, 2)}\n`, { mode: 0o600 });
+  chmodSync(file, 0o600);
 }
 
 /**
