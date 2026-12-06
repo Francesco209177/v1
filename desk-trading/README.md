@@ -77,22 +77,19 @@ Il desk parla con te solo da un bot tuo, in una chat privata. Token e chat id st
 `~/.desk-trading/secrets.json` (permessi 600) e non compaiono mai in chat, nei messaggi, nel registro o a schermo.
 
 1. Su Telegram scrivi a **@BotFather**, comando `/newbot`, e scegli nome e indirizzo del bot. Ti dà un **token**:
-   non incollarlo in Claude Code né in nessuna chat.
+   non incollarlo in Claude Code né in nessuna chat, e non mandarne schermate.
 2. Apri la chat col tuo bot e scrivigli un messaggio qualunque: così la chat esiste.
-3. Sul computer, nella cartella del progetto:
+3. Copia il token: in BotFather scrivi `/token`, scegli il bot e clicca sul token nella risposta (lo copia intero).
+4. Sul computer, nella cartella del progetto:
 
    ```sh
-   bun run src/segreti.ts prepara   # crea ~/.desk-trading/secrets.json coi campi vuoti, permessi 600
+   bun run src/segreti.ts token
    ```
 
-4. Apri quel file con un editor, incolla il token tra le virgolette di `telegram_token`, salva.
-5. Fai trovare al desk la tua chat (prende l'ultimo messaggio ricevuto dal bot, senza mostrare niente):
-
-   ```sh
-   bun run src/segreti.ts chat
-   ```
-
-6. Prova il canale, anche prima di avere regole e prezzi:
+   Incolla (nel terminale: Ctrl+Shift+V) e premi Invio: mentre incolli non compare niente. Il comando chiede a
+   Telegram se riconosce il token, lo scrive in `~/.desk-trading/secrets.json` con permessi 600 e salva anche la tua
+   chat, prendendola dall'ultimo messaggio ricevuto dal bot. Un token che Telegram non riconosce non viene salvato.
+5. Prova il canale, anche prima di avere regole e prezzi:
 
    ```sh
    bun run prova                    # dura 10 minuti, o Ctrl-C
@@ -102,19 +99,23 @@ Il desk parla con te solo da un bot tuo, in una chat privata. Token e chat id st
    vero); toccando un tasto devi leggere quale è arrivato. Poi la prova al contrario: fai scrivere al bot da un altro
    account. Non deve ricevere nessuna risposta, e nel terminale compare solo «Ignorato qualcosa arrivato da un'altra chat».
 
+Chi preferisce fare a mano: `bun run src/segreti.ts prepara` crea il file coi campi vuoti, il token va incollato con
+un editor tra le virgolette di `telegram_token`, e `bun run src/segreti.ts chat` salva la chat.
+
 Da sapere:
 
 - **Solo chat privata**, non un gruppo: il desk accetta solo quello che arriva dalla tua chat privata col bot.
-  Il passo 5 salva la chat dell'ultimo messaggio ricevuto dal bot: fallo subito dopo avergli scritto tu. Se il
-  messaggio d'apertura della prova non ti arriva, la chat salvata non è la tua: riscrivi al bot e ripeti il passo 5.
+  La chat salvata è quella dell'ultimo messaggio ricevuto dal bot: fai il passo 4 subito dopo avergli scritto tu.
+  Se il messaggio d'apertura della prova non ti arriva, la chat salvata non è la tua: riscrivi al bot e lancia
+  `bun run src/segreti.ts chat`.
 - **Un bot dedicato**, senza webhook e senza altri programmi che lo ascoltano: il desk usa il long polling
   (`getUpdates`) e un bot ha un solo ascoltatore alla volta. Per questo la prova si fa a desk spento.
 - In prova gli altri comandi (`/stop`, `/riprendi`…) **non vengono eseguiti**, e la risposta lo dice.
-- Se un token finisce per sbaglio in una chat o in un log: `/revoke` da BotFather, e incolla nel file quello nuovo.
-- Se `chat` o `prova` dicono che **Telegram non riconosce il token**, nel file c'è quello vecchio oppure è incollato
-  a metà. Quello valido lo ridà BotFather con `/token`. Per ripartire puliti: cancella il file
-  (`rm ~/.desk-trading/secrets.json`), rifai `bun run src/segreti.ts prepara` e incolla di nuovo. Tra le virgolette
-  deve esserci solo il token, senza spazi né altro testo.
+- Se un token finisce per sbaglio in una chat, in una schermata o in un log: `/revoke` da BotFather, poi `/token`
+  e di nuovo il passo 4 con quello nuovo.
+- Se un comando dice che **Telegram non riconosce il token**, nel file c'è quello vecchio oppure è copiato a metà;
+  se dice che il file dei segreti **si è rovinato**, è stato toccato male a mano. In tutti e due i casi basta rifare
+  il passo 4: il file viene riscritto da capo.
 - Quando il desk vero si accende (`bun run desk`) manda lui il suo messaggio d'apertura, con titoli e orari.
 
 ### Dal vivo: accendere, spegnere, vedere lo stato

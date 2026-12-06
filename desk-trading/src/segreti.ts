@@ -9,6 +9,8 @@ export interface Segreti {
   chat: string;
 }
 
+const COMANDO_TOKEN = "bun run src/segreti.ts token";
+
 interface FileSegreti {
   telegram_token: string;
   telegram_chat_id: string;
@@ -27,23 +29,27 @@ export function preparaSegreti(file = fileSegreti()): "creato" | "esisteva" {
 }
 
 function leggi(file: string): FileSegreti {
-  if (!existsSync(file)) throw new Error(`Manca ${file}: crealo con «bun run src/segreti.ts prepara».`);
+  if (!existsSync(file)) throw new Error(`Manca ${file}: lo crea «${COMANDO_TOKEN}», che ci salva il token del bot.`);
   if (statSync(file).mode & 0o077) throw new Error(`${file} è leggibile da altri: sistemalo con «chmod 600 ${file}».`);
   try {
     return JSON.parse(readFileSync(file, "utf8")) as FileSegreti;
   } catch {
-    throw new Error(`${file} non è un JSON valido.`);
+    throw new Error(`${file} si è rovinato: non è più un JSON valido. Rifallo con «${COMANDO_TOKEN}»: lo riscrive da capo.`);
   }
+}
+
+/** Cosa non va nella forma di un token, detto senza mostrarlo. null se la forma è giusta. */
+function difettoDi(token: string): string | null {
+  if (/^\d+:[A-Za-z0-9_-]+$/.test(token)) return null;
+  return /\s/.test(token) ? "ha in mezzo uno spazio o un a capo" : "non ha la forma di un token (un numero, i due punti, poi lettere e cifre tutte attaccate)";
 }
 
 /** Il token com'è nel file, senza gli spazi rimasti ai lati. Se non ha la forma di un token lo dice, senza mostrarlo. */
 function tokenDi(s: FileSegreti, file: string): string {
   const token = String(s.telegram_token ?? "").trim();
-  if (!token) throw new Error(`In ${file} manca il token del bot: incollalo tu nel file, mai in chat.`);
-  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) {
-    const difetto = /\s/.test(token) ? "ha in mezzo uno spazio o un a capo" : "non ha la forma di un token (un numero, i due punti, poi lettere e cifre tutte attaccate)";
-    throw new Error(`In ${file} il token del bot ${difetto}: tra le virgolette deve esserci solo il token. Incollalo di nuovo nel file, mai in chat.`);
-  }
+  if (!token) throw new Error(`In ${file} manca il token del bot: salvalo con «${COMANDO_TOKEN}», mai in chat.`);
+  const difetto = difettoDi(token);
+  if (difetto) throw new Error(`In ${file} il token del bot ${difetto}. Salvalo di nuovo con «${COMANDO_TOKEN}», mai in chat.`);
   return token;
 }
 
@@ -52,6 +58,69 @@ export function leggiSegreti(file = fileSegreti()): Segreti {
   const token = tokenDi(s, file);
   if (!s.telegram_chat_id) throw new Error(`In ${file} manca il chat id: «bun run src/segreti.ts chat» lo salva da solo.`);
   return { token, chat: String(s.telegram_chat_id) };
+}
+
+export type EsitoToken = { salvato: true; bot: string | null } | { salvato: false; motivo: string };
+
+/**
+ * Scrive nel file dei segreti il token appena incollato, senza mostrarlo. Prima chiede a Telegram se lo riconosce:
+ * uno rifiutato non viene salvato. Se il file mancava o era rovinato lo rifà; il chat id già salvato resta.
+ */
+export async function salvaToken(incollato: string, file = fileSegreti(), trasporto?: Trasporto): Promise<EsitoToken> {
+  // Via gli spazi, gli a capo e i segni che certi terminali mettono intorno a ciò che si incolla.
+  const token = incollato.replace(/\x1b\[20[01]~/g, "").trim();
+  if (!token) return { salvato: false, motivo: "non è arrivato niente" };
+  const difetto = difettoDi(token);
+  if (difetto) return { salvato: false, motivo: `quello che hai incollato ${difetto}` };
+
+  let bot: string | null = null;
+  try {
+    const io = (await (trasporto ?? trasportoVero(token))("getMe", {})) as { username?: unknown } | null;
+    bot = typeof io?.username === "string" ? io.username : null;
+  } catch (e) {
+    // 401 e 404 vogliono dire che il token non esiste. Ogni altro guasto è di rete: lo salvo, ma non l'ho verificato.
+    if (e instanceof ErroreTelegram && (e.stato === TOKEN_RIFIUTATO || e.stato === 404)) {
+      return { salvato: false, motivo: "Telegram non lo riconosce: è uno vecchio, non più valido, oppure è copiato a metà" };
+    }
+  }
+
+  let chat = "";
+  try {
+    const prima = JSON.parse(readFileSync(file, "utf8")) as Partial<FileSegreti>;
+    if (typeof prima.telegram_chat_id === "string") chat = prima.telegram_chat_id;
+  } catch {
+    // il file non c'è o non si legge: si riparte da capo
+  }
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const nuovo: FileSegreti = { telegram_token: token, telegram_chat_id: chat };
+  writeFileSync(file, `${JSON.stringify(nuovo, null, 2)}\n`, { mode: 0o600 });
+  chmodSync(file, 0o600);
+  return { salvato: true, bot };
+}
+
+/**
+ * Fa una domanda e legge la risposta senza farla comparire sul terminale. null se il terminale non si lascia zittire:
+ * piuttosto che mostrare un segreto non si chiede.
+ */
+export async function chiediNascosto(domanda: string): Promise<string | null> {
+  const terminale = process.stdin.isTTY === true;
+  const eco = (acceso: boolean) => Bun.spawnSync(["stty", acceso ? "echo" : "-echo"], { stdin: "inherit", stdout: "ignore", stderr: "ignore" }).exitCode === 0;
+  if (terminale && !eco(false)) return null;
+  const interrotto = () => {
+    if (terminale) eco(true);
+    process.stdout.write("\n");
+    process.exit(130);
+  };
+  process.once("SIGINT", interrotto);
+  process.stdout.write(domanda);
+  try {
+    for await (const riga of console) return riga;
+    return "";
+  } finally {
+    process.off("SIGINT", interrotto);
+    if (terminale) eco(true);
+    process.stdout.write("\n");
+  }
 }
 
 /** Salva il chat id dell'ultimo messaggio ricevuto dal bot, senza mostrare né il token né l'id. */
@@ -64,7 +133,7 @@ export async function trovaChat(file = fileSegreti(), trasporto?: Trasporto): Pr
     aggiornamenti = (await chiama("getUpdates", { timeout: 0, allowed_updates: ["message"] })) as typeof aggiornamenti;
   } catch (e) {
     if (e instanceof ErroreTelegram && e.stato === TOKEN_RIFIUTATO) {
-      throw new Error(`${e.message}. Chiedi a BotFather quello valido (/token, poi scegli il bot) e incollalo di nuovo in ${file}, mai in chat.`);
+      throw new Error(`${e.message}. Chiedi a BotFather quello valido (/token, poi scegli il bot) e salvalo con «${COMANDO_TOKEN}», mai in chat.`);
     }
     throw e;
   }
@@ -79,11 +148,23 @@ if (import.meta.main) {
   const azione = process.argv[2];
   try {
     if (azione === "prepara") {
-      console.log(preparaSegreti() === "creato" ? `Creato ${fileSegreti()} coi campi vuoti (permessi 600). Incolla tu il token nel file.` : `${fileSegreti()} esisteva già: permessi riportati a 600, contenuto non toccato.`);
+      console.log(preparaSegreti() === "creato" ? `Creato ${fileSegreti()} coi campi vuoti (permessi 600). Ora salva il token con «${COMANDO_TOKEN}».` : `${fileSegreti()} esisteva già: permessi riportati a 600, contenuto non toccato.`);
+    } else if (azione === "token") {
+      const incollato = await chiediNascosto("Incolla qui il token di BotFather e premi Invio (mentre incolli non compare niente): ");
+      if (incollato === null) throw new Error(`Questo terminale non mi lascia nascondere quello che scrivi: incolla il token a mano in ${fileSegreti()}, tra le virgolette di telegram_token.`);
+      const esito = await salvaToken(incollato);
+      if (!esito.salvato) throw new Error(`Non ho salvato niente: ${esito.motivo}. Copialo di nuovo da BotFather (/token) e rilancia.`);
+      if (esito.bot === null) {
+        console.log("Token salvato, ma Telegram non è raggiungibile: non ho potuto verificarlo. Quando la rete torna lancia «bun run src/segreti.ts chat».");
+      } else {
+        console.log(`Token salvato: Telegram lo riconosce, è quello di @${esito.bot}.`);
+        const trovata = await trovaChat().catch(() => false);
+        console.log(trovata ? "Chat id salvato (non lo mostro). Ora puoi lanciare «bun run prova»." : "Manca solo la tua chat: scrivi una parola al bot da Telegram, poi lancia «bun run src/segreti.ts chat».");
+      }
     } else if (azione === "chat") {
       console.log((await trovaChat()) ? "Chat id salvato nel file dei segreti (non lo mostro)." : "Il bot non ha ancora ricevuto messaggi: scrivigli qualcosa da Telegram e rilancia.");
     } else {
-      console.error("Uso: bun run src/segreti.ts prepara | chat");
+      console.error("Uso: bun run src/segreti.ts prepara | token | chat");
       process.exit(1);
     }
   } catch (e) {

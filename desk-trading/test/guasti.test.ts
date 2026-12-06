@@ -6,7 +6,7 @@ import { borsaChiusa } from "../src/calendario.ts";
 import { istante, OrologioFinto } from "../src/orologio.ts";
 import { dirEventi } from "../src/percorsi.ts";
 import { leggiEventi } from "../src/registro.ts";
-import { leggiSegreti, preparaSegreti, trovaChat } from "../src/segreti.ts";
+import { leggiSegreti, preparaSegreti, salvaToken, trovaChat } from "../src/segreti.ts";
 import type { SegnaleIngresso } from "../src/tecnico.ts";
 import { provaCanale, statoPreparazione } from "../src/prova.ts";
 import { ErroreTelegram, Telegram, TelegramFinto, trasportoVero } from "../src/telegram.ts";
@@ -498,6 +498,90 @@ describe("L. I segreti", () => {
     // Gli spazi rimasti ai lati dopo un copia-incolla non sono un difetto: si tolgono.
     scritto("  123:ABC \n");
     expect(leggiSegreti(file).token).toBe("123:ABC");
+  });
+
+  test("il token si salva senza aprire il file: Telegram lo verifica, un file rovinato torna buono, il chat id resta", async () => {
+    const file = join(cartellaNuova(), "segreti", "secrets.json");
+    const chiesto: string[] = [];
+    const riconosce = async (metodo: string) => {
+      chiesto.push(metodo);
+      return { id: 123, is_bot: true, username: "prova_bot" };
+    };
+
+    // il file non c'è ancora: nasce leggibile solo da me
+    expect(await salvaToken("123:ABC", file, riconosce)).toEqual({ salvato: true, bot: "prova_bot" });
+    expect(chiesto).toEqual(["getMe"]);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ telegram_token: "123:ABC", telegram_chat_id: "" });
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+
+    // un file rovinato a mano (è quello che succede incollando male in un editor) viene rifatto
+    writeFileSync(file, '{ "telegram_token": "123:AB\nC", ');
+    expect(() => leggiSegreti(file)).toThrow("bun run src/segreti.ts token");
+    expect((await salvaToken("123:ABC", file, riconosce)).salvato).toBe(true);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ telegram_token: "123:ABC", telegram_chat_id: "" });
+
+    // cambiando token la chat già trovata resta; spazi, a capo e segni dell'incolla del terminale spariscono
+    writeFileSync(file, JSON.stringify({ telegram_token: "123:ABC", telegram_chat_id: "555" }));
+    chmodSync(file, 0o644);
+    expect((await salvaToken("\x1b[200~  456:DEF_ghi-9 \x1b[201~\r\n", file, riconosce)).salvato).toBe(true);
+    expect(leggiSegreti(file)).toEqual({ token: "456:DEF_ghi-9", chat: "555" });
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+
+    // se Telegram non è raggiungibile lo salva lo stesso, ma dice che non l'ha verificato
+    const giu = async () => {
+      throw new ErroreTelegram("Telegram non è raggiungibile");
+    };
+    expect(await salvaToken("789:XYZ", file, giu)).toEqual({ salvato: true, bot: null });
+    expect(leggiSegreti(file).token).toBe("789:XYZ");
+  });
+
+  test("un token che non va non viene salvato: il file resta com'era, e il motivo non lo mostra", async () => {
+    const file = join(cartellaNuova(), "secrets.json");
+    const buono = JSON.stringify({ telegram_token: "123:ABC", telegram_chat_id: "555" });
+    writeFileSync(file, buono, { mode: 0o600 });
+    let chiamate = 0;
+    const rifiuta = (stato: number) => async () => {
+      chiamate++;
+      throw new ErroreTelegram("rifiutato", 0, stato);
+    };
+
+    for (const incollato of ["", "   \n", "Use this token to access the HTTP API: 999:SEGRETO", "999:SEGRETO,", "SEGRETO"]) {
+      const esito = await salvaToken(incollato, file, rifiuta(401));
+      expect(esito.salvato).toBe(false);
+      expect(JSON.stringify(esito)).not.toContain("SEGRETO");
+    }
+    expect(chiamate).toBe(0);
+
+    for (const stato of [401, 404]) {
+      const esito = await salvaToken("999:SEGRETO", file, rifiuta(stato));
+      expect(esito).toEqual({ salvato: false, motivo: expect.stringContaining("Telegram non lo riconosce") });
+      expect(JSON.stringify(esito)).not.toContain("SEGRETO");
+    }
+    expect(chiamate).toBe(2);
+    expect(readFileSync(file, "utf8")).toBe(buono);
+  });
+
+  test("mentre incollo il token sul terminale non compare niente", async () => {
+    // Un terminale vero, come quello in cui lo incollerò: quello che arriva sullo schermo finisce in «visto».
+    let visto = "";
+    const programma = 'import { chiediNascosto } from "./src/segreti.ts"; const r = await chiediNascosto("Domanda: "); console.log("LETTI:" + (r ?? "niente").length);';
+    const processo = Bun.spawn(["bun", "-e", programma], {
+      cwd: join(SORGENTI, ".."),
+      terminal: {
+        cols: 120,
+        rows: 24,
+        data(_terminale, pezzo) {
+          visto += new TextDecoder().decode(pezzo);
+        },
+      },
+    });
+    for (let i = 0; i < 100 && !visto.includes("Domanda: "); i++) await Bun.sleep(50);
+    expect(visto).toContain("Domanda: ");
+    processo.terminal?.write("999:SEGRETISSIMO\n");
+    expect(await processo.exited).toBe(0);
+    for (let i = 0; i < 40 && !visto.includes("LETTI:"); i++) await Bun.sleep(50);
+    expect(visto).toContain("LETTI:16");
+    expect(visto).not.toContain("SEGRET");
   });
 
   test("gli errori di Telegram non riportano mai il token", async () => {
