@@ -6,10 +6,15 @@ export class ErroreTelegram extends Error {
   constructor(
     messaggio: string,
     public riprovaTraSec = 0,
+    /** La risposta HTTP di Telegram, 0 se non è nemmeno arrivata. */
+    public stato = 0,
   ) {
     super(messaggio);
   }
 }
+
+/** 401: Telegram non conosce il token. Non è un guasto che passa da solo: va detto in parole chiare. */
+export const TOKEN_RIFIUTATO = 401;
 
 /** Una chiamata alla Bot API: restituisce il campo `result` oppure lancia ErroreTelegram. */
 export type Trasporto = (metodo: string, parametri: Record<string, unknown>) => Promise<unknown>;
@@ -116,8 +121,11 @@ export function trasportoVero(token: string): Trasporto {
     }
     const corpo = (await risposta.json().catch(() => null)) as { ok?: boolean; result?: unknown; description?: string; parameters?: { retry_after?: number } } | null;
     if (!corpo?.ok) {
+      if (risposta.status === TOKEN_RIFIUTATO) {
+        throw new ErroreTelegram("Telegram non riconosce il token del bot: è uno vecchio, non più valido, oppure è incollato a metà", 0, TOKEN_RIFIUTATO);
+      }
       const dettaglio = String(corpo?.description ?? "risposta illeggibile").split(token).join("[segreto]");
-      throw new ErroreTelegram(`Telegram ha risposto ${risposta.status}: ${dettaglio}`, corpo?.parameters?.retry_after ?? 0);
+      throw new ErroreTelegram(`Telegram ha risposto ${risposta.status}: ${dettaglio}`, corpo?.parameters?.retry_after ?? 0, risposta.status);
     }
     return corpo.result;
   };

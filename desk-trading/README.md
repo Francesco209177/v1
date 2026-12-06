@@ -111,6 +111,10 @@ Da sapere:
   (`getUpdates`) e un bot ha un solo ascoltatore alla volta. Per questo la prova si fa a desk spento.
 - In prova gli altri comandi (`/stop`, `/riprendi`…) **non vengono eseguiti**, e la risposta lo dice.
 - Se un token finisce per sbaglio in una chat o in un log: `/revoke` da BotFather, e incolla nel file quello nuovo.
+- Se `chat` o `prova` dicono che **Telegram non riconosce il token**, nel file c'è quello vecchio oppure è incollato
+  a metà. Quello valido lo ridà BotFather con `/token`. Per ripartire puliti: cancella il file
+  (`rm ~/.desk-trading/secrets.json`), rifai `bun run src/segreti.ts prepara` e incolla di nuovo. Tra le virgolette
+  deve esserci solo il token, senza spazi né altro testo.
 - Quando il desk vero si accende (`bun run desk`) manda lui il suo messaggio d'apertura, con titoli e orari.
 
 ### Dal vivo: accendere, spegnere, vedere lo stato

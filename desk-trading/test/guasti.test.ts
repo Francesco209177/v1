@@ -435,6 +435,71 @@ describe("L. I segreti", () => {
     expect(() => leggiSegreti(file)).toThrow("leggibile da altri");
   });
 
+  test("un token che Telegram non riconosce: lo dice in chiaro, dice cosa fare e non lo mostra", async () => {
+    const file = join(cartellaNuova(), "secrets.json");
+    writeFileSync(file, JSON.stringify({ telegram_token: "123:VECCHIO", telegram_chat_id: "" }), { mode: 0o600 });
+    const vero = globalThis.fetch;
+    try {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ ok: false, error_code: 401, description: "Unauthorized" }), { status: 401 })) as unknown as typeof fetch;
+      const errore = await trasportoVero("123:VECCHIO")("getUpdates", {}).then(
+        () => null,
+        (e: unknown) => e as ErroreTelegram,
+      );
+      expect(errore).toBeInstanceOf(ErroreTelegram);
+      expect(errore?.stato).toBe(401);
+      expect(errore?.message).toContain("non riconosce il token");
+
+      const detto = await trovaChat(file).then(
+        () => "",
+        (e: unknown) => (e as Error).message,
+      );
+      expect(detto).toContain("non riconosce il token");
+      expect(detto).toContain("BotFather");
+      expect(detto).toContain("mai in chat");
+      expect(detto).not.toContain("VECCHIO");
+      expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ telegram_token: "123:VECCHIO", telegram_chat_id: "" });
+    } finally {
+      globalThis.fetch = vero;
+    }
+  });
+
+  test("un token incollato male è riconosciuto prima di chiamare Telegram, e non viene mostrato", async () => {
+    const file = join(cartellaNuova(), "secrets.json");
+    let chiamate = 0;
+    const trasporto = async () => {
+      chiamate++;
+      return [];
+    };
+    const scritto = (token: string) => writeFileSync(file, JSON.stringify({ telegram_token: token, telegram_chat_id: "555" }), { mode: 0o600 });
+
+    for (const [token, difetto] of [
+      ["Use this token to access the HTTP API: 123:ABC", "uno spazio o un a capo"],
+      ["123:ABC 456:DEF", "uno spazio o un a capo"],
+      ["123:ABC,", "non ha la forma di un token"],
+      ["ABC", "non ha la forma di un token"],
+      ["123:", "non ha la forma di un token"],
+    ] as const) {
+      scritto(token);
+      const prove: (() => unknown)[] = [() => leggiSegreti(file), () => trovaChat(file, trasporto)];
+      for (const prova of prove) {
+        const detto = await Promise.resolve()
+          .then(prova)
+          .then(
+            () => "",
+            (e: unknown) => (e as Error).message,
+          );
+        expect(detto).toContain(difetto);
+        expect(detto).toContain("mai in chat");
+        expect(detto).not.toContain("ABC");
+      }
+    }
+    expect(chiamate).toBe(0);
+
+    // Gli spazi rimasti ai lati dopo un copia-incolla non sono un difetto: si tolgono.
+    scritto("  123:ABC \n");
+    expect(leggiSegreti(file).token).toBe("123:ABC");
+  });
+
   test("gli errori di Telegram non riportano mai il token", async () => {
     const vero = globalThis.fetch;
     const errore = async () => {

@@ -2,7 +2,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileSegreti } from "./percorsi.ts";
-import { type Trasporto, trasportoVero } from "./telegram.ts";
+import { ErroreTelegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
 
 export interface Segreti {
   token: string;
@@ -36,19 +36,38 @@ function leggi(file: string): FileSegreti {
   }
 }
 
+/** Il token com'è nel file, senza gli spazi rimasti ai lati. Se non ha la forma di un token lo dice, senza mostrarlo. */
+function tokenDi(s: FileSegreti, file: string): string {
+  const token = String(s.telegram_token ?? "").trim();
+  if (!token) throw new Error(`In ${file} manca il token del bot: incollalo tu nel file, mai in chat.`);
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) {
+    const difetto = /\s/.test(token) ? "ha in mezzo uno spazio o un a capo" : "non ha la forma di un token (un numero, i due punti, poi lettere e cifre tutte attaccate)";
+    throw new Error(`In ${file} il token del bot ${difetto}: tra le virgolette deve esserci solo il token. Incollalo di nuovo nel file, mai in chat.`);
+  }
+  return token;
+}
+
 export function leggiSegreti(file = fileSegreti()): Segreti {
   const s = leggi(file);
-  if (!s.telegram_token) throw new Error(`In ${file} manca il token del bot: incollalo tu nel file, mai in chat.`);
+  const token = tokenDi(s, file);
   if (!s.telegram_chat_id) throw new Error(`In ${file} manca il chat id: «bun run src/segreti.ts chat» lo salva da solo.`);
-  return { token: String(s.telegram_token), chat: String(s.telegram_chat_id) };
+  return { token, chat: String(s.telegram_chat_id) };
 }
 
 /** Salva il chat id dell'ultimo messaggio ricevuto dal bot, senza mostrare né il token né l'id. */
 export async function trovaChat(file = fileSegreti(), trasporto?: Trasporto): Promise<boolean> {
   const s = leggi(file);
-  if (!s.telegram_token) throw new Error(`In ${file} manca il token del bot: incollalo tu nel file, mai in chat.`);
-  const chiama = trasporto ?? trasportoVero(String(s.telegram_token));
-  const aggiornamenti = (await chiama("getUpdates", { timeout: 0, allowed_updates: ["message"] })) as { message?: { chat?: { id?: number } } }[];
+  const token = tokenDi(s, file);
+  const chiama = trasporto ?? trasportoVero(token);
+  let aggiornamenti: { message?: { chat?: { id?: number } } }[];
+  try {
+    aggiornamenti = (await chiama("getUpdates", { timeout: 0, allowed_updates: ["message"] })) as typeof aggiornamenti;
+  } catch (e) {
+    if (e instanceof ErroreTelegram && e.stato === TOKEN_RIFIUTATO) {
+      throw new Error(`${e.message}. Chiedi a BotFather quello valido (/token, poi scegli il bot) e incollalo di nuovo in ${file}, mai in chat.`);
+    }
+    throw e;
+  }
   const chat = [...aggiornamenti].reverse().find((u) => u.message?.chat?.id !== undefined)?.message?.chat?.id;
   if (chat === undefined) return false;
   writeFileSync(file, `${JSON.stringify({ ...s, telegram_chat_id: String(chat) }, null, 2)}\n`, { mode: 0o600 });
