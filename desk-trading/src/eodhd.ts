@@ -1,0 +1,114 @@
+// Le barre da un minuto lette da EODHD, un fornitore a pagamento che le prende da Cboe Europe (Milano compresa) e dalle borse americane.
+// Dal vivo dà solo le ultime due ore di minuti già chiusi: la storia più lunga la tiene il desk (vedi FonteViva in fonte.ts).
+import { minutiLocali } from "./orologio.ts";
+import { ErroreFonte, type FonteConStorico, validaBarre } from "./prezzi.ts";
+import type { Barra } from "./tipi.ts";
+
+const MINUTO = 60_000;
+const GIORNO = 24 * 60 * MINUTO;
+const VIVO = "https://ws.eodhistoricaldata.com/history";
+const STORICO = "https://eodhd.com/api/intraday/";
+/** Lo storico al minuto si chiede al massimo per 120 giorni alla volta. */
+const GIORNI_PER_RICHIESTA = 100;
+const PAUSA_SE_TROPPE_MS = 2 * MINUTO;
+
+/** Per l'America la fonte dà anche i minuti prima dell'apertura e dopo la chiusura: il desk guarda solo la seduta regolare (09:30–16:00 di New York). */
+const SEDUTA_USA = { fuso: "America/New_York", da: 9 * 60 + 30, a: 16 * 60 };
+const inSeduta = (mercato: "eu" | "us") => (b: Barra): boolean => {
+  if (mercato === "eu") return true;
+  const m = minutiLocali(b.t, SEDUTA_USA.fuso);
+  return m >= SEDUTA_USA.da && m < SEDUTA_USA.a;
+};
+
+export type Scarica = (indirizzo: string) => Promise<{ stato: number; corpo: string }>;
+
+export const scaricaVero: Scarica = async (indirizzo) => {
+  const r = await fetch(indirizzo, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
+  return { stato: r.status, corpo: await r.text() };
+};
+
+/** La forma di una chiave, senza mostrarla: lettere, cifre e punti, tutto attaccato. */
+export const chiaveCredibile = (chiave: string): boolean => /^[A-Za-z0-9._-]{8,80}$/.test(chiave);
+
+/** Le sigle sono quelle di EODHD: ENI.MI, SAP.XETRA; per l'America AAPL.US oppure AAPL. */
+function mercatoDi(titolo: string): { mercato: "eu" | "us"; vivo: string; storico: string } {
+  const [codice, borsa] = titolo.split(".");
+  if (!borsa || borsa === "US") return { mercato: "us", vivo: codice!, storico: `${codice}.US` };
+  return { mercato: "eu", vivo: titolo, storico: titolo };
+}
+
+function elenco(corpo: string, titolo: string): unknown[] {
+  let dati: unknown;
+  try {
+    dati = JSON.parse(corpo);
+  } catch {
+    throw new ErroreFonte(`${titolo}: la risposta della fonte non si legge`, "dati");
+  }
+  if (!Array.isArray(dati)) throw new ErroreFonte(`${titolo}: la risposta della fonte non contiene un elenco di barre`, "dati");
+  return dati;
+}
+
+/** Dal vivo le barre arrivano già nella forma del desk: t in millisecondi, poi o, h, l, c, v. */
+export function leggiVive(corpo: string, titolo: string): Barra[] {
+  return validaBarre(elenco(corpo, titolo), titolo);
+}
+
+/** Lo storico ha altri nomi e il tempo in secondi. Una riga coi prezzi vuoti è un minuto senza scambi: non è una barra e non lo diventa. */
+export function leggiStoriche(corpo: string, titolo: string): Barra[] {
+  const barre: Barra[] = [];
+  for (const r of elenco(corpo, titolo) as Record<string, unknown>[]) {
+    const [t, o, h, l, c, v] = [r?.timestamp, r?.open, r?.high, r?.low, r?.close, r?.volume];
+    if (![t, o, h, l, c, v].every((x) => typeof x === "number" && Number.isFinite(x))) continue;
+    barre.push({ t: (t as number) * 1000, o: o as number, h: h as number, l: l as number, c: c as number, v: v as number });
+  }
+  return validaBarre(barre, titolo);
+}
+
+export class FonteEodhd implements FonteConStorico {
+  nome = "EODHD";
+  giorniDiStorico = 120;
+
+  constructor(
+    private chiave: string,
+    private scarica: Scarica = scaricaVero,
+  ) {}
+
+  /** L'indirizzo porta la chiave: non finisce mai in un messaggio d'errore. */
+  private async chiedi(indirizzo: string, titolo: string): Promise<string> {
+    let risposta: { stato: number; corpo: string };
+    try {
+      risposta = await this.scarica(indirizzo);
+    } catch {
+      throw new ErroreFonte("la fonte dei prezzi non risponde", "rete");
+    }
+    const { stato } = risposta;
+    if (stato === 200) return risposta.corpo;
+    if (stato === 429) throw new ErroreFonte("la fonte dei prezzi ha risposto «troppe richieste»", "limite", PAUSA_SE_TROPPE_MS);
+    if (stato === 401 || stato === 403) throw new ErroreFonte(`${titolo}: la fonte non riconosce la chiave, oppure l'abbonamento non comprende questi prezzi`, "configurazione");
+    if (stato === 402) throw new ErroreFonte("la fonte dice che le richieste di oggi sono finite", "limite", 30 * MINUTO);
+    if (stato === 404) throw new ErroreFonte(`${titolo}: la fonte non conosce questo titolo`, "dati");
+    throw new ErroreFonte(`la fonte dei prezzi ha risposto ${stato}`, "rete");
+  }
+
+  /** Gli ultimi minuti chiusi: circa due ore. */
+  async barre(titolo: string, _adesso: Date): Promise<Barra[]> {
+    const { mercato, vivo } = mercatoDi(titolo);
+    const corpo = await this.chiedi(`${VIVO}?market=${mercato}&symbol=${encodeURIComponent(vivo)}&api_token=${encodeURIComponent(this.chiave)}`, titolo);
+    return leggiVive(corpo, titolo).filter(inSeduta(mercato));
+  }
+
+  /** Le giornate passate. La fonte le chiude due o tre ore dopo la fine della seduta, e fuori dall'America non le garantisce al minuto. */
+  async storico(titolo: string, da: Date, a: Date): Promise<Barra[]> {
+    const { mercato, storico } = mercatoDi(titolo);
+    const tutte: Barra[] = [];
+    for (let inizio = +da; inizio < +a; inizio += GIORNI_PER_RICHIESTA * GIORNO) {
+      const fine = Math.min(inizio + GIORNI_PER_RICHIESTA * GIORNO, +a);
+      const corpo = await this.chiedi(
+        `${STORICO}${encodeURIComponent(storico)}?interval=1m&fmt=json&from=${Math.floor(inizio / 1000)}&to=${Math.ceil(fine / 1000)}&api_token=${encodeURIComponent(this.chiave)}`,
+        titolo,
+      );
+      tutte.push(...leggiStoriche(corpo, titolo));
+    }
+    return validaBarre(tutte, titolo).filter(inSeduta(mercato));
+  }
+}

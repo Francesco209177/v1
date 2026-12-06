@@ -41,9 +41,8 @@ Il desk non inventa niente al posto tuo. Finché queste tre cose non ci sono, `b
 
 1. **`REGOLE.md`** — titoli, regole, limiti e orari li scrivi tu (formato qui sotto). Adesso contiene solo lo schema vuoto.
    `bun run regole` lo controlla senza accendere niente: se si legge, ripete in parole cosa ha capito il desk.
-2. **La fonte dei prezzi** — `src/fonte.ts` è vuoto di proposito: va scelta da te, dopo averne letto le condizioni d'uso,
-   e deve dare barre a un minuto con meno di 3 minuti di ritardo. Basta un oggetto con
-   `barre(titolo, adesso)` che restituisce `{ t, o, h, l, c, v }` (`t` = inizio del minuto in millisecondi).
+2. **La fonte dei prezzi** — la indichi tu con `bun run fonte`, dopo averne letto le condizioni d'uso: finché non lo
+   fai il desk dal vivo non parte. I passi sono nella sezione «La fonte dei prezzi» qui sotto.
 3. **Il bot di Telegram** — i passi sono nella sezione «Aprire Telegram» qui sotto.
 
 `CONTRATTO.md` (l'Appendice A della guida) non è in questo repository: copialo a mano nella cartella del progetto.
@@ -51,8 +50,10 @@ Il desk non inventa niente al posto tuo. Finché queste tre cose non ci sono, `b
 ## I comandi
 
 ```sh
-bun test                                  # i 16 test del contratto + guasti + regole + sala
+bun test                                  # i 16 test del contratto + guasti + regole + fonte + sala
 bun run regole                            # legge REGOLE.md: dice cosa ha capito, oppure tutto quello che non va
+bun run fonte                             # quale fonte dei prezzi è indicata, e se i suoi prezzi arrivano in tempo
+bun run scarica                           # le settimane passate, dalla fonte, in dati/barre  [--settimana AAAA-MM-GG] [--forza]
 bun run replay --giorno AAAA-MM-GG        # rigioca una giornata salvata  [--utente approva|rifiuta|ignora] [--velocita N]
 bun run addestramento                     # una settimana salvata, due volte: col gestore e con le regole da sole
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
@@ -72,6 +73,44 @@ bun run stato                             # acceso o spento, e le ultime righe c
   Se per un titolo mancano, il replay non parte: con un buco darebbe numeri falsi.
 - **Su Telegram**: `/stato`, `/stop` (niente operazioni nuove, proposte di chiusura), `/riprendi`, `/diario`,
   `/riproponi` (ricontrolla le proposte scadute sui prezzi di adesso), `/sblocca TITOLO` (dopo un esito incerto).
+
+### La fonte dei prezzi
+
+Il desk ha bisogno di barre da un minuto che arrivino con meno di 3 minuti di ritardo, da una fonte le cui condizioni
+permettano a un programma di leggerle. Molte fonti gratuite non vanno bene per una delle due ragioni: i prezzi di Borsa
+Italiana arrivano di solito con 15–20 minuti di ritardo, e le condizioni di diversi siti vietano l'accesso automatico.
+La fonte quindi non è scelta nel codice: la indichi tu.
+
+Quella che il desk sa leggere oggi è **EODHD**, un fornitore a pagamento che prende i prezzi europei da Cboe Europe
+(Milano compresa) e li dà al minuto in tempo reale.
+
+1. `bun run fonte eodhd` — dice cosa c'è da sapere e dove leggere condizioni e listino. Non cambia niente.
+2. Se ti va bene: ti iscrivi sul loro sito al piano che comprende i prezzi in tempo reale e quelli «intraday», e dalla
+   tua pagina personale copi la chiave («API token»). **Mai in chat**: è un segreto come il token del bot.
+3. `bun run fonte eodhd --ho-letto` — chiede la chiave senza mostrarla, la prova e la salva in
+   `~/.desk-trading/secrets.json`. Una chiave che la fonte rifiuta non viene salvata.
+4. `bun run fonte` — a borsa aperta, chiede gli ultimi prezzi dei titoli di `REGOLE.md` e dice per ognuno se è fresco
+   (✅) o troppo vecchio (✋). È lo stesso metro del desk: con un prezzo fermo da più di 3 minuti non dà segnali.
+5. `bun run scarica` — mette in `dati/barre` le settimane passate, per replay e addestramento. Una settimana già salvata
+   non si riscarica, tranne con `--forza`. Se la fonte non ha le barre al minuto di un titolo lo dice: in quel caso le
+   giornate si accumulano una al giorno, salvate dal desk dal vivo.
+
+In `REGOLE.md` i titoli vanno scritti con le sigle della fonte: per EODHD il codice di Borsa Italiana più `.MI`
+(`ENI.MI`, `ENEL.MI`, `ISP.MI`). `bun run fonte togli` toglie la fonte e la sua chiave.
+
+**La storia la tiene il desk.** Dal vivo la fonte dà solo le ultime due ore circa. Davanti a quelle il desk attacca le
+giornate salvate in `dati/barre` e i minuti di oggi che ha già visto, ma solo se combaciano:
+
+- se la seduta di ieri non è salvata, all'accensione la chiede alla fonte; se non arriva, quella più vecchia **non**
+  prende il suo posto: le regole che guardano a ieri (`chiusura_ieri`) restano mute, e il terminale lo dice;
+- se oggi i prezzi non partono dall'apertura (desk acceso più di due ore dopo) o hanno un vuoto di oltre mezz'ora, su
+  quel titolo per oggi non propone ingressi e te lo scrive una volta su Telegram; le posizioni aperte restano
+  sorvegliate.
+
+Per questo conviene accenderlo prima dell'apertura (`bun run accendi` lo fa partire a ogni avvio del PC).
+
+Per aggiungere un'altra fonte basta un oggetto con `barre(titolo, adesso)` e `storico(titolo, da, a)` che restituiscono
+`{ t, o, h, l, c, v }` (`t` = inizio del minuto in millisecondi), aggiunto all'elenco in `src/fonte.ts`.
 
 ### Aprire Telegram
 
@@ -199,7 +238,8 @@ Finché non ci sono abbastanza minuti per calcolare una regola, quella regola no
 | Cosa | Dove |
 |---|---|
 | codice, `REGOLE.md`, `CONTRATTO.md` | questa cartella |
-| segreti | `~/.desk-trading/secrets.json` (600) |
+| segreti: token del bot, chat id, chiave della fonte | `~/.desk-trading/secrets.json` (600) |
+| quale fonte dei prezzi ho indicato | `~/.desk-trading/fonte.json` |
 | portafoglio simulato e stato | `~/.desk-trading/simulato.json`, `stato.json` |
 | registro degli eventi | `~/.desk-trading/eventi/AAAA-MM-GG.jsonl` (una riga per evento: `ts, ruolo, tipo, titolo, testo, dati`) |
 | pagelle e appunti | `~/.desk-trading/diario/` |
@@ -238,7 +278,13 @@ per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT
 - Dopo la pagella della sera il desk smette di chiedere prezzi fino all'apertura successiva.
 - La prova del canale (`bun run prova`) è una mia lettura di «avvia il desk in modalità prova» della guida: prova
   Telegram da solo, senza regole e senza prezzi, così si può fare subito.
-- Non provati qui, perché servono il tuo computer e i tuoi servizi: Telegram vero, la fonte dei prezzi e l'analista con
+- La fonte dei prezzi (EODHD) è provata sul servizio vero solo con la sua chiave dimostrativa pubblica: lettura dei
+  minuti dal vivo, scarico delle settimane passate e replay su un titolo americano. Sui titoli di Milano con un
+  abbonamento vero non ho potuto provarla: se i prezzi arrivano in tempo lo dice `bun run fonte` a borsa aperta, e se lo
+  storico al minuto di Milano c'è lo dice `bun run scarica`.
+- Dei titoli americani il desk tiene solo la seduta regolare (09:30–16:00 di New York): i minuti fuori orario che la
+  fonte manda vengono scartati.
+- Non provati qui, perché servono il tuo computer e i tuoi servizi: Telegram vero e l'analista con
   la ricerca web. Del servizio di systemd ho potuto far validare il file e provare i comandi con un sistema finto, non
   accenderlo davvero; il blocco della sospensione è provato solo nella logica. La chiamata al gestore con `claude -p` è stata provata una volta, con dati
   inventati.

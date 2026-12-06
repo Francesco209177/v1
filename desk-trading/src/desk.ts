@@ -403,7 +403,11 @@ export class Desk {
         if (daChiudere) await this.giroUscita(pos, modo, esame.prezzo!, Math.floor(+adesso / MINUTO) * MINUTO);
         else if (esame.uscita) await this.giroUscita(pos, esame.uscita.motivo, esame.uscita.prezzo, esame.uscita.minuto);
       } else if (modo === "operativo") {
-        for (const s of esame.ingressi) await this.giroIngresso(s);
+        // Con la giornata a metà (desk acceso tardi, o spento a lungo) apertura, massimi e medie del giorno non tornano: niente nuovi ingressi.
+        const vuoto = this.prezzi.incompleto(titolo, adesso);
+        if (vuoto) {
+          if (this.accendi(`incompleto:${titolo}`)) await this.allarme("giornata_incompleta", titolo, `Su ${titolo} ${vuoto}: oggi non propongo ingressi su questo titolo. Le posizioni aperte restano sorvegliate.`);
+        } else for (const s of esame.ingressi) await this.giroIngresso(s);
       }
     }
   }
@@ -768,7 +772,9 @@ export class Desk {
       }
       const { barre } = await this.prezzi.barre(vecchio.titolo, adesso);
       const { stato, segnale } = valeAdesso(vecchio.titolo, regola, barre, regole, adesso);
+      const vuoto = this.prezzi.incompleto(vecchio.titolo, adesso);
       if (stato !== "ok") await this.manda(vecchio.id, `Adesso i prezzi di ${vecchio.titolo} non sono affidabili (${stato}): non ripropongo.`);
+      else if (vuoto) await this.manda(vecchio.id, `Su ${vecchio.titolo} ${vuoto}: oggi non ripropongo ingressi su questo titolo.`);
       else if (!segnale) await this.manda(vecchio.id, `La regola «${regola.nome}» su ${vecchio.titolo} non vale più sui prezzi di adesso: niente da riproporre.`);
       else if (this.stato.giri[idOperazione(segnale.minuto, segnale.titolo, "compra", segnale.regola, regole.orari.fuso)]) await this.manda(vecchio.id, `Su ${vecchio.titolo} c'è già un giro in questo minuto: riprova tra un minuto.`);
       else await this.giroIngresso(segnale);

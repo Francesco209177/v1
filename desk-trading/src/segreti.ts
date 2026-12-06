@@ -14,6 +14,8 @@ const COMANDO_TOKEN = "bun run src/segreti.ts token";
 interface FileSegreti {
   telegram_token: string;
   telegram_chat_id: string;
+  /** la chiave della fonte dei prezzi, se la fonte ne vuole una */
+  chiave_fonte?: string;
 }
 
 /** Crea il file coi campi vuoti e i permessi 600. Se esiste già non lo tocca. */
@@ -84,18 +86,41 @@ export async function salvaToken(incollato: string, file = fileSegreti(), traspo
     }
   }
 
-  let chat = "";
-  try {
-    const prima = JSON.parse(readFileSync(file, "utf8")) as Partial<FileSegreti>;
-    if (typeof prima.telegram_chat_id === "string") chat = prima.telegram_chat_id;
-  } catch {
-    // il file non c'è o non si legge: si riparte da capo
-  }
+  const prima = seSiLegge(file);
+  const chat = typeof prima.telegram_chat_id === "string" ? prima.telegram_chat_id : "";
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   const nuovo: FileSegreti = { telegram_token: token, telegram_chat_id: chat };
+  if (typeof prima.chiave_fonte === "string" && prima.chiave_fonte) nuovo.chiave_fonte = prima.chiave_fonte;
   writeFileSync(file, `${JSON.stringify(nuovo, null, 2)}\n`, { mode: 0o600 });
   chmodSync(file, 0o600);
   return { salvato: true, bot };
+}
+
+/** Quello che c'è nel file, se c'è e si legge; altrimenti niente. Serve a riscriverlo senza perdere gli altri segreti. */
+function seSiLegge(file: string): Partial<FileSegreti> {
+  try {
+    const letto: unknown = JSON.parse(readFileSync(file, "utf8"));
+    return letto && typeof letto === "object" ? (letto as Partial<FileSegreti>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** La chiave della fonte dei prezzi sta nello stesso file del token, e come il token non si stampa mai. Vuota se non c'è. */
+export function leggiChiaveFonte(file = fileSegreti()): string {
+  if (!existsSync(file)) return "";
+  return String(leggi(file).chiave_fonte ?? "").trim();
+}
+
+/** Salva la chiave della fonte senza toccare token e chat id. Con una chiave vuota la toglie. */
+export function salvaChiaveFonte(chiave: string, file = fileSegreti()): void {
+  const prima = seSiLegge(file);
+  const nuovo: FileSegreti = { telegram_token: String(prima.telegram_token ?? ""), telegram_chat_id: String(prima.telegram_chat_id ?? "") };
+  if (chiave) nuovo.chiave_fonte = chiave;
+  else if (!existsSync(file)) return;
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, `${JSON.stringify(nuovo, null, 2)}\n`, { mode: 0o600 });
+  chmodSync(file, 0o600);
 }
 
 /**

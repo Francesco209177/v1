@@ -28,6 +28,15 @@ export interface FontePrezzi {
   nome: string;
   /** Le barre note fino a quel momento, in ordine di tempo. */
   barre(titolo: string, adesso: Date): Promise<Barra[]>;
+  /** Se le barre di oggi di quel titolo hanno un vuoto (desk acceso tardi, o spento a lungo), dice quale. Chi non lo sa dire non lo dichiara. */
+  incompleto?(titolo: string, adesso: Date): string | null;
+}
+
+/** Una fonte che sa anche tornare indietro: serve a scaricare le giornate per replay e addestramento. */
+export interface FonteConStorico extends FontePrezzi {
+  /** fin dove arrivano, all'indietro, le sue barre da un minuto */
+  giorniDiStorico: number;
+  storico(titolo: string, da: Date, a: Date): Promise<Barra[]>;
 }
 
 const CAMPI = ["t", "o", "h", "l", "c", "v"] as const;
@@ -96,6 +105,10 @@ export class Prezzi {
   richieste = 0;
 
   constructor(private fonte: FontePrezzi) {}
+
+  incompleto(titolo: string, adesso: Date): string | null {
+    return this.fonte.incompleto?.(titolo, adesso) ?? null;
+  }
 
   async barre(titolo: string, adesso: Date): Promise<{ barre: Barra[]; errore: string | null }> {
     const minuto = Math.floor(+adesso / MINUTO);

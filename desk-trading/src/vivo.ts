@@ -4,11 +4,11 @@ import { dirname } from "node:path";
 import { Cervello, motoreClaude } from "./cervello.ts";
 import { Desk } from "./desk.ts";
 import { PortafoglioSimulato } from "./esecutore.ts";
-import { fonteDalVivo } from "./fonte.ts";
+import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria } from "./fonte.ts";
 import { OrologioVero } from "./orologio.ts";
-import { ambienteDi, dirBarre, fileLucchetto, fileSimulato } from "./percorsi.ts";
+import { ambienteDi, dirBarre, dirBarreOggi, fileLucchetto, fileSimulato } from "./percorsi.ts";
 import { regoleOppureEsci } from "./replay.ts";
-import { leggiSegreti } from "./segreti.ts";
+import { leggiChiaveFonte, leggiSegreti } from "./segreti.ts";
 import { daTenereSveglio, Sveglio } from "./sveglio.ts";
 import { Telegram, trasportoVero } from "./telegram.ts";
 
@@ -63,10 +63,14 @@ if (import.meta.main) {
   const regole = regoleOppureEsci();
   try {
     const segreti = leggiSegreti();
-    const fonte = fonteDalVivo();
+    const indicata = fonteDalVivo();
     if (!prendiLucchetto()) throw new Error("Il desk è già in esecuzione: non ne parte un secondo sullo stesso portafoglio.");
     const ambiente = ambienteDi("vivo");
     const orologio = new OrologioVero();
+    // La fonte dà solo gli ultimi minuti: le giornate passate e i minuti di oggi già visti li tiene il desk.
+    const dove: DoveViva = { cartella: dirBarre(), cartellaOggi: dirBarreOggi(ambiente), fuso: regole.orari.fuso, borsa: regole.orari.borsa, apertura: regole.orari.apertura };
+    for (const riga of await recuperaStoria(indicata, regole.titoli, dove, orologio.adesso())) console.log(riga);
+    const fonte = new FonteViva(indicata, dove);
     const desk = new Desk({
       regole,
       orologio,
@@ -75,7 +79,7 @@ if (import.meta.main) {
       cervello: new Cervello(motoreClaude()),
       telegram: new Telegram(trasportoVero(segreti.token), segreti.chat, orologio),
       ambiente,
-      segreti: [segreti.token, segreti.chat],
+      segreti: [segreti.token, segreti.chat, leggiChiaveFonte()].filter(Boolean),
       salvaBarreIn: dirBarre(),
     });
 
