@@ -9,28 +9,53 @@ import { OrologioVero } from "./orologio.ts";
 import { ambienteDi, dirBarre, fileLucchetto, fileSimulato } from "./percorsi.ts";
 import { regoleOppureEsci } from "./replay.ts";
 import { leggiSegreti } from "./segreti.ts";
+import { daTenereSveglio, Sveglio } from "./sveglio.ts";
 import { Telegram, trasportoVero } from "./telegram.ts";
 
 const MINUTO = 60_000;
 /** Il giro del minuto parte qualche secondo dopo lo scoccare: la fonte deve avere il tempo di pubblicare la barra appena chiusa. */
 const RITARDO_DOPO_IL_MINUTO_MS = 5000;
 
-/** Un solo desk alla volta sullo stesso portafoglio. Restituisce false se un altro processo è già vivo. */
+/** Quando è partito quel processo, come lo dice il sistema. Vuoto se il processo non c'è; null se non si riesce a chiederlo. */
+function partitoAlle(pid: number): string | null {
+  try {
+    const ps = Bun.spawnSync(["ps", "-p", String(pid), "-o", "lstart="], { stdout: "pipe", stderr: "ignore" });
+    return ps.stdout.toString().trim().replace(/\s+/g, " ");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Un solo desk alla volta sullo stesso portafoglio. Restituisce false se un altro desk è già vivo.
+ * Nel lucchetto ci sono il numero del processo e l'ora in cui è partito: dopo un riavvio del computer lo stesso numero
+ * può toccare a un programma qualunque, e senza l'ora il desk crederebbe di essere già acceso.
+ */
 export function prendiLucchetto(file = fileLucchetto()): boolean {
   if (existsSync(file)) {
-    const pid = Number(readFileSync(file, "utf8"));
+    let vecchio: { pid?: number; partito?: string } = {};
     try {
-      if (pid && pid !== process.pid) {
+      const letto: unknown = JSON.parse(readFileSync(file, "utf8"));
+      vecchio = typeof letto === "number" ? { pid: letto } : ((letto ?? {}) as typeof vecchio);
+    } catch {
+      // lucchetto illeggibile: è vecchio
+    }
+    const pid = Number(vecchio.pid);
+    if (pid && pid !== process.pid) {
+      let vivo = true;
+      try {
         process.kill(pid, 0);
-        return false;
+      } catch (e) {
+        // EPERM: il processo esiste ma è di un altro utente. Ogni altro errore: non esiste più.
+        vivo = (e as NodeJS.ErrnoException).code === "EPERM";
       }
-    } catch (e) {
-      // EPERM: il processo esiste ma è di un altro utente. Ogni altro errore: non esiste più, il lucchetto è vecchio.
-      if ((e as NodeJS.ErrnoException).code === "EPERM") return false;
+      const adesso = vivo && vecchio.partito ? partitoAlle(pid) : null;
+      // Se so quando era partito il desk del lucchetto e quel numero ora è di un processo partito in un altro momento, non è lui.
+      if (vivo && (adesso === null || adesso === vecchio.partito)) return false;
     }
   }
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, String(process.pid));
+  writeFileSync(file, JSON.stringify({ pid: process.pid, partito: partitoAlle(process.pid) || undefined }));
   return true;
 }
 
@@ -55,8 +80,10 @@ if (import.meta.main) {
     });
 
     let acceso = true;
+    const sveglio = new Sveglio();
     const spegni = () => {
       acceso = false;
+      sveglio.imposta(false);
       rmSync(fileLucchetto(), { force: true });
       process.exit(0);
     };
@@ -74,6 +101,8 @@ if (import.meta.main) {
       }
     })();
     while (acceso) {
+      // Il computer resta sveglio solo negli orari di REGOLE.md: dalle note del mattino alla pagella della sera.
+      sveglio.imposta(daTenereSveglio(orologio.adesso(), regole, desk.stato.giornata.pagellaFatta));
       await desk.minuto().catch((e) => console.error("Errore nel giro del minuto:", e instanceof Error ? e.message : "imprevisto"));
       await Bun.sleep(MINUTO - (Date.now() % MINUTO) + RITARDO_DOPO_IL_MINUTO_MS);
     }

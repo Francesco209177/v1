@@ -1,6 +1,6 @@
 # Desk di trading simulato
 
-Un desk che gira su un Mac sempre acceso: guarda i prezzi al minuto dei titoli che scegli, applica le **tue** regole,
+Un desk che gira su un computer sempre acceso (costruito e provato su Linux): guarda i prezzi al minuto dei titoli che scegli, applica le **tue** regole,
 chiede un parere a Claude su ogni segnale, fa controllare tutto a del codice e ti manda la proposta su Telegram.
 Niente viene registrato senza il tuo tocco, e tutto è un **portafoglio simulato**: qui non c'è nessun codice che parli
 con un broker o con un conto.
@@ -15,6 +15,18 @@ con un broker o con un conto.
 | Io | Telegram | ✅ Procedi / ❌ Lascia stare: l'ultima parola |
 
 Serve [Bun](https://bun.sh) (provato con la 1.4). Non ci sono dipendenze da installare.
+
+## Preparare il PC (Linux)
+
+```sh
+curl -fsSL https://bun.sh/install | bash          # Bun (gli serve «unzip»); poi riapri il terminale
+git clone https://github.com/Francesco209177/v1.git
+cd v1 && git checkout claude/new-session-iqz96h && cd desk-trading
+bun test                                           # deve finire tutto verde
+```
+
+Serve anche **Claude Code** installato e con l'accesso fatto col tuo abbonamento: nel terminale `claude --version` deve
+rispondere. Il desk lo chiama da solo (`claude -p`) per l'analista e per il gestore.
 
 ## Cosa manca perché parta
 
@@ -37,7 +49,10 @@ bun run addestramento                     # una settimana salvata, due volte: co
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
 bun run web                               # la sala operativa: http://127.0.0.1:4173
 bun run prova                             # la prova del canale Telegram, a desk spento  [--minuti N]
-bun run desk                              # dal vivo, sul portafoglio simulato
+bun run desk                              # dal vivo, sul portafoglio simulato, in questo terminale (Ctrl-C per spegnere)
+bun run accendi                           # dal vivo come servizio: parte ora e a ogni avvio del PC
+bun run spegni                            # lo spegne e toglie l'avvio automatico
+bun run stato                             # acceso o spento, e le ultime righe che ha scritto
 ```
 
 - **Replay** e **addestramento** usano Telegram e utente finti, scrivono in `~/.desk-trading/replay/` e
@@ -57,7 +72,7 @@ Il desk parla con te solo da un bot tuo, in una chat privata. Token e chat id st
 1. Su Telegram scrivi a **@BotFather**, comando `/newbot`, e scegli nome e indirizzo del bot. Ti dà un **token**:
    non incollarlo in Claude Code né in nessuna chat.
 2. Apri la chat col tuo bot e scrivigli un messaggio qualunque: così la chat esiste.
-3. Sul Mac, nella cartella del progetto:
+3. Sul computer, nella cartella del progetto:
 
    ```sh
    bun run src/segreti.ts prepara   # crea ~/.desk-trading/secrets.json coi campi vuoti, permessi 600
@@ -91,6 +106,20 @@ Da sapere:
 - Se un token finisce per sbaglio in una chat o in un log: `/revoke` da BotFather, e incolla nel file quello nuovo.
 - Quando il desk vero si accende (`bun run desk`) manda lui il suo messaggio d'apertura, con titoli e orari.
 
+### Dal vivo: accendere, spegnere, vedere lo stato
+
+`bun run accendi` scrive un servizio del tuo utente (`~/.config/systemd/user/desk-trading.service`), lo accende e lo fa
+ripartire a ogni avvio. Se manca qualcosa (regole, segreti, fonte dei prezzi) il desk esce subito e il comando ti
+mostra il perché. `bun run spegni` e `bun run stato` fanno il resto. Tutto resta sul portafoglio simulato.
+
+- Il servizio parte quando entri col tuo utente. Per farlo partire all'accensione anche senza entrare:
+  `loginctl enable-linger` (lo decidi tu: il desk non lo fa da solo).
+- **Sospensione**: il desk chiede al sistema di non sospendersi solo negli orari di `REGOLE.md`, dalle note del mattino
+  alla pagella della sera, e mai nei giorni di borsa chiusa. Non può però svegliare un PC già sospeso: la mattina
+  deve essere acceso. Se il sistema rifiuta la richiesta, lo trovi scritto una volta in `bun run stato`.
+- Dopo un riavvio non partono mai due desk, e un lucchetto rimasto dal giorno prima non blocca la partenza.
+- Dove non c'è systemd: `bun run desk` in un terminale.
+
 ### La sala operativa
 
 `bun run web` apre una pagina che **legge** registro, stato e barre e non scrive niente: non ha tasti che arrivino al
@@ -100,7 +129,7 @@ desk coi loro sì, no e veto, il telefono coi messaggi di Telegram e il nastro d
 rivedono a 60×, 300× o 900×. Dal vivo si aggiorna da sola ogni pochi secondi; se il desk è spento resta l'ultima
 fotografia.
 
-Di suo ascolta solo sul Mac (`127.0.0.1`). Per guardarla da un altro apparecchio della rete di casa:
+Di suo ascolta solo su questo computer (`127.0.0.1`). Per guardarla da un altro apparecchio della rete di casa:
 `DESK_WEB_HOST=0.0.0.0 bun run web` — sapendo che così la vede chiunque sia su quella rete.
 
 ## Il formato di REGOLE.md
@@ -133,7 +162,7 @@ non va e non parte. Se una regola non si traduce in un calcolo preciso, si ferma
 ## Orari
 - borsa: NYSE | MILANO | XETRA | CONTINUA
 - fuso: …                          (serve solo con CONTINUA)
-- mio fuso: …                      (facoltativo, es. Europe/Rome: i messaggi mostrano anche la mia ora; senza, vale quello del Mac)
+- mio fuso: …                      (facoltativo, es. Europe/Rome: i messaggi mostrano anche la mia ora; senza, vale quello del computer)
 - note del mattino: HH:MM          (facoltativa)
 - apertura: HH:MM                  (ora della borsa: da quando può proporre)
 - chiusura: HH:MM                  (ora della borsa: da qui propone di chiudere tutto)
@@ -194,8 +223,9 @@ per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT
 - Dopo la pagella della sera il desk smette di chiedere prezzi fino all'apertura successiva.
 - La prova del canale (`bun run prova`) è una mia lettura di «avvia il desk in modalità prova» della guida: prova
   Telegram da solo, senza regole e senza prezzi, così si può fare subito.
-- Non provati qui, perché servono il tuo Mac e i tuoi servizi: Telegram vero, la fonte dei prezzi, l'avvio automatico
-  (launchd) e l'analista con la ricerca web. La chiamata al gestore con `claude -p` è stata provata una volta, con dati
+- Non provati qui, perché servono il tuo computer e i tuoi servizi: Telegram vero, la fonte dei prezzi e l'analista con
+  la ricerca web. Del servizio di systemd ho potuto far validare il file e provare i comandi con un sistema finto, non
+  accenderlo davvero; il blocco della sospensione è provato solo nella logica. La chiamata al gestore con `claude -p` è stata provata una volta, con dati
   inventati.
 
 Uno strumento per fare pratica: non è consulenza finanziaria e i risultati di una simulazione non dicono niente su

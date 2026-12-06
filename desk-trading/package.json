@@ -8,6 +8,9 @@
     "addestramento": "bun run src/addestramento.ts",
     "web": "bun run src/web.ts",
     "prova": "bun run src/prova.ts",
-    "desk": "bun run src/vivo.ts"
+    "desk": "bun run src/vivo.ts",
+    "accendi": "bun run src/servizio.ts accendi",
+    "spegni": "bun run src/servizio.ts spegni",
+    "stato": "bun run src/servizio.ts stato"
   }
 }
