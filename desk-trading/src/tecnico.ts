@@ -3,13 +3,15 @@ import { type Contesto, Valutatore } from "./espressioni.ts";
 import { giornoLocale } from "./orologio.ts";
 import { chiuse, ferma, segnaSospette } from "./prezzi.ts";
 import type { Regola, Regole } from "./regole.ts";
-import type { Barra, Posizione } from "./tipi.ts";
+import { type Barra, eShort, type Posizione, type Verso } from "./tipi.ts";
 
 const MINUTO = 60_000;
 
 export interface SegnaleIngresso {
   titolo: string;
   regola: string;
+  /** c'è solo quando la regola è short: senza, il segnale è long */
+  verso?: Verso;
   /** il minuto della barra che ha fatto scattare la regola */
   minuto: number;
   prezzo: number;
@@ -61,6 +63,7 @@ function segnale(titolo: string, regola: Regola, v: Valutatore, i: number, ultim
   return {
     titolo,
     regola: regola.nome,
+    ...(regola.verso === "short" ? { verso: "short" as const } : {}),
     minuto: ultima.t,
     prezzo: ultima.c,
     stop: v.numero(regola.stop, i),
@@ -80,10 +83,12 @@ export function esamina(titolo: string, grezze: Barra[], regole: Regole, adesso:
     // Una barra finita prima dell'ingresso non può far uscire.
     if (ultima.t + MINUTO <= posizione.apertaAlle) return esame;
     const regola = regole.regole.find((r) => r.nome === posizione.regola);
+    // Uno short perde quando il prezzo sale e guadagna quando scende: stop e obiettivo si guardano a rovescio.
+    const short = eShort(posizione);
     const motivo =
-      posizione.stop !== null && ultima.l <= posizione.stop
+      posizione.stop !== null && (short ? ultima.h >= posizione.stop : ultima.l <= posizione.stop)
         ? "stop"
-        : posizione.obiettivo !== null && ultima.h >= posizione.obiettivo
+        : posizione.obiettivo !== null && (short ? ultima.l <= posizione.obiettivo : ultima.h >= posizione.obiettivo)
           ? "obiettivo"
           : regola?.uscita && v.vero(regola.uscita, i)
             ? "regola"

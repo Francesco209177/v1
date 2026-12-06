@@ -6,13 +6,13 @@ import { inflateRawSync } from "node:zlib";
 import { comeUscita, didascaliaFoglio, fileFoglio, foglioOperazioni, giorniDaiMovimenti, operazioni } from "../src/foglio.ts";
 import { istante } from "../src/orologio.ts";
 import { leggiRegole } from "../src/regole.ts";
-import { giornateDelFoglio, quantoCiVuole, type RigaStorico } from "../src/storico.ts";
+import { giornateDelFoglio, quantoCiVuole, riepiloga, rigaStorico, type RigaStorico, testoRiepilogo } from "../src/storico.ts";
 import { mandaFile } from "../src/telegram.ts";
 import type { Movimento } from "../src/tipi.ts";
 import { colonna, giornoExcel, nomeFoglio, xlsx, zip } from "../src/xlsx.ts";
 
 const NEW_YORK = "America/New_York";
-const REGOLE_USA = leggiRegole(`# Regole finte
+const TESTO_REGOLE = `# Regole finte
 
 ## Titoli
 - AAA.US
@@ -42,7 +42,11 @@ const REGOLE_USA = leggiRegole(`# Regole finte
 - note del mattino: 09:00
 - apertura: 09:30
 - chiusura: 15:45
-`);
+`;
+const REGOLE_USA = leggiRegole(TESTO_REGOLE);
+/** Le stesse, con in più una regola short: entra vendendo allo scoperto quando il prezzo scende dell'1,5% sotto la chiusura di ieri. */
+const REGOLA_SHORT = ["### meno-uno-e-mezzo", "- verso: short", "- ingresso: incrocia_sotto(chiusura, chiusura_ieri * 0.985)", "- stop: chiusura * 1.03", "- obiettivo: chiusura * 0.995"].join("\n");
+const REGOLE_MISTE = leggiRegole(TESTO_REGOLE.replace("## Limiti", `${REGOLA_SHORT}\n\n## Limiti`));
 
 const alle = (giorno: string, ora: string): number => {
   const [h, m] = ora.split(":").map(Number);
@@ -174,11 +178,11 @@ describe("il file .xlsx scritto a mano", () => {
 });
 
 describe("dalle registrazioni alle operazioni", () => {
-  test("ogni vendita trova il suo acquisto; quello che non è stato venduto resta in coda come posizione aperta", () => {
+  test("ogni uscita trova la sua entrata; quello che non è stato chiuso resta in coda come posizione aperta", () => {
     const ops = operazioni(MOVIMENTI);
     expect(ops.map((o) => `${o.titolo} ${o.uscita ?? "aperta"} ${o.risultato}`)).toEqual(["AAA.US obiettivo 2.4", "BBB.US stop -12.25", "AAA.US chiusura 0.8", "CCC.US obiettivo 3", "BBB.US aperta null"]);
-    expect(ops[0]).toMatchObject({ compratoAlle: alle("2026-11-30", "09:41"), prezzoIngresso: 100, vendutoAlle: alle("2026-11-30", "10:05"), prezzoUscita: 100.6, pezzi: 4 });
-    expect(ops[4]).toMatchObject({ vendutoAlle: null, prezzoUscita: null, prezzoIngresso: 190, pezzi: 2 });
+    expect(ops[0]).toMatchObject({ verso: "long", entrataAlle: alle("2026-11-30", "09:41"), prezzoIngresso: 100, uscitaAlle: alle("2026-11-30", "10:05"), prezzoUscita: 100.6, pezzi: 4 });
+    expect(ops[4]).toMatchObject({ verso: "long", uscitaAlle: null, prezzoUscita: null, prezzoIngresso: 190, pezzi: 2 });
   });
 
   test("due acquisti sullo stesso titolo fanno una posizione sola, al prezzo medio, come nel portafoglio", () => {
@@ -188,7 +192,7 @@ describe("dalle registrazioni alle operazioni", () => {
       movimento("vendi", "AAA.US", "2026-12-01", "11:00", 4, 108, { risultato: 12 }),
     ]);
     expect(ops).toHaveLength(1);
-    expect(ops[0]).toMatchObject({ prezzoIngresso: 105, pezzi: 4, risultato: 12, compratoAlle: alle("2026-12-01", "10:00") });
+    expect(ops[0]).toMatchObject({ prezzoIngresso: 105, pezzi: 4, risultato: 12, entrataAlle: alle("2026-12-01", "10:00") });
   });
 
   test("una vendita rimasta senza il suo acquisto non si perde: il prezzo d'ingresso si ricava dal risultato", () => {
@@ -202,10 +206,65 @@ describe("dalle registrazioni alle operazioni", () => {
 
   test("senza pagelle le giornate si ricavano dalle registrazioni, nel giorno della borsa", () => {
     expect(giorniDaiMovimenti(MOVIMENTI, NEW_YORK)).toEqual([
-      { giorno: "2026-11-30", acquisti: 2, vendite: 2, incassato: -9.85 },
-      { giorno: "2026-12-01", acquisti: 2, vendite: 1, incassato: 0.8 },
-      { giorno: "2026-12-02", acquisti: 1, vendite: 1, incassato: 3 },
+      { giorno: "2026-11-30", entrateLong: 2, entrateShort: 0, uscite: 2, incassato: -9.85 },
+      { giorno: "2026-12-01", entrateLong: 2, entrateShort: 0, uscite: 1, incassato: 0.8 },
+      { giorno: "2026-12-02", entrateLong: 1, entrateShort: 0, uscite: 1, incassato: 3 },
     ]);
+  });
+});
+
+describe("long e short nello stesso foglio", () => {
+  const short = { verso: "short" as const, regola: "meno-uno-e-mezzo" };
+  /** Uno short entra con una vendita e esce con un acquisto: guadagna se ricompra più in basso. */
+  const MISTI: Movimento[] = [
+    movimento("compra", "AAA.US", "2026-12-01", "09:41", 4, 100),
+    movimento("vendi", "BBB.US", "2026-12-01", "09:50", 2, 200, { ...short, motivo: "segnale" }),
+    movimento("vendi", "AAA.US", "2026-12-01", "10:05", 4, 100.5, { risultato: 2, motivo: "obiettivo" }),
+    movimento("compra", "BBB.US", "2026-12-01", "10:20", 2, 199, { ...short, risultato: 2, motivo: "obiettivo" }),
+    movimento("vendi", "CCC.US", "2026-12-01", "11:00", 10, 40, { ...short, motivo: "segnale" }),
+    movimento("compra", "CCC.US", "2026-12-01", "11:30", 10, 41.2, { ...short, risultato: -12, motivo: "stop" }),
+    movimento("vendi", "DDD.US", "2026-12-01", "15:00", 5, 80, { ...short, motivo: "segnale" }),
+  ];
+
+  test("ogni short si accoppia per entrata e uscita, col risultato dalla sua parte", () => {
+    const ops = operazioni(MISTI);
+    expect(ops.map((o) => `${o.titolo} ${o.verso} ${o.prezzoIngresso}→${o.prezzoUscita ?? "aperta"} ${o.risultato}`)).toEqual(["AAA.US long 100→100.5 2", "BBB.US short 200→199 2", "CCC.US short 40→41.2 -12", "DDD.US short 80→aperta null"]);
+    expect(ops[1]).toMatchObject({ regola: "meno-uno-e-mezzo", entrataAlle: alle("2026-12-01", "09:50"), uscitaAlle: alle("2026-12-01", "10:20"), uscita: "obiettivo" });
+    // Un riacquisto rimasto senza la sua vendita allo scoperto: il prezzo d'ingresso sta sopra quello d'uscita se si è guadagnato.
+    expect(operazioni([MISTI[3]!])[0]).toMatchObject({ verso: "short", prezzoIngresso: 200, prezzoUscita: 199, risultato: 2 });
+    expect(giorniDaiMovimenti(MISTI, NEW_YORK)).toEqual([{ giorno: "2026-12-01", entrateLong: 1, entrateShort: 3, uscite: 3, incassato: -8 }]);
+  });
+
+  test("nel foglio il verso ha la sua colonna, e long e short si contano separati", () => {
+    // 3000 − 8 incassati; lo short aperto su DDD (5 pezzi a 80) con il prezzo sceso a 79 vale 5 in più.
+    const dati = { prova: "Prova storica", come: "Approvate in automatico.", regole: REGOLE_MISTE, movimenti: MISTI, giornate: giorniDaiMovimenti(MISTI, NEW_YORK), patrimonio: 2997, prezzi: { "DDD.US": 79 }, fileRegole: "REGOLE.nasdaq.md" };
+    const file = apri(foglioOperazioni(dati));
+    const op = celle(file.get("xl/worksheets/sheet2.xml")!);
+    expect(["B5", "B6", "B7", "B8"].map((c) => op.get(c)!.v)).toEqual(["Long", "Short", "Short", "Short"]);
+    expect(op.get("A2")!.v).toContain("Short: venduta allo scoperto e poi ricomprata.");
+    // Lo short su BBB: entrato a 200, uscito a 199. Ha guadagnato lo 0,5%, non perso.
+    expect(op.get("K6")!.v).toBe("2");
+    expect(Number(op.get("L6")!.v)).toBeCloseTo(0.005, 10);
+    expect(Number(op.get("L7")!.v)).toBeCloseTo(-0.03, 10);
+    expect(op.get("M8")!.v).toBe("ancora aperta (ultimo prezzo 79)");
+    const breve = celle(file.get("xl/worksheets/sheet1.xml")!);
+    const voci = new Map([...breve].filter(([dove]) => dove.startsWith("A")).map(([dove, c]) => [c.v, breve.get(`B${dove.slice(1)}`)]));
+    expect(voci.get("Operazioni chiuse")!.v).toBe("3");
+    expect(voci.get("Operazioni long chiuse")!.v).toBe("1");
+    expect(voci.get("  incassato dalle long")!.v).toBe("2");
+    expect(voci.get("Operazioni short chiuse")).toEqual({ v: "2", f: 'COUNTIFS(Operazioni!B5:B8,"Short",Operazioni!K5:K8,"<>")' });
+    expect(voci.get("  incassato dalle short")).toEqual({ v: "-10", f: 'SUMIF(Operazioni!B5:B8,"Short",Operazioni!K5:K8)' });
+    expect([...breve.values()].some((c) => c.v === "DDD.US (short)")).toBe(true);
+    expect([...breve.values()].some((c) => c.v.includes("non c'è nessuna regola"))).toBe(false);
+    expect(file.get("xl/worksheets/sheet5.xml")).toContain("«Short»: si vende allo scoperto");
+    expect(didascaliaFoglio(dati)).toBe("🧪 SIMULAZIONE · Prova storica: PERSO 3.00. Nel file Excel ci sono tutte le operazioni (3 chiuse: 1 long e 2 short), una per riga, e il riepilogo.");
+  });
+
+  test("il riepilogo della prova storica dice quanto hanno portato i long e quanto gli short", () => {
+    const pagella = { giorno: "2026-12-01", segnali: 4, proponi: 4, scarta: 0, erroriCervello: 0, rifiuti: {}, proposte: 7, approvate: 7, lasciate: 0, scadute: 0, acquisti: 3, vendite: 4, short: 3, shortChiusi: 2, risultato: -8, saldo: 2592, aperte: ["DDD.US"], allarmi: 0 };
+    const r = riepiloga([{ giorno: "2026-12-01", pagella, patrimonio: 2997 }], MISTI, 3000);
+    expect(r).toMatchObject({ acquisti: 4, short: 3, incassatoLong: 2, incassatoShort: -10, inUtile: 2, inPerdita: 1, risultato: -3 });
+    expect(testoRiepilogo(r)).toContain("Operazioni 4: 1 long (incassato +2.00) e 3 short (incassato -10.00). Chiuse in utile 2, in perdita 1.");
   });
 });
 
@@ -237,12 +296,18 @@ describe("il foglio con tutte le operazioni", () => {
     expect(voci.get("Capitale di partenza")).toEqual({ v: "3000" });
     expect(voci.get("Patrimonio alla fine")).toEqual({ v: "2997.95" });
     expect(voci.get("Risultato")).toEqual({ v: "-2.05", f: "B5-B4" });
-    expect(voci.get("Operazioni chiuse")).toEqual({ v: "4", f: "COUNT(Operazioni!J5:J9)" });
+    expect(voci.get("Operazioni chiuse")).toEqual({ v: "4", f: "COUNT(Operazioni!K5:K9)" });
     expect(voci.get("  chiuse in guadagno")!.v).toBe("3");
+    expect(voci.get("  long chiuse in guadagno")!.v).toBe("3");
     expect(voci.get("  chiuse in perdita")!.v).toBe("1");
     expect(voci.get("Guadagno medio di una chiusa in guadagno")!.v).toBe("2.07");
     expect(voci.get("Perdita media di una chiusa in perdita")!.v).toBe("-12.25");
-    expect(voci.get("Incassato dalle operazioni chiuse")).toEqual({ v: "-6.05", f: "SUM(Operazioni!J5:J9)" });
+    expect(voci.get("Incassato dalle operazioni chiuse")).toEqual({ v: "-6.05", f: "SUM(Operazioni!K5:K9)" });
+    // Long e short ognuno per conto suo. Qui la regola è una sola, long: di short non ce ne sono, e il foglio dice perché.
+    expect(voci.get("Operazioni long chiuse")).toEqual({ v: "4", f: 'COUNTIFS(Operazioni!B5:B9,"Long",Operazioni!K5:K9,"<>")' });
+    expect(voci.get("  incassato dalle long")).toEqual({ v: "-6.05", f: 'SUMIF(Operazioni!B5:B9,"Long",Operazioni!K5:K9)' });
+    expect(voci.get("Operazioni short chiuse")!.v).toBe("0");
+    expect([...breve.values()].some((c) => c.v.endsWith("In REGOLE.nasdaq.md non c'è nessuna regola short."))).toBe(true);
     expect(voci.get("Posizioni ancora aperte alla fine")!.v).toBe("1");
     expect(voci.get("  guadagno o perdita in sospeso su queste")!.v).toBe("4");
     expect(voci.get("Uscite per obiettivo raggiunto")!.v).toBe("2");
@@ -254,16 +319,17 @@ describe("il foglio con tutte le operazioni", () => {
 
   test("«Operazioni»: una riga per operazione, con le ore della borsa e tra parentesi le mie", () => {
     const op = foglio(2);
-    expect(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"].map((c) => op.get(`${c}4`)!.v)).toEqual([
+    expect(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"].map((c) => op.get(`${c}4`)!.v)).toEqual([
       "Titolo",
+      "Verso",
       "Giorno",
       "Settimana del",
-      "Comprata alle",
+      "Entrata alle",
       "Prezzo d'ingresso",
-      "Venduta alle",
+      "Uscita alle",
       "Prezzo d'uscita",
       "Pezzi",
-      "Importo comprato",
+      "Importo",
       "Risultato",
       "Risultato %",
       "Come è uscita",
@@ -272,57 +338,59 @@ describe("il foglio con tutte le operazioni", () => {
     expect(op.get("A2")!.v).toContain("Le ore sono quelle della borsa (America/New_York); tra parentesi le tue.");
     // La prima operazione: AAA comprata alle 09:41 di New York, che a Roma sono le 15:41.
     expect(op.get("A5")!.v).toBe("AAA.US");
-    expect(op.get("B5")!.v).toBe(String(giornoExcel("2026-11-30")));
+    expect(op.get("B5")!.v).toBe("Long");
     expect(op.get("C5")!.v).toBe(String(giornoExcel("2026-11-30")));
-    expect(op.get("D5")!.v).toBe("09:41 (15:41 da te)");
-    expect(op.get("E5")!.v).toBe("100");
-    expect(op.get("F5")!.v).toBe("10:05 (16:05 da te)");
-    expect(op.get("G5")!.v).toBe("100.6");
-    expect(op.get("H5")!.v).toBe("4");
-    expect(op.get("I5")).toEqual({ v: "400", f: "ROUND(E5*H5,2)" });
+    expect(op.get("D5")!.v).toBe(String(giornoExcel("2026-11-30")));
+    expect(op.get("E5")!.v).toBe("09:41 (15:41 da te)");
+    expect(op.get("F5")!.v).toBe("100");
+    expect(op.get("G5")!.v).toBe("10:05 (16:05 da te)");
+    expect(op.get("H5")!.v).toBe("100.6");
+    expect(op.get("I5")!.v).toBe("4");
+    expect(op.get("J5")).toEqual({ v: "400", f: "ROUND(F5*I5,2)" });
     // Il risultato è quello registrato dal portafoglio simulato, non un conto rifatto.
-    expect(op.get("J5")).toEqual({ v: "2.4" });
-    expect(op.get("K5")!.f).toBe('IF(E5>0,G5/E5-1,"")');
-    expect(op.get("L5")!.v).toBe("obiettivo");
-    expect(op.get("M5")!.v).toBe("24");
-    expect(op.get("L6")!.v).toBe("stop");
-    expect(op.get("L7")!.v).toBe("chiusura della giornata");
-    // Venduta il giorno dopo: davanti all'ora c'è la data. La settimana è quella del lunedì 30 novembre.
-    expect(op.get("B8")!.v).toBe(String(giornoExcel("2026-12-01")));
-    expect(op.get("C8")!.v).toBe(String(giornoExcel("2026-11-30")));
-    expect(op.get("F8")!.v).toBe("02/12 09:31 (15:31 da te)");
-    // La posizione rimasta aperta: niente vendita e niente risultato, e si dice a che prezzo è adesso.
+    expect(op.get("K5")).toEqual({ v: "2.4" });
+    expect(op.get("L5")!.f).toBe('IF(F5>0,IF(B5="Short",F5-H5,H5-F5)/F5,"")');
+    expect(Number(op.get("L5")!.v)).toBeCloseTo(0.006, 10);
+    expect(op.get("M5")!.v).toBe("obiettivo");
+    expect(op.get("N5")!.v).toBe("24");
+    expect(op.get("M6")!.v).toBe("stop");
+    expect(op.get("M7")!.v).toBe("chiusura della giornata");
+    // Chiusa il giorno dopo: davanti all'ora c'è la data. La settimana è quella del lunedì 30 novembre.
+    expect(op.get("C8")!.v).toBe(String(giornoExcel("2026-12-01")));
+    expect(op.get("D8")!.v).toBe(String(giornoExcel("2026-11-30")));
+    expect(op.get("G8")!.v).toBe("02/12 09:31 (15:31 da te)");
+    // La posizione rimasta aperta: niente uscita e niente risultato, e si dice a che prezzo è adesso.
     expect(op.get("A9")!.v).toBe("BBB.US");
-    expect(op.get("F9")!.v).toBe("ancora aperta");
-    expect(op.get("J9")!.v).toBe("");
-    expect(op.get("L9")!.v).toBe("ancora aperta (ultimo prezzo 192)");
-    expect(file.get("xl/worksheets/sheet2.xml")).toContain('<autoFilter ref="A4:M9"/>');
+    expect(op.get("G9")!.v).toBe("ancora aperta");
+    expect(op.get("K9")!.v).toBe("");
+    expect(op.get("M9")!.v).toBe("ancora aperta (ultimo prezzo 192)");
+    expect(file.get("xl/worksheets/sheet2.xml")).toContain('<autoFilter ref="A4:N9"/>');
   });
 
   test("«Giorno per giorno» e «Per titolo» riportano gli stessi conti", () => {
     const giorni = foglio(3);
-    expect(["A", "B", "C", "D", "E", "F", "G", "H"].map((c) => giorni.get(`${c}4`)!.v)).toEqual(["Giorno", "Segnali d'acquisto", "Proposte", "Acquisti", "Vendite", "Incassato nel giorno", "Patrimonio a fine giornata", "Note"]);
-    expect(["A", "B", "C", "D", "E", "F", "G", "H"].map((c) => giorni.get(`${c}7`)!.v)).toEqual([String(giornoExcel("2026-12-02")), "7", "2", "1", "1", "3", "3002", "restano aperte BBB.US"]);
+    expect(["A", "B", "C", "D", "E", "F", "G", "H", "I"].map((c) => giorni.get(`${c}4`)!.v)).toEqual(["Giorno", "Segnali d'ingresso", "Proposte", "Entrate long", "Entrate short", "Uscite", "Incassato nel giorno", "Patrimonio a fine giornata", "Note"]);
+    expect(["A", "B", "C", "D", "E", "F", "G", "H", "I"].map((c) => giorni.get(`${c}7`)!.v)).toEqual([String(giornoExcel("2026-12-02")), "7", "2", "1", "0", "1", "3", "3002", "restano aperte BBB.US"]);
     const titoli = foglio(4);
-    // Dal migliore al peggiore: AAA +3.20, CCC +3.00, BBB −12.25. DDD non è mai stato comprato.
+    // Dal migliore al peggiore: AAA +3.20, CCC +3.00, BBB −12.25. Su DDD non si è mai entrati.
     expect(["A5", "A6", "A7"].map((c) => titoli.get(c)!.v)).toEqual(["AAA.US", "CCC.US", "BBB.US"]);
     expect(["B5", "C5", "D5", "E5", "F5"].map((c) => titoli.get(c)!.v)).toEqual(["2", "2", "0", "3.2", "1.6"]);
     expect(titoli.get("E7")!.v).toBe("-12.25");
-    expect(titoli.get("E5")!.f).toBe("SUMIF(Operazioni!$A$5:$A$9,A5,Operazioni!$J$5:$J$9)");
-    expect(titoli.get("A3")!.v).toBe("Un altro titolo di REGOLE.nasdaq.md non è mai stato comprato.");
+    expect(titoli.get("E5")!.f).toBe("SUMIF(Operazioni!$A$5:$A$9,A5,Operazioni!$K$5:$K$9)");
+    expect(titoli.get("A3")!.v).toBe("Su un altro titolo di REGOLE.nasdaq.md non si è mai entrati.");
   });
 
   test("dove la borsa ha il mio stesso fuso le ore si scrivono una volta sola", () => {
     const milano = { ...REGOLE_USA, orari: { ...REGOLE_USA.orari, fuso: "Europe/Rome", mioFuso: "Europe/Rome" } };
     const op = celle(apri(foglioOperazioni({ ...dati, regole: milano })).get("xl/worksheets/sheet2.xml")!);
-    expect(op.get("D5")!.v).toBe("15:41");
+    expect(op.get("E5")!.v).toBe("15:41");
     expect(op.get("A2")!.v).not.toContain("tra parentesi");
   });
 
   test("senza pagelle le colonne dei segnali non ci sono, e senza operazioni il foglio lo dice", () => {
     const senza = apri(foglioOperazioni({ ...dati, giornate: giorniDaiMovimenti(MOVIMENTI, NEW_YORK) }));
     const giorni = celle(senza.get("xl/worksheets/sheet3.xml")!);
-    expect(["A", "B", "C", "D", "E"].map((c) => giorni.get(`${c}4`)!.v)).toEqual(["Giorno", "Acquisti", "Vendite", "Incassato nel giorno", "Note"]);
+    expect(["A", "B", "C", "D", "E", "F"].map((c) => giorni.get(`${c}4`)!.v)).toEqual(["Giorno", "Entrate long", "Entrate short", "Uscite", "Incassato nel giorno", "Note"]);
     expect(celle(senza.get("xl/worksheets/sheet1.xml")!).get("A9")!.v).toBe("Giornate con operazioni");
     const vuoto = apri(foglioOperazioni({ ...dati, movimenti: [], giornate: [], patrimonio: 3000, prezzi: {} }));
     expect(celle(vuoto.get("xl/worksheets/sheet2.xml")!).get("A5")!.v).toContain("Nessuna operazione");
@@ -345,9 +413,18 @@ describe("il foglio con tutte le operazioni", () => {
 
 describe("la prova storica e il suo foglio", () => {
   test("le righe della tabella diventano le giornate del foglio", () => {
-    const pagella = { giorno: "2026-12-01", segnali: 7, proponi: 3, scarta: 0, erroriCervello: 0, rifiuti: {}, proposte: 3, approvate: 3, lasciate: 0, scadute: 0, acquisti: 2, vendite: 1, risultato: -4.5, saldo: 2500, aperte: ["AAA.US"], allarmi: 2 };
+    const pagella = { giorno: "2026-12-01", segnali: 7, proponi: 3, scarta: 0, erroriCervello: 0, rifiuti: {}, proposte: 3, approvate: 3, lasciate: 0, scadute: 0, acquisti: 2, vendite: 1, short: 0, shortChiusi: 0, risultato: -4.5, saldo: 2500, aperte: ["AAA.US"], allarmi: 2 };
     const righe: RigaStorico[] = [{ giorno: "2026-12-01", pagella, patrimonio: 2995.5 }];
-    expect(giornateDelFoglio(righe)).toEqual([{ giorno: "2026-12-01", segnali: 7, proposte: 3, acquisti: 2, vendite: 1, incassato: -4.5, patrimonio: 2995.5, note: "restano aperte AAA.US; allarmi 2" }]);
+    expect(giornateDelFoglio(righe)).toEqual([{ giorno: "2026-12-01", segnali: 7, proposte: 3, entrateLong: 2, entrateShort: 0, uscite: 1, incassato: -4.5, patrimonio: 2995.5, note: "restano aperte AAA.US; allarmi 2" }]);
+  });
+
+  test("una giornata con gli short: nella pagella sono vendite che aprono e acquisti che chiudono, nel foglio entrate e uscite", () => {
+    // 3 long aperti e 2 richiusi; 2 short aperti e 1 richiuso: 3 + 1 acquisti, 2 + 2 vendite.
+    const pagella = { giorno: "2026-12-01", segnali: 9, proponi: 5, scarta: 0, erroriCervello: 0, rifiuti: {}, proposte: 8, approvate: 8, lasciate: 0, scadute: 0, acquisti: 4, vendite: 4, short: 2, shortChiusi: 1, risultato: 6, saldo: 2000, aperte: ["AAA.US", "BBB.US"], allarmi: 0 };
+    const righe: RigaStorico[] = [{ giorno: "2026-12-01", pagella, patrimonio: 3006 }];
+    expect(giornateDelFoglio(righe)[0]).toMatchObject({ entrateLong: 3, entrateShort: 2, uscite: 3, note: "restano aperte AAA.US, BBB.US" });
+    // Nella tabella a schermo le colonne restano quelle di sempre: gli short del giorno si leggono nelle note.
+    expect(rigaStorico(righe[0]!)).toContain("short 2; restano aperte AAA.US, BBB.US");
   });
 
   test("prima di partire dice quanto ci vuole: con cento titoli non sono due minuti", () => {

@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { NotaMattino, Parere } from "./cervello.ts";
-import type { Lato } from "./tipi.ts";
+import type { Lato, Verso } from "./tipi.ts";
 
 export type StatoGiro =
   | "segnale"
@@ -24,6 +24,8 @@ export interface Giro {
   giorno: string;
   titolo: string;
   lato: Lato;
+  /** c'è solo nei giri short: senza, il giro è long */
+  verso?: Verso;
   regola: string;
   motivo: string;
   stato: StatoGiro;

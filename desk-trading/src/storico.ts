@@ -12,7 +12,7 @@ import type { Regole } from "./regole.ts";
 import { argomento, regoleOppureEsci, riproduci } from "./replay.ts";
 import { leggiSegreti } from "./segreti.ts";
 import { mandaFile } from "./telegram.ts";
-import { centesimi, type Movimento } from "./tipi.ts";
+import { apre, centesimi, eShort, type Movimento, valoreA } from "./tipi.ts";
 
 export interface RigaStorico {
   giorno: string;
@@ -29,7 +29,12 @@ export interface Riepilogo {
   patrimonio: number;
   /** patrimonio finale meno capitale di partenza: il guadagno o la perdita di tutto il periodo */
   risultato: number;
+  /** le posizioni aperte nel periodo, long e short insieme: il nome è rimasto da quando il desk sapeva solo comprare */
   acquisti: number;
+  /** quante di queste sono short, e quanto hanno incassato le long e le short */
+  short: number;
+  incassatoLong: number;
+  incassatoShort: number;
   inUtile: number;
   inPerdita: number;
   inPari: number;
@@ -69,7 +74,7 @@ export async function rigioca(o: OpzioniRigioca): Promise<RigaStorico[]> {
   for (const [n, giorno] of o.giorni.entries()) {
     const esito = await riproduci({ giorno, regole: o.regole, cartellaBarre: o.cartellaBarre, ambiente: o.ambiente, daCapo: o.daCapo && n === 0, fonte });
     const posizioni = await new PortafoglioSimulato(fileSimulato(o.ambiente), o.regole.limiti.capitale).posizioni();
-    const aperto = posizioni.reduce((somma, p) => somma + p.quantita * (fonte.delGiorno(p.titolo, giorno, fuso).at(-1)?.c ?? p.prezzoCarico), 0);
+    const aperto = posizioni.reduce((somma, p) => somma + valoreA(p, fonte.delGiorno(p.titolo, giorno, fuso).at(-1)?.c ?? p.prezzoCarico), 0);
     const riga: RigaStorico = { giorno, pagella: esito.pagella, patrimonio: centesimi(esito.saldo + aperto) };
     righe.push(riga);
     o.di?.(riga);
@@ -78,7 +83,8 @@ export async function rigioca(o: OpzioniRigioca): Promise<RigaStorico[]> {
 }
 
 export function riepiloga(righe: RigaStorico[], movimenti: Movimento[], capitale: number): Riepilogo {
-  const vendite = movimenti.filter((m) => m.lato === "vendi" && m.risultato !== null);
+  const vendite = movimenti.filter((m) => !apre(m) && m.risultato !== null);
+  const incassato = (short: boolean) => centesimi(vendite.filter((m) => eShort(m) === short).reduce((somma, m) => somma + m.risultato!, 0));
   const perIncasso = [...righe].sort((x, y) => x.pagella.risultato - y.pagella.risultato);
   const estremo = (r: RigaStorico | undefined) => (r ? { giorno: r.giorno, risultato: r.pagella.risultato } : null);
   const patrimonio = righe.at(-1)?.patrimonio ?? capitale;
@@ -89,7 +95,10 @@ export function riepiloga(righe: RigaStorico[], movimenti: Movimento[], capitale
     capitale,
     patrimonio,
     risultato: centesimi(patrimonio - capitale),
-    acquisti: movimenti.filter((m) => m.lato === "compra").length,
+    acquisti: movimenti.filter(apre).length,
+    short: movimenti.filter((m) => apre(m) && eShort(m)).length,
+    incassatoLong: incassato(false),
+    incassatoShort: incassato(true),
     inUtile: vendite.filter((m) => m.risultato! > 0).length,
     inPerdita: vendite.filter((m) => m.risultato! < 0).length,
     inPari: vendite.filter((m) => m.risultato === 0).length,
@@ -102,7 +111,9 @@ const conSegno = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(2)}`;
 const COLONNE = ["Giorno", "Segnali", "Proposte", "Acquisti", "Vendite", "Incassato", "Patrimonio", "Note"];
 const LARGHEZZE = [10, 7, 8, 8, 7, 10, 10, 0];
 
-const noteDi = ({ pagella: p }: RigaStorico): string => [p.aperte.length ? `restano aperte ${p.aperte.join(", ")}` : "", p.allarmi ? `allarmi ${p.allarmi}` : ""].filter(Boolean).join("; ");
+/** Nella tabella a schermo gli short del giorno stanno nelle note; nel foglio Excel hanno una colonna loro. */
+const noteDi = ({ pagella: p }: RigaStorico, conShort = true): string =>
+  [conShort && p.short ? `short ${p.short}` : "", p.aperte.length ? `restano aperte ${p.aperte.join(", ")}` : "", p.allarmi ? `allarmi ${p.allarmi}` : ""].filter(Boolean).join("; ");
 
 function celle(r: RigaStorico): string[] {
   const { pagella: p } = r;
@@ -111,7 +122,21 @@ function celle(r: RigaStorico): string[] {
 
 /** Le stesse righe della tabella, come le vuole il foglio Excel. */
 export const giornateDelFoglio = (righe: RigaStorico[]): GiornoFoglio[] =>
-  righe.map((r) => ({ giorno: r.giorno, segnali: r.pagella.segnali, proposte: r.pagella.proposte, acquisti: r.pagella.acquisti, vendite: r.pagella.vendite, incassato: r.pagella.risultato, patrimonio: r.patrimonio, note: noteDi(r) }));
+  righe.map((r) => {
+    const p = r.pagella;
+    return {
+      giorno: r.giorno,
+      segnali: p.segnali,
+      proposte: p.proposte,
+      // Nella pagella uno short è una vendita che apre e un acquisto che chiude: qui si rimette in ordine per entrate e uscite.
+      entrateLong: p.acquisti - p.shortChiusi,
+      entrateShort: p.short,
+      uscite: p.vendite - p.short + p.shortChiusi,
+      incassato: p.risultato,
+      patrimonio: r.patrimonio,
+      note: noteDi(r, false),
+    };
+  });
 
 /** Quanto ci vuole, a spanne: ogni minuto di ogni giornata si ricontrollano tutti i titoli. */
 export function quantoCiVuole(giornate: number, titoli: number): string {
@@ -134,7 +159,9 @@ export function testoRiepilogo(r: Riepilogo): string {
   return [
     `In ${r.giornate} ${r.giornate === 1 ? "giornata" : "giornate"} (dal ${r.dal} al ${r.al}) le regole di REGOLE.md avrebbero ${verbo}${quanto} su ${r.capitale.toFixed(2)}${r.risultato === 0 ? "" : percento}.`,
     `Patrimonio simulato: da ${r.capitale.toFixed(2)} a ${r.patrimonio.toFixed(2)}.`,
-    `Acquisti ${r.acquisti}. Vendite chiuse in utile ${r.inUtile}, in perdita ${r.inPerdita}${r.inPari ? `, in pari ${r.inPari}` : ""}.`,
+    r.short
+      ? `Operazioni ${r.acquisti}: ${r.acquisti - r.short} long (incassato ${conSegno(r.incassatoLong)}) e ${r.short} short (incassato ${conSegno(r.incassatoShort)}). Chiuse in utile ${r.inUtile}, in perdita ${r.inPerdita}${r.inPari ? `, in pari ${r.inPari}` : ""}.`
+      : `Acquisti ${r.acquisti}. Vendite chiuse in utile ${r.inUtile}, in perdita ${r.inPerdita}${r.inPari ? `, in pari ${r.inPari}` : ""}.`,
     r.migliore && r.peggiore ? `Giornata migliore ${r.migliore.giorno} (${conSegno(r.migliore.risultato)}), peggiore ${r.peggiore.giorno} (${conSegno(r.peggiore.risultato)}).` : null,
     "",
     "Come leggere questi numeri: è la regola da sola. Ogni proposta è stata approvata in automatico e il gestore non ha scartato niente;",

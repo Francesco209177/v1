@@ -2,7 +2,7 @@
 import { borsaChiusa, inIntervallo } from "./calendario.ts";
 import { giornoLocale, hhmm, lunediDi, minutiLocali } from "./orologio.ts";
 import type { Quantita, Regole } from "./regole.ts";
-import type { Movimento, Posizione, Preparazione } from "./tipi.ts";
+import { apre, eShort, type Movimento, type Posizione, type Preparazione, rischioA, valoreA, type Verso } from "./tipi.ts";
 
 export interface Quadro {
   regole: Regole;
@@ -21,6 +21,8 @@ export interface Quadro {
 
 export interface RichiestaIngresso {
   titolo: string;
+  /** long se manca */
+  verso?: Verso;
   prezzo: number;
   stop: number | null;
   importo: Quantita | null;
@@ -35,7 +37,7 @@ const no = (codice: string, motivo: string): Verdetto => ({ ok: false, codice, m
 const soldi = (x: number) => x.toFixed(2);
 
 export function patrimonio(q: Pick<Quadro, "saldo" | "posizioni" | "prezzi">): number {
-  return q.saldo + somma(q.posizioni.map((p) => p.quantita * (q.prezzi[p.titolo] ?? p.prezzoCarico)));
+  return q.saldo + somma(q.posizioni.map((p) => valoreA(p, q.prezzi[p.titolo] ?? p.prezzoCarico)));
 }
 
 export const valoreDi = (x: Quantita, base: number): number => (x.percento ? x.valore * base : x.valore);
@@ -52,18 +54,16 @@ export function perditeRealizzate(movimenti: Movimento[], fuso: string, da: stri
 
 /** Quello che possono ancora costare le posizioni aperte e le proposte in attesa, se vanno tutte a stop. */
 export function rischioAperto(posizioni: Posizione[], preparazioni: Preparazione[]): number {
-  const aperte = posizioni.map((p) => p.quantita * (p.stop === null ? p.prezzoCarico : Math.max(0, p.prezzoCarico - p.stop)));
-  const inAttesa = preparazioni
-    .filter((p) => p.lato === "compra")
-    .map((p) => p.quantita * (p.stop === null ? p.prezzo : Math.max(0, p.prezzo - p.stop)));
+  const aperte = posizioni.map((p) => rischioA(p, p.prezzoCarico, p.stop));
+  const inAttesa = preparazioni.filter(apre).map((p) => rischioA(p, p.prezzo, p.stop));
   return somma(aperte) + somma(inAttesa);
 }
 
 export function ingressiDelGiorno(q: Quadro): number {
   const { fuso } = q.regole.orari;
   const oggi = giornoLocale(q.adesso, fuso);
-  const fatti = q.movimenti.filter((m) => m.lato === "compra" && giornoLocale(m.ts, fuso) === oggi).length;
-  return fatti + q.preparazioni.filter((p) => p.lato === "compra").length;
+  const fatti = q.movimenti.filter((m) => apre(m) && giornoLocale(m.ts, fuso) === oggi).length;
+  return fatti + q.preparazioni.filter(apre).length;
 }
 
 export function verificaIngresso(r: RichiestaIngresso, q: Quadro): Verdetto {
@@ -86,11 +86,13 @@ export function verificaIngresso(r: RichiestaIngresso, q: Quadro): Verdetto {
   if (q.posizioni.some((p) => p.titolo === r.titolo)) return no("doppia", `c'è già una posizione aperta su ${r.titolo}`);
   if (q.preparazioni.some((p) => p.titolo === r.titolo)) return no("doppia", `c'è già una proposta in attesa su ${r.titolo}`);
   if (!(r.prezzo > 0)) return no("prezzo", "il prezzo non è valido");
-  if (r.stop === null || !(r.stop > 0) || !(r.stop < r.prezzo)) {
-    return no("stop_regola", "lo stop della regola non si può calcolare o non sta sotto il prezzo: senza non so quanto può costare l'operazione");
+  // Lo stop sta dalla parte in cui si perde: sotto il prezzo per un long, sopra per uno short.
+  const short = eShort(r);
+  if (r.stop === null || !(r.stop > 0) || !(short ? r.stop > r.prezzo : r.stop < r.prezzo)) {
+    return no("stop_regola", `lo stop della regola non si può calcolare o non sta ${short ? "sopra" : "sotto"} il prezzo: senza non so quanto può costare l'operazione`);
   }
 
-  const aperte = q.posizioni.length + q.preparazioni.filter((p) => p.lato === "compra").length;
+  const aperte = q.posizioni.length + q.preparazioni.filter(apre).length;
   if (aperte >= limiti.posizioniAperte) return no("posizioni", `ci sono già ${aperte} posizioni aperte o in attesa (limite ${limiti.posizioniAperte})`);
   const oggiFatte = ingressiDelGiorno(q);
   if (oggiFatte >= limiti.operazioniGiorno) return no("operazioni", `oggi ci sono già ${oggiFatte} operazioni (limite ${limiti.operazioniGiorno})`);
@@ -108,8 +110,8 @@ export function verificaIngresso(r: RichiestaIngresso, q: Quadro): Verdetto {
   }
 
   // La quantità è la più grande che sta dentro tutti i limiti: mai di più.
-  const rischio = r.prezzo - r.stop;
-  const impegnato = somma(q.preparazioni.filter((p) => p.lato === "compra").map((p) => p.quantita * p.prezzo));
+  const rischio = short ? r.stop - r.prezzo : r.prezzo - r.stop;
+  const impegnato = somma(q.preparazioni.filter(apre).map((p) => p.quantita * p.prezzo));
   const tetti: [string, number][] = [
     ["costo massimo di un'operazione", Math.floor(valoreDi(limiti.costoOperazione, base) / rischio + 1e-9)],
     ["peso massimo di una posizione", Math.floor(valoreDi(limiti.pesoPosizione, base) / r.prezzo + 1e-9)],
@@ -142,12 +144,15 @@ export function verificaIngresso(r: RichiestaIngresso, q: Quadro): Verdetto {
   return { ok: true, quantita, importo: quantita * r.prezzo, costo, ridotta };
 }
 
-/** Un'uscita riduce il rischio: passa sempre, purché venda solo quello che c'è e il titolo non sia bloccato. */
+/** Un'uscita riduce il rischio: passa sempre, purché chiuda solo quello che c'è e il titolo non sia bloccato. */
 export function verificaUscita(r: { titolo: string; quantita: number; prezzo: number }, q: Quadro): Verdetto {
   if (q.bloccati.includes(r.titolo)) return no("bloccato", `${r.titolo} è bloccato dopo un esito incerto: decidi tu con /sblocca ${r.titolo}`);
-  const inVendita = somma(q.preparazioni.filter((p) => p.lato === "vendi" && p.titolo === r.titolo).map((p) => p.quantita));
-  const disponibile = (q.posizioni.find((p) => p.titolo === r.titolo)?.quantita ?? 0) - inVendita;
-  if (r.quantita < 1 || r.quantita > disponibile) return no("scoperto", `su ${r.titolo} si possono vendere al massimo ${disponibile} pezzi: niente vendite allo scoperto`);
+  const pos = q.posizioni.find((p) => p.titolo === r.titolo);
+  const inUscita = somma(q.preparazioni.filter((p) => !apre(p) && p.titolo === r.titolo).map((p) => p.quantita));
+  const disponibile = (pos?.quantita ?? 0) - inUscita;
+  if (r.quantita < 1 || r.quantita > disponibile) {
+    return no("scoperto", `su ${r.titolo} si possono ${pos && eShort(pos) ? "ricomprare" : "vendere"} al massimo ${disponibile} pezzi: si chiude solo quello che c'è`);
+  }
   if (!(r.prezzo > 0)) return no("prezzo", "il prezzo non è valido");
   return { ok: true, quantita: r.quantita, importo: r.quantita * r.prezzo, costo: 0, ridotta: null };
 }

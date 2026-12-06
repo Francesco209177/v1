@@ -1,6 +1,6 @@
 // La pagella: i conti della giornata, rifatti dal solo registro degli eventi.
 import type { Evento } from "./registro.ts";
-import { centesimi, type Movimento, type Posizione } from "./tipi.ts";
+import { apre, centesimi, eShort, type Movimento, type Posizione } from "./tipi.ts";
 
 export interface Pagella {
   giorno: string;
@@ -13,8 +13,12 @@ export interface Pagella {
   approvate: number;
   lasciate: number;
   scadute: number;
+  /** i movimenti come sono scritti nel portafoglio: uno short si apre con una vendita e si chiude con un acquisto */
   acquisti: number;
   vendite: number;
+  /** quante posizioni short sono state aperte, e quante richiuse: sono già contate tra vendite e acquisti */
+  short: number;
+  shortChiusi: number;
   risultato: number;
   saldo: number | null;
   aperte: string[];
@@ -35,12 +39,13 @@ export function ricostruisci(eventi: Evento[]): Fotografia | null {
   for (const e of eventi) {
     if (e.ruolo !== "esecutore" || (e.tipo !== "registrata" && e.tipo !== "riconciliata")) continue;
     const m = e.dati.movimento as Movimento;
-    if (m.lato === "compra") {
+    if (apre(m)) {
       saldo = centesimi(saldo - m.importo);
       posizioni.set(m.titolo, {
         titolo: m.titolo,
         quantita: m.quantita,
         prezzoCarico: m.prezzo,
+        ...(eShort(m) ? { verso: "short" as const } : {}),
         stop: (e.dati.stop as number | null) ?? null,
         obiettivo: (e.dati.obiettivo as number | null) ?? null,
         regola: m.regola,
@@ -48,8 +53,10 @@ export function ricostruisci(eventi: Evento[]): Fotografia | null {
         idOperazione: m.idOperazione,
       });
     } else {
-      saldo = centesimi(saldo + m.importo);
       const p = posizioni.get(m.titolo);
+      // Come nel portafoglio: il long incassa la vendita, lo short riprende l'importo messo da parte più il suo risultato.
+      const messoDaParte = p ? centesimi(p.prezzoCarico * m.quantita) : m.importo + (m.risultato ?? 0);
+      saldo = centesimi(saldo + (eShort(m) ? messoDaParte + (m.risultato ?? 0) : m.importo));
       if (p && p.quantita > m.quantita) p.quantita -= m.quantita;
       else posizioni.delete(m.titolo);
     }
@@ -82,6 +89,8 @@ export function calcolaPagella(giorno: string, eventi: Evento[]): Pagella {
     scadute: conta("sistema", "scaduta"),
     acquisti: movimenti.filter((m) => m.lato === "compra").length,
     vendite: movimenti.filter((m) => m.lato === "vendi").length,
+    short: movimenti.filter((m) => eShort(m) && apre(m)).length,
+    shortChiusi: movimenti.filter((m) => eShort(m) && !apre(m)).length,
     risultato: centesimi(movimenti.reduce((s, m) => s + (m.risultato ?? 0), 0)),
     saldo: foto?.saldo ?? null,
     aperte: foto?.posizioni.map((p) => p.titolo) ?? [],
@@ -99,7 +108,7 @@ export function testoPagella(p: Pagella): string {
     `Pareri del gestore: ${p.proponi} proponi, ${p.scarta} scarta${p.erroriCervello ? `, ${p.erroriCervello} errori del cervello` : ""}`,
     `Rifiuti del controllore: ${rifiuti || "nessuno"}`,
     `Proposte: ${p.proposte} (✅ ${p.approvate} · ❌ ${p.lasciate} · ⌛ ${p.scadute} scadute)`,
-    `Operazioni registrate: ${p.acquisti} acquisti, ${p.vendite} vendite`,
+    `Operazioni registrate: ${p.acquisti} acquisti, ${p.vendite} vendite${p.short || p.shortChiusi ? ` (short: ${p.short} ${p.short === 1 ? "aperto" : "aperti"}, ${p.shortChiusi} ${p.shortChiusi === 1 ? "richiuso" : "richiusi"})` : ""}`,
     `Risultato incassato oggi: ${p.risultato >= 0 ? "+" : ""}${p.risultato.toFixed(2)}`,
     `Saldo simulato: ${p.saldo === null ? "n.d." : p.saldo.toFixed(2)}`,
     `Posizioni ancora aperte: ${p.aperte.join(", ") || "nessuna"}`,

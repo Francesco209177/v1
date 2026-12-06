@@ -4,6 +4,7 @@ import { type Borsa, FUSO_BORSA, type Intervallo, INTERVALLO_BORSA } from "./cal
 import { daSiNo, ErroreEspressione, leggiEspressione, type Nodo, usaPosizione } from "./espressioni.ts";
 import { fusoValido, minutiDi } from "./orologio.ts";
 import { fileRegole } from "./percorsi.ts";
+import type { Verso } from "./tipi.ts";
 
 /** Un importo fisso oppure una percentuale del patrimonio. */
 export interface Quantita {
@@ -13,6 +14,8 @@ export interface Quantita {
 
 export interface Regola {
   nome: string;
+  /** long: compra e poi vende. short: vende allo scoperto e poi ricompra. Senza la riga «verso» la regola è long. */
+  verso: Verso;
   ingresso: Nodo;
   uscita: Nodo | null;
   stop: Nodo;
@@ -77,7 +80,7 @@ const CHIAVI_LIMITI: Record<string, keyof Limiti> = {
   "perdita massima settimana": "perditaSettimana",
   "silenzio massimo": "silenzioMinuti",
 };
-const CHIAVI_REGOLA = ["ingresso", "uscita", "stop", "obiettivo", "importo"];
+const CHIAVI_REGOLA = ["ingresso", "uscita", "stop", "obiettivo", "importo", "verso"];
 const CHIAVI_ORARI = ["borsa", "fuso", "mio fuso", "note del mattino", "apertura", "chiusura"];
 
 /** «1.500,50», «1500», «2,5%». Un punto seguito da tre cifre è ambiguo e si rifiuta. */
@@ -260,6 +263,12 @@ function traduci(nome: string, righe: Record<string, string>, problemi: string[]
   if (!righe.ingresso) problemi.push(`Regola ${nome}: manca «ingresso»`);
   // Senza uno stop non si può calcolare quanto costa l'operazione se va male, e il controllore non può applicare i limiti.
   if (!righe.stop) problemi.push(`Regola ${nome}: manca «stop» (serve a calcolare quanto può costare l'operazione andata male)`);
+  let verso: Verso = "long";
+  if (righe.verso) {
+    const scritto = righe.verso.trim().toLowerCase();
+    if (scritto === "long" || scritto === "short") verso = scritto;
+    else problemi.push(`Regola ${nome}, verso: «${righe.verso}» non lo conosco: scrivi long (compra e poi vende) oppure short (vende allo scoperto e poi ricompra)`);
+  }
   let importo: Quantita | null = null;
   if (righe.importo) {
     const q = leggiQuantita(righe.importo);
@@ -267,7 +276,7 @@ function traduci(nome: string, righe: Record<string, string>, problemi: string[]
     else importo = q;
   }
   if (problemi.length > prima || !ingresso || !stop) return null;
-  return { nome, ingresso, uscita, stop, obiettivo, importo, testo: righe };
+  return { nome, verso, ingresso, uscita, stop, obiettivo, importo, testo: righe };
 }
 
 export function caricaRegole(percorso = fileRegole()): Regole {

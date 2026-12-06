@@ -18,6 +18,7 @@ export function riassuntoRegole(r: Regole, adesso: Date): string[] {
   righe.push("", `Regole (${r.regole.length})`);
   for (const regola of r.regole) {
     righe.push(`  ${regola.nome}`);
+    if (regola.verso === "short") righe.push("    verso:     short (vende allo scoperto e poi ricompra: guadagna se il prezzo scende)");
     righe.push(`    ingresso:  ${regola.testo.ingresso}`);
     righe.push(`    uscita:    ${regola.testo.uscita ?? "non indicata: si esce solo per stop, obiettivo o ora di chiusura"}`);
     righe.push(`    stop:      ${regola.testo.stop}`);

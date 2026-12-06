@@ -15,7 +15,7 @@ import type { Regole } from "./regole.ts";
 import { caricaStato, type Giro, giornataNuova, salvaStato, type StatoDesk } from "./stato.ts";
 import { esamina, type SegnaleIngresso, valeAdesso } from "./tecnico.ts";
 import { type Aggiornamento, type Tasto, TASTI_PROPOSTA, type Telegram, toccoDa } from "./telegram.ts";
-import type { Barra, Lato, Movimento, Posizione, Preparazione } from "./tipi.ts";
+import { apre, type Barra, eShort, type Lato, latoIngresso, latoUscita, type Movimento, type Posizione, type Preparazione, type Verso, versoDi } from "./tipi.ts";
 
 const MINUTO = 60_000;
 /** Dopo l'apertura si aspetta qualche minuto prima di dare l'allarme per un titolo che non ha ancora prezzi. */
@@ -159,12 +159,13 @@ export class Desk {
     return existsSync(file) ? readFileSync(file, "utf8").trim() : "";
   }
 
-  private nuovoGiro(id: string, titolo: string, lato: Lato, regola: string, motivo: string, quantita: number, prezzo: number): Giro {
+  private nuovoGiro(id: string, titolo: string, lato: Lato, verso: Verso, regola: string, motivo: string, quantita: number, prezzo: number): Giro {
     const giro: Giro = {
       id,
       giorno: this.stato.giornata.giorno,
       titolo,
       lato,
+      ...(verso === "short" ? { verso } : {}),
       regola,
       motivo,
       stato: "segnale",
@@ -323,10 +324,9 @@ export class Desk {
       idGiro: giro.id,
       idPreparazione: giro.idPreparazione,
     });
-    const seguito =
-      giro.lato === "compra"
-        ? "Con /riproponi ricontrollo la regola sui prezzi di adesso."
-        : "Non ho venduto niente: la ripropongo finché la condizione resta vera.";
+    const seguito = apre(giro)
+      ? "Con /riproponi ricontrollo la regola sui prezzi di adesso."
+      : `Non ho ${eShort(giro) ? "ricomprato" : "venduto"} niente: la ripropongo finché la condizione resta vera.`;
     await this.manda(giro.id, `⌛ Proposta ${giro.idPreparazione} scaduta senza risposta: operazione abbandonata. ${seguito}`);
   }
 
@@ -443,19 +443,23 @@ export class Desk {
   async giroIngresso(s: SegnaleIngresso): Promise<void> {
     const adesso = this.adesso();
     const { regole } = this.p;
-    const id = idOperazione(s.minuto, s.titolo, "compra", s.regola, regole.orari.fuso);
+    // Il verso lo dice la regola: long si entra comprando, short si entra vendendo allo scoperto.
+    const verso = versoDi(s);
+    const short = verso === "short";
+    const id = idOperazione(s.minuto, s.titolo, latoIngresso(verso), s.regola, regole.orari.fuso);
     if (this.stato.giri[id]) return;
-    const giro = this.nuovoGiro(id, s.titolo, "compra", s.regola, "ingresso", 0, s.prezzo);
-    this.evento("tecnico", "segnale", s.titolo, `Segnale d'ingresso su ${s.titolo}: la regola «${s.regola}» è scattata a ${soldi(s.prezzo)}.`, {
+    const giro = this.nuovoGiro(id, s.titolo, latoIngresso(verso), verso, s.regola, "ingresso", 0, s.prezzo);
+    this.evento("tecnico", "segnale", s.titolo, `Segnale d'ingresso${short ? " short" : ""} su ${s.titolo}: la regola «${s.regola}» è scattata a ${soldi(s.prezzo)}.`, {
       idGiro: id,
       regola: s.regola,
+      ...(short ? { verso } : {}),
       prezzo: s.prezzo,
       stop: s.stop,
       obiettivo: s.obiettivo,
       minuto: s.minuto,
     });
     const regola = regole.regole.find((r) => r.nome === s.regola);
-    const richiesta = { titolo: s.titolo, prezzo: s.prezzo, stop: s.stop, importo: regola?.importo ?? null };
+    const richiesta = { titolo: s.titolo, ...(short ? { verso } : {}), prezzo: s.prezzo, stop: s.stop, importo: regola?.importo ?? null };
     const illeggibile: Verdetto = { ok: false, codice: "portafoglio", motivo: "non riesco a leggere il portafoglio simulato" };
 
     let quadro: Quadro;
@@ -475,7 +479,7 @@ export class Desk {
     let parere: Parere;
     try {
       parere = await this.p.cervello.gestore({
-        segnale: { titolo: s.titolo, regola: s.regola, condizione: regola?.testo.ingresso, prezzo: s.prezzo, stop: s.stop, obiettivo: s.obiettivo, ora: oraLocale(s.minuto, regole.orari.fuso) },
+        segnale: { titolo: s.titolo, regola: s.regola, ...(short ? { verso: "short: si vende allo scoperto per ricomprare più in basso" } : {}), condizione: regola?.testo.ingresso, prezzo: s.prezzo, stop: s.stop, obiettivo: s.obiettivo, ora: oraLocale(s.minuto, regole.orari.fuso) },
         noteDelMattino: this.stato.giornata.note,
         portafoglio: { saldo: quadro.saldo, patrimonio: patrimonio(quadro), operazioniOggi: quadro.movimenti.filter((m) => giornoLocale(m.ts, regole.orari.fuso) === giro.giorno).length },
         posizioni: quadro.posizioni,
@@ -517,7 +521,7 @@ export class Desk {
 
   private async giroUscita(pos: Posizione, motivo: MotivoUscita, prezzo: number, minuto: number): Promise<void> {
     if (this.stato.giornata.lasciate.includes(`${pos.titolo}:${motivo}`)) return;
-    const aperto = Object.values(this.stato.giri).some((x) => x.titolo === pos.titolo && x.lato === "vendi" && (x.stato === "in_attesa" || x.stato === "in_registrazione"));
+    const aperto = Object.values(this.stato.giri).some((x) => x.titolo === pos.titolo && !apre(x) && (x.stato === "in_attesa" || x.stato === "in_registrazione"));
     if (aperto) return;
     if (this.p.telegram.giu) {
       if (this.accendi(`muto:${pos.titolo}`)) this.evento("sistema", "uscita_in_sospeso", pos.titolo, `Su ${pos.titolo} ci sarebbe un'uscita da proporre (${motivo}), ma Telegram non risponde: la posizione resta sorvegliata.`);
@@ -525,9 +529,11 @@ export class Desk {
     }
     this.spegni(`muto:${pos.titolo}`);
     const etichetta = motivo === "regola" ? pos.regola : motivo === "stop" || motivo === "obiettivo" ? `${pos.regola}-${motivo}` : motivo;
-    const id = idOperazione(minuto, pos.titolo, "vendi", etichetta, this.p.regole.orari.fuso);
+    // Un long si chiude vendendo, uno short ricomprando.
+    const verso = versoDi(pos);
+    const id = idOperazione(minuto, pos.titolo, latoUscita(verso), etichetta, this.p.regole.orari.fuso);
     if (this.stato.giri[id]) return;
-    const giro = this.nuovoGiro(id, pos.titolo, "vendi", etichetta, motivo, pos.quantita, prezzo);
+    const giro = this.nuovoGiro(id, pos.titolo, latoUscita(verso), verso, etichetta, motivo, pos.quantita, prezzo);
     const perche = PERCHE_USCITA[motivo]!(pos);
     const daOrologio = motivo === "chiusura" || motivo === "emergenza";
     this.evento(daOrologio ? "sistema" : "tecnico", daOrologio ? "chiusura" : "segnale_uscita", pos.titolo, `Uscita da ${pos.titolo}: ${perche}.`, {
@@ -561,7 +567,7 @@ export class Desk {
   private async proponi(giro: Giro, stop: number | null, obiettivo: number | null, perche: string, dettagli: (prep: Preparazione) => string): Promise<void> {
     const adesso = this.adesso();
     const esito = await this.p.esecutore.prepara(
-      { idOperazione: giro.id, titolo: giro.titolo, lato: giro.lato, quantita: giro.quantita, prezzo: giro.prezzo, stop, obiettivo, regola: giro.regola, motivo: giro.motivo },
+      { idOperazione: giro.id, titolo: giro.titolo, lato: giro.lato, ...(giro.verso ? { verso: giro.verso } : {}), quantita: giro.quantita, prezzo: giro.prezzo, stop, obiettivo, regola: giro.regola, motivo: giro.motivo },
       adesso,
     );
     if (!esito.ok) {
@@ -645,7 +651,7 @@ export class Desk {
     if (a.scelta === "no") {
       giro.stato = "lasciata";
       await this.p.esecutore.annulla(a.idPreparazione);
-      if (giro.lato === "vendi") this.stato.giornata.lasciate.push(`${giro.titolo}:${giro.motivo}`);
+      if (!apre(giro)) this.stato.giornata.lasciate.push(`${giro.titolo}:${giro.motivo}`);
       this.evento("esecutore", "annullata", giro.titolo, `Proposta ${a.idPreparazione} lasciata stare: niente è stato registrato.`, { idGiro: giro.id, idPreparazione: a.idPreparazione });
       await rispondi("Lasciata stare.");
       await this.manda(giro.id, `❌ Lasciata stare: ${nomeOperazione(giro)}. Niente è stato registrato.`);
@@ -734,7 +740,7 @@ export class Desk {
     } else if (nome === "/stop") {
       this.stato.fermo = true;
       for (const giro of Object.values(this.stato.giri)) {
-        if (giro.stato !== "in_attesa" || giro.lato !== "compra") continue;
+        if (giro.stato !== "in_attesa" || !apre(giro)) continue;
         giro.stato = "annullata";
         if (giro.idPreparazione) await this.p.esecutore.annulla(giro.idPreparazione);
         this.evento("esecutore", "annullata", giro.titolo, `/stop: la proposta ${giro.idPreparazione} è annullata.`, { idGiro: giro.id, idPreparazione: giro.idPreparazione });
@@ -765,7 +771,7 @@ export class Desk {
         delete this.stato.bloccati[titolo];
         const pos = (await this.p.esecutore.posizioni().catch(() => [])).find((x) => x.titolo === titolo);
         this.evento("io", "sblocco", titolo, `Hai sbloccato ${titolo}.`);
-        await this.manda(null, `🔓 ${titolo} sbloccato. Nel portafoglio simulato ${pos ? `ci sono ${pos.quantita} pezzi a ${soldi(pos.prezzoCarico)}` : "non c'è nessuna posizione"} su ${titolo}.`);
+        await this.manda(null, `🔓 ${titolo} sbloccato. Nel portafoglio simulato ${pos ? `ci sono ${pos.quantita} pezzi${eShort(pos) ? " short" : ""} a ${soldi(pos.prezzoCarico)}` : "non c'è nessuna posizione"} su ${titolo}.`);
       }
     }
   }
@@ -774,7 +780,7 @@ export class Desk {
   private async riproponi(adesso: Date): Promise<void> {
     const { regole } = this.p;
     const scadute = Object.values(this.stato.giri).filter(
-      (x) => x.giorno === this.stato.giornata.giorno && x.lato === "compra" && (x.stato === "scaduta" || x.stato === "non_registrata") && !x.riproposta,
+      (x) => x.giorno === this.stato.giornata.giorno && apre(x) && (x.stato === "scaduta" || x.stato === "non_registrata") && !x.riproposta,
     );
     if (!scadute.length) {
       await this.manda(null, "Non ci sono proposte scadute da riproporre.");
@@ -793,7 +799,7 @@ export class Desk {
       if (stato !== "ok") await this.manda(vecchio.id, `Adesso i prezzi di ${vecchio.titolo} non sono affidabili (${stato}): non ripropongo.`);
       else if (vuoto) await this.manda(vecchio.id, `Su ${vecchio.titolo} ${vuoto}: oggi non ripropongo ingressi su questo titolo.`);
       else if (!segnale) await this.manda(vecchio.id, `La regola «${regola.nome}» su ${vecchio.titolo} non vale più sui prezzi di adesso: niente da riproporre.`);
-      else if (this.stato.giri[idOperazione(segnale.minuto, segnale.titolo, "compra", segnale.regola, regole.orari.fuso)]) await this.manda(vecchio.id, `Su ${vecchio.titolo} c'è già un giro in questo minuto: riprova tra un minuto.`);
+      else if (this.stato.giri[idOperazione(segnale.minuto, segnale.titolo, latoIngresso(versoDi(segnale)), segnale.regola, regole.orari.fuso)]) await this.manda(vecchio.id, `Su ${vecchio.titolo} c'è già un giro in questo minuto: riprova tra un minuto.`);
       else await this.giroIngresso(segnale);
     }
   }

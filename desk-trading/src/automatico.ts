@@ -10,7 +10,7 @@ import { conEtichetta, type OrologioMobile } from "./dimostrazione.ts";
 import { PortafoglioSimulato } from "./esecutore.ts";
 import { type DatiFoglio, didascaliaFoglio, fileFoglio, foglioOperazioni, giorniDaiMovimenti } from "./foglio.ts";
 import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria, sedutaPrima, senzaFonte } from "./fonte.ts";
-import { intestazione, soldi } from "./messaggi.ts";
+import { intestazione, nomeOperazione, soldi } from "./messaggi.ts";
 import { giornoLocale, hhmm, istante, minutiLocali, oraLocale, OrologioSpostato } from "./orologio.ts";
 import { type Ambiente, ambienteDi, dirBarre, dirBarreOggi, fileLucchetto, fileSimulato } from "./percorsi.ts";
 import { chiuse, type FonteConStorico, type FontePrezzi, FonteSalvata } from "./prezzi.ts";
@@ -19,7 +19,7 @@ import { regoleOppureEsci } from "./replay.ts";
 import { leggiChiaveFonte, leggiSegreti } from "./segreti.ts";
 import { daTenereSveglio, Sveglio } from "./sveglio.ts";
 import { type FileDaMandare, mandaFile, Telegram, TelegramFinto, type Trasporto, trasportoVero } from "./telegram.ts";
-import { type Barra, centesimi, type Movimento } from "./tipi.ts";
+import { apre, type Barra, centesimi, eShort, type Movimento, risultatoA, valoreA } from "./tipi.ts";
 import { prendiLucchetto } from "./vivo.ts";
 
 const MINUTO = 60_000;
@@ -152,7 +152,7 @@ export class Automatico {
   private fermi = new Map<string, number>();
   /** oggi: i titoli su cui il desk non propone più ingressi perché i prezzi hanno un vuoto */
   private senzaIngressi = new Set<string>();
-  /** I segnali d'acquisto che il controllore ha rifiutato oggi: con cento titoli e tre posti sono tanti. */
+  /** I segnali d'ingresso che il controllore ha rifiutato oggi: con cento titoli e tre posti sono tanti. */
   private rifiuti = { pieno: 0, altro: 0, caro: new Map<string, number>() };
 
   constructor(private o: OpzioniAutomatico) {
@@ -200,7 +200,7 @@ export class Automatico {
       this.senzaIngressi.add(vuoto[1]!);
       return true;
     }
-    const rifiuto = /⛔ Rifiutata dal controllore: compra (?:\d+ )?(\S+) a [^\n]*\nMotivo: ([^\n]*)/.exec(testo);
+    const rifiuto = /⛔ Rifiutata dal controllore: (?:compra|vendi allo scoperto) (?:\d+ )?(\S+) a [^\n]*\nMotivo: ([^\n]*)/.exec(testo);
     if (rifiuto) {
       const [, titolo, motivo] = rifiuto as unknown as [string, string, string];
       if (motivo.includes("posizioni aperte o in attesa")) this.rifiuti.pieno++;
@@ -368,23 +368,34 @@ export class Automatico {
       prezzi[p.titolo] = chiuse(barre, adesso).at(-1)?.c ?? p.prezzoCarico;
     }
     const incassato = centesimi(somma(oggi.map((m) => m.risultato ?? 0)));
-    const inSospeso = centesimi(somma(posizioni.map((p) => (prezzi[p.titolo]! - p.prezzoCarico) * p.quantita)));
-    const patrimonio = centesimi(saldo + somma(posizioni.map((p) => prezzi[p.titolo]! * p.quantita)));
+    const inSospeso = centesimi(somma(posizioni.map((p) => risultatoA(p, prezzi[p.titolo]!))));
+    const patrimonio = centesimi(saldo + somma(posizioni.map((p) => valoreA(p, prezzi[p.titolo]!))));
     const quanti = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`;
-    const conta = (ms: Movimento[]) => `${quanti(ms.filter((m) => m.lato === "compra").length, "acquisto", "acquisti")}, ${quanti(ms.filter((m) => m.lato === "vendi").length, "vendita", "vendite")}`;
+    // Finché si lavora solo long si parla di acquisti e vendite. Con gli short in mezzo, di entrate e uscite: uno short entra vendendo.
+    const conShort = this.o.regole.regole.some((r) => r.verso === "short") || posizioni.some(eShort);
+    const conta = (ms: Movimento[]) => {
+      const entrate = ms.filter(apre);
+      const uscite = ms.length - entrate.length;
+      if (!ms.some(eShort)) return `${quanti(entrate.length, "acquisto", "acquisti")}, ${quanti(uscite, "vendita", "vendite")}`;
+      const short = entrate.filter(eShort).length;
+      return `${quanti(entrate.length, "entrata", "entrate")} (${entrate.length - short} long, ${short} short), ${quanti(uscite, "uscita", "uscite")}`;
+    };
     const righe = [`${titolo} — ${da === null && this.fineDetta === giorno ? "oggi" : "oggi finora"}: ${esitoInChiaro(centesimi(incassato + inSospeso))}`];
     if (da !== null) {
       const recenti = oggi.filter((m) => m.ts > da);
       righe.push(recenti.length ? `Nell'ultima ora: ${conta(recenti)}` : "Nell'ultima ora: nessuna operazione");
       for (const m of recenti.slice(-RIGHE_OPERAZIONI)) {
-        righe.push(`  ${oraLocale(m.ts, orari.fuso)} ${m.lato} ${m.quantita} ${m.titolo} a ${soldi(m.prezzo)}${m.risultato === null ? "" : ` → ${conSegno(m.risultato)}`}`);
+        righe.push(`  ${oraLocale(m.ts, orari.fuso)} ${nomeOperazione(m)}${m.risultato === null ? "" : ` → ${conSegno(m.risultato)}`}`);
       }
       if (recenti.length > RIGHE_OPERAZIONI) righe.push(`  (le ultime ${RIGHE_OPERAZIONI} di ${recenti.length})`);
     }
     righe.push(`Da stamattina: ${conta(oggi)} · incassato ${conSegno(incassato)}`);
     if (posizioni.length) {
-      righe.push(`Ancora aperte (${conSegno(inSospeso)} se si vendessero adesso):`);
-      for (const p of posizioni) righe.push(`  ${p.quantita} ${p.titolo} ${p.quantita === 1 ? "comprata" : "comprate"} a ${soldi(p.prezzoCarico)}, adesso ${soldi(prezzi[p.titolo]!)} (${conSegno(centesimi((prezzi[p.titolo]! - p.prezzoCarico) * p.quantita))})`);
+      righe.push(`Ancora aperte (${conSegno(inSospeso)} se si ${posizioni.some(eShort) ? "chiudessero" : "vendessero"} adesso):`);
+      for (const p of posizioni) {
+        const come = eShort(p) ? `${p.quantita === 1 ? "venduta" : "vendute"} allo scoperto` : p.quantita === 1 ? "comprata" : "comprate";
+        righe.push(`  ${p.quantita} ${p.titolo} ${come} a ${soldi(p.prezzoCarico)}, adesso ${soldi(prezzi[p.titolo]!)} (${conSegno(centesimi(risultatoA(p, prezzi[p.titolo]!)))})`);
+      }
     } else righe.push("Ancora aperte: nessuna");
     if (this.fermi.size) {
       const elenco = [...this.fermi].sort((a, b) => b[1] - a[1]);
@@ -393,7 +404,7 @@ export class Automatico {
     }
     if (this.senzaIngressi.size) {
       const elenco = [...this.senzaIngressi];
-      righe.push(`Oggi senza nuovi acquisti, perché i loro prezzi hanno un vuoto: ${elenco.slice(0, TITOLI_IN_ELENCO).join(", ")}${elenco.length > TITOLI_IN_ELENCO ? ` e altri ${elenco.length - TITOLI_IN_ELENCO}` : ""}`);
+      righe.push(`Oggi senza nuovi ${conShort ? "ingressi" : "acquisti"}, perché i loro prezzi hanno un vuoto: ${elenco.slice(0, TITOLI_IN_ELENCO).join(", ")}${elenco.length > TITOLI_IN_ELENCO ? ` e altri ${elenco.length - TITOLI_IN_ELENCO}` : ""}`);
     }
     const { pieno, altro, caro } = this.rifiuti;
     const troppoCari = [...caro.values()].reduce((a, b) => a + b, 0);
@@ -404,7 +415,7 @@ export class Automatico {
         troppoCari ? `${troppoCari} perché nemmeno un pezzo stava nei limiti (${[...caro.keys()].slice(0, TITOLI_IN_ELENCO).join(", ")}${caro.size > TITOLI_IN_ELENCO ? ` e altri ${caro.size - TITOLI_IN_ELENCO}` : ""})` : null,
         altro ? `${altro} per gli altri limiti di REGOLE.md` : null,
       ].filter((x) => x !== null);
-      righe.push(`Oggi il controllore ha rifiutato ${totale} ${totale === 1 ? "segnale" : "segnali"} d'acquisto: ${perche.join(", ")}`);
+      righe.push(`Oggi il controllore ha rifiutato ${totale} ${totale === 1 ? "segnale" : "segnali"} ${conShort ? "d'ingresso" : "d'acquisto"}: ${perche.join(", ")}`);
     }
     righe.push(`Patrimonio di prova: ${soldi(patrimonio)} (partito da ${soldi(limiti.capitale)}: ${conSegno(centesimi(patrimonio - limiti.capitale))})`);
     if (this.ritardoMin) righe.push(`In differita di ${this.ritardoMin} minuti rispetto alla borsa.`);
@@ -427,7 +438,7 @@ export class Automatico {
       regole: this.o.regole,
       movimenti,
       giornate: giorniDaiMovimenti(movimenti, this.o.regole.orari.fuso),
-      patrimonio: centesimi(saldo + somma(posizioni.map((p) => prezzi[p.titolo]! * p.quantita))),
+      patrimonio: centesimi(saldo + somma(posizioni.map((p) => valoreA(p, prezzi[p.titolo]!)))),
       prezzi,
     };
     return { nome: basename(fileFoglio("prova-automatica")), contenuto: foglioOperazioni(dati), didascalia: didascaliaFoglio(dati) };

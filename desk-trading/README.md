@@ -125,8 +125,9 @@ bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Te
   giornata con pochi titoli, circa mezz'ora con cento titoli e quattro mesi di giornate: prima di partire lo dice.
 - **Il foglio Excel** (`dati/storico.xlsx`; sul desk del Nasdaq `dati/storico-nasdaq.xlsx`) lo scrive lo storico
   alla fine, e se il bot è configurato lo manda anche su Telegram (`--senza-telegram` per non mandarlo). Dentro:
-  «In breve» (guadagnato o perso, e i conti), «Operazioni» (un acquisto con la sua vendita per riga: ore, prezzi,
-  pezzi, risultato, come è uscita), «Giorno per giorno», «Per titolo» e «Come leggere». È un `.xlsx` scritto dal
+  «In breve» (guadagnato o perso, e i conti, con long e short contati anche separati), «Operazioni» (un'operazione per
+  riga, dall'entrata all'uscita: se era long o short, ore, prezzi, pezzi, risultato, come è uscita), «Giorno per
+  giorno», «Per titolo» e «Come leggere». È un `.xlsx` scritto dal
   programma senza librerie (`src/xlsx.ts`); i totali sono formule, col valore già calcolato accanto. Resta sul mio
   computer: `dati/*.xlsx` non entra in git.
 - **Sera** è il desk per chi di giorno non può guardare il telefono. Va lanciata a borsa chiusa (la fonte chiude la
@@ -265,6 +266,7 @@ non va e non parte. Se una regola non si traduce in un calcolo preciso, si ferma
 
 ## Regole d'ingresso e d'uscita
 ### nome-della-regola
+- verso: long | short                                         facoltativo: senza, la regola è long
 - ingresso: (una condizione: quando scatta il segnale)        obbligatoria
 - uscita: (una condizione: quando propone di uscire)          facoltativa
 - stop: (un prezzo)                                           obbligatorio
@@ -289,6 +291,29 @@ non va e non parte. Se una regola non si traduce in un calcolo preciso, si ferma
 - apertura: HH:MM                  (ora della borsa: da quando può proporre)
 - chiusura: HH:MM                  (ora della borsa: da qui propone di chiudere tutto)
 ```
+
+**Long e short.** Una regola `long` compra e poi rivende: guadagna se il prezzo sale. Una regola `short` vende allo
+scoperto e poi ricompra: guadagna se il prezzo scende. Il verso non lo sceglie nessuno al momento: lo dice la regola che
+scatta. Per una regola short lo `stop` va scritto **sopra** il prezzo e l'`obiettivo` **sotto** (per esempio
+`stop: chiusura * 1.03` e `obiettivo: chiusura * 0.995`): con lo stop dalla parte sbagliata il controllore rifiuta
+l'ingresso. Una coppia di regole che entra long quando il titolo sale e short quando scende:
+
+```markdown
+### piu-15-su-ieri
+- ingresso: incrocia_sopra(chiusura, chiusura_ieri * 1.015)
+- stop: chiusura * 0.97
+- obiettivo: chiusura * 1.005
+
+### meno-15-su-ieri
+- verso: short
+- ingresso: incrocia_sotto(chiusura, chiusura_ieri * 0.985)
+- stop: chiusura * 1.03
+- obiettivo: chiusura * 0.995
+```
+
+Su Telegram uno short si legge «Vendo allo scoperto 20 ALFA a 98.00?» all'ingresso e «Ricompro 20 ALFA a 96.00?»
+all'uscita; `/stato` lo chiama «short». Vale tutto quello che vale per un long: i limiti, una posizione per titolo, la
+chiusura all'ora di `REGOLE.md`, e soprattutto il tocco, senza il quale non si registra niente.
 
 Il vocabolario delle condizioni e dei prezzi (tutto calcolato sulle barre a un minuto già chiuse):
 
@@ -334,8 +359,15 @@ per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT
 
 ## Scelte fatte dove il contratto non dice, e limiti che conosco
 
-- Solo acquisti e poi vendite (niente vendite allo scoperto), una posizione per titolo, ingressi sul fronte del segnale
-  (la regola deve passare da falsa a vera).
+- Una posizione per titolo, long oppure short, mai tutte e due insieme; ingressi sul fronte del segnale (la regola deve
+  passare da falsa a vera).
+- **Lo short c'è perché l'ho chiesto io**, e cambia una riga del contratto («niente vendite allo scoperto»): vale solo
+  sul portafoglio simulato, e solo per le regole che scrivono `verso: short`. Resta **niente leva**: per uno short il
+  portafoglio mette da parte l'intero importo venduto, come per un acquisto, e lo restituisce alla chiusura col guadagno
+  o meno la perdita; i soldi di uno short non si possono spendere altrove. Una vendita senza posizione e senza regola
+  short resta rifiutata. Dal vero uno short costa di più di quello che si vede qui: c'è il prestito dei titoli, non
+  tutti i titoli si possono vendere allo scoperto in ogni momento, e se il prezzo salta sopra lo stop la perdita non ha
+  il tetto che ha un acquisto.
 - Le uscite (stop, obiettivo, regola, chiusura, emergenza) non passano dal gestore, ma hanno comunque bisogno del tocco.
   Una chiusura rifiutata non viene riproposta lo stesso giorno per lo stesso motivo; stop e obiettivo restano sorvegliati.
 - Il portafoglio simulato registra al prezzo della proposta: niente spread, niente commissioni, niente scostamenti.

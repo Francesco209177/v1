@@ -1,7 +1,7 @@
 // L'esecutore: l'unico pezzo che può registrare un'operazione. Un'unica implementazione, il portafoglio simulato.
 import { existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { centesimi, type Movimento, type OperazioneProposta, type Posizione, type Preparazione, type Tocco } from "./tipi.ts";
+import { apre, centesimi, eShort, type Movimento, type OperazioneProposta, type Posizione, type Preparazione, risultatoA, type Tocco } from "./tipi.ts";
 
 /** Dal contratto: una preparazione vale 10 minuti. */
 export const DURATA_PREPARAZIONE_MS = 10 * 60_000;
@@ -113,15 +113,23 @@ export class PortafoglioSimulato implements Esecutore {
       if (!Number.isInteger(op.quantita) || op.quantita <= 0 || !(op.prezzo > 0)) {
         return { ok: false, codice: "non_valida", motivo: "quantità o prezzo non validi" };
       }
-      if (op.lato === "compra") {
-        const impegnato = somma(attive.filter((p) => p.lato === "compra").map((p) => p.quantita * p.prezzo));
+      const pos = l.posizioni[op.titolo];
+      if (apre(op)) {
+        // Long o short, chi entra mette da parte tutto l'importo: lo short non libera soldi da spendere altrove.
+        const impegnato = somma(attive.filter(apre).map((p) => p.quantita * p.prezzo));
         if (op.quantita * op.prezzo > l.saldo - impegnato + 1e-9) {
           return { ok: false, codice: "fondi", motivo: "il saldo non basta: niente leva" };
         }
+        if (pos && eShort(pos) !== eShort(op)) {
+          return { ok: false, codice: "non_valida", motivo: `su ${op.titolo} c'è già una posizione ${eShort(pos) ? "short" : "long"}: prima si chiude quella` };
+        }
       } else {
-        const inVendita = somma(attive.filter((p) => p.lato === "vendi" && p.titolo === op.titolo).map((p) => p.quantita));
-        if (op.quantita > (l.posizioni[op.titolo]?.quantita ?? 0) - inVendita) {
-          return { ok: false, codice: "scoperto", motivo: "non si vende più di quello che c'è: niente vendite allo scoperto" };
+        // Si chiude solo quello che c'è, e nel suo verso: una vendita senza posizione non diventa uno short per sbaglio.
+        const inUscita = somma(attive.filter((p) => !apre(p) && p.titolo === op.titolo).map((p) => p.quantita));
+        const tenuti = pos && eShort(pos) === eShort(op) ? pos.quantita : 0;
+        if (op.quantita > tenuti - inUscita) {
+          const motivo = eShort(op) ? "non si ricompra più di quello che è stato venduto allo scoperto" : "non si vende più di quello che c'è: allo scoperto si entra solo con una regola short";
+          return { ok: false, codice: "scoperto", motivo };
         }
       }
       const id = `P-${String(++l.contatore).padStart(5, "0")}`;
@@ -151,16 +159,19 @@ export class PortafoglioSimulato implements Esecutore {
         return { esito: "scaduta", motivo: "il tocco è arrivato dopo la scadenza" };
       }
       const importo = centesimi(p.quantita * p.prezzo);
+      const short = eShort(p);
       let risultato: number | null = null;
-      if (p.lato === "compra") {
+      if (apre(p)) {
         if (importo > l.saldo + 1e-9) return { esito: "errore", motivo: "il saldo non basta più" };
         const prima = l.posizioni[p.titolo];
+        if (prima && eShort(prima) !== short) return { esito: "errore", motivo: "sul titolo c'è una posizione nel verso opposto" };
         const quantita = (prima?.quantita ?? 0) + p.quantita;
         const prezzoCarico = prima ? (prima.prezzoCarico * prima.quantita + p.prezzo * p.quantita) / quantita : p.prezzo;
         l.posizioni[p.titolo] = {
           titolo: p.titolo,
           quantita,
           prezzoCarico,
+          ...(short ? { verso: "short" as const } : {}),
           stop: p.stop,
           obiettivo: p.obiettivo,
           regola: p.regola,
@@ -170,11 +181,12 @@ export class PortafoglioSimulato implements Esecutore {
         l.saldo = centesimi(l.saldo - importo);
       } else {
         const pos = l.posizioni[p.titolo];
-        if (!pos || pos.quantita < p.quantita) return { esito: "errore", motivo: "la posizione non c'è più" };
-        risultato = centesimi((p.prezzo - pos.prezzoCarico) * p.quantita);
+        if (!pos || pos.quantita < p.quantita || eShort(pos) !== short) return { esito: "errore", motivo: "la posizione non c'è più" };
+        risultato = centesimi(risultatoA({ ...pos, quantita: p.quantita }, p.prezzo));
+        // Il long incassa quello che vende. Lo short riprende l'importo messo da parte all'ingresso, più il guadagno o meno la perdita.
+        l.saldo = centesimi(l.saldo + (short ? centesimi(pos.prezzoCarico * p.quantita) + risultato : importo));
         pos.quantita -= p.quantita;
         if (pos.quantita === 0) delete l.posizioni[p.titolo];
-        l.saldo = centesimi(l.saldo + importo);
       }
       const movimento: Movimento = {
         idOperazione: p.idOperazione,
@@ -182,6 +194,7 @@ export class PortafoglioSimulato implements Esecutore {
         ts: +adesso,
         titolo: p.titolo,
         lato: p.lato,
+        ...(short ? { verso: "short" as const } : {}),
         quantita: p.quantita,
         prezzo: p.prezzo,
         importo,

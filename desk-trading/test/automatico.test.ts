@@ -95,11 +95,13 @@ interface Scena {
   storia?: boolean;
   /** le chiusure ufficiali di ieri che la fonte sa dare, per titolo */
   chiusure?: Record<string, number>;
+  /** altre regole al posto di quelle solite */
+  regole?: string;
 }
 
 async function palco(scena: Scena = {}) {
   const [casa, cartella] = [cartellaNuova(), cartellaNuova()];
-  const regole = leggiRegole(REGOLE_AUTOMATICA);
+  const regole = leggiRegole(scena.regole ?? REGOLE_AUTOMATICA);
   let adesso = alle(scena.inizio ?? "08:58") + 5000;
   const vero = () => adesso;
   const orologio = new OrologioSpostato(adesso, vero);
@@ -210,6 +212,51 @@ describe("la prova automatica", () => {
     const perMinuto = new Map<number, number>();
     for (const t of p.fonte.richieste) perMinuto.set(Math.floor(t / MINUTO), (perMinuto.get(Math.floor(t / MINUTO)) ?? 0) + 1);
     expect(Math.max(...perMinuto.values())).toBeLessThanOrEqual(p.regole.titoli.length);
+  });
+
+  test("con una regola short entra anche vendendo allo scoperto, e nel riepilogo long e short si leggono separati", async () => {
+    const giu = ["### gradino-giu-ieri", "- verso: short", "- ingresso: incrocia_sotto(chiusura, chiusura_ieri * 0.99)", "- stop: chiusura * 1.02", "- obiettivo: chiusura * 0.99"].join("\n");
+    const p = await palco({ regole: REGOLE_AUTOMATICA.replace("## Limiti", `${giu}\n\n## Limiti`) });
+    await p.prova.avvia();
+    // ALFA scende sotto il −1% da ieri: short. Poi scende ancora fino all'obiettivo: si ricompra in guadagno.
+    p.prezzo("ALFA", "09:10", 9.8);
+    p.prezzo("ALFA", "09:20", 9.7);
+    // BETA sale sopra il +1%: long, e resta aperta. GAMMA scende: un altro short, che resta aperto.
+    p.prezzo("BETA", "09:30", 20.4);
+    p.prezzo("GAMMA", "09:40", 4.94);
+    p.prezzo("GAMMA", "09:50", 4.92);
+    await p.fino("10:01");
+
+    const movimenti = await p.prova.esecutore.movimenti();
+    expect(movimenti.map((m) => `${oraLocale(m.ts, FUSO)} ${m.lato} ${m.verso ?? "long"} ${m.titolo}`)).toEqual(["09:11 vendi short ALFA", "09:21 compra short ALFA", "09:31 compra long BETA", "09:41 vendi short GAMMA"]);
+    const [entrata, uscita] = movimenti;
+    expect(uscita!.motivo).toBe("obiettivo");
+    expect(uscita!.risultato).toBeCloseTo((9.8 - 9.7) * entrata!.quantita, 2);
+    expect(p.aMe.some((t) => t.includes("Proposta P-50001 — VENDI ALLO SCOPERTO") && t.includes("ALFA a 9.80"))).toBe(true);
+    expect(p.aMe.some((t) => t.includes("Proposta P-50002 — RICOMPRA") && t.includes("Venduti allo scoperto a 9.80"))).toBe(true);
+    // Niente leva: i due short e il long hanno tutti messo da parte il loro importo.
+    const [beta, gamma] = [movimenti[2]!, movimenti[3]!];
+    expect(await p.prova.esecutore.saldo()).toBeCloseTo(5000 + uscita!.risultato! - beta.importo - gamma.importo, 2);
+
+    const r = p.aMe.find((t) => t.includes("⏱ Riepilogo delle 10:00"))!;
+    // In sospeso: BETA long resta dov'era comprata, GAMMA short guadagna perché è scesa da 4.94 a 4.92.
+    const inSospeso = (4.94 - 4.92) * gamma.quantita;
+    expect(r).toContain(`oggi finora: GUADAGNATO +${(uscita!.risultato! + inSospeso).toFixed(2)}`);
+    expect(r).toContain("Nell'ultima ora: 3 entrate (1 long, 2 short), 1 uscita");
+    expect(r).toContain(`09:11 vendi allo scoperto ${entrata!.quantita} ALFA a 9.80`);
+    expect(r).toContain(`09:21 ricompra ${entrata!.quantita} ALFA a 9.70 → +${uscita!.risultato!.toFixed(2)}`);
+    expect(r).toContain(`Ancora aperte (+${inSospeso.toFixed(2)} se si chiudessero adesso):`);
+    expect(r).toContain(`${beta.quantita} BETA comprate a 20.40, adesso 20.40 (+0.00)`);
+    expect(r).toContain(`${gamma.quantita} GAMMA vendute allo scoperto a 4.94, adesso 4.92 (+${inSospeso.toFixed(2)})`);
+    expect(r).toContain(`Patrimonio di prova: ${(5000 + uscita!.risultato! + inSospeso).toFixed(2)}`);
+
+    // A fine giornata si richiude tutto: lo short ricomprando. E nel foglio Excel c'è scritto chi era long e chi short.
+    await p.fino("17:20");
+    const tutti = await p.prova.esecutore.movimenti();
+    expect(tutti.slice(4).map((m) => `${m.lato} ${m.verso ?? "long"} ${m.titolo} ${m.motivo}`).sort()).toEqual(["compra short GAMMA chiusura", "vendi long BETA chiusura"]);
+    expect(await p.prova.esecutore.posizioni()).toEqual([]);
+    expect(p.fogli).toHaveLength(1);
+    expect(p.fogli[0]!.didascalia).toContain("(3 chiuse: 1 long e 2 short)");
   });
 
   test("alla chiusura vende quello che resta, manda la pagella e il conto finale, e salva le barre vere", async () => {
