@@ -68,6 +68,9 @@ class FonteLenta implements FontePrezzi {
   /** true: oggi non arriva niente */
   muta = false;
   richieste: number[] = [];
+  /** quante richieste sono state aperte insieme, al massimo */
+  insieme = 0;
+  private aperte = 0;
 
   constructor(
     private copione: Copione,
@@ -76,6 +79,10 @@ class FonteLenta implements FontePrezzi {
 
   async barre(titolo: string, _adesso: Date): Promise<Barra[]> {
     this.richieste.push(this.vero());
+    this.insieme = Math.max(this.insieme, ++this.aperte);
+    // La risposta non è immediata, come sulla rete vera.
+    await Promise.resolve();
+    this.aperte--;
     if (this.muta) return [];
     const fino = this.vero() - this.ritardoMs;
     return this.copione.tutte(titolo).filter((b) => b.t + MINUTO <= fino && b.t >= fino - 120 * MINUTO);
@@ -333,6 +340,21 @@ describe("la prova automatica", () => {
     expect(chieste[0]).toContain(`/api/eod/ENI.MI?from=${VENERDI}&to=${VENERDI}`);
     expect(await fonte.chiusuraDelGiorno("VUOTO.MI", VENERDI)).toBeNull();
     expect(await fonte.chiusuraDelGiorno("ENI.MI", GIORNO)).toBeNull();
+  });
+
+  test("i prezzi dei titoli li chiede insieme, non uno alla volta, e sempre una volta sola al minuto", async () => {
+    const p = await palco();
+    await p.prova.avvia();
+    await p.fino("08:59");
+    // Prima dell'apertura non chiede niente.
+    expect(p.fonte.richieste).toHaveLength(0);
+    p.prezzo("ALFA", "09:10", 10.2);
+    await p.fino("09:20");
+    expect(p.fonte.insieme).toBe(p.regole.titoli.length);
+    const perMinuto = new Map<number, number>();
+    for (const t of p.fonte.richieste) perMinuto.set(Math.floor(t / MINUTO), (perMinuto.get(Math.floor(t / MINUTO)) ?? 0) + 1);
+    expect(Math.max(...perMinuto.values())).toBe(p.regole.titoli.length);
+    expect(operazioni(await p.prova.esecutore.movimenti())).toEqual(["compra ALFA"]);
   });
 
   test("un titolo che scambia poco non mi riempie Telegram: i prezzi fermi stanno raccolti nel riepilogo", async () => {

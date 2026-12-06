@@ -47,6 +47,13 @@ export async function scarica(o: OpzioniScarica): Promise<EsitoScarica> {
   const { fuso } = o.regole.orari;
   const questa = lunediDi(giornoLocale(o.adesso, fuso));
   const esito: EsitoScarica = { scritte: 0, saltate: 0, vuoti: [] };
+  // Dove lo storico manca si prova ancora a prendere gli ultimi minuti dal vivo: la riga del «non c'è» si dice solo se va male anche lì.
+  const nonCe = new Map<string, string>();
+  const manca = (titolo: string, riga: string) => {
+    esito.vuoti.push(titolo);
+    if (o.settimana) di(riga);
+    else nonCe.set(titolo, riga);
+  };
   for (const titolo of o.regole.titoli) {
     const file = (lunedi: string) => join(o.cartella, lunedi, `${titolo}.json`);
     // La settimana in corso non è mai finita: si aggiorna sempre, senza perdere quello che c'è.
@@ -61,8 +68,7 @@ export async function scarica(o: OpzioniScarica): Promise<EsitoScarica> {
       const a = new Date(Math.min(+istante(aggiungiGiorni(mancano.at(-1)!, 7), 0, fuso), +o.adesso));
       const barre = (await o.fonte.storico(titolo, da, a)).filter((b) => mancano.includes(lunediDi(giornoLocale(b.t, fuso))));
       if (!barre.length) {
-        esito.vuoti.push(titolo);
-        di(`${titolo}: la fonte non ha dato nessuna barra da un minuto per ${mancano.length === 1 ? `la settimana del ${mancano[0]}` : `le settimane dal ${mancano[0]} al ${mancano.at(-1)}`}.`);
+        manca(titolo, `${titolo}: la fonte non ha dato nessuna barra da un minuto per ${mancano.length === 1 ? `la settimana del ${mancano[0]}` : `le settimane dal ${mancano[0]} al ${mancano.at(-1)}`}.`);
         continue;
       }
       const trovate = [...new Set(barre.map((b) => lunediDi(giornoLocale(b.t, fuso))))].sort();
@@ -73,17 +79,15 @@ export async function scarica(o: OpzioniScarica): Promise<EsitoScarica> {
       const giornate = new Set(barre.map((b) => giornoLocale(b.t, fuso))).size;
       di(`${titolo}: ${barre.length} barre, ${giornate} ${giornate === 1 ? "giornata" : "giornate"}, dal ${giornoLocale(barre[0]!.t, fuso)} al ${giornoLocale(barre.at(-1)!.t, fuso)}.`);
     } catch (e) {
-      esito.vuoti.push(titolo);
-      di(`${titolo}: ${e instanceof ErroreFonte ? e.message : "errore imprevisto"}.`);
+      manca(titolo, `${titolo}: ${e instanceof ErroreFonte ? e.message : "errore imprevisto"}.`);
     }
   }
   // Dove lo storico non c'è: almeno gli ultimi minuti dell'ultima seduta finita, se la fonte dal vivo li ha ancora.
   if (!o.settimana) {
     for (const titolo of esito.vuoti) {
       const riga = await salvaCodaDiIeri(o.fonte, titolo, { cartella: o.cartella, fuso, borsa: o.regole.orari.borsa }, o.adesso);
-      if (!riga) continue;
-      di(riga);
-      (esito.code ??= []).push(titolo);
+      di(riga ?? nonCe.get(titolo)!);
+      if (riga) (esito.code ??= []).push(titolo);
     }
   }
   return esito;
@@ -102,7 +106,8 @@ if (import.meta.main) {
     const esito = await scarica({ fonte, regole, cartella: dirBarre(), adesso: new Date(), settimana, forza: process.argv.includes("--forza"), di: (riga) => console.log(riga) });
     console.log(`\nFatto: ${esito.scritte} file di settimana scritti, ${esito.saltate} già presenti e lasciati stare.`);
     if (esito.vuoti.length) {
-      console.log(`Senza le settimane passate: ${esito.vuoti.join(", ")}. Su questi titoli replay e addestramento non possono girare finché le giornate non le salva il desk dal vivo, una al giorno.`);
+      const quali = esito.vuoti.length === regole.titoli.length && esito.vuoti.length > 5 ? `tutti e ${esito.vuoti.length} i titoli` : esito.vuoti.join(", ");
+      console.log(`Le settimane passate la fonte non le ha per ${quali}: lì replay e addestramento non possono girare finché le giornate non le salva il desk dal vivo, una al giorno.`);
       const tutteLeCode = esito.vuoti.every((t) => esito.code?.includes(t));
       if (tutteLeCode) console.log("Per partire dal vivo però basta così: di ogni titolo ho salvato gli ultimi minuti dell'ultima seduta, quindi la «chiusura di ieri» c'è.");
       else {

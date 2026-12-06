@@ -359,9 +359,21 @@ describe("dove lo storico non c'è (Milano su EODHD): gli ultimi minuti di ieri 
     const righe: string[] = [];
     const esito = await scarica({ fonte: senzaStorico(), regole: REGOLE_MILANO, cartella, adesso: new Date(quando(DOMENICA, "19:00")), di: (r) => righe.push(r) });
     expect(esito).toEqual({ scritte: 0, saltate: 0, vuoti: ["ENI.MI", "ENEL.MI"], code: ["ENI.MI", "ENEL.MI"] });
-    expect(righe.filter((r) => r.includes("la fonte non conosce questo titolo"))).toHaveLength(2);
+    // Se la coda c'è, il «non conosce questo titolo» dello storico non si dice: spaventa per niente.
+    expect(righe.filter((r) => r.includes("la fonte non conosce questo titolo"))).toHaveLength(0);
     expect(righe.filter((r) => r.includes("salvati, così la chiusura di ieri c'è"))).toHaveLength(2);
+    expect(righe).toHaveLength(2);
     expect(new FonteSalvata(cartella).giorni("ENEL.MI", ROMA)).toEqual([VEN]);
+  });
+
+  test("bun run scarica: se non c'è nemmeno la coda di ieri, il titolo che manca lo dice", async () => {
+    const cartella = join(cartellaNuova(), "barre");
+    const righe: string[] = [];
+    const viva = senzaStorico();
+    viva.tutte = minuti(GIO, "09:00", "17:30", 20);
+    const esito = await scarica({ fonte: viva, regole: REGOLE_MILANO, cartella, adesso: new Date(quando(DOMENICA, "19:00")), di: (r) => righe.push(r) });
+    expect(esito).toEqual({ scritte: 0, saltate: 0, vuoti: ["ENI.MI", "ENEL.MI"] });
+    expect(righe).toEqual(["ENI.MI: ENI.MI: la fonte non conosce questo titolo.", "ENEL.MI: ENEL.MI: la fonte non conosce questo titolo."]);
   });
 });
 

@@ -38,6 +38,8 @@ const FINESTRA_RIEPILOGO_MIN = 5;
 const RIGHE_OPERAZIONI = 12;
 /** Quanti titoli al massimo si elencano in una riga del riepilogo. */
 const TITOLI_IN_ELENCO = 12;
+/** Quante richieste di prezzi partono insieme: una alla volta, con 40 titoli e una fonte lenta, il minuto non basterebbe. */
+const RICHIESTE_INSIEME = 8;
 
 const somma = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 const conSegno = (x: number) => `${x >= 0 ? "+" : ""}${soldi(x)}`;
@@ -240,9 +242,25 @@ export class Automatico {
     const inSeduta = !borsaChiusa(giorno, orari.borsa) && ora >= orari.apertura && ora < orari.chiusura && !inIntervallo(ora, orari.intervallo);
     // Finché non si sa se i prezzi arrivano in tempo il desk aspetta: così non perde i minuti dell'apertura.
     if (!this.tarato && inSeduta && !(await this.tara(vero, giorno))) return;
+    await this.scalda(this.o.orologio.adesso());
     await this.desk.minuto();
     await this.approva();
     await this.forseRiepilogo();
+  }
+
+  /**
+   * Chiede i prezzi di tutti i titoli, pochi insieme: il desk poi li trova già pronti per quel minuto.
+   * Resta una richiesta a titolo al minuto. Fuori dagli orari non chiede niente.
+   */
+  private async scalda(adesso: Date): Promise<void> {
+    const { orari, titoli } = this.o.regole;
+    const ora = minutiLocali(adesso, orari.fuso);
+    if (borsaChiusa(giornoLocale(adesso, orari.fuso), orari.borsa) || ora < orari.apertura || ora >= orari.chiusura || inIntervallo(ora, orari.intervallo)) return;
+    const coda = [...titoli];
+    const uno = async () => {
+      for (let t = coda.shift(); t !== undefined; t = coda.shift()) await this.desk.prezzi.barre(t, adesso);
+    };
+    await Promise.all(Array.from({ length: RICHIESTE_INSIEME }, uno));
   }
 
   /**
@@ -254,6 +272,7 @@ export class Automatico {
     const apertura = +istante(giorno, orari.apertura, orari.fuso);
     const dallApertura = vero - apertura;
     const fini: number[] = [];
+    await this.scalda(new Date(vero));
     for (const titolo of titoli) {
       const { barre } = await this.desk.prezzi.barre(titolo, new Date(vero));
       const ultima = chiuse(barre, new Date(vero)).at(-1);
