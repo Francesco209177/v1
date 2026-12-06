@@ -63,6 +63,8 @@ bun run desk                              # dal vivo, sul portafoglio simulato, 
 bun run accendi                           # dal vivo come servizio: parte ora e a ogni avvio del PC
 bun run spegni                            # lo spegne e toglie l'avvio automatico
 bun run stato                             # acceso o spento, e le ultime righe che ha scritto
+bun run tokyo <comando>                   # lo stesso comando (regole, fonte, scarica, replay, addestramento, web, desk)
+                                          #   sui file del desk di Tokyo, separati da quelli del desk di sempre
 ```
 
 - **Replay** e **addestramento** usano Telegram e utente finti, scrivono in `~/.desk-trading/replay/` e
@@ -214,7 +216,7 @@ non va e non parte. Se una regola non si traduce in un calcolo preciso, si ferma
 - silenzio massimo: … minuti       (se non rispondo per così tanto, il desk va in pausa)
 
 ## Orari
-- borsa: NYSE | MILANO | XETRA | CONTINUA
+- borsa: NYSE | MILANO | XETRA | TOKYO | CONTINUA
 - fuso: …                          (serve solo con CONTINUA)
 - mio fuso: …                      (facoltativo, es. Europe/Rome: i messaggi mostrano anche la mia ora; senza, vale quello del computer)
 - note del mattino: HH:MM          (facoltativa)
@@ -244,6 +246,7 @@ Finché non ci sono abbastanza minuti per calcolare una regola, quella regola no
 | registro degli eventi | `~/.desk-trading/eventi/AAAA-MM-GG.jsonl` (una riga per evento: `ts, ruolo, tipo, titolo, testo, dati`) |
 | pagelle e appunti | `~/.desk-trading/diario/` |
 | barre salvate | `dati/barre/` (fuori da git) |
+| il desk di Tokyo (`bun run tokyo …`) | `REGOLE.tokyo.md`, `dati/barre-tokyo/`, `~/.desk-trading-tokyo/` (tutti fuori da git) |
 
 Variabili d'ambiente: `DESK_HOME` (al posto di `~/.desk-trading`), `DESK_REGOLE`, `DESK_DATI`, `DESK_MODELLO` (il modello
 per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT`.
@@ -275,6 +278,15 @@ per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT
   come sospetto per qualche minuto, cioè niente segnali e niente uscite finché i prezzi non si assestano.
 - Calendario delle borse calcolato per regola (festività fisse e mobili); le sedute ridotte del NYSE sono trattate come
   chiuse; chiusure straordinarie non previste.
+- **Tokyo** (`borsa: TOKYO`): fuso `Asia/Tokyo`, festività giapponesi con le regole in vigore dal 2022 (confrontate nei
+  test con l'elenco ufficiale della borsa per 2026 e 2027) e l'intervallo di metà seduta, 11:30–12:30, in cui non si
+  scambia. Nell'intervallo il desk aspetta: niente proposte, niente allarmi per i prezzi fermi, e un «Procedi» toccato
+  lì non registra niente (la proposta scade da sola). L'intervallo è un fatto della borsa, come le festività: non si
+  scrive in `REGOLE.md`. Gli importi di `REGOLE.md` sono nella valuta dei prezzi, quindi per Tokyo in yen; il desk
+  conta i pezzi uno per uno e non conosce il lotto minimo di 100 azioni della borsa vera.
+- **Tokyo dal vivo non parte**: nessuna delle fonti che il desk sa leggere dà i minuti di Tokyo in tempo reale, e con
+  prezzi più vecchi di 3 minuti il desk non propone niente. `bun run desk` e `bun run fonte` lo dicono. Le giornate già
+  chiuse si possono rivedere con `bun run replay` se le barre al minuto sono in `dati/barre`.
 - Dopo la pagella della sera il desk smette di chiedere prezzi fino all'apertura successiva.
 - La prova del canale (`bun run prova`) è una mia lettura di «avvia il desk in modalità prova» della guida: prova
   Telegram da solo, senza regole e senza prezzi, così si può fare subito.

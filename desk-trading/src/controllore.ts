@@ -1,5 +1,5 @@
 // Il controllore: applica i limiti di REGOLE.md. È codice: nessun parere può fargli cambiare idea.
-import { borsaChiusa } from "./calendario.ts";
+import { borsaChiusa, inIntervallo } from "./calendario.ts";
 import { giornoLocale, hhmm, lunediDi, minutiLocali } from "./orologio.ts";
 import type { Quantita, Regole } from "./regole.ts";
 import type { Movimento, Posizione, Preparazione } from "./tipi.ts";
@@ -79,6 +79,9 @@ export function verificaIngresso(r: RichiestaIngresso, q: Quadro): Verdetto {
   if (chiusa) return no("orari", `oggi la borsa è chiusa (${chiusa})`);
   if (ora < orari.apertura || ora >= orari.chiusura) {
     return no("orari", `fuori dagli orari di REGOLE.md (${hhmm(orari.apertura)}–${hhmm(orari.chiusura)})`);
+  }
+  if (inIntervallo(ora, orari.intervallo)) {
+    return no("orari", `la borsa è nell'intervallo di metà seduta (${hhmm(orari.intervallo!.da)}–${hhmm(orari.intervallo!.a)}): non si scambia`);
   }
   if (q.posizioni.some((p) => p.titolo === r.titolo)) return no("doppia", `c'è già una posizione aperta su ${r.titolo}`);
   if (q.preparazioni.some((p) => p.titolo === r.titolo)) return no("doppia", `c'è già una proposta in attesa su ${r.titolo}`);

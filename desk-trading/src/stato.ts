@@ -39,6 +39,8 @@ export interface Giornata {
   giorno: string;
   chiusaDetta: boolean;
   aperturaDetta: boolean;
+  /** nei file di stato scritti prima che il desk conoscesse l'intervallo di metà seduta non c'è */
+  intervalloDetto?: boolean;
   noteFatte: boolean;
   note: NotaMattino[];
   chiusuraDetta: boolean;
@@ -66,6 +68,7 @@ export const giornataNuova = (giorno: string): Giornata => ({
   giorno,
   chiusaDetta: false,
   aperturaDetta: false,
+  intervalloDetto: false,
   noteFatte: false,
   note: [],
   chiusuraDetta: false,

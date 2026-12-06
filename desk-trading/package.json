@@ -11,6 +11,7 @@
     "addestramento": "bun run src/addestramento.ts",
     "web": "bun run src/web.ts",
     "prova": "bun run src/prova.ts",
+    "tokyo": "bun run src/tokyo.ts",
     "desk": "bun run src/vivo.ts",
     "accendi": "bun run src/servizio.ts accendi",
     "spegni": "bun run src/servizio.ts spegni",

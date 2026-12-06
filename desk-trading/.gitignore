@@ -2,4 +2,7 @@
 CONTRATTO.md
 # Le barre scaricate sono una copia personale: le fonti di prezzi hanno condizioni d'uso proprie.
 dati/barre/
+dati/barre-tokyo/
+# Le regole del desk di Tokyo sono mie, come quelle che scrivo in REGOLE.md: restano sul mio computer.
+REGOLE.tokyo.md
 node_modules/

@@ -1,14 +1,33 @@
 // I giorni di borsa chiusa. Le festività della borsa non sono le nostre: stanno qui, con un test.
 import { giornoSettimana } from "./orologio.ts";
 
-export type Borsa = "NYSE" | "MILANO" | "XETRA" | "CONTINUA";
+export type Borsa = "NYSE" | "MILANO" | "XETRA" | "TOKYO" | "CONTINUA";
 
 export const FUSO_BORSA: Record<Borsa, string | null> = {
   NYSE: "America/New_York",
   MILANO: "Europe/Rome",
   XETRA: "Europe/Berlin",
+  TOKYO: "Asia/Tokyo",
   CONTINUA: null,
 };
+
+/** Un intervallo dentro la giornata, in minuti dalla mezzanotte nel fuso della borsa: da «da» compreso ad «a» escluso. */
+export interface Intervallo {
+  da: number;
+  a: number;
+}
+
+/** L'intervallo di metà seduta: a Tokyo dalle 11:30 alle 12:30 non si scambia. È un fatto della borsa, come le sue festività. */
+export const INTERVALLO_BORSA: Partial<Record<Borsa, Intervallo>> = {
+  TOKYO: { da: 11 * 60 + 30, a: 12 * 60 + 30 },
+};
+
+export const inIntervallo = (minuti: number, intervallo: Intervallo | null): boolean => intervallo !== null && minuti >= intervallo.da && minuti < intervallo.a;
+
+/** Quanti millisecondi di quel tratto di tempo cadono dentro l'intervallo di metà seduta di quel giorno. */
+export function dentroIntervallo(daMs: number, aMs: number, inizioIntervalloMs: number, fineIntervalloMs: number): number {
+  return Math.max(0, Math.min(aMs, fineIntervalloMs) - Math.max(daMs, inizioIntervalloMs));
+}
 
 const due = (n: number) => String(n).padStart(2, "0");
 const data = (anno: number, mese: number, giorno: number) =>
@@ -84,6 +103,48 @@ function europea(anno: number, fisse: [number, number, string][]): Map<string, s
   return f;
 }
 
+/** Gli equinozi secondo l'osservatorio giapponese: la formula vale dal 1980 al 2099. */
+function equinozio(anno: number, base: number): number {
+  return Math.floor(base + 0.242194 * (anno - 1980) - Math.floor((anno - 1980) / 4));
+}
+
+/** Le feste nazionali giapponesi con le regole in vigore dal 2022, più i giorni in cui la borsa chiude per conto suo. */
+function tokyo(anno: number): Map<string, string> {
+  const nazionali = new Map<string, string>([
+    [data(anno, 1, 1), "Capodanno"],
+    [ennesimo(anno, 1, 1, 2), "Giorno della maggiore età"],
+    [data(anno, 2, 11), "Fondazione dello Stato"],
+    [data(anno, 2, 23), "Compleanno dell'imperatore"],
+    [data(anno, 3, equinozio(anno, 20.8431)), "Equinozio di primavera"],
+    [data(anno, 4, 29), "Giorno di Showa"],
+    [data(anno, 5, 3), "Festa della Costituzione"],
+    [data(anno, 5, 4), "Giorno del verde"],
+    [data(anno, 5, 5), "Festa dei bambini"],
+    [ennesimo(anno, 7, 1, 3), "Giorno del mare"],
+    [data(anno, 8, 11), "Giorno della montagna"],
+    [ennesimo(anno, 9, 1, 3), "Rispetto per gli anziani"],
+    [data(anno, 9, equinozio(anno, 23.2488)), "Equinozio d'autunno"],
+    [ennesimo(anno, 10, 1, 2), "Giorno dello sport"],
+    [data(anno, 11, 3), "Giorno della cultura"],
+    [data(anno, 11, 23), "Ringraziamento per il lavoro"],
+  ]);
+  const f = new Map(nazionali);
+  // Una festa di domenica si recupera il primo giorno dopo che non sia festa.
+  for (const [giorno, nome] of nazionali) {
+    if (giornoSettimana(giorno) !== 7) continue;
+    let dopo = sposta(giorno, 1);
+    while (nazionali.has(dopo)) dopo = sposta(dopo, 1);
+    f.set(dopo, `${nome} (recupero)`);
+  }
+  // Un giorno feriale stretto tra due feste nazionali è festa anche lui.
+  for (const giorno of nazionali.keys()) {
+    const inMezzo = sposta(giorno, 1);
+    if (!f.has(inMezzo) && nazionali.has(sposta(giorno, 2)) && giornoSettimana(inMezzo) !== 7) f.set(inMezzo, "festa tra due feste");
+  }
+  for (const [mese, giorno] of [[1, 2], [1, 3], [12, 31]] as const) f.set(data(anno, mese, giorno), "chiusura di fine anno della borsa");
+  return f;
+}
+
 const COMUNI: [number, number, string][] = [
   [1, 1, "Capodanno"],
   [5, 1, "Festa del lavoro"],
@@ -102,9 +163,11 @@ function feste(borsa: Borsa, anno: number): Map<string, string> {
     f =
       borsa === "NYSE"
         ? nyse(anno)
-        : borsa === "MILANO"
-          ? europea(anno, [...COMUNI, [8, 15, "Ferragosto"]])
-          : europea(anno, COMUNI);
+        : borsa === "TOKYO"
+          ? tokyo(anno)
+          : borsa === "MILANO"
+            ? europea(anno, [...COMUNI, [8, 15, "Ferragosto"]])
+            : europea(anno, COMUNI);
     memo.set(chiave, f);
   }
   return f;

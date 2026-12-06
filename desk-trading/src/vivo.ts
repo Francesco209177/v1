@@ -63,12 +63,12 @@ if (import.meta.main) {
   const regole = regoleOppureEsci();
   try {
     const segreti = leggiSegreti();
-    const indicata = fonteDalVivo();
+    const indicata = fonteDalVivo(undefined, regole.orari.borsa);
     if (!prendiLucchetto()) throw new Error("Il desk è già in esecuzione: non ne parte un secondo sullo stesso portafoglio.");
     const ambiente = ambienteDi("vivo");
     const orologio = new OrologioVero();
     // La fonte dà solo gli ultimi minuti: le giornate passate e i minuti di oggi già visti li tiene il desk.
-    const dove: DoveViva = { cartella: dirBarre(), cartellaOggi: dirBarreOggi(ambiente), fuso: regole.orari.fuso, borsa: regole.orari.borsa, apertura: regole.orari.apertura };
+    const dove: DoveViva = { cartella: dirBarre(), cartellaOggi: dirBarreOggi(ambiente), fuso: regole.orari.fuso, borsa: regole.orari.borsa, apertura: regole.orari.apertura, intervallo: regole.orari.intervallo };
     for (const riga of await recuperaStoria(indicata, regole.titoli, dove, orologio.adesso())) console.log(riga);
     const fonte = new FonteViva(indicata, dove);
     const desk = new Desk({

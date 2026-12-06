@@ -1,6 +1,6 @@
 // Legge REGOLE.md. Ogni scelta di trading arriva da lì: qui non c'è nessun valore di riserva.
 import { readFileSync } from "node:fs";
-import { type Borsa, FUSO_BORSA } from "./calendario.ts";
+import { type Borsa, FUSO_BORSA, type Intervallo, INTERVALLO_BORSA } from "./calendario.ts";
 import { daSiNo, ErroreEspressione, leggiEspressione, type Nodo, usaPosizione } from "./espressioni.ts";
 import { fusoValido, minutiDi } from "./orologio.ts";
 import { fileRegole } from "./percorsi.ts";
@@ -41,6 +41,8 @@ export interface Orari {
   note: number | null;
   apertura: number;
   chiusura: number;
+  /** l'intervallo di metà seduta della borsa, se ne ha uno: lì dentro non si scambia e il desk aspetta */
+  intervallo: Intervallo | null;
 }
 
 export interface Regole {
@@ -226,7 +228,7 @@ export function leggiRegole(testo: string): Regole {
       perditaSettimana: limiti.perditaSettimana!,
       silenzioMinuti: intero("silenzioMinuti", "silenzio massimo"),
     },
-    orari: { borsa, fuso, mioFuso, note, apertura: apertura ?? 0, chiusura: chiusura ?? 0 },
+    orari: { borsa, fuso, mioFuso, note, apertura: apertura ?? 0, chiusura: chiusura ?? 0, intervallo: INTERVALLO_BORSA[borsa] ?? null },
   };
   if (problemi.length) throw new ErroreRegole(problemi);
   return esito;

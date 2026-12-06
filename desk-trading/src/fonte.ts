@@ -1,7 +1,7 @@
 // La fonte dei prezzi dal vivo. Il contratto dice «dalla fonte che indico»: la indico io con «bun run fonte», dopo averne letto le condizioni.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Borsa, borsaChiusa } from "./calendario.ts";
+import { type Borsa, borsaChiusa, dentroIntervallo, type Intervallo } from "./calendario.ts";
 import { chiaveCredibile, FonteEodhd } from "./eodhd.ts";
 import { aggiungiGiorni, giornoLocale, hhmm, istante, minutiLocali, oraLocale } from "./orologio.ts";
 import { casaDesk } from "./percorsi.ts";
@@ -27,6 +27,8 @@ export interface FonteNota {
   cosa: string[];
   /** dove si leggono le condizioni d'uso e i prezzi */
   condizioni: string[];
+  /** le borse di cui dà i minuti in tempo reale: sulle altre, dal vivo, il desk non parte */
+  borse: Borsa[];
   crea: (chiaveSegreta: string) => FonteConStorico;
 }
 
@@ -40,7 +42,9 @@ export const FONTI: FonteNota[] = [
       "Le sigle sono le loro: il codice di Borsa Italiana più «.MI» (ENI.MI, ENEL.MI, ISP.MI). In REGOLE.md i titoli vanno scritti così.",
       "Le loro condizioni lasciano a un privato tenere e analizzare i dati per sé, e vietano di passarli ad altri. Avvertono anche che i dati possono non essere esatti né sempre puntuali.",
       "Serve la chiave («API token») che trovi nella tua pagina personale sul loro sito: è un segreto come il token del bot.",
+      "In tempo reale il desk ci legge solo le borse americane e quelle europee. Tokyo no: per quella borsa non c'è, tra le fonti che il desk sa leggere, nessuna che dia i minuti in tempo reale.",
     ],
+    borse: ["NYSE", "MILANO", "XETRA"],
     condizioni: ["https://eodhd.com/financial-apis/terms-conditions", "https://eodhd.com/pricing"],
     crea: (chiaveSegreta) => new FonteEodhd(chiaveSegreta),
   },
@@ -70,10 +74,18 @@ export function indicaFonte(chiave: string, casa = casaDesk(), adesso = new Date
   writeFileSync(fileFonte(casa), `${JSON.stringify({ fonte: chiave, indicata_il: adesso.toISOString().slice(0, 10) }, null, 2)}\n`);
 }
 
-/** La fonte indicata, pronta a rispondere. Se non è indicata, o le manca la chiave, lo dice e non ne usa un'altra. */
-export function fonteDalVivo(casa = casaDesk()): FonteConStorico {
+/** Perché quella fonte non serve per quella borsa, oppure null. Di una borsa «CONTINUA» non si sa niente, e si lascia provare. */
+export function nonCopre(nota: FonteNota, borsa: Borsa): string | null {
+  if (borsa === "CONTINUA" || nota.borse.includes(borsa)) return null;
+  return `${nota.nome} non dà i minuti in tempo reale della borsa ${borsa} (il desk ci legge solo ${nota.borse.join(", ")}). Con prezzi vecchi di più di 3 minuti il desk non propone niente: dal vivo, su ${borsa}, non parte. Le giornate già chiuse si possono rivedere con «bun run replay», se le barre sono in dati/barre.`;
+}
+
+/** La fonte indicata, pronta a rispondere. Se non è indicata, non copre la borsa di REGOLE.md o le manca la chiave, lo dice e non ne usa un'altra. */
+export function fonteDalVivo(casa = casaDesk(), borsa?: Borsa): FonteConStorico {
   const nota = fonteIndicata(casa);
   if (!nota) throw new ErroreFonte(NON_INDICATA, "configurazione");
+  const scoperta = borsa ? nonCopre(nota, borsa) : null;
+  if (scoperta) throw new ErroreFonte(scoperta, "configurazione");
   const chiaveSegreta = leggiChiaveFonte(join(casa, "secrets.json"));
   if (!chiaveSegreta) throw new ErroreFonte(`Hai indicato ${nota.nome} come fonte dei prezzi, ma manca la sua chiave: salvala con «bun run fonte ${nota.chiave} --ho-letto», mai in chat.`, "configurazione");
   return nota.crea(chiaveSegreta);
@@ -90,6 +102,8 @@ export interface DoveViva {
   borsa: Borsa;
   /** minuti dalla mezzanotte, nel fuso della borsa */
   apertura: number;
+  /** l'intervallo di metà seduta della borsa, se ne ha uno: lì i minuti mancano per forza */
+  intervallo?: Intervallo | null;
 }
 
 /** L'ultima giornata di borsa prima di quel giorno. */
@@ -179,8 +193,11 @@ export class FonteViva implements FontePrezzi {
     if (!barre.length) return null;
     const apertura = +istante(giorno, this.dove.apertura, fuso);
     if (barre[0]!.t - apertura > TOLLERANZA_APERTURA_MS) return `i prezzi di oggi cominciano alle ${oraLocale(barre[0]!.t, fuso)}, non dall'apertura`;
+    const pausa = this.dove.intervallo ? ([+istante(giorno, this.dove.intervallo.da, fuso), +istante(giorno, this.dove.intervallo.a, fuso)] as const) : null;
     for (let i = 1; i < barre.length; i++) {
-      if (barre[i]!.t - barre[i - 1]!.t > BUCO_MS && barre[i]!.t > apertura) {
+      // Il vuoto dell'intervallo di metà seduta non è un vuoto: lì la borsa non scambia.
+      const vuoto = barre[i]!.t - barre[i - 1]!.t - (pausa ? dentroIntervallo(barre[i - 1]!.t + MINUTO, barre[i]!.t, pausa[0], pausa[1]) : 0);
+      if (vuoto > BUCO_MS && barre[i]!.t > apertura) {
         return `oggi mancano i prezzi tra le ${oraLocale(barre[i - 1]!.t + MINUTO, fuso)} e le ${oraLocale(barre[i]!.t, fuso)}`;
       }
     }
@@ -251,7 +268,11 @@ export function raccontaControllo(esiti: EsitoTitolo[], regole: Regole, adesso: 
   const { fuso, borsa, apertura, chiusura } = regole.orari;
   const giorno = giornoLocale(adesso, fuso);
   const ora = minutiLocali(adesso, fuso);
-  const chiusa = borsaChiusa(giorno, borsa) ?? (ora < apertura + 5 ? "non ha ancora aperto" : ora >= chiusura ? "ha già chiuso" : null);
+  const { intervallo } = regole.orari;
+  // Nei primi minuti dopo l'intervallo, come nei primi dopo l'apertura, un prezzo vecchio non dice niente sulla fonte.
+  const inPausa = intervallo !== null && ora >= intervallo.da && ora < intervallo.a + 5;
+  const chiusa =
+    borsaChiusa(giorno, borsa) ?? (ora < apertura + 5 ? "non ha ancora aperto" : ora >= chiusura ? "ha già chiuso" : inPausa ? "è nell'intervallo di metà seduta" : null);
   const righe = esiti.map((e) => {
     if (e.stato === "errore") return `✋ ${e.titolo}: ${e.errore}`;
     if (e.stato === "vuoto") return `✋ ${e.titolo}: la fonte non ha dato nessun prezzo. La sigla è scritta come la vuole la fonte?`;
@@ -274,13 +295,18 @@ export function raccontaControllo(esiti: EsitoTitolo[], regole: Regole, adesso: 
 
 // ───────────────────────────── bun run fonte
 
-async function controllaAdesso(fonte: FontePrezzi): Promise<void> {
+async function controllaAdesso(fonte: FontePrezzi, nota: FonteNota): Promise<void> {
   let regole: Regole;
   try {
     regole = caricaRegole();
   } catch (e) {
     if (!(e instanceof ErroreRegole)) throw e;
     console.log("REGOLE.md non è ancora completo: non so su quali titoli provare la fonte. Sistemalo («bun run regole») e rilancia «bun run fonte».");
+    return;
+  }
+  const scoperta = nonCopre(nota, regole.orari.borsa);
+  if (scoperta) {
+    console.log(`✋ ${scoperta}`);
     return;
   }
   const adesso = new Date();
@@ -301,7 +327,7 @@ if (import.meta.main) {
         console.log("\nUna fonte va bene se dà le barre da un minuto con meno di 3 minuti di ritardo e se le sue condizioni permettono a un programma di leggerle.");
       } else {
         console.log(`Fonte dei prezzi indicata: ${indicata.nome}.`);
-        await controllaAdesso(fonteDalVivo());
+        await controllaAdesso(fonteDalVivo(), indicata);
       }
     } else if (azione === "togli") {
       rmSync(fileFonte(), { force: true });
@@ -335,7 +361,7 @@ if (import.meta.main) {
       salvaChiaveFonte(chiaveSegreta);
       indicaFonte(nota.chiave);
       console.log(verificata ? `Fatto: la fonte dei prezzi è ${nota.nome}, e la chiave funziona (non la mostro).\n` : `Fatto: la fonte dei prezzi è ${nota.nome}. La chiave è salvata ma non ho potuto provarla: la fonte adesso non risponde.\n`);
-      await controllaAdesso(fonte);
+      await controllaAdesso(fonte, nota);
     } else {
       console.error(`Non conosco «${azione}». Uso: bun run fonte            (dice quale fonte è indicata e prova i prezzi)\n     bun run fonte ${FONTI[0]!.chiave}      (cosa c'è da sapere, poi come indicarla)\n     bun run fonte togli      (toglie la fonte e la sua chiave)`);
       process.exit(1);

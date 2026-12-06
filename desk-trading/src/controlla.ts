@@ -1,4 +1,5 @@
 // «bun run regole»: legge REGOLE.md e dice cosa ha capito, oppure tutto quello che non va. Non accende niente.
+import { basename } from "node:path";
 import { borsaChiusa } from "./calendario.ts";
 import { giornoLocale, hhmm, istante, oraLocale } from "./orologio.ts";
 import { fileRegole } from "./percorsi.ts";
@@ -38,9 +39,13 @@ export function riassuntoRegole(r: Regole, adesso: Date): string[] {
   righe.push(`  note del mattino: ${o.note === null ? "non richieste" : hhmm(o.note)}`);
   righe.push(`  apertura:         ${hhmm(o.apertura)} (da qui può proporre)`);
   righe.push(`  chiusura:         ${hhmm(o.chiusura)} (da qui propone di chiudere tutto)`);
+  if (o.intervallo) righe.push(`  intervallo:       ${hhmm(o.intervallo.da)}–${hhmm(o.intervallo.a)} (la borsa non scambia: il desk aspetta)`);
   const oggi = giornoLocale(adesso, o.fuso);
   const mia = (minuti: number) => oraLocale(istante(oggi, minuti, o.fuso), o.mioFuso);
-  if (o.mioFuso !== o.fuso) righe.push(`  Sul tuo orologio (${o.mioFuso}), oggi: dalle ${mia(o.apertura)} alle ${mia(o.chiusura)}.`);
+  if (o.mioFuso !== o.fuso) {
+    const pausa = o.intervallo ? `, con l'intervallo dalle ${mia(o.intervallo.da)} alle ${mia(o.intervallo.a)}` : "";
+    righe.push(`  Sul tuo orologio (${o.mioFuso}), oggi: dalle ${mia(o.apertura)} alle ${mia(o.chiusura)}${pausa}.`);
+  }
   const chiusa = borsaChiusa(oggi, o.borsa);
   if (chiusa) righe.push(`  Oggi la borsa è chiusa (${chiusa}).`);
   return righe;
@@ -51,7 +56,7 @@ if (import.meta.main) {
     const regole = caricaRegole();
     console.log(`✅ ${fileRegole()} si legge. Ecco cosa ha capito il desk:\n`);
     console.log(riassuntoRegole(regole, new Date()).join("\n"));
-    console.log("\nSe una riga non dice quello che intendevi, correggi REGOLE.md e rilancia «bun run regole».");
+    console.log(`\nSe una riga non dice quello che intendevi, correggi ${basename(fileRegole())} e rilancia.`);
   } catch (e) {
     if (!(e instanceof ErroreRegole)) throw e;
     console.error(`✋ ${fileRegole()} non si può ancora usare. ${conta(e.problemi.length, "cosa", "cose")} da sistemare:\n`);

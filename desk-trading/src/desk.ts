@@ -1,7 +1,7 @@
 // Il desk: mette in fila i pezzi. Segnale → gestore → controllore → preparazione → messaggio → mio tocco → registrazione.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { borsaChiusa } from "./calendario.ts";
+import { borsaChiusa, inIntervallo } from "./calendario.ts";
 import { type Appunto, type Cervello, ErroreCervello, type Parere, rigaAppunto } from "./cervello.ts";
 import { patrimonio, type Quadro, type Verdetto, verificaIngresso, verificaUscita } from "./controllore.ts";
 import type { Esecutore, EsitoRegistra } from "./esecutore.ts";
@@ -273,7 +273,15 @@ export class Desk {
         g.aperturaDetta = true;
         this.evento("sistema", "apertura", null, `Il desk comincia a guardare i prezzi (${hhmm(orari.apertura)}–${hhmm(orari.chiusura)}).`);
       }
-      await this.giroTitoli(adesso, this.stato.fermo ? "emergenza" : "operativo");
+      if (inIntervallo(ora, orari.intervallo)) {
+        // Nell'intervallo di metà seduta la borsa non scambia: i prezzi fermi sono normali, e non c'è niente da proporre né da chiudere.
+        if (!g.intervalloDetto) {
+          g.intervalloDetto = true;
+          const { da, a } = orari.intervallo!;
+          this.evento("sistema", "intervallo", null, `La borsa è nell'intervallo di metà seduta (${hhmm(da)}–${hhmm(a)}): il desk aspetta, senza proposte e senza allarmi.`);
+          await this.manda(null, `☕ La borsa è nell'intervallo di metà seduta: fino alle ${hhmm(a)} (ora della borsa) non si scambia e il desk aspetta.`);
+        }
+      } else await this.giroTitoli(adesso, this.stato.fermo ? "emergenza" : "operativo");
     } else if (this.stato.fermo) {
       await this.giroTitoli(adesso, "emergenza");
     }
@@ -361,7 +369,11 @@ export class Desk {
     this.spegni("portafoglio");
     const inPortafoglio = posizioni.map((x) => x.titolo);
     const daGuardare = modo === "operativo" ? [...new Set([...regole.titoli, ...inPortafoglio])] : inPortafoglio;
-    const dopoApertura = minutiLocali(adesso, regole.orari.fuso) - regole.orari.apertura;
+    const ora = minutiLocali(adesso, regole.orari.fuso);
+    const dopoApertura = ora - regole.orari.apertura;
+    const { intervallo } = regole.orari;
+    // Appena finito l'intervallo l'ultimo prezzo è per forza quello di prima: si aspetta qualche minuto, come all'apertura.
+    const appenaRipresa = intervallo !== null && ora >= intervallo.a && ora - intervallo.a < TOLLERANZA_APERTURA_MIN;
 
     for (const titolo of daGuardare) {
       const pos = posizioni.find((x) => x.titolo === titolo) ?? null;
@@ -372,7 +384,7 @@ export class Desk {
 
       const esame = esamina(titolo, barre, regole, adesso, pos);
       if (esame.stato === "fermo" || esame.stato === "vuoto") {
-        const daSegnalare = pos !== null || this.conPrezziOggi.has(titolo) || dopoApertura >= TOLLERANZA_APERTURA_MIN;
+        const daSegnalare = !appenaRipresa && (pos !== null || this.conPrezziOggi.has(titolo) || dopoApertura >= TOLLERANZA_APERTURA_MIN);
         if (daSegnalare && this.accendi(`fermo:${titolo}`)) {
           const da = esame.ultima ? `l'ultimo è delle ${oraLocale(esame.ultima.t + MINUTO, regole.orari.fuso)}` : "non ne è arrivato nessuno";
           this.evento("tecnico", "prezzo_fermo", titolo, `Prezzi di ${titolo} fermi (${da}): nessun segnale finché non ripartono.`);
@@ -624,6 +636,11 @@ export class Desk {
     if (giro.scadeAlle !== null && a.ricevutoAlle > giro.scadeAlle) {
       await rispondi("Proposta scaduta: non registro niente.");
       return this.scade(giro);
+    }
+    const { orari } = this.p.regole;
+    if (a.scelta === "si" && inIntervallo(minutiLocali(this.adesso(), orari.fuso), orari.intervallo)) {
+      // Nell'intervallo nessuno scambia: registrare adesso sarebbe inventare un prezzo. La proposta resta lì e scade da sola.
+      return rispondi(`La borsa è nell'intervallo di metà seduta fino alle ${hhmm(orari.intervallo!.a)}: adesso non registro niente.`);
     }
     if (a.scelta === "no") {
       giro.stato = "lasciata";
