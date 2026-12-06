@@ -37,6 +37,8 @@ export interface FonteConStorico extends FontePrezzi {
   /** fin dove arrivano, all'indietro, le sue barre da un minuto */
   giorniDiStorico: number;
   storico(titolo: string, da: Date, a: Date): Promise<Barra[]>;
+  /** La chiusura ufficiale di una giornata passata, per chi la sa dare: null se quel giorno non c'è. */
+  chiusuraDelGiorno?(titolo: string, giorno: string): Promise<number | null>;
 }
 
 const CAMPI = ["t", "o", "h", "l", "c", "v"] as const;

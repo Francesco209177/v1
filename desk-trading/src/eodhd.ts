@@ -8,6 +8,7 @@ const MINUTO = 60_000;
 const GIORNO = 24 * 60 * MINUTO;
 const VIVO = "https://ws.eodhistoricaldata.com/history";
 const STORICO = "https://eodhd.com/api/intraday/";
+const GIORNALIERO = "https://eodhd.com/api/eod/";
 /** Lo storico al minuto si chiede al massimo per 120 giorni alla volta. */
 const GIORNI_PER_RICHIESTA = 100;
 const PAUSA_SE_TROPPE_MS = 2 * MINUTO;
@@ -110,5 +111,14 @@ export class FonteEodhd implements FonteConStorico {
       tutte.push(...leggiStoriche(corpo, titolo));
     }
     return validaBarre(tutte, titolo).filter(inSeduta(mercato));
+  }
+
+  /** La chiusura ufficiale di una giornata passata (un numero solo, non i minuti), oppure null se la fonte non ce l'ha. */
+  async chiusuraDelGiorno(titolo: string, giorno: string): Promise<number | null> {
+    const { storico } = mercatoDi(titolo);
+    const corpo = await this.chiedi(`${GIORNALIERO}${encodeURIComponent(storico)}?from=${giorno}&to=${giorno}&period=d&fmt=json&api_token=${encodeURIComponent(this.chiave)}`, titolo);
+    const riga = (elenco(corpo, titolo) as Record<string, unknown>[]).find((r) => r?.date === giorno);
+    const chiusura = riga?.close;
+    return typeof chiusura === "number" && Number.isFinite(chiusura) && chiusura > 0 ? chiusura : null;
   }
 }

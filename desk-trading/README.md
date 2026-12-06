@@ -66,6 +66,9 @@ bun run web                               # la sala operativa: http://127.0.0.1:
 bun run prova                             # la prova del canale Telegram, a desk spento  [--minuti N]
 bun run dimostrazione                     # una giornata finta di dieci minuti sul mio Telegram: prezzi e orario inventati,
                                           #   portafoglio di prova. Per capire come funziona, anche senza fonte dei prezzi
+bun run automatico                        # prova automatica: prezzi veri di oggi, portafoglio di prova, e ogni proposta
+                                          #   approvata da un utente finto. Su Telegram: i fatti, un riepilogo a ogni ora,
+                                          #   la pagella  [--senza-gestore] [--da-capo]
 bun run desk                              # dal vivo, sul portafoglio simulato, in questo terminale (Ctrl-C per spegnere)
 bun run accendi                           # dal vivo come servizio: parte ora e a ogni avvio del PC
 bun run spegni                            # lo spegne e toglie l'avvio automatico
@@ -88,6 +91,22 @@ bun run tokyo <comando>                   # lo stesso comando (regole, fonte, sc
   vengono saltati. **Il risultato della pagella della dimostrazione non dice niente su come va la regola**: i prezzi
   sono inventati apposta per far vedere un guadagno e una perdita. Se le regole di `REGOLE.md` non scattano con un
   gradino in su fino al 2,5% su un titolo fermo, il comando lo dice e non parte.
+- **Prova automatica**: è il replay fatto in diretta. Gira il desk vero sui prezzi veri di oggi (la fonte scelta con
+  `bun run fonte`), ma al posto mio c'è un utente finto che tocca «Procedi» su ogni proposta, subito. Nel desk non
+  cambia niente: senza un tocco non si registra niente, solo che qui il tocco è finto, come nel replay; per questo il
+  portafoglio è un altro (`~/.desk-trading/replay/automatica/`, proposte da `P-50001`) e quello del desk non viene
+  mai toccato. Il portafoglio di prova continua da un giorno all'altro (`--da-capo` lo azzera). Sul Telegram vero
+  arriva una copia di quello che il desk dice (proposta e registrazione, allarmi, pagella), senza tasti, più un
+  riepilogo a ogni ora intera — per prima cosa se oggi si è guadagnato o perso — e il conto finale alla chiusura; ogni
+  messaggio comincia con «🤖 PROVA AUTOMATICA · ogni proposta la approvo io». Comandi: `/stato` e `/stop`. All'avvio
+  prova se Claude Code risponde: se sì ogni segnale passa dal parere del gestore, se no valgono le regole da sole e lo
+  dice (`--senza-gestore` le sceglie apposta). **Se i prezzi arrivano in ritardo** (più di due minuti e mezzo, fino a
+  45) lavora in differita: l'orologio del desk resta indietro di quel tanto, lo dice, e le ore dei messaggi sono
+  quelle della borsa; il limite dei 3 minuti del contratto resta com'è, si misura sull'orologio spostato. Una fonte
+  così va bene per questa prova, non per il desk vero. Se i prezzi di oggi non arrivano proprio lo dice e resta la
+  strada di `bun run sera`. **Se della seduta di ieri la fonte non ha i minuti**, come «chiusura di ieri» usa la
+  chiusura ufficiale di quel giorno (un prezzo vero, uno solo: resta in memoria, non finisce in `dati/barre`) e lo
+  scrive all'avvio. Si fa a desk spento e si lascia aperto il terminale: Ctrl-C la ferma.
 - **Replay** e **addestramento** usano Telegram e utente finti, scrivono in `~/.desk-trading/replay/` e
   `~/.desk-trading/addestramento/` e non toccano mai i file del vivo. L'addestramento scrive le pagelle e gli appunti
   (`~/.desk-trading/diario/appunti.md`, al massimo dieci, ognuno con giornata e titolo).

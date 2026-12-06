@@ -14,6 +14,7 @@
     "web": "bun run src/web.ts",
     "prova": "bun run src/prova.ts",
     "dimostrazione": "bun run src/dimostrazione.ts",
+    "automatico": "bun run src/automatico.ts",
     "tokyo": "bun run src/tokyo.ts",
     "desk": "bun run src/vivo.ts",
     "accendi": "bun run src/servizio.ts accendi",
