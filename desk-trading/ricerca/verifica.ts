@@ -158,25 +158,22 @@ const uscite: Uscita[] = [
     minuti: null,
     se: (s) => (s.regola?.uscita ? { nodo: s.regola.uscita, conPosizione: true } : null),
   },
-  ...USCITE.flatMap((u) => {
-    const fatta = (codice: string, nomeUscita: string, minuti: number | null): Uscita => ({
-      codice,
-      nome: nomeUscita,
+  ...USCITE.map(
+    (u): Uscita => ({
+      codice: u.codice,
+      nome: u.nome,
       livelli: (s) => {
         const short = s.verso === "short";
         const ob = short ? u.obiettivoShort : u.obiettivoLong;
         return { stop: s.prezzo * Number(short ? u.stopShort : u.stopLong), obiettivo: ob === null ? null : s.prezzo * Number(ob) };
       },
-      minuti,
+      minuti: u.minuti,
       se: (s) => {
         const formula = s.verso === "short" ? u.seShort : u.seLong;
         return formula ? { nodo: letta(formula), conPosizione: false } : null;
       },
-    });
-    // La tua idea (obiettivo piccolo, stop largo) con un tempo massimo più corto di quello della G.
-    if (u.codice === "A") return [fatta("A", u.nome, null), fatta("A15", `${u.nome}, fuori comunque dopo 15 minuti`, 15), fatta("A30", `${u.nome}, fuori comunque dopo 30 minuti`, 30)];
-    return [fatta(u.codice, u.nome, u.minuti)];
-  }),
+    }),
+  ),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------

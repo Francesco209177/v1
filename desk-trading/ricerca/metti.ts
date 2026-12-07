@@ -47,7 +47,7 @@ if (import.meta.main) {
           "Uso: bun ricerca/metti.ts [nasdaq] <ingresso> <uscita> <modo>",
           `  ingresso: ${INGRESSI.map((i) => i.nome).join(", ")}`,
           "  modo:     long, short, insieme",
-          "  uscita:   una lettera",
+          "  uscita:   una delle sigle qui sotto",
           ...USCITE.map((u) => `            ${u.codice}  ${u.nome}`),
         ].join("\n"),
       );

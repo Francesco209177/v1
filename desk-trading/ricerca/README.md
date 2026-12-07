@@ -14,9 +14,9 @@ Che cosa fa, in ordine:
 
 1. rifà i conti con **le regole di adesso** e li confronta con l'ultima prova storica del desk («bun run storico»):
    se operazioni e risultato coincidono, ci si può fidare anche del resto;
-2. prova le **candidate** di `candidate.ts`: 17 modi di entrare per 26 modi di uscire (dalla A alla Z: obiettivi e
-   stop da 0,3% a 3%, uscite a tempo, uscite «quando la tendenza si rompe»), ognuno long e short insieme, solo long
-   e solo short. In tutto 1326 prove. A schermo c'è una tabella per modo, col risultato netto di tutto il periodo:
+2. prova le **candidate** di `candidate.ts`: 17 modi di entrare per 28 modi di uscire (dalla A alla Z più A15 e A30:
+   obiettivi e stop da 0,3% a 3%, uscite a tempo, uscite «quando la tendenza si rompe»), ognuno long e short insieme,
+   solo long e solo short. In tutto 1428 prove. A schermo c'è una tabella per modo, col risultato netto di tutto il periodo:
    l'asterisco segna chi è sopra zero sia nella prima parte sia nella seconda;
 3. sceglie le migliori guardando **solo la prima parte** delle giornate (il 70%) e mostra come sono andate nella
    **seconda parte**, che non è servita a sceglierle. Qui i conti sono al netto di una stima minima dei costi veri
@@ -25,13 +25,16 @@ Che cosa fa, in ordine:
 4. rifà la stessa domanda su **tutti i segnali**, senza il limite di posizioni: sono molti di più, quindi un vantaggio
    vero lì si vede meglio;
 5. mostra, solo per curiosità, le cinque migliori **col senno di poi**: non sono una prova;
-6. scrive un **verdetto** con una regola fissata prima di guardare i numeri: tra le prime cinque della prima parte,
+6. **se vuoi stare dentro poco**: rifà la scelta del punto 3 tenendo solo le prove che restano dentro in media al
+   massimo 30 minuti, e dice se tra le prime cinque ce n'è una che regge il controllo (seconda parte positiva con
+   forza almeno 2, sopra zero in tutto il periodo). Ogni riga delle classifiche dice anche i «minuti dentro» medi;
+7. scrive un **verdetto** con una regola fissata prima di guardare i numeri: tra le prime cinque della prima parte,
    la prima che nella seconda resta positiva con forza almeno 2 e che batte le regole di adesso. Se non ce n'è, lo
    dice. Se la seconda parte ha meno di 15 giornate il verdetto non si dà.
 
 Le formule le calcola il valutatore del desk (`src/espressioni.ts`) e ingressi, uscite e limiti seguono le stesse mosse
 del desk. Il testo finisce anche in `~/.desk-trading/studio.txt` (`~/.desk-trading-nasdaq/studio.txt` per il Nasdaq),
-e lì in fondo ci sono tutte le 1326 prove, una per riga.
+e lì in fondo ci sono tutte le 1428 prove, una per riga.
 
 Più regole si provano, più è facile che una sembri buona per caso: per questo c'è la seconda parte, per questo il
 verdetto chiede una forza alta, e per questo può essere «nessuna». È sempre una SIMULAZIONE sul passato: non dice come andrà domani.
@@ -81,6 +84,6 @@ bun ricerca/verifica.ts nasdaq     # prova automatica del Nasdaq, oggi
 Prende i segnali di oggi dal registro della prova e i prezzi veri di oggi, minuto per minuto, e rifà i conti come se
 il gestore avesse detto sì a tutti: i limiti di REGOLE.md come il controllore, poi stop, obiettivo e uscita come il
 tecnico, e alla chiusura si chiude tutto. Dice come sarebbero finite (obiettivo, stop, chiusura), quanto si sarebbe
-guadagnato o perso tolta una stima minima dei costi, e **quanto tempo si sarebbe rimasti dentro**. Poi prova le altre
-uscite dello studio sugli stessi segnali, più due con un tempo massimo (A15 e A30: obiettivo 0,5%, stop 3%, fuori
-comunque dopo 15 o 30 minuti). Una giornata sola non basta a giudicare una regola: serve a vedere da vicino.
+guadagnato o perso tolta una stima minima dei costi, e **quanto tempo si sarebbe rimasti dentro**. Poi prova tutte le
+uscite dello studio sugli stessi segnali (anche A15 e A30: obiettivo 0,5%, stop 3%, fuori comunque dopo 15 o 30
+minuti). Una giornata sola non basta a giudicare una regola: serve a vedere da vicino.

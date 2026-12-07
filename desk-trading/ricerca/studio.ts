@@ -41,6 +41,8 @@ const GIORNI_MINIMI_DI_CONTROLLO = 15;
 /** Una stima MINIMA di quanto costa dal vero un'operazione (entrata più uscita): lo 0,1% dell'importo, cioè la sola
  *  differenza tra prezzo di acquisto e di vendita sui titoli più scambiati. Le commissioni della banca sono in più. */
 const COSTO_PER_OPERAZIONE = 0.001;
+/** «Stare dentro poco»: in media non più di tanti minuti a operazione. */
+const MINUTI_POCHI = 30;
 
 const cent = (x: number) => Math.round(x * 100) / 100;
 const segno = (x: number, cifre = 2) => `${x >= 0 ? "+" : ""}${x.toFixed(cifre)}`;
@@ -279,6 +281,8 @@ export interface Conto {
   /** lo stesso, tolta la stima minima dei costi */
   nettoPerGiorno: number[];
   netto: number;
+  /** quanti minuti si resta dentro, in media, nelle operazioni prese col limite */
+  minutiMedi: number;
   motivi: Record<string, number>;
   visti: number;
   presi: { tick: number; titolo: number; verso: Verso; risultato: number; motivo: string; minutiDaApertura: number }[];
@@ -349,6 +353,7 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
   let operazioni = 0;
   let vinte = 0;
   let visti = 0;
+  let minutiDentro = 0;
   for (const { p, i } of ordine) {
     if (p === 0 ? !conta0 : p === 1 ? !conta1 : !quali.includes(p)) continue;
     const gruppo = gruppi[p]!;
@@ -377,6 +382,7 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
     libera.push(tick + e.dopo.at(i) * MINUTO + POSTO_LIBERO_DOPO);
     occupato.push(titolo);
     operazioni++;
+    minutiDentro += e.dopo.at(i);
     if (r > 0) vinte++;
     perGiorno[s.giorno[i]!]! += r;
     operazioniGiorno[s.giorno[i]!]!++;
@@ -409,6 +415,7 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
     perGiorno,
     nettoPerGiorno,
     netto: tot(nettoPerGiorno),
+    minutiMedi: operazioni ? minutiDentro / operazioni : 0,
     motivi,
     visti,
     presi,
@@ -605,8 +612,8 @@ if (import.meta.main) {
   const adatte = classifica.filter((r) => r.conto.operazioniPrima >= 40);
   const scelte = [...adatte].sort((x, y) => forzaPrima(y.conto) - forzaPrima(x.conto)).slice(0, 15);
   const rigaScelta = (nome: string, uscita: string, modo: string, c: Conto) =>
-    `   ${nome.padEnd(21)} ${uscita.padEnd(3)}  ${modo.padEnd(8)} ${segno(nettoPrima(c)).padStart(8)} (${segno(forzaPrima(c), 1)})  ${segno(nettoSeconda(c)).padStart(8)} (${segno(forzaSeconda(c), 1)})  ${segno(c.netto).padStart(8)}  ${segno(c.totale).padStart(8)}  ${String(c.operazioni).padStart(5)}  ${(c.operazioni ? segno(c.totale / c.operazioni) : "").padStart(6)}  ${segno(c.peggiore).padStart(8)}`;
-  const INTESTAZIONE = "   ingresso              usc  modo      prima (forza)   seconda (forza)     netto     lordo  oper.  €/oper.  giorno peggiore";
+    `   ${nome.padEnd(21)} ${uscita.padEnd(3)}  ${modo.padEnd(8)} ${segno(nettoPrima(c)).padStart(8)} (${segno(forzaPrima(c), 1)})  ${segno(nettoSeconda(c)).padStart(8)} (${segno(forzaSeconda(c), 1)})  ${segno(c.netto).padStart(8)}  ${segno(c.totale).padStart(8)}  ${String(c.operazioni).padStart(5)}  ${(c.operazioni ? segno(c.totale / c.operazioni) : "").padStart(6)}  ${segno(c.peggiore).padStart(8)}  ${Math.round(c.minutiMedi).toString().padStart(6)}`;
+  const INTESTAZIONE = "   ingresso              usc  modo      prima (forza)   seconda (forza)     netto     lordo  oper.  €/oper.  giorno peggiore  minuti dentro";
   di(INTESTAZIONE);
   for (const r of scelte) di(rigaScelta(r.nome, r.uscita, r.modo, r.conto));
   di(rigaScelta("LE REGOLE DI ADESSO", "", "", adesso));
@@ -651,10 +658,30 @@ if (import.meta.main) {
   for (const r of [...adatte].sort((x, y) => y.conto.netto - x.conto.netto).slice(0, 5)) di(rigaScelta(r.nome, r.uscita, r.modo, r.conto));
   di();
 
+  // 6. Per chi vuole restare dentro poco: le stesse prove, tenendo solo quelle che in media escono presto.
+  const giorniDiControllo = giorni.length - taglio;
+  const brevi = adatte.filter((r) => r.conto.minutiMedi <= MINUTI_POCHI);
+  di(`6) SE VUOI STARE DENTRO POCO: solo le prove che restano dentro in media al massimo ${MINUTI_POCHI} minuti`);
+  di(`   Sono ${brevi.length} delle ${adatte.length} prove con almeno 40 operazioni nella prima parte. Uscire presto vuol dire fare più operazioni,`);
+  di(`   e ognuna paga i suoi costi: per questo qui conta soprattutto il netto. Le regole di adesso restano dentro in media ${Math.round(adesso.minutiMedi)} minuti.`);
+  const scelteBrevi = [...brevi].sort((x, y) => forzaPrima(y.conto) - forzaPrima(x.conto)).slice(0, 10);
+  if (scelteBrevi.length) {
+    di(INTESTAZIONE);
+    for (const r of scelteBrevi) di(rigaScelta(r.nome, r.uscita, r.modo, r.conto));
+    di(`   Delle ${scelteBrevi.length} migliori della prima parte, ${scelteBrevi.filter((r) => nettoSeconda(r.conto) > 0).length} restano positive nella seconda. In tutto il periodo ${brevi.filter((r) => r.conto.netto > 0).length} su ${brevi.length} chiudono sopra zero al netto (al lordo ${brevi.filter((r) => r.conto.totale > 0).length}).`);
+    // Stessa regola del verdetto qui sotto, ma basta stare sopra zero: le regole di adesso non stanno dentro poco.
+    const reggeBreve = scelteBrevi.slice(0, 5).find((r) => nettoSeconda(r.conto) > 0 && forzaSeconda(r.conto) >= 2 && r.conto.netto > 0);
+    if (giorniDiControllo < GIORNI_MINIMI_DI_CONTROLLO) di("   Il controllo non si può fare: la seconda parte ha troppe poche giornate (vedi il verdetto).");
+    else if (reggeBreve) {
+      di(`   Regge il controllo «${reggeBreve.nome}» con l'uscita ${reggeBreve.uscita} (${reggeBreve.modo}): netto ${segno(reggeBreve.conto.netto)}, dentro in media ${Math.round(reggeBreve.conto.minutiMedi)} minuti.`);
+      di(`   Per metterla nelle regole: bun ricerca/metti.ts ${desk ? `${desk} ` : ""}${reggeBreve.nome} ${reggeBreve.uscita} ${reggeBreve.modo}`);
+    } else di("   Nessuna delle prime cinque regge il controllo (nella seconda parte positiva con forza almeno 2, e sopra zero in tutto il periodo).");
+  } else di("   Nessuna: tra le prove provate, nessuna resta dentro così poco.");
+  di();
+
   // Il verdetto segue una regola fissata prima di guardare i numeri: tra le prime cinque della prima parte, la prima che
   // nella seconda resta positiva con solidità e che in tutto il periodo batte le regole di adesso. Con tante prove la
   // solidità chiesta è alta (forza 2): più cose si provano, più è facile che una passi per caso.
-  const giorniDiControllo = giorni.length - taglio;
   const regge = scelte.slice(0, 5).find((r) => nettoSeconda(r.conto) > 0 && forzaSeconda(r.conto) >= 2 && r.conto.netto > Math.max(0, adesso.netto));
   if (giorniDiControllo < GIORNI_MINIMI_DI_CONTROLLO) {
     di(`VERDETTO: non si può dare. La seconda parte ha solo ${giorniDiControllo} giornate, ne servono almeno ${GIORNI_MINIMI_DI_CONTROLLO} per distinguere una regola buona da un caso.`);

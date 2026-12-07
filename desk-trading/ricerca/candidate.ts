@@ -176,6 +176,9 @@ export const USCITE: Uscita[] = [
   uscita("U", null, 3, { minuti: 15 }),
   uscita("V", null, 3, { minuti: 30 }),
   uscita("W", null, 1, { minuti: 120 }),
+  // La A (obiettivo piccolo, stop largo) per chi vuole restare dentro poco: fuori comunque dopo un quarto d'ora o mezz'ora.
+  uscita("A15", 0.5, 3, { minuti: 15 }),
+  uscita("A30", 0.5, 3, { minuti: 30 }),
   // Uscite «quando la tendenza si rompe».
   uscita("X", null, 1, { se: TORNA_AL_VWAP }),
   uscita("Y", null, 2, { se: TORNA_ALLA_MEDIA }),
