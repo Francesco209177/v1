@@ -70,3 +70,17 @@ bun ricerca/oggi.ts nasdaq     # prova automatica del Nasdaq, oggi
 Il riepilogo dell'ora su Telegram conta le operazioni e i rifiuti del controllore, ma non i segnali che il gestore
 (Claude) ha scartato. Questo li elenca tutti, uno per riga: ora, titolo, long o short, prezzo, e come è finita
 (rifiutato dai limiti, scartato dal gestore col suo perché, diventato operazione). Legge solo il registro della prova.
+
+## Se il gestore avesse detto sì
+
+```
+bun ricerca/verifica.ts            # prova automatica di Milano, oggi
+bun ricerca/verifica.ts nasdaq     # prova automatica del Nasdaq, oggi
+```
+
+Prende i segnali di oggi dal registro della prova e i prezzi veri di oggi, minuto per minuto, e rifà i conti come se
+il gestore avesse detto sì a tutti: i limiti di REGOLE.md come il controllore, poi stop, obiettivo e uscita come il
+tecnico, e alla chiusura si chiude tutto. Dice come sarebbero finite (obiettivo, stop, chiusura), quanto si sarebbe
+guadagnato o perso tolta una stima minima dei costi, e **quanto tempo si sarebbe rimasti dentro**. Poi prova le altre
+uscite dello studio sugli stessi segnali, più due con un tempo massimo (A15 e A30: obiettivo 0,5%, stop 3%, fuori
+comunque dopo 15 o 30 minuti). Una giornata sola non basta a giudicare una regola: serve a vedere da vicino.
