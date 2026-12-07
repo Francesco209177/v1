@@ -2,7 +2,9 @@
 //
 //   bun ricerca/studio.ts                     (desk di Milano)
 //   bun ricerca/studio.ts nasdaq              (desk del Nasdaq)
-//   bun ricerca/studio.ts [nasdaq] AAAA-MM-GG (una giornata sola, col senno di poi: vedi «fotografia» qui sotto)
+//   bun ricerca/studio.ts [nasdaq] AAAA-MM-GG [ingresso]
+//                                             (una giornata sola, col senno di poi: vedi «fotografia» qui sotto;
+//                                              con un ingresso di candidate.ts, anche quello con tutte le uscite)
 //
 // Prende tante regole d'ingresso e d'uscita diverse e conta, sugli stessi prezzi della prova storica, come sarebbero
 // andate. Le formule le calcola il valutatore del desk (src/espressioni.ts), quindi una regola che esce da qui si può
@@ -475,7 +477,7 @@ function barreFinoA(fonte: FonteSalvata, titolo: string, giorno: string, fuso: s
   }
 }
 
-function fotografia(q: Quadro, attuali: Gruppo[], candidate: { ingresso: Ingresso; long: Gruppo; short: Gruppo }[], titoliDelGiorno: number, desk: string | undefined): void {
+function fotografia(q: Quadro, attuali: Gruppo[], candidate: { ingresso: Ingresso; long: Gruppo; short: Gruppo }[], titoliDelGiorno: number, desk: string | undefined, scelto?: string): void {
   const giorno = q.giorni[0]!;
   const costo = q.peso * COSTO_PER_OPERAZIONE;
   const virgola = (x: number, cifre = 1) => segno(x, cifre).replace(".", ",");
@@ -551,6 +553,19 @@ function fotografia(q: Quadro, attuali: Gruppo[], candidate: { ingresso: Ingress
     console.log(`   Di queste ${brevi.length} prove brevi, ${brevi.filter((r) => r.conto.netto > 0).length} chiudono sopra zero al netto (al lordo ${brevi.filter((r) => r.conto.totale > 0).length}).`);
   } else console.log("   Nessuna.");
   console.log();
+  if (scelto) {
+    const idea = INGRESSI.find((i) => i.nome === scelto)!.idea;
+    console.log(`6) L'INGRESSO «${scelto}» CON TUTTE LE USCITE: ${idea}`);
+    console.log("   uscita      long e short insieme          solo long              solo short");
+    console.log("              oper.    netto  minuti    oper.    netto  minuti    oper.    netto  minuti");
+    const cella = (c: Conto) => `${String(c.operazioni).padStart(5)} ${segno(c.netto).padStart(8)} ${String(Math.round(c.minutiMedi)).padStart(7)}`;
+    for (const u of USCITE) {
+      const del = (modo: Modo) => righe.find((r) => r.nome === scelto && r.uscita === u && r.modo === modo)!.conto;
+      console.log(`   ${u.codice.padEnd(6)} ${cella(del("insieme"))}  ${cella(del("long"))}  ${cella(del("short"))}`);
+    }
+    console.log("   Le uscite sono quelle della parte 3. Long e short insieme si dividono gli stessi posti: per questo il totale non è la somma.");
+    console.log();
+  }
   console.log(`Come leggere: è UNA giornata sola, e tra ${righe.length} tentativi qualcuno va bene per forza, come chi indovina cinque teste di fila.`);
   console.log("Non serve a scegliere una regola da mettere in REGOLE.md: serve a vedere che tipo di uscita ha funzionato oggi e quanto si restava dentro.");
   console.log(`Per scegliere servono tante giornate: bun ricerca/studio.ts${desk ? ` ${desk}` : ""}`);
@@ -561,8 +576,15 @@ if (import.meta.main) {
   const argomenti = process.argv.slice(2);
   const desk = argomenti.find((x) => x === "nasdaq");
   const giornata = argomenti.find((x) => /^\d{4}-\d{2}-\d{2}$/.test(x));
-  if (argomenti.some((x) => x !== desk && x !== giornata)) {
-    console.error("Uso: bun ricerca/studio.ts [nasdaq] [AAAA-MM-GG]\n  con una data guarda solo quella giornata (anche oggi, dai prezzi della prova automatica)");
+  const scelto = argomenti.find((x) => INGRESSI.some((i) => i.nome === x));
+  if (argomenti.some((x) => x !== desk && x !== giornata && x !== scelto) || (scelto && !giornata)) {
+    console.error(
+      [
+        "Uso: bun ricerca/studio.ts [nasdaq] [AAAA-MM-GG [ingresso]]",
+        "  con una data guarda solo quella giornata (anche oggi, dai prezzi della prova automatica);",
+        `  con la data e un ingresso mostra anche quell'ingresso con tutte le uscite. Ingressi: ${INGRESSI.map((i) => i.nome).join(", ")}`,
+      ].join("\n"),
+    );
     process.exit(1);
   }
   if (desk) Object.assign(process.env, ambienteNasdaq(process.env));
@@ -629,7 +651,7 @@ if (import.meta.main) {
       console.error(`Non trovo i prezzi del ${giornata}: né in ${cartella} né nella prova automatica di oggi.`);
       process.exit(1);
     }
-    fotografia(q, attuali, candidate, titoliDelGiorno, desk);
+    fotografia(q, attuali, candidate, titoliDelGiorno, desk, scelto);
     process.exit(0);
   }
 

@@ -41,6 +41,7 @@ e lì in fondo ci sono tutte le 1428 prove, una per riga.
 ```
 bun ricerca/studio.ts 2026-12-07           # Milano, quella giornata (oggi: dai prezzi della prova automatica)
 bun ricerca/studio.ts nasdaq 2026-12-07    # Nasdaq
+bun ricerca/studio.ts 2026-12-07 segue-1.5-dopo-30   # in più, quell'ingresso con tutte le uscite, long e short
 ```
 
 Con una data lo studio non fa classifiche né verdetti: prova tutte le regole su quella giornata sola e dice che tipo di
