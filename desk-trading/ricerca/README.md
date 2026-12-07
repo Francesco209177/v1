@@ -46,3 +46,14 @@ bun ricerca/metti.ts nasdaq indietro               # rimette le regole di prima
 Cambia solo la parte «Regole d'ingresso e d'uscita» del file delle regole: titoli, limiti e orari restano quelli.
 Prima salva una copia delle regole che c'erano (in `~/.desk-trading/regole-di-prima/`), e non scrive niente se il desk
 non capisce le regole nuove. Poi «bun run storico» le rigioca col desk vero.
+
+## Perché tanti «prezzo fermo» nella prova automatica
+
+```
+bun ricerca/prezzi-fermi.ts            # prova automatica di Milano, oggi
+bun ricerca/prezzi-fermi.ts nasdaq     # prova automatica del Nasdaq, oggi
+```
+
+Legge il registro della prova e i prezzi che ha ricevuto, e per ogni avviso dice se il prezzo è arrivato **in ritardo**
+(il minuto c'era, la fonte l'ha dato dopo più di 3 minuti) oppure se in quei minuti **non c'erano scambi**. Dice anche
+in quanti minuti, in tutto, il desk non ha potuto decidere. Si può lanciare mentre la prova gira: non cambia niente.
