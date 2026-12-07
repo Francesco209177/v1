@@ -6,9 +6,11 @@
 //   bun ricerca/prezzi-fermi.ts [nasdaq] 2026-12-07
 //
 // Un avviso vuol dire: in quel minuto l'ultimo prezzo arrivato era vecchio di più di 3 minuti, e il desk non ha deciso
-// niente su quel titolo. Le ragioni possibili sono due, e qui si separano guardando i prezzi salvati dopo:
-//   - IN RITARDO: i minuti che mancavano c'erano davvero, la fonte li ha dati dopo;
-//   - SENZA SCAMBI: quei minuti non sono mai arrivati, quindi in quei minuti il titolo non si è scambiato.
+// niente su quel titolo. Guardando i prezzi arrivati dopo, ogni avviso finisce in uno di questi casi:
+//   - IN RITARDO: mancava un minuto finito da più di 2 minuti, che la fonte ha dato solo dopo;
+//   - SCAMBI RADI: il titolo non scambiava da qualche minuto, e mancava solo l'ultimo minuto appena finito (che
+//     nessuna fonte dà in pochi secondi);
+//   - SENZA SCAMBI: negli ultimi 3 minuti il titolo non si è scambiato proprio.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ambienteNasdaq } from "../src/nasdaq.ts";
@@ -20,6 +22,10 @@ import { caricaRegole } from "../src/regole.ts";
 import type { Barra } from "../src/tipi.ts";
 
 const MINUTO = 60_000;
+/** Un minuto finito da più di così e non ancora arrivato è un ritardo della fonte, non un'attesa normale. */
+const RITARDO_VERO_MS = 2 * MINUTO;
+/** Un titolo con un prezzo almeno in questa quota di minuti si scambia «quasi sempre» sulla fonte. */
+const QUASI_SEMPRE = 0.8;
 
 const argomenti = process.argv.slice(2);
 const nasdaq = argomenti[0] === "nasdaq";
@@ -64,6 +70,7 @@ interface Riga {
   conPrezzo: number;
   avvisi: number;
   ritardo: number;
+  radi: number;
   senzaScambi: number;
   primaDelPrimo: number;
   minutiFermi: number;
@@ -73,7 +80,7 @@ const righe: Riga[] = [];
 for (const titolo of regole.titoli) {
   const barre = barreDi(titolo).filter((b) => b.t >= inizio && b.t < fine);
   const suo = eventi.filter((e) => e.titolo === titolo && (e.tipo === "prezzo_fermo" || e.tipo === "prezzo_ripartito"));
-  const riga: Riga = { titolo, conPrezzo: new Set(barre.map((b) => b.t)).size, avvisi: 0, ritardo: 0, senzaScambi: 0, primaDelPrimo: 0, minutiFermi: 0 };
+  const riga: Riga = { titolo, conPrezzo: new Set(barre.map((b) => b.t)).size, avvisi: 0, ritardo: 0, radi: 0, senzaScambi: 0, primaDelPrimo: 0, minutiFermi: 0 };
   for (let k = 0; k < suo.length; k++) {
     const e = suo[k]!;
     if (e.tipo !== "prezzo_fermo") continue;
@@ -82,10 +89,12 @@ for (const titolo of regole.titoli) {
     // Quanto è durato: fino a quando i prezzi sono ripartiti, o fino alla fine.
     const ripartito = suo.slice(k + 1).find((x) => x.tipo === "prezzo_ripartito");
     riga.minutiFermi += Math.max(1, Math.round(((ripartito ? +new Date(ripartito.ts) : fine) - quando) / MINUTO));
-    // Se adesso ci sono minuti che a quell'ora avrebbero tenuto fresco il prezzo, la fonte li ha dati in ritardo.
-    const cerano = barre.some((b) => b.t + MINUTO <= quando && quando - (b.t + MINUTO) <= FERMA_DOPO_MS);
-    if (cerano) riga.ritardo++;
-    else if (!barre.some((b) => b.t + MINUTO <= quando)) riga.primaDelPrimo++;
+    // I minuti che adesso ci sono e che a quell'ora avrebbero tenuto fresco il prezzo: quanto avevano già aspettato?
+    const fini = barre.map((b) => b.t + MINUTO).filter((f) => f <= quando && quando - f <= FERMA_DOPO_MS);
+    if (fini.length) {
+      if (quando - Math.min(...fini) > RITARDO_VERO_MS) riga.ritardo++;
+      else riga.radi++;
+    } else if (!barre.some((b) => b.t + MINUTO <= quando)) riga.primaDelPrimo++;
     else riga.senzaScambi++;
   }
   righe.push(riga);
@@ -94,6 +103,7 @@ for (const titolo of regole.titoli) {
 const somma = (f: (r: Riga) => number) => righe.reduce((t, r) => t + f(r), 0);
 const avvisi = somma((r) => r.avvisi);
 const ritardo = somma((r) => r.ritardo);
+const radi = somma((r) => r.radi);
 const senzaScambi = somma((r) => r.senzaScambi);
 const primaDelPrimo = somma((r) => r.primaDelPrimo);
 const fermi = somma((r) => r.minutiFermi);
@@ -103,15 +113,21 @@ const minutiTutti = minutiDiSeduta * regole.titoli.length;
 console.log(`PREZZI FERMI — prova automatica ${nasdaq ? "del Nasdaq" : "di Milano"} — ${giorno}, dalle ${oraLocale(inizio, fuso)} alle ${oraLocale(fine, fuso)} (ora della borsa)`);
 console.log();
 console.log(`Avvisi «prezzo fermo»: ${avvisi}, su ${righe.filter((r) => r.avvisi).length} titoli dei ${regole.titoli.length}.`);
-console.log(`  ${String(ritardo).padStart(5)}  (${percento(ritardo, avvisi)}) IN RITARDO: i minuti mancanti c'erano, la fonte li ha dati dopo più di 3 minuti;`);
-console.log(`  ${String(senzaScambi).padStart(5)}  (${percento(senzaScambi, avvisi)}) SENZA SCAMBI: in quei minuti il titolo non si è scambiato;`);
+console.log(`  ${String(ritardo).padStart(5)}  (${percento(ritardo, avvisi)}) IN RITARDO: mancava un minuto finito da più di 2 minuti, la fonte l'ha dato dopo;`);
+console.log(`  ${String(radi).padStart(5)}  (${percento(radi, avvisi)}) SCAMBI RADI: il titolo non scambiava da qualche minuto, mancava solo l'ultimo minuto appena finito;`);
+console.log(`  ${String(senzaScambi).padStart(5)}  (${percento(senzaScambi, avvisi)}) SENZA SCAMBI: negli ultimi 3 minuti il titolo non si è scambiato;`);
 if (primaDelPrimo) console.log(`  ${String(primaDelPrimo).padStart(5)}  (${percento(primaDelPrimo, avvisi)}) prima del primo scambio della giornata.`);
 console.log(`Minuti in cui il desk non ha potuto decidere: ${fermi} su ${minutiTutti} (${percento(fermi, minutiTutti)}).`);
+const vivaci = righe.filter((r) => r.conPrezzo >= QUASI_SEMPRE * minutiDiSeduta);
+const altri = righe.filter((r) => r.conPrezzo < QUASI_SEMPRE * minutiDiSeduta);
+const quota = (xs: Riga[]) => percento(xs.reduce((t, r) => t + r.minutiFermi, 0), xs.length * minutiDiSeduta);
+if (vivaci.length) console.log(`  sui ${vivaci.length} titoli con un prezzo in quasi tutti i minuti: fermo il ${quota(vivaci)} del tempo (qui conta il ritardo della fonte);`);
+if (altri.length) console.log(`  sugli altri ${altri.length}, che sulla fonte si scambiano meno: fermo il ${quota(altri)} del tempo (qui contano gli scambi radi).`);
 console.log();
-console.log(`titolo        minuti con un prezzo   avvisi  in ritardo  senza scambi  minuti fermi`);
+console.log(`titolo        minuti con un prezzo   avvisi  in ritardo  scambi radi  senza scambi  minuti fermi`);
 for (const r of [...righe].sort((x, y) => y.minutiFermi - x.minutiFermi || y.avvisi - x.avvisi)) {
   console.log(
-    `${r.titolo.padEnd(12)} ${`${r.conPrezzo} su ${minutiDiSeduta}`.padStart(15)} ${percento(r.conPrezzo, minutiDiSeduta).padStart(5)}  ${String(r.avvisi).padStart(6)}  ${String(r.ritardo).padStart(10)}  ${String(r.senzaScambi + r.primaDelPrimo).padStart(12)}  ${String(r.minutiFermi).padStart(12)}`,
+    `${r.titolo.padEnd(12)} ${`${r.conPrezzo} su ${minutiDiSeduta}`.padStart(15)} ${percento(r.conPrezzo, minutiDiSeduta).padStart(5)}  ${String(r.avvisi).padStart(6)}  ${String(r.ritardo).padStart(10)}  ${String(r.radi).padStart(11)}  ${String(r.senzaScambi + r.primaDelPrimo).padStart(12)}  ${String(r.minutiFermi).padStart(12)}`,
   );
 }
 console.log();

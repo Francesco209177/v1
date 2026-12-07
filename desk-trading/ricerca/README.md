@@ -55,5 +55,7 @@ bun ricerca/prezzi-fermi.ts nasdaq     # prova automatica del Nasdaq, oggi
 ```
 
 Legge il registro della prova e i prezzi che ha ricevuto, e per ogni avviso dice se il prezzo è arrivato **in ritardo**
-(il minuto c'era, la fonte l'ha dato dopo più di 3 minuti) oppure se in quei minuti **non c'erano scambi**. Dice anche
-in quanti minuti, in tutto, il desk non ha potuto decidere. Si può lanciare mentre la prova gira: non cambia niente.
+(mancava un minuto finito da più di 2 minuti, la fonte l'ha dato dopo), se il titolo aveva **scambi radi** (mancava solo
+l'ultimo minuto appena finito) o se **non c'erano scambi** affatto. Dice anche in quanti minuti, in tutto, il desk non
+ha potuto decidere, separando i titoli che sulla fonte si scambiano quasi ogni minuto dagli altri. Si può lanciare
+mentre la prova gira: non cambia niente.
