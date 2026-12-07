@@ -59,3 +59,14 @@ Legge il registro della prova e i prezzi che ha ricevuto, e per ogni avviso dice
 l'ultimo minuto appena finito) o se **non c'erano scambi** affatto. Dice anche in quanti minuti, in tutto, il desk non
 ha potuto decidere, separando i titoli che sulla fonte si scambiano quasi ogni minuto dagli altri. Si può lanciare
 mentre la prova gira: non cambia niente.
+
+## Che fine hanno fatto i segnali di oggi
+
+```
+bun ricerca/oggi.ts            # prova automatica di Milano, oggi
+bun ricerca/oggi.ts nasdaq     # prova automatica del Nasdaq, oggi
+```
+
+Il riepilogo dell'ora su Telegram conta le operazioni e i rifiuti del controllore, ma non i segnali che il gestore
+(Claude) ha scartato. Questo li elenca tutti, uno per riga: ora, titolo, long o short, prezzo, e come è finita
+(rifiutato dai limiti, scartato dal gestore col suo perché, diventato operazione). Legge solo il registro della prova.
