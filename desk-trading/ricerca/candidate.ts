@@ -19,6 +19,9 @@ export interface Uscita {
   stopShort: string;
   /** esci comunque dopo tanti minuti (null: mai) */
   minuti: number | null;
+  /** esci quando questa condizione è vera, scritta come in REGOLE.md: una per il long e una per lo short (null: niente) */
+  seLong: string | null;
+  seShort: string | null;
 }
 
 /** «oltre l'1.5%», «oltre il 2.0%» */
@@ -111,24 +114,72 @@ export const INGRESSI: Ingresso[] = [
   },
 ];
 
-const uscita = (codice: string, nome: string, obiettivo: [string, string] | null, stop: [string, string], minuti: number | null = null): Uscita => ({
-  codice,
-  nome,
-  obiettivoLong: obiettivo?.[0] ?? null,
-  obiettivoShort: obiettivo?.[1] ?? null,
-  stopLong: stop[0],
-  stopShort: stop[1],
-  minuti,
-});
+/** «1.005» per +0,5%, «0.97» per −3%: il moltiplicatore come si scrive in REGOLE.md. */
+const per = (percento: number, segno: 1 | -1): string => String(Number((1 + (segno * percento) / 100).toFixed(4)));
+const virgola = (percento: number) => String(percento).replace(".", ",");
+
+interface Altro {
+  minuti?: number;
+  /** [quando esce il long, quando esce lo short, come si dice in parole] */
+  se?: [string, string, string];
+}
+
+/** Un'uscita: obiettivo e stop in percento del prezzo d'ingresso (obiettivo null: si resta fino a chiusura). */
+function uscita(codice: string, obiettivo: number | null, stop: number, altro: Altro = {}): Uscita {
+  const nome = [
+    obiettivo === null ? (altro.minuti || altro.se ? "nessun obiettivo" : "nessun obiettivo (fino a chiusura)") : `obiettivo ${virgola(obiettivo)}%`,
+    `stop ${virgola(stop)}%`,
+    ...(altro.minuti ? [`fuori comunque dopo ${altro.minuti} minuti`] : []),
+    ...(altro.se ? [altro.se[2]] : []),
+  ].join(", ");
+  return {
+    codice,
+    nome,
+    obiettivoLong: obiettivo === null ? null : per(obiettivo, 1),
+    obiettivoShort: obiettivo === null ? null : per(obiettivo, -1),
+    stopLong: per(stop, -1),
+    stopShort: per(stop, 1),
+    minuti: altro.minuti ?? null,
+    seLong: altro.se?.[0] ?? null,
+    seShort: altro.se?.[1] ?? null,
+  };
+}
+
+const TORNA_AL_VWAP: [string, string, string] = ["chiusura < vwap", "chiusura > vwap", "fuori se torna dall'altra parte del prezzo medio del giorno"];
+const TORNA_ALLA_MEDIA: [string, string, string] = ["chiusura < media(chiusura, 60)", "chiusura > media(chiusura, 60)", "fuori se torna dall'altra parte della media a 60 minuti"];
+const CORSA_FINITA: [string, string, string] = ["rsi(chiusura, 14) > 70", "rsi(chiusura, 14) < 30", "fuori quando la corsa è arrivata (indice di forza oltre 70 per il long, sotto 30 per lo short)"];
 
 export const USCITE: Uscita[] = [
-  uscita("A", "obiettivo 0,5% stop 3% (quella di adesso)", ["1.005", "0.995"], ["0.97", "1.03"]),
-  uscita("B", "obiettivo 0,5% stop 1%", ["1.005", "0.995"], ["0.99", "1.01"]),
-  uscita("C", "obiettivo 1% stop 1%", ["1.01", "0.99"], ["0.99", "1.01"]),
-  uscita("D", "obiettivo 1% stop 3%", ["1.01", "0.99"], ["0.97", "1.03"]),
-  uscita("E", "obiettivo 2% stop 1%", ["1.02", "0.98"], ["0.99", "1.01"]),
-  uscita("F", "nessun obiettivo (fino a chiusura) stop 1%", null, ["0.99", "1.01"]),
-  uscita("G", "obiettivo 0,5% stop 3%, fuori comunque dopo 60 minuti", ["1.005", "0.995"], ["0.97", "1.03"], 60),
+  // Le prime sette sono quelle del primo studio (la A è l'uscita delle regole di partenza).
+  uscita("A", 0.5, 3),
+  uscita("B", 0.5, 1),
+  uscita("C", 1, 1),
+  uscita("D", 1, 3),
+  uscita("E", 2, 1),
+  uscita("F", null, 1),
+  uscita("G", 0.5, 3, { minuti: 60 }),
+  // Altre misure di obiettivo e stop.
+  uscita("H", 0.3, 1),
+  uscita("I", 1, 0.5),
+  uscita("J", 2, 0.5),
+  uscita("K", 1.5, 1.5),
+  uscita("L", 2, 2),
+  uscita("M", 3, 1),
+  uscita("N", 3, 3),
+  uscita("O", null, 0.5),
+  uscita("P", null, 2),
+  uscita("Q", null, 3),
+  // Uscite a tempo.
+  uscita("R", 0.5, 1, { minuti: 30 }),
+  uscita("S", 1, 1, { minuti: 60 }),
+  uscita("T", 1, 1, { minuti: 120 }),
+  uscita("U", null, 3, { minuti: 15 }),
+  uscita("V", null, 3, { minuti: 30 }),
+  uscita("W", null, 1, { minuti: 120 }),
+  // Uscite «quando la tendenza si rompe».
+  uscita("X", null, 1, { se: TORNA_AL_VWAP }),
+  uscita("Y", null, 2, { se: TORNA_ALLA_MEDIA }),
+  uscita("Z", null, 3, { se: CORSA_FINITA }),
 ];
 
 /** Le righe da mettere in REGOLE.md per un ingresso, un'uscita e un modo («long», «short» o «insieme»). */
@@ -139,6 +190,7 @@ export function testoRegole(ingresso: Ingresso, u: Uscita, modo: "long" | "short
       ...(verso === "short" ? ["- verso: short"] : []),
       `- ingresso: ${verso === "short" ? ingresso.short : ingresso.long}`,
       ...(u.minuti === null ? [] : [`- uscita: minuti_in_posizione >= ${u.minuti}`]),
+      ...(u.seLong === null ? [] : [`- uscita: ${verso === "short" ? u.seShort : u.seLong}`]),
       `- stop: chiusura * ${verso === "short" ? u.stopShort : u.stopLong}`,
       ...(u.obiettivoLong === null ? [] : [`- obiettivo: chiusura * ${verso === "short" ? u.obiettivoShort : u.obiettivoLong}`]),
     ].join("\n");
