@@ -111,6 +111,12 @@ function letta(formula: string): Nodo {
   return nodo;
 }
 
+/** «minuti_in_posizione >= N», la riga che metti.ts scrive per le uscite a tempo: parla della posizione, ma lo studio
+ *  la sa rifare esatta (il desk conta i minuti come qui: dalla fine del minuto all'arrivo del «sì»). Altrimenti null. */
+export function minutiDellUscita(n: Nodo | null): number | null {
+  return n?.k === "bin" && n.op === ">=" && n.a.k === "nome" && n.a.nome === "minuti_in_posizione" && n.b.k === "num" ? n.b.v : null;
+}
+
 export function gruppoDi(nome: string, verso: Verso, formula: string, uscite: Uscita[]): Gruppo {
   return {
     nome,
@@ -499,6 +505,8 @@ function fotografia(q: Quadro, attuali: Gruppo[], candidate: { ingresso: Ingress
   console.log("1) LE REGOLE DI ADESSO, COL SÌ A TUTTO");
   console.log(`   operazioni ${adesso.operazioni}, vinte ${adesso.vinte}; lordo ${segno(adesso.totale)}, netto ${segno(adesso.netto)}; dentro in media ${Math.round(adesso.minutiMedi)} minuti.`);
   console.log("   (Può differire di poco da «bun ricerca/verifica.ts», che parte dai segnali scritti nel registro della prova.)");
+  const nonRifatte = q.regole.regole.filter((r) => r.uscita !== null && usaPosizione(r.uscita) && minutiDellUscita(r.uscita) === null);
+  if (nonRifatte.length) console.log(`   ATTENZIONE: ${nonRifatte.map((r) => r.nome).join(", ")} usa una riga «uscita» che parla della posizione, e qui non si rifà: per quella guarda «bun ricerca/verifica.ts».`);
   console.log();
 
   type Modo = "insieme" | "long" | "short";
@@ -623,12 +631,12 @@ if (import.meta.main) {
   const taglio = Math.round(giorni.length * QUOTA_PRIMA_PARTE);
 
   // Le regole di adesso, con le loro formule di stop e obiettivo, più tutte le candidate.
-  const conUscita = regole.regole.filter((r) => r.uscita !== null && usaPosizione(r.uscita));
+  const conUscita = regole.regole.filter((r) => r.uscita !== null && usaPosizione(r.uscita) && minutiDellUscita(r.uscita) === null);
   const attuali: Gruppo[] = regole.regole.map((r) => ({
     nome: r.nome,
     verso: r.verso,
     ingresso: r.ingresso,
-    uscite: [{ stop: r.stop, obiettivo: r.obiettivo, minuti: null, se: r.uscita !== null && !usaPosizione(r.uscita) ? r.uscita : null }],
+    uscite: [{ stop: r.stop, obiettivo: r.obiettivo, minuti: minutiDellUscita(r.uscita), se: r.uscita !== null && !usaPosizione(r.uscita) ? r.uscita : null }],
     segnali: vuoti(1, true),
   }));
   const candidate: { ingresso: Ingresso; long: Gruppo; short: Gruppo }[] = INGRESSI.map((ingresso) => ({
