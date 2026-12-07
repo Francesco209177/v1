@@ -36,6 +36,19 @@ Le formule le calcola il valutatore del desk (`src/espressioni.ts`) e ingressi, 
 del desk. Il testo finisce anche in `~/.desk-trading/studio.txt` (`~/.desk-trading-nasdaq/studio.txt` per il Nasdaq),
 e lì in fondo ci sono tutte le 1428 prove, una per riga.
 
+### Una giornata sola
+
+```
+bun ricerca/studio.ts 2026-12-07           # Milano, quella giornata (oggi: dai prezzi della prova automatica)
+bun ricerca/studio.ts nasdaq 2026-12-07    # Nasdaq
+```
+
+Con una data lo studio non fa classifiche né verdetti: prova tutte le regole su quella giornata sola e dice che tipo di
+uscita ha funzionato (in media su tutti i modi di entrare), le dieci prove migliori, le dieci migliori tra quelle che
+restano dentro in media al massimo 30 minuti, e per ognuna quanti minuti si restava dentro. È col senno di poi: serve a
+guardare da vicino, non a scegliere. Per Milano è l'unico modo finché le giornate salvate sono poche: la fonte non ha
+lo storico al minuto dei titoli di Milano, e le giornate si aggiungono una al giorno con la prova automatica accesa.
+
 Più regole si provano, più è facile che una sembri buona per caso: per questo c'è la seconda parte, per questo il
 verdetto chiede una forza alta, e per questo può essere «nessuna». È sempre una SIMULAZIONE sul passato: non dice come andrà domani.
 

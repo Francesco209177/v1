@@ -1,7 +1,8 @@
 // Lo studio delle regole. NON fa parte del desk e non lo cambia: legge i prezzi salvati e REGOLE.md, e basta.
 //
-//   bun ricerca/studio.ts            (desk di Milano)
-//   bun ricerca/studio.ts nasdaq     (desk del Nasdaq)
+//   bun ricerca/studio.ts                     (desk di Milano)
+//   bun ricerca/studio.ts nasdaq              (desk del Nasdaq)
+//   bun ricerca/studio.ts [nasdaq] AAAA-MM-GG (una giornata sola, col senno di poi: vedi «fotografia» qui sotto)
 //
 // Prende tante regole d'ingresso e d'uscita diverse e conta, sugli stessi prezzi della prova storica, come sarebbero
 // andate. Le formule le calcola il valutatore del desk (src/espressioni.ts), quindi una regola che esce da qui si può
@@ -23,8 +24,8 @@ import { valoreDi } from "../src/controllore.ts";
 import { leggiEspressione, type Nodo, usaPosizione, Valutatore } from "../src/espressioni.ts";
 import { ambienteNasdaq } from "../src/nasdaq.ts";
 import { giornoLocale, minutiLocali } from "../src/orologio.ts";
-import { ambienteDi, casaDesk, dirBarre, dirEventi, fileSimulato } from "../src/percorsi.ts";
-import { FERMA_DOPO_MS, FonteSalvata, segnaSospette } from "../src/prezzi.ts";
+import { ambienteDi, casaDesk, dirBarre, dirBarreOggi, dirEventi, fileSimulato } from "../src/percorsi.ts";
+import { FERMA_DOPO_MS, FonteSalvata, segnaSospette, validaBarre } from "../src/prezzi.ts";
 import { caricaRegole, type Regole } from "../src/regole.ts";
 import { giornateComplete } from "../src/storico.ts";
 import type { Barra, Verso } from "../src/tipi.ts";
@@ -456,13 +457,115 @@ const FASCE: [string, number, number][] = [
   ["dopo 4 ore", 240, 9999],
 ];
 
+// ---------------------------------------------------------------------------------------------------------------
+// Una giornata sola. Non è uno studio: con una giornata non c'è niente da controllare, e tra tante prove qualcuna va
+// bene per caso. Serve a guardare da vicino che tipo di uscita ha funzionato quel giorno, e quanto si restava dentro.
+
+/** I prezzi di un titolo fino a quella giornata: quelli salvati, più quelli della prova automatica se è la giornata di oggi. */
+function barreFinoA(fonte: FonteSalvata, titolo: string, giorno: string, fuso: string): Barra[] {
+  const salvate = fonte.tutte(titolo).filter((b) => giornoLocale(b.t, fuso) <= giorno);
+  const file = join(dirBarreOggi(ambienteDi("replay", "automatica")), `${titolo}.json`);
+  if (!existsSync(file)) return salvate;
+  try {
+    const letto = JSON.parse(readFileSync(file, "utf8")) as { giorno?: string; barre?: unknown };
+    return letto.giorno === giorno ? validaBarre([...salvate, ...validaBarre(letto.barre, titolo)], titolo) : salvate;
+  } catch {
+    // un file a metà scrittura: bastano quelli salvati
+    return salvate;
+  }
+}
+
+function fotografia(q: Quadro, attuali: Gruppo[], candidate: { ingresso: Ingresso; long: Gruppo; short: Gruppo }[], titoliDelGiorno: number, desk: string | undefined): void {
+  const giorno = q.giorni[0]!;
+  const costo = q.peso * COSTO_PER_OPERAZIONE;
+  const virgola = (x: number, cifre = 1) => segno(x, cifre).replace(".", ",");
+  console.log(`LA GIORNATA DEL ${giorno} — ${desk === "nasdaq" ? "desk del Nasdaq" : "desk di Milano"} — tutte le regole dello studio, COL SENNO DI POI — SIMULAZIONE`);
+  console.log(`Titoli con i prezzi di questa giornata: ${titoliDelGiorno} su ${q.regole.titoli.length}. Capitale ${q.regole.limiti.capitale.toFixed(0)}, ${q.regole.limiti.posizioniAperte} posizioni alla volta, ${q.peso.toFixed(0)} per posizione.`);
+  console.log(`Costi: a ogni operazione tolgo ${costo.toFixed(2)} (lo 0,1% dell'importo): è una stima minima, le commissioni della banca sono in più.`);
+  const mosse = q.mossaPrima;
+  if (mosse.length) {
+    const media = (mosse.reduce((t, x) => t + x, 0) / mosse.length) * 100;
+    console.log(`Il mercato: dall'apertura alla chiusura i titoli hanno fatto in media ${virgola(media, 2)}%; ${mosse.filter((x) => x > 0).length} saliti, ${mosse.filter((x) => x < 0).length} scesi.`);
+  }
+  const { fuso, chiusura } = q.regole.orari;
+  if (giornoLocale(Date.now(), fuso) === giorno && minutiLocali(Date.now(), fuso) < chiusura) {
+    console.log("ATTENZIONE: la giornata non è finita. Le posizioni ancora aperte sono contate all'ultimo prezzo arrivato.");
+  }
+  console.log();
+
+  const adesso = conta(attuali, inOrdine(attuali), attuali.map((_, p) => p), 0, q);
+  console.log("1) LE REGOLE DI ADESSO, COL SÌ A TUTTO");
+  console.log(`   operazioni ${adesso.operazioni}, vinte ${adesso.vinte}; lordo ${segno(adesso.totale)}, netto ${segno(adesso.netto)}; dentro in media ${Math.round(adesso.minutiMedi)} minuti.`);
+  console.log("   (Può differire di poco da «bun ricerca/verifica.ts», che parte dai segnali scritti nel registro della prova.)");
+  console.log();
+
+  type Modo = "insieme" | "long" | "short";
+  const righe: { nome: string; uscita: Uscita; modo: Modo; conto: Conto }[] = [];
+  for (const c of candidate) {
+    const coppia = [c.long, c.short];
+    const ordine = inOrdine(coppia);
+    USCITE.forEach((u, k) => {
+      for (const [modo, quali] of [["insieme", [0, 1]], ["long", [0]], ["short", [1]]] as [Modo, number[]][]) righe.push({ nome: c.ingresso.nome, uscita: u, modo, conto: conta(coppia, ordine, quali, k, q) });
+    });
+  }
+  const conOperazioni = righe.filter((r) => r.conto.operazioni > 0);
+  console.log(`2) TUTTE LE PROVE: ${INGRESSI.length} modi di entrare per ${USCITE.length} modi di uscire, long e short insieme oppure da soli = ${righe.length}`);
+  console.log(`   Fanno almeno un'operazione ${conOperazioni.length}. Chiudono sopra zero al netto ${conOperazioni.filter((r) => r.conto.netto > 0).length} (al lordo ${conOperazioni.filter((r) => r.conto.totale > 0).length}).`);
+  console.log();
+
+  // Le uscite messe insieme su tutti gli ingressi: un numero fatto di tante prove dipende meno dal caso di una prova sola.
+  console.log("3) LE USCITE, IN MEDIA SU TUTTI I MODI DI ENTRARE (che tipo di uscita ha funzionato oggi)");
+  console.log("   uscita  prove sopra zero   netto medio  minuti dentro   l'uscita");
+  const perUscita = USCITE.map((u) => {
+    const sue = conOperazioni.filter((r) => r.uscita === u);
+    const operazioni = sue.reduce((t, r) => t + r.conto.operazioni, 0);
+    return {
+      u,
+      sue,
+      netto: sue.length ? sue.reduce((t, r) => t + r.conto.netto, 0) / sue.length : 0,
+      minuti: operazioni ? sue.reduce((t, r) => t + r.conto.minutiMedi * r.conto.operazioni, 0) / operazioni : 0,
+    };
+  }).sort((x, y) => y.netto - x.netto);
+  for (const x of perUscita) {
+    console.log(`   ${x.u.codice.padEnd(6)} ${`${x.sue.filter((r) => r.conto.netto > 0).length} su ${x.sue.length}`.padStart(16)} ${segno(x.netto).padStart(13)} ${String(Math.round(x.minuti)).padStart(14)}   ${x.u.nome}`);
+  }
+  console.log();
+
+  const MINIME = 3;
+  const INTESTA = "   ingresso              usc  modo      oper. vinte     lordo     netto  minuti dentro   senza limiti";
+  const riga = (r: (typeof righe)[number]) => {
+    const c = r.conto;
+    return `   ${r.nome.padEnd(21)} ${r.uscita.codice.padEnd(4)} ${r.modo.padEnd(8)} ${String(c.operazioni).padStart(6)} ${String(c.vinte).padStart(5)} ${segno(c.totale).padStart(9)} ${segno(c.netto).padStart(9)} ${String(Math.round(c.minutiMedi)).padStart(14)} ${segno(c.tuttiPrima[0] * c.segnali).padStart(14)}`;
+  };
+  const adatte = conOperazioni.filter((r) => r.conto.operazioni >= MINIME).sort((x, y) => y.conto.netto - x.conto.netto);
+  console.log(`4) LE DIECI MIGLIORI DI OGGI (almeno ${MINIME} operazioni; «senza limiti»: ogni segnale col suo posto, tolti i costi)`);
+  console.log("   Se «senza limiti» è molto più basso di «netto», il buon risultato l'ha fatto il caso: quali segnali hanno trovato il posto libero.");
+  console.log(INTESTA);
+  for (const r of adatte.slice(0, 10)) console.log(riga(r));
+  console.log();
+  const brevi = adatte.filter((r) => r.conto.minutiMedi <= MINUTI_POCHI);
+  console.log(`5) LE DIECI MIGLIORI TRA QUELLE CHE STANNO DENTRO POCO (in media al massimo ${MINUTI_POCHI} minuti, almeno ${MINIME} operazioni)`);
+  if (brevi.length) {
+    console.log(INTESTA);
+    for (const r of brevi.slice(0, 10)) console.log(riga(r));
+    console.log(`   Di queste ${brevi.length} prove brevi, ${brevi.filter((r) => r.conto.netto > 0).length} chiudono sopra zero al netto (al lordo ${brevi.filter((r) => r.conto.totale > 0).length}).`);
+  } else console.log("   Nessuna.");
+  console.log();
+  console.log(`Come leggere: è UNA giornata sola, e tra ${righe.length} tentativi qualcuno va bene per forza, come chi indovina cinque teste di fila.`);
+  console.log("Non serve a scegliere una regola da mettere in REGOLE.md: serve a vedere che tipo di uscita ha funzionato oggi e quanto si restava dentro.");
+  console.log(`Per scegliere servono tante giornate: bun ricerca/studio.ts${desk ? ` ${desk}` : ""}`);
+  console.log("È una SIMULAZIONE: prezzi veri, operazioni finte.");
+}
+
 if (import.meta.main) {
-  const desk = process.argv[2];
-  if (desk === "nasdaq") Object.assign(process.env, ambienteNasdaq(process.env));
-  else if (desk) {
-    console.error("Uso: bun ricerca/studio.ts [nasdaq]");
+  const argomenti = process.argv.slice(2);
+  const desk = argomenti.find((x) => x === "nasdaq");
+  const giornata = argomenti.find((x) => /^\d{4}-\d{2}-\d{2}$/.test(x));
+  if (argomenti.some((x) => x !== desk && x !== giornata)) {
+    console.error("Uso: bun ricerca/studio.ts [nasdaq] [AAAA-MM-GG]\n  con una data guarda solo quella giornata (anche oggi, dai prezzi della prova automatica)");
     process.exit(1);
   }
+  if (desk) Object.assign(process.env, ambienteNasdaq(process.env));
   const regole = caricaRegole();
   const cartella = dirBarre();
   const righe: string[] = [];
@@ -474,9 +577,15 @@ if (import.meta.main) {
   // Le giornate sono le stesse della prova storica del desk: sedute finite, con le barre di tutti i titoli.
   process.stderr.write(`Leggo i prezzi di ${regole.titoli.length} titoli in ${cartella}…\n`);
   const fonte = new FonteSalvata(cartella);
-  const giorni = giornateComplete(fonte, regole, new Date());
-  if (giorni.length < 5) {
-    console.error(`In ${cartella} ci sono solo ${giorni.length} giornate complete: troppo poche per uno studio. Prima «bun run${desk ? ` ${desk}` : ""} scarica».`);
+  const giorni = giornata ? [giornata] : giornateComplete(fonte, regole, new Date());
+  if (giorni.length < 5 && !giornata) {
+    console.error(
+      [
+        `In ${cartella} ci sono solo ${giorni.length} giornate complete: troppo poche per uno studio. Prima «bun run${desk ? ` ${desk}` : ""} scarica».`,
+        "(Per Milano la fonte non ha lo storico al minuto: le giornate si aggiungono una al giorno, con la prova automatica accesa.)",
+        `Intanto si può guardare una giornata sola: bun ricerca/studio.ts${desk ? ` ${desk}` : ""} AAAA-MM-GG`,
+      ].join("\n"),
+    );
     process.exit(1);
   }
   const base = regole.limiti.capitale;
@@ -508,10 +617,21 @@ if (import.meta.main) {
   const tutti = [...attuali, ...candidate.flatMap((c) => [c.long, c.short])];
 
   const inizio = Date.now();
+  let titoliDelGiorno = 0;
   regole.titoli.forEach((titolo, n) => {
-    studiaTitolo(q, n, fonte.tutte(titolo), tutti);
+    const barre = giornata ? barreFinoA(fonte, titolo, giornata, regole.orari.fuso) : fonte.tutte(titolo);
+    if (giornata && barre.some((b) => giornoLocale(b.t, regole.orari.fuso) === giornata)) titoliDelGiorno++;
+    studiaTitolo(q, n, barre, tutti);
     if ((n + 1) % 10 === 0 || n + 1 === regole.titoli.length) process.stderr.write(`  ${n + 1} titoli su ${regole.titoli.length} (${Math.round((Date.now() - inizio) / 1000)} secondi)\n`);
   });
+  if (giornata) {
+    if (!titoliDelGiorno) {
+      console.error(`Non trovo i prezzi del ${giornata}: né in ${cartella} né nella prova automatica di oggi.`);
+      process.exit(1);
+    }
+    fotografia(q, attuali, candidate, titoliDelGiorno, desk);
+    process.exit(0);
+  }
 
   di(`STUDIO DELLE REGOLE — ${desk === "nasdaq" ? "desk del Nasdaq" : "desk di Milano"} — SIMULAZIONE sul passato`);
   di(`${giorni.length} giornate, dal ${giorni[0]} al ${giorni.at(-1)}; ${regole.titoli.length} titoli; capitale ${base.toFixed(0)}, ${regole.limiti.posizioniAperte} posizioni alla volta, ${q.peso.toFixed(0)} per posizione.`);
