@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ambienteDi, dirBarreOggi, dirEventi, fileStato } from "../src/percorsi.ts";
-import { borseDelMondo, curvaGiorno, indirizziDiCasa, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
+import { borseDelMondo, contiEssenziali, curvaGiorno, daTelefono, indirizziDiCasa, riduciCurva, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
 import type { Evento } from "../src/registro.ts";
 import type { Barra } from "../src/tipi.ts";
 import { alle, cartellaNuova, GIORNO, REGOLE_PROVA } from "./aiuti.ts";
@@ -94,6 +94,49 @@ describe("I numeri della piattaforma vengono dal registro", () => {
     expect(a("10:15")).toBe(6); // BETA risale a 101: lo short perde 4
     expect(a("10:25")).toBe(6); // tutto chiuso: resta l'incassato
     expect(curvaGiorno([GIORNATA[0]!], () => [])).toEqual([]);
+  });
+
+  test("i conti del telefono: posizioni aperte agli ultimi prezzi, operazioni chiuse con entrata e uscita, patrimonio", () => {
+    const pos = (titolo: string, verso: "long" | "short", quantita: number, ora: string) => ({
+      titolo, quantita, prezzoCarico: 100, verso, stop: verso === "long" ? 99 : 101, obiettivo: verso === "long" ? 100.5 : 99.5, regola: "prova", apertaAlle: alle(GIORNO, ora), idOperazione: titolo,
+    });
+    const conPosizioni = (e: Evento, posizioni: unknown[]) => ({ ...e, dati: { ...e.dati, posizioni } }) as Evento;
+    const meta = [
+      GIORNATA[0]!,
+      conPosizioni(GIORNATA[2]!, [pos("ALFA", "long", 5, "10:00")]),
+      conPosizioni(GIORNATA[4]!, [pos("ALFA", "long", 5, "10:00"), pos("BETA", "short", 4, "10:02")]),
+    ];
+    // ALFA long sale a 102: +10; BETA short scende a 98: +8. Lo short vale il deposito più quello che fa.
+    const c = contiEssenziali({ eventi: meta, ultimi: { ALFA: [alle(GIORNO, "10:07"), 102, 100], BETA: [alle(GIORNO, "10:08"), 98, 100] } });
+    expect(c.risultato).toEqual({ totale: 18, incassato: 0, inCorso: 18 });
+    expect(c.patrimonio).toBe(9100 + 5 * 102 + 4 * 100 + 8);
+    expect(c.ultimoPrezzo).toBe(alle(GIORNO, "10:08"));
+    expect(c.posizioni).toEqual([
+      { titolo: "ALFA", verso: "long", quantita: 5, carico: 100, prezzo: 102, t: alle(GIORNO, "10:07"), risultato: 10, percento: 2, stop: 99, obiettivo: 100.5, dalle: alle(GIORNO, "10:00") },
+      { titolo: "BETA", verso: "short", quantita: 4, carico: 100, prezzo: 98, t: alle(GIORNO, "10:08"), risultato: 8, percento: 2, stop: 101, obiettivo: 99.5, dalle: alle(GIORNO, "10:02") },
+    ]);
+    // senza un prezzo di oggi la posizione resta al carico: niente numeri inventati
+    expect(contiEssenziali({ eventi: meta, ultimi: {} }).posizioni[0]).toMatchObject({ prezzo: null, t: null, risultato: 0, percento: 0 });
+
+    // A fine giornata: tutto chiuso, dalla più recente, con il prezzo d'entrata preso dal registro.
+    const fine = contiEssenziali({ eventi: GIORNATA, ultimi: {} });
+    expect(fine).toMatchObject({ chiuse: 2, vinte: 1, risultato: { totale: 6, incassato: 6, inCorso: 0 }, patrimonio: 10006, posizioni: [], ultimoPrezzo: null });
+    expect(fine.operazioni).toEqual([
+      { titolo: "BETA", verso: "short", quantita: 4, entrata: 100, dalle: alle(GIORNO, "10:02") + 2_000, uscita: 101, alle: alle(GIORNO, "10:20") + 2_000, risultato: -4, motivo: "stop" },
+      { titolo: "ALFA", verso: "long", quantita: 5, entrata: 100, dalle: alle(GIORNO, "10:00") + 2_000, uscita: 102, alle: alle(GIORNO, "10:10") + 2_000, risultato: 10, motivo: "stop" },
+    ]);
+    // una posizione portata da ieri: l'entrata viene dalla fotografia d'inizio giornata
+    const daIeri = [ev("09:30", "sistema", "giornata", null, { saldo: 9500, posizioni: [pos("ALFA", "long", 5, "15:00")] }), GIORNATA[7]!];
+    expect(contiEssenziali({ eventi: daIeri, ultimi: {} }).operazioni[0]).toMatchObject({ entrata: 100, dalle: alle(GIORNO, "15:00"), uscita: 102 });
+  });
+
+  test("la curva del telefono si riduce a pochi punti e tiene sempre l'ultimo", () => {
+    const lunga = Array.from({ length: 481 }, (_, i) => [i, i % 7] as [number, number]);
+    const corta = riduciCurva(lunga);
+    expect(corta.length).toBeLessThanOrEqual(121);
+    expect(corta[0]).toEqual([0, 0]);
+    expect(corta.at(-1)).toEqual([480, 480 % 7]);
+    expect(riduciCurva(lunga.slice(0, 50))).toHaveLength(50);
   });
 
   test("dello studio salvato si tengono il periodo, le regole di adesso e il verdetto", () => {
@@ -203,6 +246,49 @@ describe("La piattaforma segue i due desk", () => {
     expect(daRoma.mercato).toEqual({ aperto: true, perche: "chiude alle 16:00 (22:00 da te)" });
     const prima = new Piattaforma(desk, () => alle(GIORNO, "08:00"), "Europe/Rome").panoramica().desk[0]!;
     expect(prima.mercato).toEqual({ aperto: false, perche: "apre alle 09:30 (15:30 da te)" });
+  });
+
+  test("l'essenziale per il telefono: come va il desk adesso, senza scena né candele", () => {
+    const { piattaforma } = casaConProva();
+    const e = piattaforma.essenziale();
+    const [milano, nasdaq] = e.desk;
+    expect(e.ora).toBe(alle(GIORNO, "10:31"));
+    expect(milano).toMatchObject({
+      id: "milano",
+      nome: "Milano",
+      valuta: "€",
+      mercato: { aperto: true },
+      oggi: GIORNO,
+      giorno: GIORNO,
+      ambito: "automatica",
+      avviso: { tipo: "vivo", testo: "Al lavoro · prezzi delle 10:30" },
+      capitale: 10000,
+      patrimonio: 10006,
+      risultato: { totale: 6, incassato: 6, inCorso: 0 },
+      chiuse: 2,
+      vinte: 1,
+      posizioni: [],
+    });
+    expect(milano!.operazioni.map((o) => [o.titolo, o.risultato])).toEqual([["BETA", -4], ["ALFA", 10]]);
+    expect(milano!.curva.length).toBeGreaterThan(1);
+    expect(milano!.curva.at(-1)![1]).toBe(6);
+    // il Nasdaq non ha giornate e la borsa è aperta: lo dice, senza numeri
+    expect(nasdaq).toMatchObject({ giorno: null, ambito: null, avviso: { tipo: "guasto" }, posizioni: [], operazioni: [], curva: [], patrimonio: null });
+    expect(nasdaq!.avviso.testo).toContain("la prova è accesa?");
+  });
+
+  test("l'essenziale dice quando il desk tace o la borsa è chiusa", () => {
+    const { desk } = casaConProva();
+    // le 10:45, e i file della prova sono fermi alle 10:30: quindici minuti di silenzio
+    const prova = ambienteDi("replay", "automatica", desk[0]!.casa);
+    const ora = (hhmm: string) => alle(GIORNO, hhmm) / 1000;
+    for (const f of [join(dirEventi(prova), `${GIORNO}.jsonl`), dirBarreOggi(prova), fileStato(prova)]) utimesSync(f, ora("10:30"), ora("10:30"));
+    const tace = new Piattaforma(desk, () => alle(GIORNO, "10:45"), "America/New_York").essenziale().desk[0]!;
+    expect(tace.avviso).toEqual({ tipo: "guasto", testo: "Fermo da 15 minuti: la prova si è chiusa?" });
+    const sera = new Piattaforma(desk, () => alle(GIORNO, "18:00"), "America/New_York").essenziale().desk[0]!;
+    expect(sera.avviso).toEqual({ tipo: "quiete", testo: "Borsa chiusa: ha chiuso alle 16:00" });
+    // la giornata resta lì da guardare
+    expect(sera).toMatchObject({ giorno: GIORNO, chiuse: 2, risultato: { totale: 6 } });
   });
 
   test("se il desk dal vivo e la prova hanno tutti e due un file di oggi, la diretta è di chi ha scritto per ultimo", () => {
@@ -361,5 +447,40 @@ describe("La piattaforma si può solo guardare", () => {
     expect(chiedi(rispondi, "/api/giornata?desk=milano&ambito=automatica&giorno=2026-03-03&da=-1").status).toBe(400);
     expect(chiedi(rispondi, "/api/ordine").status).toBe(404);
     expect(chiedi(rispondi, "/api/panoramica", { host: "sito-cattivo.example:4180" }).status).toBe(403);
+  });
+
+  test("sul telefono si apre la pagina semplice, con la completa a un tocco; sul computer quella completa", async () => {
+    const { piattaforma } = casaConProva();
+    const rispondi = servitorePiattaforma(piattaforma, () => "<p>COMPLETA SIMULAZIONE</p>", undefined, undefined, () => "<p>SEMPLICE SIMULAZIONE</p>");
+    const app = "Mozilla/5.0 (Linux; Android 13; Pixel 7 Build/TQ3A.230805.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/116.0.0.0 Mobile Safari/537.36";
+    const pc = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+    const con = (percorso: string, agente: string) => rispondi(new Request(`http://localhost:4180${percorso}`, { headers: { host: "localhost:4180", "user-agent": agente } }));
+    expect(await con("/", app).text()).toContain("SEMPLICE");
+    expect(con("/", app).headers.get("vary")).toBe("user-agent");
+    expect(await con("/?completa=1", app).text()).toContain("COMPLETA");
+    expect(await con("/", pc).text()).toContain("COMPLETA");
+    expect(await con("/telefono", pc).text()).toContain("SEMPLICE");
+    expect(await chiedi(rispondi, "/").text()).toContain("COMPLETA");
+    expect(daTelefono(app)).toBe(true);
+    expect(daTelefono("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")).toBe(true);
+    expect(daTelefono(pc)).toBe(false);
+    expect(daTelefono(null)).toBe(false);
+    const e = (await chiedi(rispondi, "/api/essenziale").json()) as { desk: { id: string }[]; daRiavviare: boolean };
+    expect(e.desk.map((d) => d.id)).toEqual(["milano", "nasdaq"]);
+    expect(typeof e.daRiavviare).toBe("boolean");
+    expect(chiedi(rispondi, "/api/essenziale", { method: "POST" }).status).toBe(405);
+  });
+
+  test("la pagina del telefono: solo da guardare, niente fuori di qui, niente scena 3D", async () => {
+    const { piattaforma } = casaConProva();
+    const html = await chiedi(servitorePiattaforma(piattaforma), "/telefono").text();
+    expect(html).toContain("SIMULAZIONE");
+    expect(html).toContain("/api/essenziale");
+    expect(html).toContain('href="/?completa=1"');
+    expect(html).not.toMatch(/https?:\/\/(?!127\.0\.0\.1)/);
+    expect(html).not.toMatch(/<form|method=["']?post/i);
+    expect(html).not.toMatch(/fetch\([^)]*method/);
+    expect(html).not.toMatch(/<canvas|webgl|getContext/i);
+    expect(html).not.toMatch(/<button/i);
   });
 });

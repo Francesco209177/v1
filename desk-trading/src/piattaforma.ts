@@ -432,6 +432,149 @@ export interface GiornataPiattaforma {
   stato: { fermo: boolean; inPausa: boolean; bloccati: string[] } | null;
 }
 
+/** Una posizione aperta come la legge chi guarda dal telefono: dentro a quanto, adesso a quanto, quanto fa. */
+export interface PosizioneEssenziale {
+  titolo: string;
+  verso: Verso;
+  quantita: number;
+  carico: number;
+  /** l'ultimo prezzo di oggi; null se oggi non ne è arrivato nessuno */
+  prezzo: number | null;
+  t: number | null;
+  risultato: number;
+  /** quanto si è mosso il prezzo a favore (+) o contro (−) rispetto al carico */
+  percento: number;
+  stop: number | null;
+  obiettivo: number | null;
+  dalle: number;
+}
+
+/** Un'operazione chiusa: entrata e uscita, e quanto ha fatto. */
+export interface OperazioneEssenziale {
+  titolo: string;
+  verso: Verso;
+  quantita: number;
+  /** null se l'entrata non è nel registro di questo giorno */
+  entrata: number | null;
+  dalle: number | null;
+  uscita: number;
+  alle: number;
+  risultato: number;
+  motivo: string;
+}
+
+/** Quello che serve per vedere come va un desk, e niente di più: è la pagina del telefono. */
+export interface EssenzialeDesk {
+  id: string;
+  nome: string;
+  valuta: string;
+  mercato: { aperto: boolean; perche: string };
+  /** oggi nel fuso della borsa */
+  oggi: string | null;
+  /** la giornata mostrata: quella in diretta, o l'ultima registrata */
+  giorno: string | null;
+  ambito: string | null;
+  /** una riga sola su come sta il desk: «vivo» lavora, «guasto» vuol dire che qualcosa non va, «quiete» è chiuso */
+  avviso: { tipo: "vivo" | "guasto" | "quiete"; testo: string };
+  /** l'ora dell'ultimo prezzo arrivato oggi */
+  ultimoPrezzo: number | null;
+  capitale: number | null;
+  /** cassa più posizioni aperte agli ultimi prezzi */
+  patrimonio: number | null;
+  /** il risultato della giornata: incassato con le chiuse più quello che fanno adesso le aperte */
+  risultato: { totale: number; incassato: number; inCorso: number };
+  chiuse: number;
+  vinte: number;
+  posizioni: PosizioneEssenziale[];
+  /** le operazioni chiuse della giornata, dalla più recente */
+  operazioni: OperazioneEssenziale[];
+  /** il risultato minuto per minuto, ridotto a pochi punti: [ora, risultato] */
+  curva: [number, number][];
+}
+
+/** La curva di una giornata in al più «quanti» punti: l'ultimo resta sempre. */
+export function riduciCurva(curva: [number, number][], quanti = 120): [number, number][] {
+  if (curva.length <= quanti) return curva;
+  const passo = Math.ceil(curva.length / quanti);
+  return curva.filter((_, i) => i % passo === 0 || i === curva.length - 1);
+}
+
+/**
+ * Dalla giornata letta dal registro, i conti di adesso: posizioni aperte agli ultimi prezzi, operazioni chiuse con
+ * entrata e uscita, patrimonio. Gli stessi conti della pagina grande, fatti qui una volta sola.
+ */
+export function contiEssenziali(g: Pick<GiornataPiattaforma, "eventi" | "ultimi">): Pick<EssenzialeDesk, "patrimonio" | "risultato" | "chiuse" | "vinte" | "posizioni" | "operazioni" | "ultimoPrezzo"> {
+  let saldo: number | null = null;
+  let aperte: Posizione[] = [];
+  const entrate = new Map<string, { prezzo: number; ts: number }>();
+  const operazioni: OperazioneEssenziale[] = [];
+  for (const e of g.eventi) {
+    const k = `${e.ruolo}/${e.tipo}`;
+    if (k !== "sistema/giornata" && k !== "esecutore/registrata" && k !== "esecutore/riconciliata") continue;
+    if (typeof e.dati?.saldo === "number") saldo = e.dati.saldo;
+    if (Array.isArray(e.dati?.posizioni)) aperte = e.dati.posizioni as Posizione[];
+    if (k === "sistema/giornata") {
+      for (const p of aperte) entrate.set(p.titolo, { prezzo: p.prezzoCarico, ts: p.apertaAlle });
+      continue;
+    }
+    const m = e.dati?.movimento as Movimento | undefined;
+    if (!m || typeof m.ts !== "number" || typeof m.prezzo !== "number") continue;
+    if (m.risultato === null || m.risultato === undefined) {
+      entrate.set(m.titolo, { prezzo: m.prezzo, ts: m.ts });
+      continue;
+    }
+    const dentro = entrate.get(m.titolo);
+    entrate.delete(m.titolo);
+    operazioni.push({
+      titolo: m.titolo,
+      verso: versoDi(m),
+      quantita: m.quantita,
+      entrata: dentro?.prezzo ?? null,
+      dalle: dentro?.ts ?? null,
+      uscita: m.prezzo,
+      alle: m.ts,
+      risultato: cent(m.risultato),
+      motivo: m.motivo || "",
+    });
+  }
+  let valore = 0;
+  let inCorso = 0;
+  const posizioni = aperte.map((p): PosizioneEssenziale => {
+    const u = g.ultimi[p.titolo];
+    const prezzo = u ? u[1] : null;
+    const px = prezzo ?? p.prezzoCarico;
+    const segno = versoDi(p) === "short" ? -1 : 1;
+    const risultato = p.quantita * (px - p.prezzoCarico) * segno;
+    inCorso += risultato;
+    // uno short vale il deposito messo da parte più quello che fa: come nella pagina grande
+    valore += segno < 0 ? p.quantita * p.prezzoCarico + risultato : p.quantita * px;
+    return {
+      titolo: p.titolo,
+      verso: versoDi(p),
+      quantita: p.quantita,
+      carico: p.prezzoCarico,
+      prezzo,
+      t: u ? u[0] : null,
+      risultato: cent(risultato),
+      percento: p.prezzoCarico ? Math.round(((px / p.prezzoCarico - 1) * 100 * segno) * 100) / 100 : 0,
+      stop: p.stop ?? null,
+      obiettivo: p.obiettivo ?? null,
+      dalle: p.apertaAlle,
+    };
+  });
+  const incassato = operazioni.reduce((s, o) => s + o.risultato, 0);
+  const tempi = Object.values(g.ultimi).map((u) => u[0]);
+  return {
+    patrimonio: saldo === null ? null : cent(saldo + valore),
+    risultato: { totale: cent(incassato + inCorso), incassato: cent(incassato), inCorso: cent(inCorso) },
+    chiuse: operazioni.length,
+    vinte: operazioni.filter((o) => o.risultato > 0).length,
+    posizioni,
+    operazioni: operazioni.reverse(),
+    ultimoPrezzo: tempi.length ? Math.max(...tempi) : null,
+  };
+}
+
 const TITOLO_VALIDO = /^[A-Z0-9][A-Z0-9.\-]*$/;
 const GIORNO_VALIDO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -603,6 +746,48 @@ export class Piattaforma {
    * chiave. Accanto, l'ultimo prezzo della seduta prima, che è la «chiusura_ieri» delle regole.
    */
   /**
+   * Solo quello che serve per vedere come va, desk per desk: com'è il mercato, se il desk lavora, il risultato di oggi,
+   * le posizioni aperte e le operazioni chiuse. È la pagina del telefono: niente scena, niente candele.
+   */
+  essenziale(): { ora: number; desk: EssenzialeDesk[] } {
+    const { ora, desk } = this.panoramica();
+    return { ora, desk: desk.map((info) => this.essenzialeDi(info, ora)) };
+  }
+
+  private essenzialeDi(info: PanoramicaDesk, ora: number): EssenzialeDesk {
+    const d = info.diretta;
+    const g = d ? this.giornata(info.id, d.ambito, d.giorno, 0, "", true) : null;
+    const conti = g
+      ? contiEssenziali(g)
+      : { patrimonio: null, risultato: { totale: 0, incassato: 0, inCorso: 0 }, chiuse: 0, vinte: 0, posizioni: [], operazioni: [], ultimoPrezzo: null };
+    const aperto = info.mercato.aperto;
+    const silenzio = info.scritto ? Math.floor((ora - info.scritto) / MINUTO) : null;
+    const ultimo = conti.ultimoPrezzo !== null ? ` · prezzi delle ${hhmm(minutiLocali(conti.ultimoPrezzo, this.fusoMio))}` : "";
+    let avviso: EssenzialeDesk["avviso"];
+    if (info.erroreRegole) avviso = { tipo: "guasto", testo: `Le regole non si leggono: ${info.erroreRegole}` };
+    else if (!d) avviso = aperto ? { tipo: "guasto", testo: "Borsa aperta ma nessuna giornata registrata: la prova è accesa?" } : { tipo: "quiete", testo: `Borsa chiusa: ${info.mercato.perche}` };
+    else if (aperto && d.giorno !== info.oggi) avviso = { tipo: "guasto", testo: "Borsa aperta ma oggi non ha scritto niente: la prova è accesa?" };
+    else if (aperto && silenzio !== null && silenzio >= 5) avviso = { tipo: "guasto", testo: `Fermo da ${silenzio} minuti: la prova si è chiusa?` };
+    else if (aperto && g?.stato?.fermo) avviso = { tipo: "guasto", testo: "/stop attivo: niente operazioni nuove" };
+    else if (aperto && g?.stato?.inPausa) avviso = { tipo: "guasto", testo: "In pausa" };
+    else if (aperto) avviso = { tipo: "vivo", testo: `Al lavoro${ultimo}` };
+    else avviso = { tipo: "quiete", testo: `Borsa chiusa: ${info.mercato.perche}` };
+    return {
+      id: info.id,
+      nome: info.nome,
+      valuta: info.valuta,
+      mercato: info.mercato,
+      oggi: info.oggi,
+      giorno: d?.giorno ?? null,
+      ambito: d?.ambito ?? null,
+      avviso,
+      capitale: info.capitale,
+      ...conti,
+      curva: g ? riduciCurva(g.curva) : [],
+    };
+  }
+
+  /**
    * Gli indici del mondo, dal file che scrive «bun run indici» (lo accende il menu insieme alla piattaforma): la
    * piattaforma non chiama nessuna fonte e non ha chiavi. Se il file non si aggiorna da tre minuti, il programma è spento.
    */
@@ -753,6 +938,11 @@ export function codiceCambiato(cartella: string, dalle: number): boolean {
   }
 }
 
+/** Chi chiede la pagina da un telefono: l'app Desk (una WebView di Android, «; wv)») o il browser di un telefono. */
+export function daTelefono(agente: string | null): boolean {
+  return agente !== null && /; wv\)|Mobi|iPhone/.test(agente);
+}
+
 /**
  * La pagina si legge una volta, quando la piattaforma parte: così pagina e programma sono sempre della stessa versione.
  * Dopo un aggiornamento la panoramica lo dice («daRiavviare»), e la pagina chiede di chiudere e riaprire.
@@ -762,15 +952,21 @@ export function servitorePiattaforma(
   pagina = () => readFileSync(join(dirProgetto(), "src", "piattaforma.html"), "utf8"),
   sorgenti = join(dirProgetto(), "src"),
   partita = Date.now(),
+  paginaTelefono = () => readFileSync(join(dirProgetto(), "src", "telefono.html"), "utf8"),
 ) {
   const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...TESTATE, "content-type": "application/json; charset=utf-8" } });
   const html = pagina();
+  const htmlTelefono = paginaTelefono();
+  const pagine = (testo: string) => new Response(testo, { headers: { ...TESTATE, vary: "user-agent", "content-type": "text/html; charset=utf-8" } });
   return (richiesta: Request): Response => {
     const url = new URL(richiesta.url);
     if (!ospiteLocale(richiesta.headers.get("host"))) return json({ errore: "la piattaforma risponde solo sulla rete locale" }, 403);
     if (richiesta.method !== "GET" && richiesta.method !== "HEAD") return json({ errore: "la piattaforma si può solo guardare: non dà ordini" }, 405);
-    if (url.pathname === "/") return new Response(html, { headers: { ...TESTATE, "content-type": "text/html; charset=utf-8" } });
+    // Sul telefono (l'app Desk o il browser del telefono) si apre la pagina semplice; quella completa resta a un tocco.
+    if (url.pathname === "/") return pagine(daTelefono(richiesta.headers.get("user-agent")) && !url.searchParams.has("completa") ? htmlTelefono : html);
+    if (url.pathname === "/telefono") return pagine(htmlTelefono);
     if (url.pathname === "/api/panoramica") return json({ ...p.panoramica(), daRiavviare: codiceCambiato(sorgenti, partita) });
+    if (url.pathname === "/api/essenziale") return json({ ...p.essenziale(), daRiavviare: codiceCambiato(sorgenti, partita) });
     if (url.pathname === "/api/indici") return json(p.indici());
     if (url.pathname === "/api/giornata") {
       const q = url.searchParams;

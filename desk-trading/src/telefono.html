@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desk · SIMULAZIONE</title>
+<script>
+try { if (localStorage.getItem("desk-tema") === "chiaro") document.documentElement.dataset.tema = "chiaro"; } catch {}
+</script>
+<style>
+/* La pagina del telefono: solo quello che serve per vedere come va. Niente scena, niente candele, niente esperimenti. */
+:root {
+  --fondo: #0b0f1a;
+  --carta: #121828;
+  --carta2: #182036;
+  --bordo: rgba(255, 255, 255, 0.08);
+  --testo: #e8ecf5;
+  --testo2: #a3adc2;
+  --testo3: #7a8499;
+  --su: #3d8eff;
+  --giu: #f0544a;
+  --milano: #1fa99b;
+  --nasdaq: #a979f2;
+  --avviso: #f5b942;
+  --avviso-fondo: rgba(245, 185, 66, 0.12);
+  --vivo: #39d98a;
+  --linea0: rgba(255, 255, 255, 0.28);
+  color-scheme: dark;
+}
+:root[data-tema="chiaro"] {
+  --fondo: #eef1f7;
+  --carta: #ffffff;
+  --carta2: #f4f6fb;
+  --bordo: rgba(15, 23, 42, 0.1);
+  --testo: #111827;
+  --testo2: #4b5563;
+  --testo3: #6b7280;
+  --su: #257de0;
+  --giu: #e0403f;
+  --milano: #0f8f84;
+  --nasdaq: #b04fc0;
+  --avviso: #9a6a0c;
+  --avviso-fondo: rgba(201, 138, 18, 0.12);
+  --vivo: #16a36a;
+  --linea0: rgba(15, 23, 42, 0.3);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+  background: var(--fondo);
+  color: var(--testo);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 12px; }
+.testa b { font-size: 18px; }
+.sim { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--avviso); border: 1px solid var(--avviso); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+.collegato { font-size: 12px; color: var(--testo2); display: flex; align-items: center; gap: 6px; }
+.collegato i, .avviso i, .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--testo3); display: inline-block; flex: none; }
+.collegato.si i { background: var(--vivo); }
+.collegato.no i { background: var(--giu); }
+.banner { background: var(--avviso-fondo); color: var(--testo); border: 1px solid var(--avviso); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.desk { background: var(--carta); border: 1px solid var(--bordo); border-top: 3px solid var(--colore); border-radius: 14px; padding: 12px 14px 14px; margin-bottom: 12px; }
+.riga1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.riga1 h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.riga1 .punto { width: 10px; height: 10px; background: var(--colore); }
+.pill { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; background: var(--carta2); color: var(--testo2); white-space: nowrap; }
+.pill.aperta { color: var(--vivo); }
+.mercato { margin: 2px 0 8px; font-size: 12px; color: var(--testo3); }
+.avviso { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--testo2); background: var(--carta2); border-radius: 10px; padding: 7px 10px; }
+.avviso.vivo i { background: var(--vivo); }
+.avviso.guasto { background: var(--avviso-fondo); color: var(--testo); }
+.avviso.guasto i { background: var(--avviso); }
+.oggi { margin: 12px 0 4px; }
+.etichetta { font-size: 12px; color: var(--testo3); text-transform: uppercase; letter-spacing: 0.06em; }
+.grande { font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+.sotto { font-size: 13px; color: var(--testo2); }
+.su { color: var(--su); }
+.giu { color: var(--giu); }
+.cifre { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin: 10px 0 6px; }
+.cifre div { background: var(--carta2); border-radius: 10px; padding: 7px 9px; min-width: 0; }
+.cifre span { display: block; font-size: 11px; color: var(--testo3); }
+.cifre b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.curva { margin-top: 8px; touch-action: pan-y; }
+.curva svg { display: block; width: 100%; height: 74px; }
+.curva-nota { display: flex; justify-content: space-between; font-size: 11px; color: var(--testo3); margin: 2px 0 0; }
+.curva-nota b { color: var(--testo2); font-weight: 600; }
+h3 { font-size: 13px; color: var(--testo2); font-weight: 600; margin: 14px 0 6px; }
+ul { list-style: none; margin: 0; padding: 0; }
+.posizioni li { background: var(--carta2); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
+.r1 { display: flex; align-items: center; gap: 8px; }
+.r1 b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.r1 .ris { font-weight: 700; white-space: nowrap; }
+.r2, .r3 { font-size: 12px; color: var(--testo2); margin-top: 2px; }
+.r3 { color: var(--testo3); }
+.verso { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; border-radius: 5px; padding: 1px 5px; white-space: nowrap; }
+.verso.long { color: var(--su); border: 1px solid var(--su); }
+.verso.short { color: var(--giu); border: 1px solid var(--giu); }
+.operazioni li { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: baseline; padding: 7px 2px; border-bottom: 1px solid var(--bordo); }
+.operazioni li:last-child { border-bottom: 0; }
+.operazioni .ora { font-size: 12px; color: var(--testo3); }
+.operazioni .chi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.operazioni .ris { font-weight: 700; white-space: nowrap; }
+.operazioni .dettaglio { grid-column: 2 / 4; font-size: 12px; color: var(--testo3); }
+.vuoto { font-size: 13px; color: var(--testo3); margin: 2px 0; }
+.indici { background: var(--carta); border: 1px solid var(--bordo); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+.indici h2 { margin: 0 0 2px; font-size: 16px; }
+.nota { font-size: 12px; color: var(--testo3); margin: 0 0 6px; }
+.zona { font-size: 11px; color: var(--testo3); text-transform: uppercase; letter-spacing: 0.06em; margin: 10px 0 2px; }
+.indice { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--bordo); font-size: 14px; }
+.indice:last-child { border-bottom: 0; }
+.indice .punto.aperta { background: var(--vivo); }
+.indice .valore { color: var(--testo2); font-size: 13px; }
+.indice .var { font-weight: 700; min-width: 64px; text-align: right; }
+footer { text-align: center; font-size: 12px; color: var(--testo3); margin-top: 16px; }
+footer a { display: inline-block; color: var(--testo); background: var(--carta); border: 1px solid var(--bordo); border-radius: 999px; padding: 8px 16px; text-decoration: none; font-size: 14px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header class="testa">
+  <div><b>Desk</b><span class="sim">SIMULAZIONE</span></div>
+  <div class="collegato" id="collegato" role="status"><i></i><span>mi collego…</span></div>
+</header>
+<div class="banner" id="riavvia" role="status" hidden>È arrivata una versione nuova della piattaforma, ma sul computer è ancora accesa quella di prima. Sul computer chiudi la piattaforma e riaprila dal menu («Desk · piattaforma»).</div>
+<main id="desk"></main>
+<section class="indici" id="indici" hidden>
+  <h2>Indici del mondo</h2>
+  <p class="nota" id="indiciNota"></p>
+  <div id="indiciLista"></div>
+</section>
+<footer>
+  <a href="/?completa=1">Apri la versione completa</a>
+  <div>Solo da guardare: da qui non parte nessun ordine.</div>
+</footer>
+<script>
+"use strict";
+const n0 = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 });
+const n2 = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n3 = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const ore = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
+const giorni = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const segno = (x) => (x > 0.004 ? "+" : x < -0.004 ? "−" : "");
+const classe = (x) => (x > 0.004 ? "su" : x < -0.004 ? "giu" : "");
+const soldi = (x, v) => (x == null || !Number.isFinite(x) ? "–" : segno(x) + n2.format(Math.abs(x)) + " " + v);
+const tondi = (x, v) => (x == null || !Number.isFinite(x) ? "–" : n2.format(x) + " " + v);
+const pct = (x) => (x == null || !Number.isFinite(x) ? "–" : segno(x) + n2.format(Math.abs(x)) + "%");
+const prezzo = (x) => (x == null ? "–" : x < 10 ? n3.format(x) : n2.format(x));
+const ora = (t) => (t == null ? "–" : ore.format(new Date(t)));
+const AMBITO = { vivo: "desk dal vivo (simulato)", automatica: "prova automatica" };
+const MOTIVO = { obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza" };
+const QUANTE = 10;
+const S = { errori: 0, tocco: new Map(), ultimo: null, e: null };
+const $ = (id) => document.getElementById(id);
+
+/** Un pezzo di pagina: il testo entra sempre come testo, mai come codice. */
+function el(tag, attr, ...figli) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr || {})) {
+    if (k === "class") e.className = v;
+    else if (k === "style") e.style.cssText = v;
+    else e.setAttribute(k, v);
+  }
+  for (const f of figli) if (f != null && f !== "") e.append(f);
+  return e;
+}
+
+async function prendi(indirizzo) {
+  const r = await fetch(indirizzo, { cache: "no-store" });
+  if (!r.ok) throw new Error("risposta " + r.status);
+  return r.json();
+}
+
+function disegnaCollegamento() {
+  const c = $("collegato");
+  if (S.errori >= 2) {
+    c.className = "collegato no";
+    c.lastChild.textContent = "computer non raggiungibile" + (S.ultimo ? " · dati delle " + ora(S.ultimo) : "");
+  } else if (S.ultimo) {
+    c.className = "collegato si";
+    c.lastChild.textContent = "aggiornato alle " + ora(S.ultimo);
+  }
+}
+
+/** La giornata in una linea: il risultato minuto per minuto, con lo zero tratteggiato. Toccandola si legge un minuto. */
+function curva(d) {
+  const punti = d.curva || [];
+  const box = el("div", { class: "curva" });
+  const nota = el("p", { class: "curva-nota" });
+  if (punti.length < 2) return null;
+  const w = 320, h = 74, m = 4;
+  const valori = punti.map((p) => p[1]);
+  const lo = Math.min(0, ...valori), hi = Math.max(0, ...valori), span = hi - lo || 1;
+  const t0 = punti[0][0], t1 = punti.at(-1)[0];
+  const x = (t) => m + ((t - t0) / (t1 - t0 || 1)) * (w - 2 * m);
+  const y = (v) => h - m - ((v - lo) / span) * (h - 2 * m);
+  const fine = valori.at(-1);
+  const colore = fine < -0.004 ? "var(--giu)" : "var(--su)";
+  const linea = punti.map((p) => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ");
+  const area = x(t0).toFixed(1) + "," + y(0).toFixed(1) + " " + linea + " " + x(t1).toFixed(1) + "," + y(0).toFixed(1);
+  // solo numeri calcolati qui: niente testo che arrivi da fuori
+  box.innerHTML = '<svg viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="Il risultato della giornata minuto per minuto">' +
+    '<line x1="0" x2="' + w + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="var(--linea0)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>' +
+    '<polygon points="' + area + '" fill="' + colore + '" opacity="0.12"/>' +
+    '<polyline points="' + linea + '" fill="none" stroke="' + colore + '" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+    '<line class="mira" x1="0" x2="0" y1="0" y2="' + h + '" stroke="var(--testo3)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/>' +
+    "</svg>";
+  const mira = box.querySelector(".mira");
+  const scrivi = (i) => {
+    const p = i == null ? null : punti[i];
+    if (p) {
+      mira.setAttribute("x1", x(p[0]).toFixed(1));
+      mira.setAttribute("x2", x(p[0]).toFixed(1));
+      mira.setAttribute("visibility", "visible");
+    } else mira.setAttribute("visibility", "hidden");
+    const q = p || punti.at(-1);
+    nota.replaceChildren(el("span", {}, ora(t0)), el("b", { class: classe(q[1]) }, (p ? "alle " + ora(q[0]) : "adesso") + ": " + soldi(q[1], d.valuta)), el("span", {}, ora(t1)));
+  };
+  const vicino = (ev) => {
+    const r = box.getBoundingClientRect();
+    const t = t0 + ((ev.clientX - r.left) / r.width * w - m) / (w - 2 * m) * (t1 - t0);
+    let migliore = 0;
+    for (let i = 1; i < punti.length; i++) if (Math.abs(punti[i][0] - t) < Math.abs(punti[migliore][0] - t)) migliore = i;
+    return migliore;
+  };
+  const tocca = (ev) => { const i = vicino(ev); S.tocco.set(d.id, punti[i][0]); scrivi(i); };
+  const lascia = () => { S.tocco.delete(d.id); scrivi(null); };
+  box.addEventListener("pointerdown", tocca);
+  box.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" || ev.buttons) tocca(ev); });
+  box.addEventListener("pointerup", lascia);
+  box.addEventListener("pointercancel", lascia);
+  box.addEventListener("pointerleave", lascia);
+  const tenuto = S.tocco.get(d.id);
+  const i = tenuto == null ? -1 : punti.findIndex((p) => p[0] === tenuto);
+  scrivi(i >= 0 ? i : null);
+  return el("div", {}, box, nota);
+}
+
+function posizione(p, v) {
+  const conPrezzo = p.prezzo != null;
+  const livelli = [p.stop != null ? "stop " + prezzo(p.stop) : "", p.obiettivo != null ? "obiettivo " + prezzo(p.obiettivo) : "", "dentro dalle " + ora(p.dalle)].filter(Boolean).join(" · ");
+  return el("li", {},
+    el("div", { class: "r1" }, el("span", { class: "verso " + p.verso }, p.verso.toUpperCase()), el("b", {}, p.titolo),
+      el("span", { class: "ris " + classe(p.risultato) }, conPrezzo ? soldi(p.risultato, v) : "–")),
+    el("div", { class: "r2" }, n0.format(p.quantita) + " × " + prezzo(p.carico) + " → " + (conPrezzo ? prezzo(p.prezzo) + " (" + pct(p.percento) + ")" : "nessun prezzo di oggi")),
+    el("div", { class: "r3" }, livelli));
+}
+
+function operazione(o, v) {
+  const motivo = MOTIVO[o.motivo] || o.motivo;
+  return el("li", {},
+    el("span", { class: "ora" }, ora(o.alle)),
+    el("span", { class: "chi" }, el("b", {}, o.titolo), " ", el("span", { class: "verso " + o.verso }, o.verso)),
+    el("span", { class: "ris " + classe(o.risultato) }, soldi(o.risultato, v)),
+    el("span", { class: "dettaglio" }, (o.entrata != null ? prezzo(o.entrata) + " → " : "uscita a ") + prezzo(o.uscita) + (motivo ? " · " + motivo : "")));
+}
+
+function carta(d) {
+  const v = d.valuta;
+  const r = d.risultato;
+  const quale = !d.giorno ? "Oggi" : d.giorno === d.oggi ? "Oggi" : "Giornata di " + giorni.format(new Date(d.giorno + "T12:00:00Z"));
+  const sulCapitale = d.capitale ? pct((r.totale / d.capitale) * 100) + " sul capitale" : "";
+  const pezzi = [
+    el("div", { class: "riga1" }, el("h2", {}, el("i", { class: "punto" }), d.nome), el("span", { class: "pill" + (d.mercato.aperto ? " aperta" : "") }, d.mercato.aperto ? "Borsa aperta" : "Borsa chiusa")),
+    el("p", { class: "mercato" }, d.mercato.perche + (d.ambito ? " · " + (AMBITO[d.ambito] || d.ambito) : "")),
+    el("div", { class: "avviso " + d.avviso.tipo }, el("i"), el("span", {}, d.avviso.testo)),
+  ];
+  if (d.giorno) {
+    pezzi.push(
+      el("div", { class: "oggi" },
+        el("span", { class: "etichetta" }, quale),
+        el("div", { class: "grande " + classe(r.totale) }, soldi(r.totale, v)),
+        el("div", { class: "sotto" }, [sulCapitale, "incassato " + soldi(r.incassato, v), d.posizioni.length ? "in corso " + soldi(r.inCorso, v) : ""].filter(Boolean).join(" · "))),
+      el("div", { class: "cifre" },
+        el("div", {}, el("span", {}, "Patrimonio"), el("b", {}, tondi(d.patrimonio, v))),
+        el("div", {}, el("span", {}, "Aperte"), el("b", {}, String(d.posizioni.length))),
+        el("div", {}, el("span", {}, "Vinte"), el("b", {}, d.chiuse ? d.vinte + " su " + d.chiuse : "–"))),
+      curva(d),
+      el("h3", {}, "Posizioni aperte"),
+      d.posizioni.length ? el("ul", { class: "posizioni" }, ...d.posizioni.map((p) => posizione(p, v))) : el("p", { class: "vuoto" }, "Nessuna posizione aperta."),
+      el("h3", {}, d.giorno === d.oggi ? "Chiuse oggi" : "Chiuse quel giorno"),
+      d.operazioni.length ? el("ul", { class: "operazioni" }, ...d.operazioni.slice(0, QUANTE).map((o) => operazione(o, v))) : el("p", { class: "vuoto" }, "Nessuna operazione chiusa."),
+      d.operazioni.length > QUANTE ? el("p", { class: "vuoto" }, (d.operazioni.length - QUANTE === 1 ? "e un'altra" : "e altre " + (d.operazioni.length - QUANTE)) + " prima: tutte nella versione completa.") : "");
+  }
+  return el("section", { class: "desk", style: "--colore: var(--" + (d.id === "nasdaq" ? "nasdaq" : "milano") + ")" }, ...pezzi);
+}
+
+function disegnaDesk() {
+  if (S.e) $("desk").replaceChildren(...S.e.desk.map(carta));
+}
+
+async function leggi() {
+  try {
+    S.e = await prendi("/api/essenziale");
+    S.errori = 0;
+    S.ultimo = Date.now();
+    $("riavvia").hidden = !S.e.daRiavviare;
+    disegnaDesk();
+  } catch {
+    S.errori++;
+  }
+  disegnaCollegamento();
+}
+
+// Se la pagina si ridisegna mentre il dito è sulla linea, il dito che si alza va sentito comunque.
+for (const tipo of ["pointerup", "pointercancel"]) document.addEventListener(tipo, () => { if (S.tocco.size) { S.tocco.clear(); disegnaDesk(); } });
+
+const ZONE = ["Europa", "America", "Asia"];
+async function leggiIndici() {
+  let x;
+  try { x = await prendi("/api/indici"); } catch { return; }
+  const sezione = $("indici");
+  if (x.stato === "spento" && !x.indici.length) { sezione.hidden = true; return; }
+  sezione.hidden = false;
+  let nota = "";
+  if (x.stato === "fermo") nota = "⚠ Non si aggiornano" + (x.aggiornato ? " dalle " + ora(x.aggiornato) : "") + ": il programma degli indici è spento.";
+  else if (x.errore) nota = "⚠ " + x.errore;
+  else nota = "Con circa 15 minuti di ritardo" + (x.aggiornato ? " · letti alle " + ora(x.aggiornato) : "") + ".";
+  $("indiciNota").textContent = nota;
+  const lista = [];
+  for (const z of ZONE) {
+    // un indice che la fonte non dà (il FTSE MIB, di solito) non occupa una riga di trattini
+    const qui = x.indici.filter((v) => v.zona === z && v.valore != null);
+    if (!qui.length) continue;
+    lista.push(el("div", { class: "zona" }, z));
+    for (const v of qui) {
+      const varz = v.valore != null && v.ieri ? (v.valore / v.ieri - 1) * 100 : null;
+      lista.push(el("div", { class: "indice" },
+        el("i", { class: "punto" + (v.aperta ? " aperta" : ""), title: v.aperta ? "borsa aperta" : "borsa chiusa" }),
+        el("span", {}, v.nome),
+        el("span", { class: "valore" }, v.valore == null ? "–" : n2.format(v.valore)),
+        el("span", { class: "var " + classe(varz ?? 0) }, pct(varz))));
+    }
+  }
+  $("indiciLista").replaceChildren(...lista);
+}
+
+leggi();
+leggiIndici();
+setInterval(leggi, 5000);
+setInterval(leggiIndici, 30000);
+setInterval(disegnaCollegamento, 15000);
+</script>
+</body>
+</html>

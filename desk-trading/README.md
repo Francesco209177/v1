@@ -327,6 +327,12 @@ con «Desk · anche sul telefono» oppure con `bun run piattaforma-telefono`, ch
 vede: la piattaforma risponde solo alla rete di casa. Se il computer è spento l'app lo dice e riprova da sola ogni
 10 secondi; «indietro» permette di cambiare indirizzo.
 
+Sul telefono (l'app Desk, o il browser di un telefono) si apre la **versione semplice**: per ogni desk se la borsa è
+aperta e se il desk lavora, il risultato di oggi (incassato e in corso), patrimonio, vinte, una linea della giornata,
+le posizioni aperte (dentro a quanto, adesso a quanto, stop e obiettivo) e le operazioni chiuse; sotto, gli indici del
+mondo. Niente scena 3D, candele o esperimenti. In fondo c'è «Apri la versione completa»; la semplice si apre anche dal
+computer, all'indirizzo `/telefono`. Non serve reinstallare l'app: la pagina la sceglie la piattaforma.
+
 I due pacchetti si rifanno con `bash pacchetti/costruisci-deb.sh` e `bash pacchetti/costruisci-apk.sh` (per l'app
 servono `sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless`; la
 chiave per firmarla resta in `~/.desk-trading`, fuori dal progetto). Un'app firmata con una chiave diversa non si
