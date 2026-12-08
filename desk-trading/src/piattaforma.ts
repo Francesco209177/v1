@@ -228,22 +228,45 @@ export function riassuntoStudio(testo: string): string[] {
 }
 
 /**
- * La soglia d'ingresso di una regola, quando è del tipo «incrocia sopra/sotto la chiusura di ieri per un numero»:
- * serve solo a mostrare quanto manca al segnale. Ogni altra forma non ha soglia e la pagina non inventa niente.
+ * La soglia d'ingresso di una regola, quando è del tipo «incrocia sopra/sotto la chiusura di ieri per un numero»,
+ * da sola o con la finestra «minuti_da_apertura >= N e minuti_da_apertura <= M»: serve solo a mostrare quanto manca
+ * al segnale e da che ora a che ora può arrivare. Ogni altra forma non ha soglia e la pagina non inventa niente.
  */
 export interface Soglia {
   lato: "sopra" | "sotto";
   /** per quanto si moltiplica la chiusura di ieri, per esempio 1.015 */
   fattore: number;
+  /** la regola entra solo da tanti minuti dopo l'apertura... */
+  daMinuto: number | null;
+  /** ...fino a tanti minuti dopo */
+  aMinuto: number | null;
 }
 
 const SOGLIA = /^incrocia_(sopra|sotto)\(\s*chiusura\s*,\s*chiusura_ieri\s*\*\s*(\d+(?:\.\d+)?)\s*\)$/;
+const FINESTRA = /^minuti_da_apertura\s*(>=|>|<=|<)\s*(\d+)$/;
 
 export function sogliaDi(ingresso: string | undefined): Soglia | null {
-  const m = SOGLIA.exec((ingresso ?? "").trim());
-  if (!m) return null;
-  const fattore = Number(m[2]);
-  return Number.isFinite(fattore) && fattore > 0 ? { lato: m[1] as Soglia["lato"], fattore } : null;
+  let incrocio: { lato: Soglia["lato"]; fattore: number } | null = null;
+  let daMinuto: number | null = null;
+  let aMinuto: number | null = null;
+  // solo condizioni messe in fila con «e»: con un «o» o con qualunque altra condizione, niente soglia
+  for (const parte of (ingresso ?? "").trim().split(/\s+e\s+/)) {
+    const m = SOGLIA.exec(parte.trim());
+    if (m) {
+      const fattore = Number(m[2]);
+      if (incrocio || !Number.isFinite(fattore) || fattore <= 0) return null;
+      incrocio = { lato: m[1] as Soglia["lato"], fattore };
+      continue;
+    }
+    const f = FINESTRA.exec(parte.trim());
+    if (!f) return null;
+    const n = Number(f[2]);
+    if (f[1] === ">=") daMinuto = n;
+    else if (f[1] === ">") daMinuto = n + 1;
+    else if (f[1] === "<=") aMinuto = n;
+    else aMinuto = n - 1;
+  }
+  return incrocio ? { ...incrocio, daMinuto, aMinuto } : null;
 }
 
 export interface Quotazione {

@@ -789,7 +789,26 @@ const comando = (ds) => "bun run " + (ds.id === "milano" ? "" : ds.id + " ") + "
 
 /** Le soglie d'ingresso che si possono misurare: «incrocia sopra/sotto la chiusura di ieri per un numero». */
 function soglie(ds) {
-  return (ds.info.regole || []).filter((r) => r.soglia).map((r) => ({ nome: r.nome, verso: r.verso === "short" ? "short" : "long", lato: r.soglia.lato, livello: (r.soglia.fattore - 1) * 100 }));
+  return (ds.info.regole || []).filter((r) => r.soglia).map((r) => ({ nome: r.nome, verso: r.verso === "short" ? "short" : "long", lato: r.soglia.lato, livello: (r.soglia.fattore - 1) * 100, da: r.soglia.daMinuto, a: r.soglia.aMinuto }));
+}
+
+const hm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+/** Un'ora della borsa scritta anche nell'ora di chi guarda, se è diversa: «10:00 (16:00 da te)». */
+function oraDoppia(ds, minuti) {
+  const adesso = Date.now(), mio = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const scarto = (((minutiIn(adesso, mio) - minutiIn(adesso, ds.fuso)) % 1440) + 1440) % 1440;
+  return scarto ? hm(minuti) + " (" + hm((minuti + scarto) % 1440) + " da te)" : hm(minuti);
+}
+
+/** La finestra in cui le regole possono entrare oggi, in minuti della borsa, e dove siamo adesso. */
+function finestra(ds) {
+  const sg = soglie(ds), apre = minutiDi(ds.info.orari && ds.info.orari.apertura);
+  if (!sg.length || apre == null) return null;
+  const da = sg.every((x) => x.da != null) ? apre + Math.min(...sg.map((x) => x.da)) : null;
+  const a = sg.every((x) => x.a != null) ? apre + Math.max(...sg.map((x) => x.a)) : null;
+  if (da == null && a == null) return null;
+  const ora = minutiIn(Date.now(), ds.fuso);
+  return { da, a, prima: da != null && ora < da, dopo: a != null && ora > a };
 }
 
 /** Quanto è mosso un titolo da ieri e quanto gli manca alla soglia più vicina. */
@@ -848,7 +867,11 @@ function disegnaAdesso(ds) {
       const misure = ds.quot.quotazioni.map((q) => ({ q, m: misura(ds, q) })).filter((x) => x.m.vicina && !x.m.vicina.oltre).sort((a, b) => a.m.vicina.manca - b.m.vicina.manca);
       const attese = sg.map((s) => pct(s.livello) + " (" + s.verso + ")").join(" o ");
       const v = misure[0];
-      righe.push(el("span", { class: "piccolo" }, "Aspetta che un titolo incroci " + attese + " sulla chiusura di ieri." +
+      const f = finestra(ds);
+      const quando = !f ? "" : f.prima ? "Prima delle " + oraDoppia(ds, f.da) + " le regole non entrano (niente salti d'apertura): poi aspettano"
+        : f.dopo ? "Dopo le " + oraDoppia(ds, f.a) + " le regole non aprono più niente: seguono solo le posizioni aperte fino all'uscita. Fino a quell'ora aspettavano"
+        : "Fino alle " + (f.a != null ? oraDoppia(ds, f.a) : "chiusura") + " aspetta";
+      righe.push(el("span", { class: "piccolo" }, (quando || "Aspetta") + " che un titolo incroci " + attese + " sulla chiusura di ieri." +
         (v ? " Il più vicino: " + v.q.titolo + ", " + pct(v.m.daIeri) + " da ieri, gli manca " + n2.format(v.m.vicina.manca) + "% alla soglia " + v.m.vicina.verso + "." : "")));
     }
     testo = righe;

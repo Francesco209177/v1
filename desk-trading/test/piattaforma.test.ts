@@ -117,8 +117,13 @@ describe("I numeri della piattaforma vengono dal registro", () => {
   });
 
   test("la soglia d'ingresso si legge solo dalla forma «incrocia sopra/sotto la chiusura di ieri per un numero»", () => {
-    expect(sogliaDi("incrocia_sopra(chiusura, chiusura_ieri * 1.015)")).toEqual({ lato: "sopra", fattore: 1.015 });
-    expect(sogliaDi("  incrocia_sotto(chiusura,chiusura_ieri*0.985) ")).toEqual({ lato: "sotto", fattore: 0.985 });
+    expect(sogliaDi("incrocia_sopra(chiusura, chiusura_ieri * 1.015)")).toEqual({ lato: "sopra", fattore: 1.015, daMinuto: null, aMinuto: null });
+    expect(sogliaDi("  incrocia_sotto(chiusura,chiusura_ieri*0.985) ")).toEqual({ lato: "sotto", fattore: 0.985, daMinuto: null, aMinuto: null });
+    // la forma delle regole di adesso: la soglia con la finestra da mezz'ora a cinque ore dopo l'apertura
+    expect(sogliaDi("minuti_da_apertura >= 30 e minuti_da_apertura <= 300 e incrocia_sopra(chiusura, chiusura_ieri * 1.015)")).toEqual({ lato: "sopra", fattore: 1.015, daMinuto: 30, aMinuto: 300 });
+    expect(sogliaDi("incrocia_sotto(chiusura, chiusura_ieri * 0.985) e minuti_da_apertura > 29")).toEqual({ lato: "sotto", fattore: 0.985, daMinuto: 30, aMinuto: null });
+    expect(sogliaDi("minuti_da_apertura >= 30 e minuti_da_apertura <= 300")).toBeNull();
+    expect(sogliaDi("minuti_da_apertura >= 30 o incrocia_sopra(chiusura, chiusura_ieri * 1.015)")).toBeNull();
     // Tutto il resto non ha soglia: la pagina non indovina.
     expect(sogliaDi("chiusura > prec(chiusura, 1) + 1")).toBeNull();
     expect(sogliaDi("incrocia_sopra(chiusura, media(chiusura, 20))")).toBeNull();
