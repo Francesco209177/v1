@@ -7,16 +7,22 @@ import { validaBarre } from "./prezzi.ts";
 import { type Evento, giorniRegistrati, leggiEventi } from "./registro.ts";
 import type { Barra } from "./tipi.ts";
 
-/** Le giornate che la sala sa mostrare: quelle del vivo e quelle rigiocate. */
+/**
+ * Le giornate che la sala sa mostrare: quelle del vivo, quelle della prova automatica e quelle rigiocate.
+ * «dalVivo»: chi lavora mentre la borsa è aperta tiene le barre di oggi accanto allo stato, e la pagina lo può seguire minuto per minuto.
+ */
 const AMBITI = [
-  { id: "vivo", nome: "Dal vivo (simulato)", ambiente: (casa: string) => ambienteDi("vivo", "", casa) },
-  { id: "replay", nome: "Replay", ambiente: (casa: string) => ambienteDi("replay", "", casa) },
-  { id: "addestramento-gestore", nome: "Addestramento · col gestore", ambiente: (casa: string) => ambienteDi("addestramento", "gestore", casa) },
-  { id: "addestramento-regole", nome: "Addestramento · regole da sole", ambiente: (casa: string) => ambienteDi("addestramento", "regole-da-sole", casa) },
+  { id: "vivo", nome: "Dal vivo (simulato)", dalVivo: true, ambiente: (casa: string) => ambienteDi("vivo", "", casa) },
+  { id: "automatica", nome: "Prova automatica (prezzi veri di oggi)", dalVivo: true, ambiente: (casa: string) => ambienteDi("replay", "automatica", casa) },
+  { id: "replay", nome: "Replay", dalVivo: false, ambiente: (casa: string) => ambienteDi("replay", "", casa) },
+  { id: "storico", nome: "Prova storica", dalVivo: false, ambiente: (casa: string) => ambienteDi("replay", "storico", casa) },
+  { id: "sera", nome: "Prova della sera", dalVivo: false, ambiente: (casa: string) => ambienteDi("replay", "sera", casa) },
+  { id: "addestramento-gestore", nome: "Addestramento · col gestore", dalVivo: false, ambiente: (casa: string) => ambienteDi("addestramento", "gestore", casa) },
+  { id: "addestramento-regole", nome: "Addestramento · regole da sole", dalVivo: false, ambiente: (casa: string) => ambienteDi("addestramento", "regole-da-sole", casa) },
 ] as const;
 
 export interface Indice {
-  ambiti: { id: string; nome: string; giorni: string[] }[];
+  ambiti: { id: string; nome: string; dalVivo: boolean; giorni: string[] }[];
 }
 
 export interface GiornataSala {
@@ -31,7 +37,7 @@ export interface GiornataSala {
   apertura: string | null;
   chiusura: string | null;
   titoli: string[];
-  /** com'è il desk adesso (solo dal vivo): se è spento resta l'ultima fotografia */
+  /** com'è il desk adesso (dal vivo e prova automatica): se è spento resta l'ultima fotografia */
   stato: { fermo: boolean; inPausa: boolean; bloccati: string[] } | null;
 }
 
@@ -41,17 +47,14 @@ export class Sala {
     private cartellaBarre = dirBarre(),
   ) {}
 
-  private ambiente(ambito: string): Ambiente | null {
-    return AMBITI.find((a) => a.id === ambito)?.ambiente(this.casa) ?? null;
-  }
-
   indice(): Indice {
-    return { ambiti: AMBITI.map((a) => ({ id: a.id, nome: a.nome, giorni: giorniRegistrati(dirEventi(a.ambiente(this.casa))) })) };
+    return { ambiti: AMBITI.map((a) => ({ id: a.id, nome: a.nome, dalVivo: a.dalVivo, giorni: giorniRegistrati(dirEventi(a.ambiente(this.casa))) })) };
   }
 
   giornata(ambito: string, giorno: string, da = 0): GiornataSala | null {
-    const ambiente = this.ambiente(ambito);
-    if (!ambiente || !/^\d{4}-\d{2}-\d{2}$/.test(giorno)) return null;
+    const voce = AMBITI.find((a) => a.id === ambito);
+    if (!voce || !/^\d{4}-\d{2}-\d{2}$/.test(giorno)) return null;
+    const ambiente = voce.ambiente(this.casa);
     const eventi = leggiEventi(dirEventi(ambiente), giorno);
     const inizio = eventi.find((e) => e.ruolo === "sistema" && e.tipo === "giornata")?.dati ?? {};
     const fuso = typeof inizio.fuso === "string" ? inizio.fuso : "UTC";
@@ -62,19 +65,19 @@ export class Sala {
       giorno,
       totale: eventi.length,
       eventi: eventi.slice(Math.max(0, da)),
-      barre: Object.fromEntries(titoli.map((t) => [t, this.barre(ambiente, t, giorno, fuso).map((b) => [b.t, b.o, b.h, b.l, b.c, b.v])])),
+      barre: Object.fromEntries(titoli.map((t) => [t, this.barre(ambiente, voce.dalVivo, t, giorno, fuso).map((b) => [b.t, b.o, b.h, b.l, b.c, b.v])])),
       fuso,
       apertura: typeof inizio.apertura === "string" ? inizio.apertura : null,
       chiusura: typeof inizio.chiusura === "string" ? inizio.chiusura : null,
       titoli,
-      stato: ambito === "vivo" ? this.stato(ambiente) : null,
+      stato: voce.dalVivo ? this.stato(ambiente) : null,
     };
   }
 
   /** Dal vivo le barre di oggi stanno accanto allo stato; quelle delle giornate chiuse in dati/barre, una cartella per settimana. */
-  private barre(ambiente: Ambiente, titolo: string, giorno: string, fuso: string): Barra[] {
+  private barre(ambiente: Ambiente, dalVivo: boolean, titolo: string, giorno: string, fuso: string): Barra[] {
     if (!/^[A-Z0-9][A-Z0-9.\-]*$/.test(titolo)) return [];
-    if (ambiente.ambito === "vivo") {
+    if (dalVivo) {
       try {
         const file = JSON.parse(readFileSync(join(dirBarreOggi(ambiente), `${titolo}.json`), "utf8")) as { giorno?: string };
         if (file.giorno === giorno) return validaBarre(file, titolo);
@@ -131,10 +134,14 @@ export function servitore(sala = new Sala(), pagina = () => readFileSync(join(di
   };
 }
 
+/** La porta di ogni desk: quello di sempre resta sulla 4173. */
+export const PORTE: Record<string, number> = { nasdaq: 4174, tokyo: 4175 };
+
 if (import.meta.main) {
   // Di suo ascolta solo su questo computer. Per guardarla dal telefono sulla rete di casa: DESK_WEB_HOST=0.0.0.0 bun run web
   const hostname = process.env.DESK_WEB_HOST ?? "127.0.0.1";
-  const port = Number(process.env.DESK_WEB_PORT) || 4173;
+  // Ogni desk ha la sua porta, così le sale di Milano e del Nasdaq possono restare aperte insieme.
+  const port = Number(process.env.DESK_WEB_PORT) || PORTE[process.env.DESK_NOME ?? ""] || 4173;
   Bun.serve({ hostname, port, fetch: servitore() });
   console.log(`Sala operativa su http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port} — si guarda e basta: non scrive niente e non dà ordini.`);
   if (hostname !== "127.0.0.1" && hostname !== "localhost") console.log("Attenzione: così la pagina è visibile a chiunque sia sulla stessa rete.");

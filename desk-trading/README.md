@@ -63,7 +63,7 @@ bun run sera                              # a borsa chiusa: scarica la seduta, l
                                           #   [--senza-scaricare] [--senza-telegram]
 bun run addestramento                     # una settimana salvata, due volte: col gestore e con le regole da sole
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
-bun run web                               # la sala operativa: http://127.0.0.1:4173
+bun run web                               # la sala operativa: http://127.0.0.1:4173 (Nasdaq: bun run nasdaq web, porta 4174)
 bun run prova                             # la prova del canale Telegram, a desk spento  [--minuti N]
 bun run dimostrazione                     # una giornata finta di dieci minuti sul mio Telegram: prezzi e orario inventati,
                                           #   portafoglio di prova. Per capire come funziona, anche senza fonte dei prezzi
@@ -250,7 +250,11 @@ desk, risponde solo a richieste di lettura e solo a indirizzi della rete locale.
 risultato del giorno, le candele a un minuto del titolo a fuoco con ingressi, uscite, stop e obiettivo, i sei pezzi del
 desk coi loro sì, no e veto, il telefono coi messaggi di Telegram e il nastro della giornata. Le giornate salvate si
 rivedono a 60×, 300× o 900×. Dal vivo si aggiorna da sola ogni pochi secondi; se il desk è spento resta l'ultima
-fotografia.
+fotografia. Nel primo menu si sceglie cosa guardare: il desk dal vivo, la prova automatica (che si segue anche lei
+minuto per minuto), i replay, la prova storica, quella della sera e l'addestramento. Di suo apre la giornata più recente.
+
+Ogni desk ha la sua porta, così le sale possono restare aperte insieme: Milano `http://127.0.0.1:4173`, Nasdaq
+(`bun run nasdaq web`) `http://127.0.0.1:4174`, Tokyo `http://127.0.0.1:4175`.
 
 Di suo ascolta solo su questo computer (`127.0.0.1`). Per guardarla da un altro apparecchio della rete di casa:
 `DESK_WEB_HOST=0.0.0.0 bun run web` — sapendo che così la vede chiunque sia su quella rete.

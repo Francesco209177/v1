@@ -7,7 +7,7 @@ import { leggiEventi } from "../src/registro.ts";
 import { leggiRegole } from "../src/regole.ts";
 import { riproduci } from "../src/replay.ts";
 import { type GiornataSala, type Indice, ospiteLocale, Sala, servitore } from "../src/web.ts";
-import { banco, cartellaNuova, GIORNO, procedi, proposta, REGOLE_PROVA, salvaGiornata, SORGENTI } from "./aiuti.ts";
+import { alle, banco, cartellaNuova, GIORNO, procedi, proposta, REGOLE_PROVA, salvaGiornata, SORGENTI } from "./aiuti.ts";
 
 const COPIONE = {
   ALFA: { "09:40": 102, "10:00": 104, "10:10": 106 },
@@ -50,7 +50,8 @@ describe("La sala operativa legge il registro", () => {
   test("l'indice elenca le giornate che ci sono, divise per ambito", async () => {
     const { sala } = await giornataRigiocata();
     const indice = sala.indice();
-    expect(indice.ambiti.map((a) => a.id)).toEqual(["vivo", "replay", "addestramento-gestore", "addestramento-regole"]);
+    expect(indice.ambiti.map((a) => a.id)).toEqual(["vivo", "automatica", "replay", "storico", "sera", "addestramento-gestore", "addestramento-regole"]);
+    expect(indice.ambiti.filter((a) => a.dalVivo).map((a) => a.id)).toEqual(["vivo", "automatica"]);
     expect(indice.ambiti.find((a) => a.id === "replay")!.giorni).toEqual([GIORNO]);
     expect(indice.ambiti.find((a) => a.id === "vivo")!.giorni).toEqual([]);
   });
@@ -106,6 +107,31 @@ describe("La sala operativa legge il registro", () => {
     expect(g.eventi.some((e) => e.ruolo === "esecutore" && e.tipo === "registrata")).toBe(true);
     // Le barre di oggi valgono solo per oggi: di un altro giorno non ne racconta di inventate.
     expect(sala.giornata("vivo", "2026-03-02")!.barre).toEqual({});
+  });
+
+  test("la prova automatica si vede come il vivo: barre di oggi e stato dalla sua cartella, senza toccare quelle del desk", async () => {
+    const casa = cartellaNuova();
+    const prova = ambienteDi("replay", "automatica", casa);
+    mkdirSync(dirEventi(prova), { recursive: true });
+    mkdirSync(dirBarreOggi(prova), { recursive: true });
+    const eventi = [
+      { ts: new Date(alle(GIORNO, "09:30")).toISOString(), ruolo: "sistema", tipo: "giornata", testo: "inizio", dati: { fuso: "America/New_York", apertura: "09:35", chiusura: "15:45", titoli: ["ALFA"] } },
+      { ts: new Date(alle(GIORNO, "09:41")).toISOString(), ruolo: "tecnico", tipo: "segnale", titolo: "ALFA", testo: "x", dati: {} },
+    ];
+    writeFileSync(join(dirEventi(prova), `${GIORNO}.jsonl`), eventi.map((e) => JSON.stringify(e)).join("\n") + "\n");
+    const barra = { t: alle(GIORNO, "09:40"), o: 102, h: 102, l: 102, c: 102, v: 1000 };
+    writeFileSync(join(dirBarreOggi(prova), "ALFA.json"), JSON.stringify({ titolo: "ALFA", giorno: GIORNO, barre: [barra] }));
+    writeFileSync(fileStato(prova), JSON.stringify({ fermo: false, inPausa: true }));
+
+    const sala = new Sala(casa, join(casa, "barre"));
+    const indice = sala.indice();
+    expect(indice.ambiti.find((a) => a.id === "automatica")!.giorni).toEqual([GIORNO]);
+    expect(indice.ambiti.find((a) => a.id === "vivo")!.giorni).toEqual([]);
+    const g = sala.giornata("automatica", GIORNO)!;
+    expect(g).toMatchObject({ totale: 2, titoli: ["ALFA"], fuso: "America/New_York", stato: { fermo: false, inPausa: true, bloccati: [] } });
+    expect(g.barre.ALFA).toEqual([[barra.t, 102, 102, 102, 102, 1000]]);
+    // Le giornate rigiocate restano fotografie: niente barre di oggi e niente stato.
+    expect(sala.giornata("storico", GIORNO)).toMatchObject({ totale: 0, stato: null, barre: {} });
   });
 
   test("il desk spento o mai acceso non dà errori: liste vuote, e l'ultima fotografia se c'è", async () => {

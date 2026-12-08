@@ -238,7 +238,7 @@
     <span class="bollo" title="Tutto quello che vedi è un portafoglio simulato: nessun soldo vero">SIMULAZIONE</span>
   </div>
   <div class="filtri">
-    <select id="ambito" aria-label="Quali giornate guardare: dal vivo, replay o addestramento"></select>
+    <select id="ambito" aria-label="Quali giornate guardare: dal vivo, prova automatica, replay o addestramento"></select>
     <label>Giorno <select id="giorno"></select></label>
     <label>Titolo <select id="fuoco" title="Il titolo a fuoco nel grafico"></select></label>
     <button class="tasto" id="gioca" type="button">▶ Riproduci</button>
@@ -247,7 +247,7 @@
       <button class="tasto" type="button" role="radio" data-v="300" title="Cinque minuti di borsa al secondo">300×</button>
       <button class="tasto" type="button" role="radio" data-v="900" title="Un quarto d'ora di borsa al secondo">900×</button>
     </div>
-    <button class="tasto" id="vivo" type="button" aria-pressed="false" title="Segue il desk mentre lavora">● Dal vivo</button>
+    <button class="tasto" id="vivo" type="button" aria-pressed="false" title="Segue il desk o la prova automatica mentre lavora">● Dal vivo</button>
     <button class="tasto" id="tema" type="button" title="Passa da chiaro a scuro e viceversa">Tema</button>
   </div>
   <div class="orologio" aria-live="off"><b id="ora">--:--</b><span id="oraMia"></span></div>
@@ -367,7 +367,7 @@
 
 <div class="carta vuoto" id="vuoto" hidden style="max-width:720px;margin:40px auto">
   <p><b>Non c'è ancora nessuna giornata da mostrare.</b></p>
-  <p style="margin-top:8px">Rigioca una giornata salvata con <code>bun run replay --giorno AAAA-MM-GG</code>, oppure accendi il desk: questa pagina si aggiorna da sola.</p>
+  <p style="margin-top:8px">Avvia la prova automatica con <code>bun run automatico</code>, rigioca una giornata salvata con <code>bun run replay --giorno AAAA-MM-GG</code>, oppure accendi il desk: questa pagina si aggiorna da sola.</p>
 </div>
 
 <script>
@@ -1115,7 +1115,7 @@ function aggiornaComandi() {
   $("gioca").textContent = S.inMoto ? "⏸ Pausa" : allaFine ? "↺ Dall'inizio" : "▶ Riproduci";
   for (const b of $("velocita").children) b.setAttribute("aria-checked", String(Number(b.dataset.v) === S.velocita));
   for (const b of $("finestra").children) b.setAttribute("aria-checked", String(Number(b.dataset.m) === S.finestra));
-  const puoVivo = S.ambito === "vivo" && S.indice && S.giorno === ((S.indice.ambiti.find((a) => a.id === "vivo") || { giorni: [] }).giorni.at(-1) || "");
+  const puoVivo = Boolean(S.indice) && seguibile(S.ambito, S.giorno);
   $("vivo").disabled = !puoVivo;
   $("vivo").setAttribute("aria-pressed", String(S.vivo));
   $("vediTabella").setAttribute("aria-pressed", String(S.tabella));
@@ -1172,6 +1172,15 @@ function confini() {
   $("tempo").max = String(S.fine);
 }
 
+function ambitoDi(id) {
+  return (S.indice && S.indice.ambiti.find((a) => a.id === id)) || { giorni: [], dalVivo: false };
+}
+/** Si segue minuto per minuto solo chi lavora mentre la borsa è aperta (il desk o la prova automatica), e solo nella sua ultima giornata. */
+function seguibile(ambito, giorno) {
+  const a = ambitoDi(ambito);
+  return Boolean(a.dalVivo) && giorno === (a.giorni.at(-1) || "");
+}
+
 async function caricaGiornata(ambito, giorno, ora) {
   const g = await prendi("/api/giornata?ambito=" + encodeURIComponent(ambito) + "&giorno=" + encodeURIComponent(giorno));
   Object.assign(S, { ambito, giorno, eventi: g.eventi, totale: g.totale, barre: g.barre, fuso: g.fuso, apertura: g.apertura, chiusura: g.chiusura, titoli: g.titoli, stato: g.stato, inMoto: false, cursore: null, fuocoScelto: g.titoli.includes(S.fuocoScelto) ? S.fuocoScelto : "" });
@@ -1180,8 +1189,7 @@ async function caricaGiornata(ambito, giorno, ora) {
   confini();
   D = derivato();
   chiaveChat = "";
-  const ultimoVivo = (S.indice.ambiti.find((a) => a.id === "vivo") || { giorni: [] }).giorni.at(-1);
-  S.vivo = ambito === "vivo" && giorno === ultimoVivo && !ora;
+  S.vivo = seguibile(ambito, giorno) && !ora;
   S.t = S.fine;
   if (ora) {
     const [h, mi] = ora.split(":").map(Number);
@@ -1204,10 +1212,10 @@ async function rinfresca() {
   try {
     const indice = await prendi("/api/indice");
     S.indice = indice;
-    const ultimo = (indice.ambiti.find((a) => a.id === "vivo") || { giorni: [] }).giorni.at(-1);
-    if (ultimo && ultimo !== S.giorno) { await caricaGiornata("vivo", ultimo); return; }
-    const g = await prendi("/api/giornata?ambito=vivo&giorno=" + encodeURIComponent(S.giorno) + "&da=" + S.totale);
-    if (g.totale < S.totale) { await caricaGiornata("vivo", S.giorno); return; }
+    const ultimo = ambitoDi(S.ambito).giorni.at(-1);
+    if (ultimo && ultimo !== S.giorno) { await caricaGiornata(S.ambito, ultimo); return; }
+    const g = await prendi("/api/giornata?ambito=" + encodeURIComponent(S.ambito) + "&giorno=" + encodeURIComponent(S.giorno) + "&da=" + S.totale);
+    if (g.totale < S.totale) { await caricaGiornata(S.ambito, S.giorno); return; }
     for (const e of g.eventi) { S.eventi.push(e); S.tempi.push(Date.parse(e.ts)); }
     Object.assign(S, { totale: g.totale, barre: g.barre, stato: g.stato });
     for (const t of g.titoli) if (!S.titoli.includes(t)) S.titoli.push(t);
@@ -1270,7 +1278,9 @@ async function avvia() {
   $("vuoto").hidden = pieni.length > 0;
   $("sala").hidden = pieni.length === 0;
   if (!pieni.length) { setTimeout(avvia, 10000); return; }
-  const ambito = pieni.find((a) => a.id === parametri.get("ambito")) || pieni[0];
+  // Di suo apre la giornata più recente; a parità vince chi viene prima nell'elenco (il desk, poi la prova automatica).
+  const piuRecente = pieni.reduce((a, b) => (b.giorni.at(-1) > a.giorni.at(-1) ? b : a));
+  const ambito = pieni.find((a) => a.id === parametri.get("ambito")) || piuRecente;
   const giorno = ambito.giorni.includes(parametri.get("giorno")) ? parametri.get("giorno") : ambito.giorni.at(-1);
   if (parametri.get("fuoco")) S.fuocoScelto = parametri.get("fuoco");
   if (parametri.get("finestra")) S.finestra = Number(parametri.get("finestra")) || 0;
