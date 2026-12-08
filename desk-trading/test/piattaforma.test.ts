@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ambienteDi, dirBarreOggi, dirEventi, fileStato } from "../src/percorsi.ts";
-import { curvaGiorno, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
+import { borseDelMondo, curvaGiorno, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
 import type { Evento } from "../src/registro.ts";
 import type { Barra } from "../src/tipi.ts";
 import { alle, cartellaNuova, GIORNO, REGOLE_PROVA } from "./aiuti.ts";
@@ -258,6 +258,51 @@ describe("La piattaforma segue i due desk", () => {
     expect(coda.ultimi).toEqual({});
   });
 
+  test("lo storico per scorrere il grafico: le giornate salvate prima del giorno chiesto, dalla più vecchia, saltando i buchi", () => {
+    const { piattaforma, desk } = casaConProva();
+    // un'altra giornata salvata di ALFA, venerdì 27 febbraio, nella cartella della sua settimana
+    const venerdi = barre({ "09:30": 95 }, "09:40").map((b) => ({ ...b, t: b.t - 4 * 86_400_000 }));
+    mkdirSync(join(desk[0]!.barre, "2026-02-23"), { recursive: true });
+    writeFileSync(join(desk[0]!.barre, "2026-02-23", "ALFA.json"), JSON.stringify({ titolo: "ALFA", barre: venerdi }));
+    const s = piattaforma.storico("milano", "automatica", "ALFA", GIORNO, 3)!;
+    expect(s.giorni.map((g) => [g.giorno, g.barre.length])).toEqual([["2026-02-27", 11], ["2026-03-02", 390]]);
+    expect(s.giorni[1]!.barre.at(-1)![4]).toBe(98);
+    // più indietro non c'è niente di salvato: lo storico è finito, e non si inventa niente
+    expect(s.finito).toBe(true);
+    expect(piattaforma.storico("milano", "automatica", "ALFA", GIORNO, 1)).toMatchObject({ giorni: [{ giorno: "2026-03-02" }], finito: false });
+    expect(piattaforma.storico("milano", "automatica", "ALFA", "2026-03-02", 3)!.giorni.map((g) => g.giorno)).toEqual(["2026-02-27"]);
+    expect(piattaforma.storico("milano", "automatica", "BETA", GIORNO)).toMatchObject({ giorni: [], finito: true });
+    expect(piattaforma.storico("milano", "automatica", "../../segreti", GIORNO)).toBeNull();
+    expect(piattaforma.storico("milano", "automatica", "ALFA", "ieri")).toBeNull();
+    expect(piattaforma.storico("milano", "automatica", "ALFA", GIORNO, 50)).toBeNull();
+    expect(piattaforma.storico("broker", "automatica", "ALFA", GIORNO)).toBeNull();
+  });
+
+  test("le cinque borse più grandi del mondo: aperta, pausa di metà giornata, festa e fine settimana", () => {
+    const b = (iso: string) => Object.fromEntries(borseDelMondo(Date.parse(iso)).map((x) => [x.id, x]));
+    // martedì 8 dicembre 2026, 10:31 a Milano
+    const m = b("2026-12-08T09:31:00Z");
+    expect(Object.keys(m)).toEqual(["nyse", "nasdaq", "shanghai", "tokyo", "euronext"]);
+    expect(m.euronext!.sedute[0]).toEqual({ da: Date.parse("2026-12-08T08:00:00Z"), a: Date.parse("2026-12-08T16:30:00Z"), giorno: "2026-12-08" });
+    expect(m.nyse!.sedute[0]!.da).toBe(Date.parse("2026-12-08T14:30:00Z"));
+    expect(m.nasdaq!.chiusaOggi).toBeNull();
+    // Tokyo ha già chiuso (18:31 lì): l'ultima seduta è finita alle 15:30, la prossima è domani alle 9
+    expect(m.tokyo!.ultima).toEqual({ a: Date.parse("2026-12-08T06:30:00Z"), giorno: "2026-12-08" });
+    expect(m.tokyo!.sedute[0]!.da).toBe(Date.parse("2026-12-09T00:00:00Z"));
+    expect(m.shanghai!.feste).toBe(false);
+    expect(m.tokyo!.feste).toBe(true);
+    // a mezzogiorno di Tokyo: la mattina è finita e il pomeriggio è lo stesso giorno, cioè la pausa
+    const pranzo = b("2026-12-08T03:00:00Z").tokyo!;
+    expect(pranzo.ultima).toEqual({ a: Date.parse("2026-12-08T02:30:00Z"), giorno: "2026-12-08" });
+    expect(pranzo.sedute[0]).toMatchObject({ da: Date.parse("2026-12-08T03:30:00Z"), giorno: "2026-12-08" });
+    // Natale: New York è chiusa e riapre lunedì 28
+    const natale = b("2026-12-25T15:00:00Z").nyse!;
+    expect(natale.chiusaOggi).toBeTruthy();
+    expect(natale.sedute[0]!.da).toBe(Date.parse("2026-12-28T14:30:00Z"));
+    expect(b("2026-12-12T12:00:00Z").shanghai!.chiusaOggi).toBe("fine settimana");
+    expect(new Piattaforma([], () => Date.parse("2026-12-08T09:31:00Z")).panoramica().mondo).toHaveLength(5);
+  });
+
   test("desk, ambito, giorno o titolo inventati: niente dati, nessun errore", () => {
     const { piattaforma } = casaConProva();
     expect(piattaforma.giornata("broker", "automatica", GIORNO)).toBeNull();
@@ -293,6 +338,10 @@ describe("La piattaforma si può solo guardare", () => {
     const q = (await chiedi(rispondi, `/api/quotazioni?desk=milano&ambito=automatica&giorno=${GIORNO}`).json()) as { quotazioni: { titolo: string }[] };
     expect(q.quotazioni.map((x) => x.titolo)).toEqual(["ALFA", "BETA"]);
     expect(chiedi(rispondi, "/api/quotazioni?desk=milano&ambito=automatica&giorno=ieri").status).toBe(400);
+    const st = (await chiedi(rispondi, `/api/storico?desk=milano&ambito=automatica&titolo=ALFA&prima=${GIORNO}&giorni=2`).json()) as { giorni: { giorno: string }[] };
+    expect(st.giorni.map((x) => x.giorno)).toEqual(["2026-03-02"]);
+    expect(chiedi(rispondi, `/api/storico?desk=milano&ambito=automatica&titolo=ALFA&prima=${GIORNO}&giorni=0`).status).toBe(400);
+    expect(chiedi(rispondi, "/api/storico?desk=milano&ambito=automatica&titolo=ALFA&prima=ieri").status).toBe(400);
 
     expect(chiedi(rispondi, "/api/panoramica", { method: "POST" }).status).toBe(405);
     expect(chiedi(rispondi, "/api/giornata?desk=milano&ambito=automatica&giorno=2026-3-3").status).toBe(400);

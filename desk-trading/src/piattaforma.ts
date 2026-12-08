@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { type Borsa, borsaChiusa } from "./calendario.ts";
 import { sedutaPrima } from "./fonte.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
-import { giornoLocale, hhmm, istante, lunediDi, minutiLocali } from "./orologio.ts";
+import { aggiungiGiorni, giornoLocale, giornoSettimana, hhmm, istante, lunediDi, minutiLocali } from "./orologio.ts";
 import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileStato } from "./percorsi.ts";
 import { validaBarre } from "./prezzi.ts";
 import { type Evento, giorniRegistrati, leggiEventi } from "./registro.ts";
@@ -323,6 +323,65 @@ export interface PanoramicaDesk {
   stato: { fermo: boolean; inPausa: boolean; bloccati: string[] } | null;
 }
 
+/** Le giornate salvate prima di un giorno, per scorrere il grafico all'indietro. */
+export interface StoricoPiattaforma {
+  desk: string;
+  ambito: string;
+  titolo: string;
+  /** le giornate sono tutte prima di questo giorno */
+  prima: string;
+  /** dalla più vecchia alla più recente; le barre come in GiornataPiattaforma */
+  giorni: { giorno: string; barre: number[][] }[];
+  /** true se più indietro non c'è altro di salvato */
+  finito: boolean;
+}
+
+/** Una delle cinque borse più grandi del mondo, solo da guardare nella scena: quando è aperta. */
+export interface BorsaDelMondo {
+  id: string;
+  nome: string;
+  citta: string;
+  fuso: string;
+  /** false se qui non sono segnate le sue feste: allora conta solo il fine settimana */
+  feste: boolean;
+  /** perché oggi, nel suo fuso, è chiusa; null se oggi apre */
+  chiusaOggi: string | null;
+  /** la seduta in corso, se c'è, e le prossime; la pausa di metà giornata divide la seduta in due pezzi */
+  sedute: { da: number; a: number; giorno: string }[];
+  /** la fine dell'ultima seduta prima di adesso: serve a riconoscere la pausa di metà giornata */
+  ultima: { a: number; giorno: string } | null;
+}
+
+const BORSE_DEL_MONDO: { id: string; nome: string; citta: string; fuso: string; orari: [number, number][]; calendario: Borsa | null }[] = [
+  { id: "nyse", nome: "NYSE", citta: "New York", fuso: "America/New_York", orari: [[9 * 60 + 30, 16 * 60]], calendario: "NYSE" },
+  { id: "nasdaq", nome: "Nasdaq", citta: "New York", fuso: "America/New_York", orari: [[9 * 60 + 30, 16 * 60]], calendario: "NASDAQ" },
+  // Le feste della borsa di Shanghai non sono nel calendario: lì conta solo il fine settimana, e la pagina lo dice.
+  { id: "shanghai", nome: "Shanghai", citta: "Shanghai", fuso: "Asia/Shanghai", orari: [[9 * 60 + 30, 11 * 60 + 30], [13 * 60, 15 * 60]], calendario: null },
+  { id: "tokyo", nome: "Tokyo", citta: "Tokyo", fuso: "Asia/Tokyo", orari: [[9 * 60, 11 * 60 + 30], [12 * 60 + 30, 15 * 60 + 30]], calendario: "TOKYO" },
+  // Borsa Italiana è Euronext Milano: orari di Euronext, feste di Milano.
+  { id: "euronext", nome: "Euronext", citta: "Milano · Parigi · Amsterdam", fuso: "Europe/Rome", orari: [[9 * 60, 17 * 60 + 30]], calendario: "MILANO" },
+];
+
+/** Le cinque borse più grandi del mondo per valore delle aziende quotate, con la seduta in corso e le prossime. */
+export function borseDelMondo(ora: number): BorsaDelMondo[] {
+  return BORSE_DEL_MONDO.map((b) => {
+    const chiusa = (g: string) => (b.calendario ? borsaChiusa(g, b.calendario) : giornoSettimana(g) >= 6 ? "fine settimana" : null);
+    const oggi = giornoLocale(ora, b.fuso);
+    const sedute: BorsaDelMondo["sedute"] = [];
+    let ultima: BorsaDelMondo["ultima"] = null;
+    for (let k = -8; k <= 12 && sedute.length < 4; k++) {
+      const g = aggiungiGiorni(oggi, k);
+      if (chiusa(g)) continue;
+      for (const [da, a] of b.orari) {
+        const s = { da: +istante(g, da, b.fuso), a: +istante(g, a, b.fuso), giorno: g };
+        if (s.a <= ora) ultima = { a: s.a, giorno: g };
+        else if (sedute.length < 4) sedute.push(s);
+      }
+    }
+    return { id: b.id, nome: b.nome, citta: b.citta, fuso: b.fuso, feste: b.calendario !== null, chiusaOggi: chiusa(oggi), sedute, ultima };
+  });
+}
+
 export interface GiornataPiattaforma {
   desk: string;
   ambito: string;
@@ -430,10 +489,11 @@ export class Piattaforma {
     }
   }
 
-  panoramica(): { ora: number; desk: PanoramicaDesk[] } {
+  panoramica(): { ora: number; mondo: BorsaDelMondo[]; desk: PanoramicaDesk[] } {
     const ora = this.adesso();
     return {
       ora,
+      mondo: borseDelMondo(ora),
       desk: this.desk.map((d) => {
         const { regole, errore } = this.regoleDi(d);
         const ambiti = AMBITI.map((a) => ({ id: a.id, nome: a.nome, giorni: giorniRegistrati(dirEventi(a.ambiente(d.casa))) }));
@@ -555,6 +615,37 @@ export class Piattaforma {
     return { desk, ambito, giorno, ieri, fuso, quotazioni, senzaPrezzo };
   }
 
+  /**
+   * Le giornate salvate subito prima di «prima», per scorrere il grafico nel passato: solo le barre già su questo computer,
+   * nessuna chiamata alla fonte. Si salta un giorno senza barre; dopo dieci sedute vuote di fila lo storico è finito.
+   */
+  storico(desk: string, ambito: string, titolo: string, prima: string, quante = 3): StoricoPiattaforma | null {
+    const d = this.trova(desk);
+    const ambiente = d ? this.ambiente(d, ambito) : null;
+    if (!d || !ambiente || !GIORNO_VALIDO.test(prima) || !TITOLO_VALIDO.test(titolo) || !Number.isInteger(quante) || quante < 1 || quante > 10) return null;
+    const { regole } = this.regoleDi(d);
+    const fuso = regole?.orari.fuso ?? "UTC";
+    const indietro = (g: string) => {
+      try {
+        return regole ? sedutaPrima(g, regole.orari.borsa) : aggiungiGiorni(g, -1);
+      } catch {
+        return aggiungiGiorni(g, -1);
+      }
+    };
+    const giorni: StoricoPiattaforma["giorni"] = [];
+    let g = prima;
+    let vuote = 0;
+    while (giorni.length < quante && vuote < 10) {
+      g = indietro(g);
+      const b = this.barre(d, ambiente, titolo, g, fuso);
+      if (b.length) {
+        giorni.unshift({ giorno: g, barre: b.map((x) => [x.t, x.o, x.h, x.l, x.c, x.v]) });
+        vuote = 0;
+      } else vuote++;
+    }
+    return { desk, ambito, titolo, prima, giorni, finito: giorni.length < quante };
+  }
+
   giornata(desk: string, ambito: string, giorno: string, da = 0, titolo = "", ultimi = false): GiornataPiattaforma | null {
     const d = this.trova(desk);
     const ambiente = d ? this.ambiente(d, ambito) : null;
@@ -613,6 +704,11 @@ export function servitorePiattaforma(p = new Piattaforma(), pagina = () => readF
       const da = Number(q.get("da") ?? 0);
       const g = Number.isInteger(da) && da >= 0 ? p.giornata(q.get("desk") ?? "", q.get("ambito") ?? "", q.get("giorno") ?? "", da, q.get("titolo") ?? "", q.get("ultimi") === "1") : null;
       return g ? json(g) : json({ errore: "desk, ambito o giorno non validi" }, 400);
+    }
+    if (url.pathname === "/api/storico") {
+      const q = url.searchParams;
+      const v = p.storico(q.get("desk") ?? "", q.get("ambito") ?? "", q.get("titolo") ?? "", q.get("prima") ?? "", Number(q.get("giorni") ?? 3));
+      return v ? json(v) : json({ errore: "desk, ambito, titolo o giorno non validi" }, 400);
     }
     if (url.pathname === "/api/quotazioni") {
       const q = url.searchParams;

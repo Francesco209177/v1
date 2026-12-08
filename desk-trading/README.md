@@ -267,7 +267,10 @@ sala legge e basta: niente tasti che arrivino ai desk, niente ordini, solo richi
 nessuna risorsa presa da internet. Si lancia in un terminale a parte e non disturba le prove in corso.
 
 - **La giornata in 3D**: per ogni desk un nastro col risultato minuto per minuto e una colonna per ogni operazione chiusa
-  (in su se ha guadagnato, in giù se ha perso). Gira da sola; si trascina per girarla.
+  (in su se ha guadagnato, in giù se ha perso). Gira da sola; si trascina per girarla. In alto a destra un mappamondo,
+  girato verso dove è giorno, con **le cinque borse più grandi del mondo** (NYSE, Nasdaq, Shanghai, Tokyo, Euronext):
+  quelle aperte pulsano, e accanto c'è l'ora del posto e fra quanto chiudono o riaprono. Sono orari normali con le feste
+  del calendario del desk; per Shanghai le feste non sono segnate, e la pagina lo scrive. Solo da guardare.
 - **Adesso**: una riga per desk che dice che cosa sta facendo in questo momento (quanti titoli guarda, l'ora dell'ultimo
   prezzo, segnali e posizioni, il titolo più vicino alla soglia d'ingresso). Se la borsa è aperta e il desk oggi non ha
   scritto niente, o tace da cinque minuti, lo dice in giallo e mostra il comando per rilanciare la prova.
@@ -277,8 +280,11 @@ nessuna risorsa presa da internet. Si lancia in un terminale a parte e non distu
   chiama nessuna fonte di prezzi e non usa nessuna chiave. Un clic su un titolo lo porta nel grafico a candele.
 - **I riassunti**: patrimonio simulato, risultato di oggi (incassato e in corso), posizioni, ordini, vinte, segnali.
 - **Le candele** del titolo a fuoco a 1, 5, 15, 30 minuti o un'ora, con entrate (▲ long, ▼ short), uscite col risultato,
-  segnali, carico, stop e obiettivo. «Segui gli ordini» sposta il fuoco sul titolo dell'ultimo ordine.
-- **Posizioni aperte** col risultato in corso, **ordini di oggi** (quelli che apre e quelli che chiude, i nuovi arrivano
+  segnali, carico, stop e obiettivo. «Segui gli ordini» sposta il fuoco sul titolo dell'ultimo ordine. Si può **scorrere
+  nel passato**: trascinando il grafico verso destra, con ◀ ▶, con «giorno prima» o con le frecce della tastiera; arrivati
+  all'inizio, la pagina chiede le giornate salvate prima (solo le barre già sul computer, nessuna chiamata alla fonte) e
+  ogni giornata ha la sua data in alto. «adesso» torna agli ultimi prezzi.
+- **Posizioni aperte** col risultato in corso e lo scostamento in percentuale dal prezzo di carico, **ordini di oggi** (quelli che apre e quelli che chiude, i nuovi arrivano
   con un'animazione) e **cosa sta facendo il desk**, riga per riga.
 - **Statistiche dal minuto in su**: ultimo minuto, 15 minuti, un'ora, oggi e tutta la prova.
 - **Gli esperimenti in corso**: le regole che ogni desk sta provando, i numeri giornata per giornata e l'ultimo studio.

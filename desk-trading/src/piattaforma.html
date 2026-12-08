@@ -126,7 +126,8 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 .scena-testo { position: absolute; left: 20px; top: 16px; max-width: 470px; pointer-events: none; }
 .scena-testo h2 { font-size: 18px; }
 .scena-testo p { margin: 4px 0 0; color: var(--testo2); font-size: 12.5px; }
-.scena-legenda { position: absolute; left: 20px; bottom: 14px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--testo2); pointer-events: none; }
+.scena-sotto { position: absolute; left: 20px; right: 20px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.scena-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--testo2); }
 .scena-legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .chip { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 .riassunti { display: grid; grid-template-rows: 1fr 1fr; gap: 22px; }
@@ -278,11 +279,48 @@ tr.lampo-giu td.prz { animation: lampoGiu 1.4s ease; }
 footer { color: var(--testo3); font-size: 12px; text-align: center; padding: 8px 0 0; }
 .inclina { transition: transform 0.2s ease; will-change: transform; }
 
+/* ───────── il grafico che scorre nel passato */
+.tela canvas.candele { cursor: grab; touch-action: pan-y; }
+.tela canvas.candele.tira { cursor: grabbing; }
+.tela canvas.candele:focus-visible { outline: 2px solid var(--su); outline-offset: 2px; border-radius: 6px; }
+.naviga { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.naviga .info { color: var(--testo2); font-size: 12px; }
+.naviga .info.passato { color: var(--avviso-testo); }
+.segmenti button:disabled { opacity: 0.4; cursor: default; }
+table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+
+/* ───────── le cinque borse del mondo, nella scena */
+.mondo { position: absolute; top: 14px; right: 16px; width: 330px; pointer-events: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.scena .mondo canvas { position: static; display: block; width: 156px; height: 156px; cursor: default; }
+.mondo-testa { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--testo3); }
+.borse { list-style: none; margin: 0; padding: 6px 9px; display: grid; gap: 3px; width: 100%; background: rgba(var(--pannello), 0.6); border: 1px solid var(--bordo); border-radius: 10px; backdrop-filter: blur(6px); }
+.borse li { display: grid; grid-template-columns: 9px 66px 40px minmax(0, 1fr); align-items: center; gap: 7px; font-size: 11.5px; color: var(--testo2); }
+.borse li i { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--inchiostro), 0.22); }
+.borse li b { color: var(--testo); font-weight: 600; }
+.borse .ora { font-family: var(--mono); color: var(--testo3); }
+.borse .stato { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.borse li.aperta i { background: var(--verde); animation: battitoVerde 1.8s infinite; }
+.borse li.aperta .stato { color: var(--testo); }
+.borse li.pausa i { background: var(--avviso); }
+.mondo-nota { font-size: 10px; color: var(--testo3); text-align: right; }
+.scena.con-mondo .scena-testo { max-width: min(470px, calc(100% - 380px)); }
+.mondo.stretto { display: none; }
+.borse-strette { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--testo2); }
+.borse-strette span { display: inline-flex; align-items: center; gap: 5px; }
+.borse-strette i { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--inchiostro), 0.22); }
+.borse-strette b { color: var(--testo); font-weight: 600; }
+.borse-strette .aperta i { background: var(--verde); }
+.borse-strette .pausa i { background: var(--avviso); }
+
 @media (max-width: 1280px) {
   .eroe, .desks, .esperimenti { grid-template-columns: minmax(0, 1fr); }
   .riassunti { grid-template-rows: auto; grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) {
+  .scena { min-height: 560px; }
+  .riassunto { grid-template-columns: minmax(0, 1fr) auto; }
+  .riassunto .nome { flex-wrap: wrap; }
+  .pill { white-space: normal; }
   .riassunti, .due { grid-template-columns: minmax(0, 1fr); }
   .riassunto .cifre, .kpi6 { grid-template-columns: repeat(2, 1fr); }
   .orologi .orologio:nth-child(3) { display: none; }
@@ -293,6 +331,7 @@ footer { color: var(--testo3); font-size: 12px; text-align: center; padding: 8px
   ol.ordini li.nuovo, ol.flusso li.nuovo, .lampo, tr.lampo-su td.prz, tr.lampo-giu td.prz, .adesso.vivo i.luce { animation: none; }
   .nastro { overflow-x: auto; mask-image: none; }
   .nastro .scorre { animation: none; }
+  .borse li.aperta i { animation: none; }
 }
 </style>
 </head>
@@ -319,13 +358,22 @@ footer { color: var(--testo3); font-size: 12px; text-align: center; padding: 8px
       <canvas id="scena" aria-label="Scena 3D: il risultato minuto per minuto di Milano e del Nasdaq, e le operazioni chiuse"></canvas>
       <div class="scena-testo">
         <h2>La giornata in 3D</h2>
-        <p>Per ogni desk, il nastro è il risultato di oggi minuto per minuto, dall'apertura alla chiusura. Ogni colonna è un'operazione chiusa: in su se ha guadagnato, in giù se ha perso. Trascina per girare, doppio clic per tornare dritto.</p>
+        <p>Per ogni desk, il nastro è il risultato di oggi minuto per minuto, dall'apertura alla chiusura. Ogni colonna è un'operazione chiusa: in su se ha guadagnato, in giù se ha perso. Trascina per girare, doppio clic per tornare dritto. Il mappamondo guarda dove è giorno: le cinque borse più grandi del mondo si accendono quando sono aperte.</p>
       </div>
+      <div class="mondo" id="mondo" aria-label="Le cinque borse più grandi del mondo e quando sono aperte">
+        <canvas id="globo" aria-hidden="true"></canvas>
+        <div class="mondo-testa">Le 5 borse più grandi del mondo</div>
+        <ol class="borse" id="borse"></ol>
+        <div class="mondo-nota" id="mondoNota"></div>
+      </div>
+      <div class="scena-sotto" id="scenaSotto">
+      <div class="borse-strette" id="borseStrette" hidden aria-label="Le cinque borse più grandi del mondo e quando sono aperte"></div>
       <div class="scena-legenda">
         <span><i class="chip" style="background:var(--milano)"></i>Milano</span>
         <span><i class="chip" style="background:var(--nasdaq)"></i>Nasdaq</span>
         <span><i class="chip" style="background:var(--su)"></i>operazione in guadagno</span>
         <span><i class="chip" style="background:var(--giu)"></i>operazione in perdita</span>
+      </div>
       </div>
     </div>
     <div class="riassunti" id="riassunti"></div>
@@ -346,7 +394,7 @@ const CSS = getComputedStyle(document.documentElement);
 const C = (n) => CSS.getPropertyValue("--" + n).trim();
 const COL = {};
 function leggiColori() {
-  for (const k of ["su", "giu", "milano", "nasdaq", "testo", "testo2", "testo3", "avviso", "superficie", "inchiostro", "pannello", "particelle", "carico", "etichetta", "anello"]) COL[k] = C(k);
+  for (const k of ["su", "giu", "milano", "nasdaq", "testo", "testo2", "testo3", "avviso", "verde", "superficie", "inchiostro", "pannello", "particelle", "carico", "etichetta", "anello"]) COL[k] = C(k);
   COL.bordo = ink(0.08);
 }
 /** Le velature: bianche sul tema scuro, scure sul tema chiaro. */
@@ -382,6 +430,16 @@ function minutiIn(t, fuso) {
 }
 const minutiDi = (s) => { const [h, m] = String(s || "").split(":").map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
 const giornoBreve = (g) => g.slice(8, 10) + "/" + g.slice(5, 7);
+const formatiData = new Map();
+/** «mar 8 dic» o solo «mar», nel fuso di quella borsa. */
+function dataBreve(t, fuso, soloGiorno) {
+  const k = fuso + (soloGiorno ? "g" : "");
+  if (!formatiData.has(k)) {
+    const o = soloGiorno ? { weekday: "short" } : { weekday: "short", day: "numeric", month: "short" };
+    try { formatiData.set(k, new Intl.DateTimeFormat("it-IT", { ...o, timeZone: fuso })); } catch { formatiData.set(k, new Intl.DateTimeFormat("it-IT", o)); }
+  }
+  return formatiData.get(k).format(new Date(t));
+}
 function el(tag, attr, ...figli) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attr || {})) {
@@ -452,6 +510,8 @@ function nuovoDesk(info) {
     eventi: [], totale: 0, titoli: [], ultimi: {}, barre: {}, curva: [], fuso: info.fuso || "UTC", apertura: null, chiusura: null, stato: null,
     titolo: "", segui: true, tf: 1, D: null, visti: new Set(), vistiFlusso: new Set(), primaLettura: true, el: null, inCarica: false,
     quot: null, prezziPrima: new Map(), ordineQuot: "mossi",
+    // il grafico nel passato: le giornate prima già caricate per titolo, e l'ultima candela da vedere (null = adesso)
+    storia: new Map(), fineVista: null, vistaTitolo: "", tira: null, cacheCandele: null,
   };
 }
 
@@ -562,7 +622,14 @@ function costruisciDesk(ds) {
       el("span", {}, "◆ uscita (col risultato)"),
       el("span", {}, "○ segnale"),
       el("span", {}, "- - - stop e obiettivo")),
-    el("div", { class: "tela" }, el("canvas", { "data-r": "candele", role: "img", "aria-label": "Candele del titolo a fuoco" }), el("div", { class: "fumetto", "data-r": "fumetto", hidden: true })));
+    el("div", { class: "tela" }, el("canvas", { class: "candele", "data-r": "candele", tabindex: "0", role: "img", "aria-label": "Candele del titolo a fuoco: trascina, o usa le frecce, per andare indietro e avanti nel tempo" }), el("div", { class: "fumetto", "data-r": "fumetto", hidden: true })),
+    el("div", { class: "naviga" },
+      el("div", { class: "segmenti", role: "group", "aria-label": "Scorri il grafico nel tempo" },
+        el("button", { type: "button", "data-r": "giornoPrima", title: "Va alla fine del giorno prima" }, "⏮ giorno prima"),
+        el("button", { type: "button", "data-r": "indietro", title: "Indietro nel tempo", "aria-label": "Indietro nel tempo" }, "◀"),
+        el("button", { type: "button", "data-r": "avanti", title: "Avanti nel tempo", "aria-label": "Avanti nel tempo" }, "▶"),
+        el("button", { type: "button", "data-r": "vaiAdesso", title: "Torna agli ultimi prezzi" }, "adesso ⏭")),
+      el("span", { class: "info", "data-r": "vista", "aria-live": "polite" }, "")));
   const ordineQuot = el("div", { class: "segmenti", role: "group", "aria-label": "Ordina le quotazioni" });
   for (const [k, t] of [["mossi", "più mossi"], ["vicini", "vicini al segnale"], ["az", "A–Z"]]) ordineQuot.append(el("button", { type: "button", "data-o": k, "aria-pressed": String(k === "mossi") }, t));
   const quotazioni = el("div", { class: "carta vetro" },
@@ -588,7 +655,11 @@ function costruisciDesk(ds) {
     ricarica(ds);
   });
   r.titolo.addEventListener("change", () => { ds.titolo = r.titolo.value; ds.segui = false; r.segui.setAttribute("aria-pressed", "false"); ricarica(ds, true); });
-  r.segui.addEventListener("click", () => { ds.segui = !ds.segui; r.segui.setAttribute("aria-pressed", String(ds.segui)); if (ds.segui) ricarica(ds, true); });
+  r.segui.addEventListener("click", () => { ds.segui = !ds.segui; r.segui.setAttribute("aria-pressed", String(ds.segui)); if (ds.segui) { ds.fineVista = null; ricarica(ds, true); } });
+  r.giornoPrima.addEventListener("click", () => giornoPrima(ds));
+  r.indietro.addEventListener("click", () => scorri(ds, Math.max(1, Math.round((ds.vistaCandele ? ds.vistaCandele.n : 40) / 2))));
+  r.avanti.addEventListener("click", () => scorri(ds, -Math.max(1, Math.round((ds.vistaCandele ? ds.vistaCandele.n : 40) / 2))));
+  r.vaiAdesso.addEventListener("click", () => { ds.fineVista = null; disegnaCandele(ds); });
   tf.addEventListener("click", (e) => {
     const m = Number(e.target.dataset && e.target.dataset.tf);
     if (!m) return;
@@ -680,6 +751,7 @@ async function leggiPanoramica() {
   const pan = await prendi("/api/panoramica");
   S.pan = pan;
   S.ora = pan.ora;
+  disegnaBorse();
   for (const info of pan.desk) {
     let ds = S.desk.get(info.id);
     if (!ds) {
@@ -717,7 +789,7 @@ function riempiGiorni(ds) {
 
 async function ricarica(ds, soloTitolo) {
   if (!ds.giorno) return;
-  if (!soloTitolo) Object.assign(ds, { eventi: [], totale: 0, barre: {}, curva: [], primaLettura: true, visti: new Set(), vistiFlusso: new Set(), quot: null, prezziPrima: new Map() });
+  if (!soloTitolo) Object.assign(ds, { eventi: [], totale: 0, barre: {}, curva: [], primaLettura: true, visti: new Set(), vistiFlusso: new Set(), quot: null, prezziPrima: new Map(), storia: new Map(), fineVista: null });
   await aggiorna(ds, true);
   if (!soloTitolo) await leggiQuotazioni(ds);
 }
@@ -1071,6 +1143,8 @@ function disegnaPosizioni(ds) {
     const u = ds.ultimi[p.titolo];
     const px = u ? u[1] : p.prezzoCarico;
     const r = p.quantita * (px - p.prezzoCarico) * (p.verso === "short" ? -1 : 1);
+    // lo scostamento dal prezzo di carico, col segno di chi guadagna: uno short in guadagno è in più
+    const pct = p.prezzoCarico ? ((px - p.prezzoCarico) / p.prezzoCarico) * 100 * (p.verso === "short" ? -1 : 1) : 0;
     const minuti = p.apertaAlle ? Math.max(0, Math.round((fine - p.apertaAlle) / MIN)) : null;
     const dettagli = [n0.format(p.quantita) + " a " + prezzo(p.prezzoCarico) + " → ora " + prezzo(px)];
     if (p.stop != null) dettagli.push("stop " + prezzo(p.stop));
@@ -1081,6 +1155,7 @@ function disegnaPosizioni(ds) {
         el("div", { class: "fine" }, dettagli.join(" · "))),
       el("td", { class: "n" },
         el("div", { class: "grande " + classe(r) }, freccia(r) + conSegno(r)),
+        el("div", { class: "pct " + classe(pct), title: "Lo scostamento dal prezzo di carico" }, conSegno(pct) + "%"),
         el("div", { class: "fine" }, minuti == null ? "" : "da " + n0.format(minuti) + " min"))));
   }
   tab.append(corpo);
@@ -1178,6 +1253,22 @@ function aggrega(barre, tf) {
   return fuori;
 }
 
+/** Le candele del titolo: prima le giornate passate già caricate, poi quella di oggi, ognuna raggruppata per conto suo. */
+function candeleDi(ds, titolo) {
+  const st = ds.storia.get(titolo);
+  const oggi = ds.barre[titolo] || [];
+  const c = ds.cacheCandele;
+  const quante = st ? st.giorni.length : 0;
+  if (c && c.titolo === titolo && c.oggi === oggi && c.quante === quante && c.tf === ds.tf) return c.valore;
+  const tutte = [], inizi = [];
+  for (const g of st ? st.giorni : []) if (g.barre.length) { inizi.push(tutte.length); tutte.push(...aggrega(g.barre, ds.tf)); }
+  const oggiDa = tutte.length;
+  if (oggi.length) { inizi.push(tutte.length); tutte.push(...aggrega(oggi, ds.tf)); }
+  const valore = { tutte, inizi, oggiDa };
+  ds.cacheCandele = { titolo, oggi, quante, tf: ds.tf, valore };
+  return valore;
+}
+
 function disegnaCandele(ds) {
   const cv = ds.el.candele;
   const { ctx, w, h } = tela(cv);
@@ -1189,21 +1280,34 @@ function disegnaCandele(ds) {
   ds.el.var.textContent = variaz == null ? "" : freccia(variaz) + (variaz >= 0 ? "+" : "−") + n2.format(Math.abs(variaz)) + "% dall'apertura";
   ds.el.var.className = "var " + classe(variaz || 0);
   ds.vistaCandele = null;
-  if (!grezze.length) {
+  // un titolo nuovo si guarda da adesso
+  if (ds.vistaTitolo !== titolo) { ds.vistaTitolo = titolo; ds.fineVista = null; }
+  const { tutte, inizi, oggiDa } = candeleDi(ds, titolo);
+  if (!tutte.length) {
     ctx.fillStyle = COL.testo3; ctx.font = "13px system-ui"; ctx.textAlign = "center";
     ctx.fillText(titolo ? "Nessun prezzo di " + titolo + " in questa giornata." : "Nessun titolo da mostrare.", w / 2, h / 2);
+    disegnaVista(ds);
     return;
   }
-  const tutte = aggrega(grezze, ds.tf);
   const destra = 72, sotto = 24, sopra = 8, sinistra = 6;
   const pw = w - destra - sinistra, ph = h - sotto - sopra;
   const passoMin = 8;
   const n = Math.max(12, Math.min(tutte.length, Math.floor(pw / passoMin)));
-  const viste = tutte.slice(-n);
+  // la finestra: le ultime n candele, oppure quelle che finiscono dove l'ha lasciata chi scorre
+  let fine = tutte.length;
+  if (ds.fineVista != null) {
+    fine = Math.max(Math.min(n, tutte.length), fineDi(tutte, ds.fineVista));
+    if (fine >= tutte.length) ds.fineVista = null;
+  }
+  const inizio = Math.max(0, fine - n);
+  const viste = tutte.slice(inizio, fine);
+  const live = fine === tutte.length;
+  const oggiVisto = fine > oggiDa;
   const cw = pw / n;
   const volH = ph * 0.17, prezzoH = ph - volH - 10;
   const D = ds.D;
-  const pos = D.posizioni.find((p) => p.titolo === titolo);
+  // stop, obiettivo e carico sono di oggi: si disegnano solo se si vede oggi
+  const pos = oggiVisto ? D.posizioni.find((p) => p.titolo === titolo) : null;
   let lo = Infinity, hi = -Infinity, vmax = 0;
   for (const b of viste) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); vmax = Math.max(vmax, b.v); }
   if (pos) for (const x of [pos.prezzoCarico, pos.stop, pos.obiettivo]) if (x != null && x > lo - (hi - lo) * 1.5 && x < hi + (hi - lo) * 1.5) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
@@ -1212,8 +1316,8 @@ function disegnaCandele(ds) {
   const y = (p) => sopra + prezzoH * (1 - (p - lo) / (hi - lo));
   const x = (i) => sinistra + (i + 0.5) * cw;
   const indice = (t) => {
-    for (let i = viste.length - 1; i >= 0; i--) if (t >= viste[i].t && t < viste[i].fine + (ds.tf > 1 ? 0 : 0)) return i;
-    if (t >= viste.at(-1).fine) return viste.length - 1;
+    for (let i = viste.length - 1; i >= 0; i--) if (t >= viste[i].t && t < viste[i].fine) return i;
+    if (live && t >= viste.at(-1).fine) return viste.length - 1;
     return -1;
   };
 
@@ -1233,6 +1337,17 @@ function disegnaCandele(ds) {
     ctx.fillStyle = COL.testo3;
     ctx.fillText(hhmm(viste[i].t, ds.fuso), x(i), h - 7);
   }
+  // dove comincia una giornata nuova: una riga tratteggiata
+  const giornate = inizi.length > 1 || !oggiVisto;
+  if (giornate) {
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = ink(0.22); ctx.lineWidth = 1;
+    for (const a of inizi) {
+      if (a <= inizio || a >= fine) continue;
+      const xx = Math.round(sinistra + (a - inizio) * cw) + 0.5;
+      ctx.beginPath(); ctx.moveTo(xx, sopra); ctx.lineTo(xx, sopra + ph); ctx.stroke();
+    }
+    ctx.restore();
+  }
   // volumi
   for (let i = 0; i < viste.length; i++) {
     const b = viste[i];
@@ -1243,7 +1358,7 @@ function disegnaCandele(ds) {
   // linee della posizione aperta
   if (pos) {
     const linea = (p, colore, tratteggio, etichetta) => {
-      if (p == null) return;
+      if (p == null || p < lo || p > hi) return;
       const yy = Math.round(y(p)) + 0.5;
       ctx.save(); ctx.setLineDash(tratteggio); ctx.strokeStyle = colore; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(sinistra + pw, yy); ctx.stroke(); ctx.restore();
@@ -1267,48 +1382,154 @@ function disegnaCandele(ds) {
     arrotondato(ctx, xx - corpo / 2, y1, corpo, Math.max(1, y2 - y1), Math.min(2, corpo / 4));
     ctx.fill();
   }
-  // segnali
-  for (const s of D.segnali.get(titolo) || []) {
-    const i = indice(s.t);
-    if (i < 0 || s.prezzo == null) continue;
-    ctx.strokeStyle = COL.testo2; ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.arc(x(i), y(s.prezzo), 4.5, 0, Math.PI * 2); ctx.stroke();
-  }
-  // ordini
-  for (const o of D.ordini.filter((o) => o.titolo === titolo)) {
-    const i = indice(o.ts - MIN);
-    if (i < 0) continue;
-    const b = viste[i], xx = x(i);
-    if (!o.uscita) {
-      const giu = o.verso === "short";
-      const yy = giu ? y(b.h) - 12 : y(b.l) + 12;
-      ctx.fillStyle = giu ? COL.giu : COL.su; ctx.strokeStyle = COL.superficie; ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      if (giu) { ctx.moveTo(xx - 7, yy - 6); ctx.lineTo(xx + 7, yy - 6); ctx.lineTo(xx, yy + 5); }
-      else { ctx.moveTo(xx - 7, yy + 6); ctx.lineTo(xx + 7, yy + 6); ctx.lineTo(xx, yy - 5); }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    } else {
-      const yy = y(o.prezzo);
-      ctx.fillStyle = o.risultato >= 0 ? COL.su : COL.giu; ctx.strokeStyle = COL.anello; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(xx, yy - 7); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 7); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); ctx.stroke();
-      const testo = conSegno(o.risultato);
-      ctx.font = "600 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      const tw = ctx.measureText(testo).width + 10;
-      ctx.fillStyle = pan(0.92); arrotondato(ctx, xx - tw / 2, yy - 30, tw, 18, 5); ctx.fill();
-      ctx.fillStyle = COL.testo; ctx.fillText(testo, xx, yy - 16);
+  // segnali e ordini sono di oggi
+  if (oggiVisto) {
+    for (const s of D.segnali.get(titolo) || []) {
+      const i = indice(s.t);
+      if (i < 0 || s.prezzo == null) continue;
+      ctx.strokeStyle = COL.testo2; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(x(i), y(s.prezzo), 4.5, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (const o of D.ordini.filter((o) => o.titolo === titolo)) {
+      const i = indice(o.ts - MIN);
+      if (i < 0) continue;
+      const b = viste[i], xx = x(i);
+      if (!o.uscita) {
+        const giu = o.verso === "short";
+        const yy = giu ? y(b.h) - 12 : y(b.l) + 12;
+        ctx.fillStyle = giu ? COL.giu : COL.su; ctx.strokeStyle = COL.superficie; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        if (giu) { ctx.moveTo(xx - 7, yy - 6); ctx.lineTo(xx + 7, yy - 6); ctx.lineTo(xx, yy + 5); }
+        else { ctx.moveTo(xx - 7, yy + 6); ctx.lineTo(xx + 7, yy + 6); ctx.lineTo(xx, yy - 5); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        const yy = y(o.prezzo);
+        ctx.fillStyle = o.risultato >= 0 ? COL.su : COL.giu; ctx.strokeStyle = COL.anello; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(xx, yy - 7); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 7); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); ctx.stroke();
+        const testo = conSegno(o.risultato);
+        ctx.font = "600 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        const tw = ctx.measureText(testo).width + 10;
+        ctx.fillStyle = pan(0.92); arrotondato(ctx, xx - tw / 2, yy - 30, tw, 18, 5); ctx.fill();
+        ctx.fillStyle = COL.testo; ctx.fillText(testo, xx, yy - 16);
+      }
     }
   }
-  // ultimo prezzo
-  const ultima = viste.at(-1);
-  const yu = Math.round(y(ultima.c)) + 0.5;
-  ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = ink(0.35);
-  ctx.beginPath(); ctx.moveTo(sinistra, yu); ctx.lineTo(sinistra + pw, yu); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = ultima.c >= ultima.o ? COL.su : COL.giu;
-  arrotondato(ctx, sinistra + pw + 2, yu - 10, destra - 4, 20, 5); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.font = "600 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(prezzo(ultima.c), sinistra + pw + destra / 2, yu);
-  ds.vistaCandele = { viste, x, y, cw, sinistra, pw, sopra, ph, prezzoH, lo, hi };
+  // la data di ogni giornata, in alto a sinistra del suo pezzo
+  if (giornate) {
+    ctx.font = "600 10.5px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let k = 0; k < inizi.length; k++) {
+      const a = inizi[k], b = k + 1 < inizi.length ? inizi[k + 1] : tutte.length;
+      if (b <= inizio || a >= fine) continue;
+      const da = Math.max(a, inizio), xa = sinistra + (da - inizio) * cw;
+      const testo = (a >= oggiDa ? "oggi · " : "") + dataBreve(tutte[a].t, ds.fuso);
+      const tw = ctx.measureText(testo).width + 12;
+      if ((Math.min(b, fine) - da) * cw < tw + 8) continue;
+      ctx.fillStyle = pan(0.88); arrotondato(ctx, xa + 4, sopra + 2, tw, 18, 5); ctx.fill();
+      ctx.fillStyle = a >= oggiDa ? COL.testo : COL.testo2; ctx.fillText(testo, xa + 10, sopra + 11);
+    }
+  }
+  // ultimo prezzo, solo guardando adesso
+  if (live) {
+    const ultima = viste.at(-1);
+    const yu = Math.round(y(ultima.c)) + 0.5;
+    ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = ink(0.35);
+    ctx.beginPath(); ctx.moveTo(sinistra, yu); ctx.lineTo(sinistra + pw, yu); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = ultima.c >= ultima.o ? COL.su : COL.giu;
+    arrotondato(ctx, sinistra + pw + 2, yu - 10, destra - 4, 20, 5); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "600 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(prezzo(ultima.c), sinistra + pw + destra / 2, yu);
+  }
+  ds.vistaCandele = { viste, x, y, cw, sinistra, pw, sopra, ph, prezzoH, lo, hi, n, inizio, fine, totale: tutte.length, tutte, inizi, oggiDa };
+  disegnaVista(ds);
   if (ds.mira) mirino(ds, ctx);
+}
+
+/** Dove finisce la finestra che ha come ultima candela quella dell'istante t (o la prima prima di lui). */
+function fineDi(tutte, t) {
+  let k = tutte.length - 1;
+  while (k > 0 && tutte[k].t > t) k--;
+  return k + 1;
+}
+
+/** La riga sotto il grafico: adesso o nel passato, e i tasti che servono. */
+function disegnaVista(ds) {
+  const r = ds.el, v = ds.vistaCandele, st = ds.storia.get(ds.titolo);
+  const carica = Boolean(st && st.inCarica);
+  const passato = Boolean(v && v.fine < v.totale);
+  const fondo = Boolean(st && st.finito && (!v || v.inizio === 0));
+  let testo;
+  if (carica) testo = "Carico i giorni prima…";
+  else if (st && st.errore) testo = "Non riesco a leggere i giorni prima: riprova tra poco.";
+  else if (!v) testo = fondo ? "Prima di oggi non ci sono prezzi salvati di questo titolo." : "Con «giorno prima» guardi i prezzi dei giorni passati.";
+  else if (passato) {
+    const a = v.viste[0], b = v.viste.at(-1);
+    testo = "Nel passato: " + dataBreve(a.t, ds.fuso) + " " + hhmm(a.t, ds.fuso) + " → " + (dataBreve(b.t, ds.fuso) === dataBreve(a.t, ds.fuso) ? "" : dataBreve(b.t, ds.fuso) + " ") + hhmm(b.fine, ds.fuso) + " · «adesso» torna agli ultimi prezzi";
+  } else testo = "Adesso · trascina il grafico verso destra, o usa ◀, per tornare indietro nel tempo";
+  if (!carica && v && fondo) testo += " · prima di qui non ci sono prezzi salvati";
+  r.vista.textContent = testo;
+  r.vista.classList.toggle("passato", passato);
+  r.vaiAdesso.disabled = r.avanti.disabled = !passato;
+  r.indietro.disabled = r.giornoPrima.disabled = fondo || carica;
+}
+
+/** Chiede alla piattaforma le giornate salvate prima della più vecchia già vista: solo barre già sul computer. */
+function caricaStoria(ds) {
+  const titolo = ds.titolo;
+  if (!titolo || !ds.giorno) return Promise.resolve();
+  let st = ds.storia.get(titolo);
+  if (!st) ds.storia.set(titolo, (st = { giorni: [], finito: false, inCarica: null, errore: false, riprova: 0 }));
+  if (st.finito) return Promise.resolve();
+  if (st.inCarica) return st.inCarica;
+  if (Date.now() < st.riprova) return Promise.resolve();
+  const prima = st.giorni.length ? st.giorni[0].giorno : ds.giorno;
+  const q = "/api/storico?desk=" + encodeURIComponent(ds.id) + "&ambito=" + encodeURIComponent(ds.ambito) + "&titolo=" + encodeURIComponent(titolo) +
+    "&prima=" + encodeURIComponent(prima) + "&giorni=" + (ds.tf >= 30 ? 6 : 3);
+  st.inCarica = prendi(q)
+    .then((v) => {
+      if (ds.storia.get(titolo) !== st || v.titolo !== titolo || v.prima !== prima) return;
+      st.giorni.unshift(...v.giorni);
+      st.finito = v.finito;
+      st.errore = false;
+    })
+    .catch(() => { st.errore = true; st.riprova = Date.now() + 5000; })
+    .finally(() => { st.inCarica = null; if (ds.titolo === titolo) disegnaCandele(ds); });
+  disegnaVista(ds);
+  return st.inCarica;
+}
+
+const fermaSegui = (ds) => { if (ds.segui) { ds.segui = false; ds.el.segui.setAttribute("aria-pressed", "false"); } };
+
+/** Porta la finestra a finire alla candela «fine» (esclusa); all'inizio di quello che c'è chiede i giorni prima. */
+function vaiA(ds, fine) {
+  const v = ds.vistaCandele;
+  if (!v) return;
+  if (fine - v.n <= 0) caricaStoria(ds);
+  fine = Math.max(Math.min(v.n, v.totale), Math.min(v.totale, Math.round(fine)));
+  if (fine >= v.totale) ds.fineVista = null;
+  else { ds.fineVista = v.tutte[fine - 1].t; fermaSegui(ds); }
+  disegnaCandele(ds);
+}
+
+/** Candele in più verso il passato (positive) o verso adesso (negative). */
+function scorri(ds, candele) {
+  const v = ds.vistaCandele;
+  if (!v) { if (candele > 0) caricaStoria(ds); return; }
+  vaiA(ds, v.fine - candele);
+}
+
+/** Alla fine della giornata prima di quella che si vede a destra. */
+async function giornoPrima(ds) {
+  let v = ds.vistaCandele;
+  const cera = Boolean(v);
+  const inizioGiorno = (v) => { let s = 0; for (const a of v.inizi) if (a <= v.fine - 1) s = a; return s; };
+  if (!v || inizioGiorno(v) === 0) { await caricaStoria(ds); v = ds.vistaCandele; }
+  // senza prezzi di oggi, il giorno prima è già lì che si vede
+  if (!v || !cera) return;
+  const s = inizioGiorno(v);
+  if (s === 0) return;
+  ds.fineVista = v.tutte[s - 1].t;
+  fermaSegui(ds);
+  disegnaCandele(ds);
 }
 
 function mirino(ds, ctx) {
@@ -1325,8 +1546,28 @@ function mirino(ds, ctx) {
 
 function agganciaFumettoCandele(ds) {
   const cv = ds.el.candele, f = ds.el.fumetto;
+  // trascinare il grafico lo porta indietro e avanti nel tempo
+  cv.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const v = ds.vistaCandele;
+    ds.tira = { x: e.clientX, t: v ? v.tutte[v.fine - 1].t : null, mosso: false };
+  });
+  const lascia = () => { ds.tira = null; cv.classList.remove("tira"); };
+  cv.addEventListener("pointerup", lascia);
+  cv.addEventListener("pointercancel", lascia);
   cv.addEventListener("pointermove", (e) => {
     const r = cv.getBoundingClientRect();
+    if (ds.tira) {
+      const dx = e.clientX - ds.tira.x;
+      if (!ds.tira.mosso && Math.abs(dx) < 4) return;
+      if (!ds.tira.mosso) { ds.tira.mosso = true; cv.classList.add("tira"); try { cv.setPointerCapture(e.pointerId); } catch {} }
+      ds.mira = null; f.hidden = true;
+      const v = ds.vistaCandele;
+      if (!v) { if (dx > 0) caricaStoria(ds); return; }
+      const base = ds.tira.t == null ? v.totale : fineDi(v.tutte, ds.tira.t);
+      vaiA(ds, base - Math.round(dx / v.cw));
+      return;
+    }
     ds.mira = { x: e.clientX - r.left, y: e.clientY - r.top };
     disegnaCandele(ds);
     const v = ds.vistaCandele;
@@ -1334,8 +1575,9 @@ function agganciaFumettoCandele(ds) {
     const i = Math.max(0, Math.min(v.viste.length - 1, Math.floor((ds.mira.x - v.sinistra) / v.cw)));
     const b = v.viste[i];
     const varz = ((b.c - b.o) / b.o) * 100;
-    const ordiniQui = ds.D.ordini.filter((o) => o.titolo === ds.titolo && o.ts - MIN >= b.t && o.ts - MIN < b.fine);
-    vuota(f).append(el("b", {}, ds.titolo + " · " + hhmm(b.t, ds.fuso) + (ds.tf > 1 ? "–" + hhmm(b.fine, ds.fuso) : "")),
+    const diOggi = v.inizio + i >= v.oggiDa;
+    const ordiniQui = diOggi ? ds.D.ordini.filter((o) => o.titolo === ds.titolo && o.ts - MIN >= b.t && o.ts - MIN < b.fine) : [];
+    vuota(f).append(el("b", {}, ds.titolo + " · " + (diOggi ? "" : dataBreve(b.t, ds.fuso) + " ") + hhmm(b.t, ds.fuso) + (ds.tf > 1 ? "–" + hhmm(b.fine, ds.fuso) : "")),
       ...[["apertura", prezzo(b.o)], ["massimo", prezzo(b.h)], ["minimo", prezzo(b.l)], ["chiusura", prezzo(b.c)], ["variazione", (varz >= 0 ? "+" : "−") + n2.format(Math.abs(varz)) + "%"], ["volume", n0.format(b.v)]]
         .map(([a, bb]) => el("div", { class: "riga" }, el("span", {}, a), el("span", {}, bb))),
       ...ordiniQui.map((o) => el("div", { class: "riga" }, el("span", {}, (o.uscita ? "chiusa " : "aperta ") + o.verso), el("span", { class: o.uscita ? classe(o.risultato) : "" }, o.uscita ? conSegno(o.risultato) : prezzo(o.prezzo)))));
@@ -1344,7 +1586,24 @@ function agganciaFumettoCandele(ds) {
     f.style.left = Math.max(0, fx) + "px";
     f.style.top = Math.max(0, Math.min(r.height - f.offsetHeight, ds.mira.y - 20)) + "px";
   });
-  cv.addEventListener("pointerleave", () => { ds.mira = null; f.hidden = true; disegnaCandele(ds); });
+  cv.addEventListener("pointerleave", () => { if (ds.tira && ds.tira.mosso) return; ds.mira = null; f.hidden = true; disegnaCandele(ds); });
+  // la rotellina di lato (o con Maiusc) scorre nel tempo; quella normale lascia scorrere la pagina
+  cv.addEventListener("wheel", (e) => {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+    if (!d) return;
+    e.preventDefault();
+    const cw = ds.vistaCandele ? ds.vistaCandele.cw : 8;
+    scorri(ds, -Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / cw)));
+  }, { passive: false });
+  cv.addEventListener("keydown", (e) => {
+    const quarto = Math.max(1, Math.round((ds.vistaCandele ? ds.vistaCandele.n : 40) / 4));
+    if (e.key === "ArrowLeft") scorri(ds, quarto);
+    else if (e.key === "ArrowRight") scorri(ds, -quarto);
+    else if (e.key === "End") { ds.fineVista = null; disegnaCandele(ds); }
+    else if (e.key === "PageUp") giornoPrima(ds);
+    else return;
+    e.preventDefault();
+  });
 }
 
 // ───────────────────────────── curve e barre
@@ -1552,10 +1811,17 @@ function disegnaScena(adesso) {
   if (!FERMO && !SCENA.trascina) SCENA.yaw = -0.5 + Math.sin(adesso / 9000) * 0.38 + SCENA.spinta;
   const { yaw, pitch } = SCENA;
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  // la scena sta sotto il titolo e sopra la legenda, al centro dello spazio che resta
-  const sopra = 96, sotto = 40, alto = Math.max(120, h - sopra - sotto);
+  // la scena sta sotto il testo e sopra la legenda: su un telefono il testo va su più righe
+  const testo = cv.parentElement.querySelector(".scena-testo");
+  const sopra = Math.max(96, testo ? testo.offsetTop + testo.offsetHeight + 24 : 96);
+  const sotto = Math.max(40, $("scenaSotto").offsetHeight + 30), alto = Math.max(120, h - sopra - sotto);
   const dist = 4.6, f = Math.min(w * 0.95, alto * 2.3);
-  const cx = w * 0.54, cyy = sopra + alto * 0.66;
+  // col mappamondo in alto a destra, la scena si sposta un po' a sinistra
+  const conMondo = w >= 660;
+  cv.parentElement.classList.toggle("con-mondo", conMondo);
+  $("mondo").classList.toggle("stretto", !conMondo);
+  if ($("borseStrette").hidden !== conMondo) $("borseStrette").hidden = conMondo;
+  const cx = w * (conMondo ? 0.46 : 0.54), cyy = sopra + alto * 0.66;
   const P = (x, y, z) => {
     const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
     const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
@@ -1650,6 +1916,145 @@ function disegnaScena(adesso) {
     }
   }
   if (!corsie.length) { ctx.fillStyle = COL.testo3; ctx.font = "13px system-ui"; ctx.textAlign = "center"; ctx.fillText("Mi collego ai desk…", w / 2, h / 2); }
+  disegnaGlobo(adesso);
+}
+
+// ───────────────────────────── le cinque borse più grandi del mondo
+
+/** Le terre emerse in una griglia di 2° (Natural Earth, di pubblico dominio): un bit per cella, dal polo nord, da ovest. */
+const TERRA = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAf/AAAAAAAAAAAAAAAAAAAAAAAAx37///+AAAAAEoABAAAAAAAAAAAAAIe8P///wAA8AAAAAA8AAAAAAAAAAAwAjw////4AAIAAAAAAHAAAAAAAAAAAKgvwAf//wAAAAADAAP/wAHIAAAAAADoj38AP/+gAAAAAEAH///MAAAAf////////////////////////////+AP/6/nbcrwD/+AAAHA/+E4AAAAAAAAH///////////////gAFAAgAAAAAAAAMf/////9H4D4AeAA+ev///////////AP/////4A0B4AAAD5/////////////Af3////gHgA4AAAD5///////////LwAHgH///gHkAAAACG4/////////+AIAABAC///4D+AAAAGAx/////////4A4AAAABf///n/gAAAOCB/////////4A4AAAAAf///3/wAAAbH//////////9AgAAAAAP/////wAAAD///////////9AAAAAAAB////8YAAAB///////////8AAAAAAAD////8EAAAB///vv//////5AAAAAAAD////2AAAAB/f5fP//////wAAAAAAAD////gAAAAfxnwPP//////jAAAAAAAD///+AAAAAPCb3/n/////+AAAAAAAAD///8AAAAAfAJf/H////+ECAAAAAAAB///8AAAAAGDRf/n/////mMAAAAAAAA///8AAAAAH+Ai///////E8AAAAAAAAf//wAAAAAP/AA///////BgAAAAAAAAP//gAAAAAf/73///////gAAAAAAAAAD/AQAAAAAf//9/f/////gAAAAAAAAAF+AQAAAAB///+/n/////AAAAAAAAAAC+AAAAAAB///+fwH///+AAAAAAAAAAAeAwAAAAD////f/D///8gAAAAAAAAAAeGEAAAAD////v+B/j/AAAAAAAAAAAAPMAwAAAD////n+AfB+gAAAAAAAAAAAD8AAAAAD////34AeBfAgAAAAAAAAAAAPAAAAAH////3gAcAfAgAAAAAAAAAAADAAAAAD////6AAcAfggAAAAAAAAAAABBwAAAD////8wAMATAIAAAAAAAAAAAAr/AAAB/////gAIASAAAAAAAAAAAAAAH/gAAA/////gACAAAIAAAAAAAAAAAAH/8AAAYH///AAAAsGAAAAAAAAAAAAAH/+AAAAB//+AAAAUOAAAAAAAAAAAAAP/+AAAAB//8AAAAc+gAAAAAAAAAAAAP//gAAAD//4AAAAMeBgAAAAAAAAAAAP//8AAAB//wAAAAGdCuAAAAAAAAAAAf///AAAA//wAAAACAAHgAAAAAAAAAAP///gAAA//wAAAAB4AHwgAAAAAAAAAH///AAAA//wAAAAACIDQIAAAAAAAAAH//+AAAAf/wAAAAAAAAAAAAAAAAAAAD//+AAAA//wgAAAAABxAAAAAAAAAAAD//8AAAA//wgAAAAAHxgBAAAAAAAAAA//8AAAA//jgAAAAAf/gAAAAAAAAAAAf/8AAAA//DgAAAAAf/gAAAAAAAAAAAf/8AAAAf/DAAAAAD//4CAAAAAAAAAAf/wAAAAf/DAAAAAH//4AAAAAAAAAAAf/AAAAAf+DAAAAAH//8AAAAAAAAAAAf/AAAAAP8AAAAAAH//+AAAAAAAAAAA/+AAAAAP8AAAAAAH//+AAAAAAAAAAA/8AAAAAH4AAAAAAD//+AAAAAAAAAAA/8AAAAAHwAAAAAADwf8AAAAAAAAAAA/gAAAAAAAAAAAAACAP4AAAAAAAAAAB/wAAAAAAAAAAAAAAAD4AEAAAAAAAAB+AAAAAAAAAAAAAAAAAAAGAAAAAAAAB6AAAAAAAAAAAAAAAAAwAMAAAAAAAAA8AAAAAAAAAAAAAAAAAQAYAAAAAAAAB4AAAAAAAAAAAAAAAAAAAwAAAAAAAAB4AAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAACAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAA8AAf/8d/AAAAAAAAAAAAsAAAAAAACP/+H//////AAAAAAAAAAC+AAAAIf////8////////AAAAAAAcMCPAAAB//////7////////gAAAD/8D//8AAAH//////////////4AAAH/////8AAAP///////////////4AAIf/////gwBwf///////////////4AAAP//////wAC////////////////wAGI///////+f//////////////////AADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const RAD = Math.PI / 180;
+const PUNTI_TERRA = (() => {
+  const bit = atob(TERRA), fuori = [];
+  for (let i = 0; i < 90; i++) {
+    const lat = (89 - 2 * i) * RAD;
+    // verso i poli i punti si diradano, così la griglia resta uniforme sulla sfera
+    const salta = Math.max(1, Math.round(1 / Math.cos(lat)));
+    for (let j = 0; j < 180; j += salta) {
+      const k = i * 180 + j;
+      if (!(bit.charCodeAt(k >> 3) & (128 >> (k & 7)))) continue;
+      const lon = (-179 + 2 * j) * RAD;
+      fuori.push([Math.sin(lat), Math.cos(lat), Math.sin(lon), Math.cos(lon)]);
+    }
+  }
+  return fuori;
+})();
+/** Dove stanno sul mappamondo: le due di New York nello stesso punto, Euronext a Milano. */
+const LUOGHI = [
+  { borse: ["nyse", "nasdaq"], nome: "New York", lat: 40.71, lon: -74.01 },
+  { borse: ["euronext"], nome: "Milano", lat: 45.46, lon: 9.19 },
+  { borse: ["shanghai"], nome: "Shanghai", lat: 31.23, lon: 121.47 },
+  { borse: ["tokyo"], nome: "Tokyo", lat: 35.68, lon: 139.69 },
+];
+
+/** Il punto della Terra che ha il sole a picco: la declinazione dal giorno dell'anno, la longitudine dall'ora di Greenwich. */
+function sole(t) {
+  const d = new Date(t);
+  const giorno = (t - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000;
+  const ore = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+  return { lat: -23.44 * Math.cos(((2 * Math.PI) / 365) * (giorno + 10)), lon: (12 - ore) * 15 };
+}
+
+function durata(ms) {
+  const m = Math.max(0, Math.round(ms / MIN));
+  if (m < 1) return "meno di un minuto";
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60), r = m % 60;
+  return h + " h" + (r ? " " + r + " min" : "");
+}
+
+/** Aperta, in pausa o chiusa adesso, con quando chiude o riapre: dalle sedute che manda la piattaforma. */
+function statoBorsa(b, ora) {
+  const s = b.sedute.find((x) => x.da <= ora && ora < x.a);
+  if (s) return { k: "aperta", testo: "aperta · chiude tra " + durata(s.a - ora), breve: "aperta" };
+  const prossima = b.sedute.find((x) => x.da > ora);
+  const finite = [b.ultima, ...b.sedute.filter((x) => x.a <= ora)].filter(Boolean);
+  const prima = finite.at(-1);
+  if (prossima && prima && prima.giorno === prossima.giorno) return { k: "pausa", testo: "pausa · riapre tra " + durata(prossima.da - ora), breve: "in pausa" };
+  if (!prossima) return { k: "chiusa", testo: "chiusa", breve: "chiusa" };
+  const festa = b.chiusaOggi && b.chiusaOggi !== "fine settimana";
+  const quando = prossima.da - ora < 18 * 3600000 ? "apre tra " + durata(prossima.da - ora) : "apre " + dataBreve(prossima.da, b.fuso, true) + " alle " + hhmm(prossima.da, b.fuso);
+  return { k: "chiusa", testo: (festa ? "festa · " : "chiusa · ") + quando, breve: "chiusa" };
+}
+
+/** L'elenco accanto al mappamondo: ora del posto e stato, ogni secondo. */
+function disegnaBorse() {
+  const lista = $("borse"), mondo = S.pan && S.pan.mondo;
+  if (!lista || !mondo) return;
+  const ora = Date.now();
+  if (lista.children.length !== mondo.length) {
+    vuota(lista);
+    for (const b of mondo) lista.append(el("li", {}, el("i"), el("b", {}, b.nome), el("span", { class: "ora" }), el("span", { class: "stato" })));
+    const senzaFeste = mondo.filter((b) => !b.feste).map((b) => b.nome);
+    $("mondoNota").textContent = "ora del posto · orari normali" + (senzaFeste.length ? " · " + senzaFeste.join(", ") + ": feste non segnate" : "");
+  }
+  mondo.forEach((b, i) => {
+    const li = lista.children[i], s = statoBorsa(b, ora);
+    li.className = s.k;
+    li.title = b.nome + " (" + b.citta + "): " + s.testo;
+    li.children[2].textContent = hhmm(ora, b.fuso);
+    li.children[3].textContent = s.testo;
+  });
+  const strette = $("borseStrette");
+  vuota(strette).append(...mondo.map((b) => { const s = statoBorsa(b, ora); return el("span", { class: s.k, title: s.testo }, el("i"), el("b", {}, b.nome), s.breve); }));
+}
+
+/** Il mappamondo: guarda dove è giorno, segue la scena quando la giri, e le borse aperte pulsano. */
+function disegnaGlobo(adesso) {
+  const cv = $("globo");
+  if (!cv || !cv.offsetWidth) return;
+  const { ctx, w, h } = tela(cv);
+  const r = Math.min(w, h) / 2 - 12, cx = w / 2, cy = h / 2;
+  const ora = Date.now(), s = sole(ora);
+  const lon0 = (s.lon - 10 + (SCENA.yaw + 0.5) * 60) * RAD, lat0 = 24 * RAD;
+  const sL = Math.sin(lon0), cL = Math.cos(lon0), sl0 = Math.sin(lat0), cl0 = Math.cos(lat0);
+  const sS = Math.sin(s.lat * RAD), cS = Math.cos(s.lat * RAD), sSl = Math.sin(s.lon * RAD), cSl = Math.cos(s.lon * RAD);
+  const proietta = (sf, cf, sl, cl) => {
+    const cd = cl * cL + sl * sL, sd = sl * cL - cl * sL;
+    return { x: cx + cf * sd * r, y: cy - (cl0 * sf - sl0 * cf * cd) * r, z: sl0 * sf + cl0 * cf * cd, luce: sf * sS + cf * cS * (cl * cSl + sl * sSl) };
+  };
+  // l'alone e la sfera
+  const alone = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.22);
+  alone.addColorStop(0, COL.su + "50"); alone.addColorStop(1, COL.su + "00");
+  ctx.fillStyle = alone; ctx.beginPath(); ctx.arc(cx, cy, r * 1.22, 0, Math.PI * 2); ctx.fill();
+  const sfera = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+  sfera.addColorStop(0, ink(0.1)); sfera.addColorStop(1, ink(0.02));
+  ctx.fillStyle = sfera; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = ink(0.16); ctx.lineWidth = 1; ctx.stroke();
+  // le terre: punti accesi dove è giorno, spenti dove è notte
+  ctx.fillStyle = "rgb(" + COL.particelle + ")";
+  for (const [sf, cf, sl, cl] of PUNTI_TERRA) {
+    const p = proietta(sf, cf, sl, cl);
+    if (p.z <= 0) continue;
+    const giorno = p.luce > 0.05 ? 1 : p.luce > -0.12 ? (p.luce + 0.12) / 0.17 : 0;
+    ctx.globalAlpha = (0.2 + 0.72 * giorno) * (0.3 + 0.7 * p.z);
+    ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
+  // le borse
+  const mondo = (S.pan && S.pan.mondo) || [];
+  const stati = new Map(mondo.map((b) => [b.id, statoBorsa(b, ora).k]));
+  for (const l of LUOGHI) {
+    const k = l.borse.map((id) => stati.get(id)).includes("aperta") ? "aperta" : l.borse.map((id) => stati.get(id)).includes("pausa") ? "pausa" : "chiusa";
+    const p = proietta(Math.sin(l.lat * RAD), Math.cos(l.lat * RAD), Math.sin(l.lon * RAD), Math.cos(l.lon * RAD));
+    if (p.z <= 0.03) continue;
+    const col = k === "aperta" ? COL.verde : k === "pausa" ? COL.avviso : ink(0.5);
+    if (k === "aperta" && !FERMO) {
+      const f = (adesso % 1800) / 1800;
+      ctx.globalAlpha = (1 - f) * p.z; ctx.strokeStyle = COL.verde; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3 + f * 12, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.45 + 0.55 * p.z;
+    ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = k === "aperta" ? 12 : 0;
+    ctx.beginPath(); ctx.arc(p.x, p.y, k === "chiusa" ? 2.6 : 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.font = "600 10px system-ui"; ctx.textBaseline = "middle";
+    const aDestra = p.x < cx + r * 0.25;
+    ctx.textAlign = aDestra ? "left" : "right";
+    ctx.fillStyle = k === "chiusa" ? COL.testo3 : COL.testo;
+    ctx.fillText(l.nome, p.x + (aDestra ? 7 : -7), p.y);
+    ctx.globalAlpha = 1;
+  }
 }
 
 function avviaScena() {
@@ -1677,6 +2082,7 @@ function orologi() {
   $("oraMilano").textContent = ore("Europe/Rome", true).format(ora);
   $("oraNY").textContent = ore("America/New_York", true).format(ora);
   $("oraMia").textContent = ore(Intl.DateTimeFormat().resolvedOptions().timeZone, true).format(ora);
+  disegnaBorse();
 }
 
 /** Scuro o chiaro: si ricorda la scelta e ridisegna tutto coi colori nuovi. */
