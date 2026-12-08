@@ -1,7 +1,7 @@
 // La piattaforma: i due desk, Milano e Nasdaq, su una pagina sola. Legge in diretta registro, stato e barre che il desk o la
 // prova automatica scrivono mentre lavorano. Non scrive niente e non può dare ordini. bun run piattaforma
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { type Borsa, borsaChiusa } from "./calendario.ts";
 import { sedutaPrima } from "./fonte.ts";
@@ -721,11 +721,27 @@ export function servitorePiattaforma(p = new Piattaforma(), pagina = () => readF
 
 export const PORTA_PIATTAFORMA = 4180;
 
+/** Gli indirizzi di questo computer nella rete di casa: quelli da scrivere nell'app Desk sul telefono. */
+export function indirizziDiCasa(reti: ReturnType<typeof networkInterfaces> = networkInterfaces()): string[] {
+  const fuori: string[] = [];
+  for (const lista of Object.values(reti)) {
+    for (const r of lista ?? []) {
+      const ipv4 = r.family === "IPv4" || (r.family as unknown) === 4;
+      if (ipv4 && !r.internal && !r.address.startsWith("169.254.") && ospiteLocale(r.address)) fuori.push(r.address);
+    }
+  }
+  return [...new Set(fuori)];
+}
+
 if (import.meta.main) {
   // Di suo ascolta solo su questo computer. Per guardarla dal telefono sulla rete di casa: DESK_WEB_HOST=0.0.0.0 bun run piattaforma
   const hostname = process.env.DESK_WEB_HOST ?? "127.0.0.1";
   const port = Number(process.env.DESK_PIATTAFORMA_PORT) || PORTA_PIATTAFORMA;
   Bun.serve({ hostname, port, fetch: servitorePiattaforma() });
   console.log(`Piattaforma su http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port} — Milano e Nasdaq insieme. Si guarda e basta: non scrive niente e non dà ordini.`);
-  if (hostname !== "127.0.0.1" && hostname !== "localhost") console.log("Attenzione: così la pagina è visibile a chiunque sia sulla stessa rete.");
+  if (hostname !== "127.0.0.1" && hostname !== "localhost") {
+    console.log("Attenzione: così la pagina è visibile a chiunque sia sulla stessa rete.");
+    const casa = indirizziDiCasa().map((a) => (port === PORTA_PIATTAFORMA ? a : `${a}:${port}`));
+    if (casa.length) console.log(`Nell'app Desk sul telefono (sulla stessa Wi-Fi) scrivi: ${casa.join(" oppure ")}`);
+  }
 }

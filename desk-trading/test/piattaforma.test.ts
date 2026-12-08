@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ambienteDi, dirBarreOggi, dirEventi, fileStato } from "../src/percorsi.ts";
-import { borseDelMondo, curvaGiorno, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
+import { borseDelMondo, curvaGiorno, indirizziDiCasa, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
 import type { Evento } from "../src/registro.ts";
 import type { Barra } from "../src/tipi.ts";
 import { alle, cartellaNuova, GIORNO, REGOLE_PROVA } from "./aiuti.ts";
@@ -314,6 +314,19 @@ describe("La piattaforma segue i due desk", () => {
 });
 
 describe("La piattaforma si può solo guardare", () => {
+  test("per il telefono si scrivono solo gli indirizzi della rete di casa, non quelli di internet o del computer stesso", () => {
+    const rete = (address: string, internal = false, family: string = "IPv4") => ({ address, internal, family, netmask: "", mac: "", cidr: null }) as never;
+    expect(
+      indirizziDiCasa({
+        lo: [rete("127.0.0.1", true)],
+        wlan0: [rete("192.168.1.20"), rete("fe80::1", false, "IPv6")],
+        eth0: [rete("10.0.0.5"), rete("169.254.3.3")],
+        tun0: [rete("100.64.0.9"), rete("8.8.4.4")],
+      }),
+    ).toEqual(["192.168.1.20", "10.0.0.5"]);
+    expect(indirizziDiCasa({})).toEqual([]);
+  });
+
   const chiedi = (rispondi: (r: Request) => Response, percorso: string, opzioni: RequestInit & { host?: string } = {}) =>
     rispondi(new Request(`http://localhost:4180${percorso}`, { ...opzioni, headers: { host: opzioni.host ?? "localhost:4180" } }));
 

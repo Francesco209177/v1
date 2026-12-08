@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Desk · anche sul telefono
+GenericName=Piattaforma di trading (SIMULAZIONE)
+Comment=Apre la piattaforma anche per l'app Desk sul telefono, sulla Wi-Fi di casa. Si guarda e basta.
+Exec=desk-piattaforma telefono
+Icon=desk-piattaforma
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=desk-piattaforma

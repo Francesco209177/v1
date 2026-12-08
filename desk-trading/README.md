@@ -293,6 +293,33 @@ Segue da sola la giornata più recente di ciascun desk, dal vivo o della prova a
 scritta per ultima); dal menu si rivede un altro giorno. Gli orari del Nasdaq si leggono anche nell'ora di chi guarda. In alto a destra un tasto passa dal tema scuro a
 quello chiaro e ritorno; la pagina si ricorda la scelta. La porta si cambia con `DESK_PIATTAFORMA_PORT`, l'indirizzo con `DESK_WEB_HOST` come per la sala.
 
+### La piattaforma come programma sul PC e come app sul telefono
+
+**Sul PC (Ubuntu)**, una volta sola:
+
+```bash
+cd ~/v1/desk-trading && git pull && sudo apt install ./pacchetti/desk-piattaforma_1.0.0_all.deb
+```
+
+Nel menu compaiono **Desk · piattaforma** (si apre in una finestra sua, solo per questo computer) e **Desk · anche sul
+telefono** (la stessa cosa, ma visibile anche dalla rete di casa, e ti dice l'indirizzo da scrivere nell'app). Il
+programma vero resta nel progetto: dopo un `git pull` il menu apre la versione nuova. Cerca il progetto in
+`~/v1/desk-trading` (altrove: `DESK_PROGETTO`) e ha bisogno di bun. `desk-piattaforma spegni` chiude la piattaforma;
+i desk e le prove sono altri programmi e continuano.
+
+**Sul telefono (Android 6 o più nuovo)** si installa `pacchetti/desk.apk` (sul telefono va permessa l'installazione
+da questa fonte). L'app **Desk** chiede una volta l'indirizzo del computer e poi mostra la stessa piattaforma, con gli
+stessi dati in diretta: è una finestra sul computer di casa, non ha dati suoi, non ha tasti che arrivino ai desk e apre
+soltanto quell'indirizzo. Telefono e computer devono stare sulla stessa Wi-Fi, e sul computer la piattaforma va aperta
+con «Desk · anche sul telefono» oppure con `bun run piattaforma-telefono`, che scrive l'indirizzo. Fuori casa non si
+vede: la piattaforma risponde solo alla rete di casa. Se il computer è spento l'app lo dice e riprova da sola ogni
+10 secondi; «indietro» permette di cambiare indirizzo.
+
+I due pacchetti si rifanno con `bash pacchetti/costruisci-deb.sh` e `bash pacchetti/costruisci-apk.sh` (per l'app
+servono `sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless`; la
+chiave per firmarla resta in `~/.desk-trading`, fuori dal progetto). Un'app firmata con una chiave diversa non si
+installa sopra la vecchia: prima si disinstalla.
+
 ## Il formato di REGOLE.md
 
 Quattro sezioni, tutte obbligatorie. Nessun valore ha un predefinito: se manca qualcosa il desk elenca tutto quello che

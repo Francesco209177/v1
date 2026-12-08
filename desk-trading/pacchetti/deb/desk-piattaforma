@@ -1,0 +1,91 @@
+#!/bin/bash
+# Desk · piattaforma: apre la piattaforma dei desk (Milano e Nasdaq) in una finestra sua, con i dati in diretta.
+# SIMULAZIONE: si guarda e basta. Legge i file che i desk scrivono, non dà ordini e non chiama nessuna fonte di prezzi.
+#
+#   desk-piattaforma            solo su questo computer
+#   desk-piattaforma telefono   anche dagli apparecchi della rete di casa: l'app Desk sul telefono
+#   desk-piattaforma spegni     chiude la piattaforma (i desk e le prove continuano: sono altri programmi)
+#
+# Il progetto si cerca in ~/v1/desk-trading (o dove dice DESK_PROGETTO); serve bun.
+set -u
+MODO="${1:-pc}"
+PROGETTO="${DESK_PROGETTO:-$HOME/v1/desk-trading}"
+PORTA="${DESK_PIATTAFORMA_PORT:-4180}"
+REGISTRO="${XDG_CACHE_HOME:-$HOME/.cache}/desk-piattaforma.log"
+URL="http://127.0.0.1:$PORTA/"
+
+avvisa() {
+  printf '%s\n%s\n' "$1" "$2" >&2
+  if command -v zenity >/dev/null 2>&1; then
+    zenity --info --no-wrap --title="$1" --text="$2" >/dev/null 2>&1 &
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send "$1" "$2"
+  fi
+}
+# risponde qualcuno a quell'indirizzo, sulla porta della piattaforma? (al massimo due secondi)
+risponde() { timeout 2 bash -c 'exec 3<>"/dev/tcp/$0/$1"' "$1" "$PORTA" 2>/dev/null; }
+# l'indirizzo di questo computer nella rete di casa
+diCasa() { hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^(192\.168|10|172\.(1[6-9]|2[0-9]|3[01]))\.' | head -n 1; }
+spegni() {
+  pkill -f 'src/piattaforma\.ts' 2>/dev/null
+  for _ in $(seq 1 20); do risponde 127.0.0.1 || return 0; sleep 0.25; done
+}
+accendi() {
+  local ospite="$1" bun
+  bun="$(command -v bun || true)"
+  [ -z "$bun" ] && [ -x "$HOME/.bun/bin/bun" ] && bun="$HOME/.bun/bin/bun"
+  if [ ! -f "$PROGETTO/src/piattaforma.ts" ]; then
+    avvisa "Desk" "Non trovo il progetto in $PROGETTO.
+Se sta altrove, scrivi il percorso in DESK_PROGETTO."
+    exit 1
+  fi
+  if [ -z "$bun" ]; then
+    avvisa "Desk" "Non trovo bun: senza bun la piattaforma non parte."
+    exit 1
+  fi
+  mkdir -p "$(dirname "$REGISTRO")"
+  # staccata da questa finestra: resta accesa anche quando il menu o il terminale si chiudono
+  (cd "$PROGETTO" && DESK_WEB_HOST="$ospite" DESK_PIATTAFORMA_PORT="$PORTA" exec nohup "$bun" src/piattaforma.ts) >"$REGISTRO" 2>&1 </dev/null &
+  for _ in $(seq 1 60); do risponde 127.0.0.1 && return 0; sleep 0.25; done
+  avvisa "Desk" "La piattaforma non è partita. Quello che ha scritto è in $REGISTRO"
+  exit 1
+}
+
+case "$MODO" in
+  spegni)
+    spegni
+    avvisa "Desk" "Piattaforma chiusa. I desk e le prove, se erano accesi, continuano."
+    exit 0
+    ;;
+  telefono)
+    CASA="$(diCasa)"
+    if [ -z "$CASA" ]; then
+      avvisa "Desk · telefono" "Questo computer non sembra collegato a una rete di casa (Wi-Fi o cavo)."
+      exit 1
+    fi
+    # accesa solo per questo computer: la riaccendo per la rete di casa (la piattaforma si guarda e basta)
+    if risponde 127.0.0.1 && ! risponde "$CASA"; then spegni; fi
+    risponde "$CASA" || accendi 0.0.0.0
+    avvisa "Desk · telefono" "Nell'app Desk sul telefono scrivi:
+
+        $CASA
+
+Il telefono deve stare sulla stessa Wi-Fi di questo computer.
+Così la piattaforma si vede da tutta la rete di casa: si guarda e basta, non dà ordini."
+    ;;
+  pc | "")
+    risponde 127.0.0.1 || accendi 127.0.0.1
+    ;;
+  *)
+    echo "Uso: desk-piattaforma [telefono|spegni]" >&2
+    exit 2
+    ;;
+esac
+
+# una finestra sua se c'è Chrome o Chromium, altrimenti il browser di sempre
+for b in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
+  if command -v "$b" >/dev/null 2>&1; then
+    exec "$b" --app="$URL" --class=desk-piattaforma >/dev/null 2>&1
+  fi
+done
+exec xdg-open "$URL"

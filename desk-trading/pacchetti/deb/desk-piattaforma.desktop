@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Desk · piattaforma
+GenericName=Piattaforma di trading (SIMULAZIONE)
+Comment=Milano e Nasdaq in diretta. Si guarda e basta: non dà ordini.
+Exec=desk-piattaforma
+Icon=desk-piattaforma
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=desk-piattaforma
+Actions=telefono;spegni;
+
+[Desktop Action telefono]
+Name=Anche sul telefono
+Exec=desk-piattaforma telefono
+
+[Desktop Action spegni]
+Name=Chiudi la piattaforma
+Exec=desk-piattaforma spegni
