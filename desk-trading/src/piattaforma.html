@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Piattaforma · desk di trading · SIMULAZIONE</title>
+<script>
+try { if (localStorage.getItem("desk-tema") === "chiaro") document.documentElement.dataset.tema = "chiaro"; } catch {}
+</script>
 <style>
 :root {
   --fondo: #080b14;
@@ -21,7 +24,55 @@
   --nasdaq: #a979f2;
   --avviso: #f5b942;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* quello che cambia col tema, oltre ai colori qui sopra */
+  --inchiostro: 255, 255, 255;
+  --pannello: 14, 19, 32;
+  --testata: 8, 11, 20;
+  --ombra: rgba(0, 0, 0, 0.35);
+  --ombra2: rgba(0, 0, 0, 0.45);
+  --long-testo: #cfe2ff;
+  --short-testo: #ffd6d2;
+  --avviso-testo: #ffe3a6;
+  --codice: #d7def0;
+  --verde: #39d98a;
+  --carico: #c9d1e3;
+  --etichetta: #0b0f1a;
+  --anello: #ffffff;
+  --particelle: 160, 180, 255;
   color-scheme: dark;
+}
+/* Il tema chiaro: gli stessi ruoli con i loro passi per una superficie bianca, verificati a parte
+   (blu e rosso per su e giù, verde acqua per Milano, viola per il Nasdaq). */
+:root[data-tema="chiaro"] {
+  --fondo: #eef1f7;
+  --superficie: #ffffff;
+  --superficie2: #f4f6fb;
+  --superficie3: #e6eaf3;
+  --bordo: rgba(15, 23, 42, 0.1);
+  --bordo2: rgba(15, 23, 42, 0.18);
+  --testo: #111827;
+  --testo2: #4b5563;
+  --testo3: #6b7280;
+  --su: #257de0;
+  --giu: #e0403f;
+  --milano: #0f8f84;
+  --nasdaq: #b04fc0;
+  --avviso: #c98a12;
+  --inchiostro: 15, 23, 42;
+  --pannello: 255, 255, 255;
+  --testata: 255, 255, 255;
+  --ombra: rgba(15, 23, 42, 0.08);
+  --ombra2: rgba(15, 23, 42, 0.18);
+  --long-testo: #174a8b;
+  --short-testo: #9b2320;
+  --avviso-testo: #7a4a00;
+  --codice: #1f2937;
+  --verde: #16a34a;
+  --carico: #475569;
+  --etichetta: #ffffff;
+  --anello: #111827;
+  --particelle: 70, 90, 150;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--fondo); color: var(--testo); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
@@ -35,8 +86,9 @@ h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
 h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--testo2); font-weight: 600; }
 
 /* ───────── testata */
+.tema { white-space: nowrap; }
 .testata { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 22px; padding: 12px 26px;
-  background: rgba(8, 11, 20, 0.82); backdrop-filter: blur(14px); border-bottom: 1px solid var(--bordo); }
+  background: rgba(var(--testata), 0.82); backdrop-filter: blur(14px); border-bottom: 1px solid var(--bordo); }
 .marchio { display: flex; align-items: center; gap: 12px; }
 .marchio b { font-size: 17px; letter-spacing: 0.04em; }
 .marchio span.sotto { color: var(--testo2); }
@@ -44,13 +96,13 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: 
   background: linear-gradient(90deg, #f5b942, #ffd47a); box-shadow: 0 0 18px rgba(245, 185, 66, 0.35); }
 .cubo { width: 26px; height: 26px; perspective: 160px; }
 .cubo .dentro { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; animation: gira 9s linear infinite; }
-.cubo .faccia { position: absolute; inset: 0; border: 1.5px solid rgba(255, 255, 255, 0.55); border-radius: 4px; }
+.cubo .faccia { position: absolute; inset: 0; border: 1.5px solid rgba(var(--inchiostro), 0.55); border-radius: 4px; }
 .cubo .f1 { transform: translateZ(13px); background: rgba(31, 169, 155, 0.35); }
 .cubo .f2 { transform: rotateY(180deg) translateZ(13px); background: rgba(169, 121, 242, 0.35); }
 .cubo .f3 { transform: rotateY(90deg) translateZ(13px); background: rgba(61, 142, 255, 0.3); }
 .cubo .f4 { transform: rotateY(-90deg) translateZ(13px); background: rgba(240, 84, 74, 0.3); }
-.cubo .f5 { transform: rotateX(90deg) translateZ(13px); background: rgba(255, 255, 255, 0.12); }
-.cubo .f6 { transform: rotateX(-90deg) translateZ(13px); background: rgba(255, 255, 255, 0.06); }
+.cubo .f5 { transform: rotateX(90deg) translateZ(13px); background: rgba(var(--inchiostro), 0.12); }
+.cubo .f6 { transform: rotateX(-90deg) translateZ(13px); background: rgba(var(--inchiostro), 0.06); }
 @keyframes gira { from { transform: rotateX(-20deg) rotateY(0deg); } to { transform: rotateX(-20deg) rotateY(360deg); } }
 .orologi { display: flex; gap: 18px; margin-left: auto; }
 .orologio { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
@@ -62,9 +114,9 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 @keyframes battito { 0% { box-shadow: 0 0 0 0 rgba(31, 169, 155, 0.55); } 70% { box-shadow: 0 0 0 9px rgba(31, 169, 155, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 169, 155, 0); } }
 
 .pagina { max-width: 1760px; margin: 0 auto; padding: 20px 26px 60px; display: flex; flex-direction: column; gap: 22px; }
-.carta { background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.01)), var(--superficie);
+.carta { background: linear-gradient(180deg, rgba(var(--inchiostro), 0.025), rgba(var(--inchiostro), 0.01)), var(--superficie);
   border: 1px solid var(--bordo); border-radius: 16px; padding: 16px 18px; position: relative; }
-.carta.vetro { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.carta.vetro { box-shadow: 0 20px 50px var(--ombra), inset 0 1px 0 rgba(var(--inchiostro), 0.05); }
 
 /* ───────── eroe: la scena 3D e i riassunti */
 .eroe { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; }
@@ -85,12 +137,12 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 .punto { width: 10px; height: 10px; border-radius: 50%; background: var(--colore); box-shadow: 0 0 12px var(--colore); display: inline-block; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--bordo2); color: var(--testo2); white-space: nowrap; }
 .pill.aperto { color: var(--testo); border-color: rgba(31, 169, 155, 0.6); background: rgba(31, 169, 155, 0.12); }
-.pill.aperto::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #39d98a; box-shadow: 0 0 8px #39d98a; }
+.pill.aperto::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 8px var(--verde); }
 .pill.chiuso::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--testo3); }
 .riassunto .grande { font-family: var(--mono); font-size: 38px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.05; }
 .riassunto .sotto { color: var(--testo2); font-size: 12.5px; }
 .riassunto .cifre { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 6px; }
-.cifra { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--bordo); border-radius: 11px; padding: 8px 10px; }
+.cifra { background: rgba(var(--inchiostro), 0.03); border: 1px solid var(--bordo); border-radius: 11px; padding: 8px 10px; }
 .cifra small { display: block; color: var(--testo3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
 .cifra b { font-family: var(--mono); font-size: 17px; font-weight: 600; }
 .riassunto canvas.scintilla { grid-column: 1 / -1; width: 100%; height: 54px; display: block; }
@@ -120,8 +172,8 @@ select { background: var(--superficie2); border: 1px solid var(--bordo2); border
 .legenda span { display: inline-flex; align-items: center; gap: 5px; }
 .tela { position: relative; }
 .tela canvas { display: block; width: 100%; height: 380px; }
-.fumetto { position: absolute; pointer-events: none; z-index: 5; background: rgba(14, 19, 32, 0.96); border: 1px solid var(--bordo2); border-radius: 10px;
-  padding: 8px 10px; font-size: 12px; min-width: 150px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.fumetto { position: absolute; pointer-events: none; z-index: 5; background: rgba(var(--pannello), 0.96); border: 1px solid var(--bordo2); border-radius: 10px;
+  padding: 8px 10px; font-size: 12px; min-width: 150px; box-shadow: 0 10px 30px var(--ombra2); }
 .fumetto b { display: block; margin-bottom: 3px; }
 .fumetto .riga { display: flex; justify-content: space-between; gap: 14px; font-family: var(--mono); }
 .fumetto .riga span:first-child { color: var(--testo2); font-family: inherit; }
@@ -130,20 +182,20 @@ select { background: var(--superficie2); border: 1px solid var(--bordo2); border
 .due > .carta { min-height: 230px; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 th { text-align: left; color: var(--testo3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 6px; border-bottom: 1px solid var(--bordo); }
-td { padding: 7px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
+td { padding: 7px 6px; border-bottom: 1px solid rgba(var(--inchiostro), 0.04); }
 td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.posizioni td { vertical-align: top; }
 table.posizioni .fine { color: var(--testo3); font-size: 11.5px; margin-top: 3px; font-family: inherit; }
 table.posizioni .grande { font-size: 14px; font-weight: 600; }
 small.sotto { display: block; color: var(--testo3); font-size: 11px; }
 .verso { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 5px; }
-.verso.long { color: #cfe2ff; background: rgba(61, 142, 255, 0.2); }
-.verso.short { color: #ffd6d2; background: rgba(240, 84, 74, 0.2); }
+.verso.long { color: var(--long-testo); background: rgba(61, 142, 255, 0.2); }
+.verso.short { color: var(--short-testo); background: rgba(240, 84, 74, 0.2); }
 .scroll { max-height: 290px; overflow: auto; margin-top: 8px; scrollbar-width: thin; }
 .largo { overflow-x: auto; scrollbar-width: thin; }
 ol.ordini, ol.flusso { list-style: none; margin: 8px 0 0; padding: 0; max-height: 290px; overflow: auto; scrollbar-width: thin; perspective: 700px; }
 ol.ordini li { display: grid; grid-template-columns: 50px 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 8px; border-radius: 10px; margin-bottom: 6px;
-  background: rgba(255, 255, 255, 0.025); border: 1px solid var(--bordo); transform-origin: top center; }
+  background: rgba(var(--inchiostro), 0.025); border: 1px solid var(--bordo); transform-origin: top center; }
 ol.ordini li .ora { font-family: var(--mono); color: var(--testo2); font-size: 12px; }
 ol.ordini li .cosa { font-size: 12.5px; }
 ol.ordini li .cosa small { display: block; color: var(--testo3); font-size: 11.5px; }
@@ -151,20 +203,20 @@ ol.ordini li .ris { font-family: var(--mono); font-weight: 650; text-align: righ
 ol.ordini li.nuovo, ol.flusso li.nuovo { animation: arriva 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
 @keyframes arriva { 0% { opacity: 0; transform: rotateX(-75deg) translateY(-10px); background: rgba(245, 185, 66, 0.25); }
   60% { opacity: 1; transform: rotateX(8deg); } 100% { transform: none; } }
-ol.flusso li { display: grid; grid-template-columns: 50px 18px 1fr; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); font-size: 12.5px; }
+ol.flusso li { display: grid; grid-template-columns: 50px 18px 1fr; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(var(--inchiostro), 0.04); font-size: 12.5px; }
 ol.flusso li .ora { font-family: var(--mono); color: var(--testo3); font-size: 12px; }
 ol.flusso li .segno { text-align: center; }
 canvas.curva { display: block; width: 100%; height: 120px; margin-top: 10px; }
 .avvisi { display: flex; gap: 8px; flex-wrap: wrap; }
 /* che cosa fa il desk adesso */
 .adesso { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45;
-  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--bordo); }
+  background: rgba(var(--inchiostro), 0.03); border: 1px solid var(--bordo); }
 .adesso i.luce { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--testo3); }
-.adesso.vivo i.luce { background: #39d98a; box-shadow: 0 0 0 0 rgba(57, 217, 138, 0.6); animation: battitoVerde 1.6s infinite; }
+.adesso.vivo i.luce { background: var(--verde); box-shadow: 0 0 0 0 rgba(57, 217, 138, 0.6); animation: battitoVerde 1.6s infinite; }
 .adesso.guasto { background: rgba(245, 185, 66, 0.08); border-color: rgba(245, 185, 66, 0.45); }
 .adesso.guasto i.luce { background: var(--avviso); }
 .adesso b { font-weight: 650; }
-.adesso code { font-family: var(--mono); font-size: 12.5px; background: rgba(255, 255, 255, 0.07); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+.adesso code { font-family: var(--mono); font-size: 12.5px; background: rgba(var(--inchiostro), 0.07); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 .adesso .piccolo { display: block; color: var(--testo2); font-size: 12.5px; }
 @keyframes battitoVerde { 0% { box-shadow: 0 0 0 0 rgba(57, 217, 138, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(57, 217, 138, 0); } 100% { box-shadow: 0 0 0 0 rgba(57, 217, 138, 0); } }
 .riassunto .adesso { grid-column: 1 / -1; font-size: 12.5px; padding: 7px 10px; }
@@ -178,8 +230,8 @@ canvas.curva { display: block; width: 100%; height: 120px; margin-top: 10px; }
 table.quot td, table.quot th { padding: 5px 6px; }
 table.quot th { position: sticky; top: 0; background: var(--superficie); z-index: 1; }
 table.quot tbody tr { cursor: pointer; transition: background 0.2s; }
-table.quot tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
-table.quot tbody tr.fuoco { background: rgba(255, 255, 255, 0.06); box-shadow: inset 3px 0 0 var(--colore); }
+table.quot tbody tr:hover { background: rgba(var(--inchiostro), 0.04); }
+table.quot tbody tr.fuoco { background: rgba(var(--inchiostro), 0.06); box-shadow: inset 3px 0 0 var(--colore); }
 table.quot tr.vecchio td { opacity: 0.5; }
 table.quot td .segni { color: var(--testo3); font-size: 11px; margin-left: 4px; }
 table.quot td.prz { font-weight: 600; }
@@ -193,11 +245,11 @@ tr.lampo-giu td.prz { animation: lampoGiu 1.4s ease; }
 
 /* il nastro delle quotazioni sotto la testata */
 .nastro { position: relative; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--bordo);
-  background: rgba(10, 14, 24, 0.92); backdrop-filter: blur(8px); font-size: 12.5px; height: 30px; display: flex; align-items: center;
+  background: rgba(var(--testata), 0.92); backdrop-filter: blur(8px); font-size: 12.5px; height: 30px; display: flex; align-items: center;
   mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
 .nastro .scorre { display: inline-flex; gap: 0; animation: scorri var(--durata, 120s) linear infinite; will-change: transform; }
 .nastro:hover .scorre { animation-play-state: paused; }
-.nastro .voce { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-right: 1px solid rgba(255, 255, 255, 0.05); }
+.nastro .voce { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-right: 1px solid rgba(var(--inchiostro), 0.05); }
 .nastro .voce i { width: 6px; height: 6px; border-radius: 50%; }
 .nastro .voce b { font-family: var(--mono); font-weight: 600; }
 .nastro .voce em { font-family: var(--mono); font-style: normal; }
@@ -205,7 +257,7 @@ tr.lampo-giu td.prz { animation: lampoGiu 1.4s ease; }
 .nastro .vuoto { padding: 0 20px; color: var(--testo3); }
 @keyframes scorri { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-.avviso { font-size: 12px; color: #ffe3a6; background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.35); padding: 3px 9px; border-radius: 999px; }
+.avviso { font-size: 12px; color: var(--avviso-testo); background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.35); padding: 3px 9px; border-radius: 999px; }
 
 /* ───────── esperimenti */
 .titolo-sezione { display: flex; align-items: baseline; gap: 12px; padding: 0 4px; }
@@ -215,10 +267,10 @@ tr.lampo-giu td.prz { animation: lampoGiu 1.4s ease; }
 .esperimento { display: flex; flex-direction: column; gap: 12px; }
 .esperimento .testa { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .esperimento .testa h3 { color: var(--testo); font-size: 15px; text-transform: none; letter-spacing: 0; }
-.regola { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--bordo); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
+.regola { background: rgba(var(--inchiostro), 0.025); border: 1px solid var(--bordo); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
 .regola .riga { display: grid; grid-template-columns: 80px 1fr; gap: 8px; padding: 2px 0; }
 .regola .riga span:first-child { color: var(--testo3); }
-.regola code { font-family: var(--mono); font-size: 12px; color: #d7def0; word-break: break-word; }
+.regola code { font-family: var(--mono); font-size: 12px; color: var(--codice); word-break: break-word; }
 .kpi6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .esperimento canvas.giorni { display: block; width: 100%; height: 190px; }
 .studio { font-size: 12.5px; color: var(--testo2); background: rgba(169, 121, 242, 0.06); border: 1px dashed rgba(169, 121, 242, 0.35); border-radius: 12px; padding: 10px 12px; }
@@ -256,6 +308,7 @@ footer { color: var(--testo3); font-size: 12px; text-align: center; padding: 8px
     <div class="orologio"><small>New York</small><b id="oraNY">--:--:--</b></div>
     <div class="orologio"><small>Da te</small><b id="oraMia">--:--:--</b></div>
   </div>
+  <button class="tasto tema" id="tema" type="button" title="Passa dal tema scuro a quello chiaro e ritorno">☀ Tema chiaro</button>
   <div class="collegamento" id="collegamento" role="status"><i></i><span>mi collego ai desk…</span></div>
 </header>
 <div class="nastro" id="nastro" aria-label="Quotazioni in diretta dei titoli seguiti dai due desk"><div class="scorre" id="scorre"><span class="vuoto">Aspetto i prezzi dai desk…</span></div></div>
@@ -291,7 +344,15 @@ footer { color: var(--testo3); font-size: 12px; text-align: center; padding: 8px
 const MIN = 60000;
 const CSS = getComputedStyle(document.documentElement);
 const C = (n) => CSS.getPropertyValue("--" + n).trim();
-const COL = { su: C("su"), giu: C("giu"), milano: C("milano"), nasdaq: C("nasdaq"), testo: C("testo"), testo2: C("testo2"), testo3: C("testo3"), avviso: C("avviso"), bordo: "rgba(255,255,255,0.08)" };
+const COL = {};
+function leggiColori() {
+  for (const k of ["su", "giu", "milano", "nasdaq", "testo", "testo2", "testo3", "avviso", "superficie", "inchiostro", "pannello", "particelle", "carico", "etichetta", "anello"]) COL[k] = C(k);
+  COL.bordo = ink(0.08);
+}
+/** Le velature: bianche sul tema scuro, scure sul tema chiaro. */
+const ink = (a) => "rgba(" + COL.inchiostro + "," + a + ")";
+const pan = (a) => "rgba(" + COL.pannello + "," + a + ")";
+leggiColori();
 const FERMO = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (id) => document.getElementById(id);
 
@@ -904,7 +965,7 @@ function lineetta(valori, riferimento) {
   const x = (i) => 1 + (i * (w - 4)) / (valori.length - 1), y = (v) => h - 2 - ((v - lo) / span) * (h - 4);
   const ultimo = valori.at(-1), base = riferimento != null ? riferimento : valori[0];
   const colore = ultimo >= base ? COL.su : COL.giu;
-  if (riferimento != null) s.append(svg("line", { x1: 0, x2: w, y1: y(riferimento), y2: y(riferimento), stroke: "rgba(255,255,255,0.18)", "stroke-dasharray": "2 3" }));
+  if (riferimento != null) s.append(svg("line", { x1: 0, x2: w, y1: y(riferimento), y2: y(riferimento), stroke: ink(0.18), "stroke-dasharray": "2 3" }));
   s.append(svg("polyline", { points: valori.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" "), fill: "none", stroke: colore, "stroke-width": "1.6", "stroke-linejoin": "round" }));
   s.append(svg("circle", { cx: x(valori.length - 1), cy: y(ultimo), r: 2.4, fill: colore }));
   return s;
@@ -917,10 +978,10 @@ function righello(ds, m) {
   if (!sg.length || m.daIeri == null) return s;
   const R = Math.max(...sg.map((x) => Math.abs(x.livello))) * 1.6 || 1;
   const x = (v) => 4 + ((Math.max(-R, Math.min(R, v)) + R) / (2 * R)) * (w - 8);
-  s.append(svg("line", { x1: 4, x2: w - 4, y1: h / 2, y2: h / 2, stroke: "rgba(255,255,255,0.16)", "stroke-width": "2", "stroke-linecap": "round" }));
-  s.append(svg("line", { x1: x(0), x2: x(0), y1: 4, y2: h - 4, stroke: "rgba(255,255,255,0.3)" }));
+  s.append(svg("line", { x1: 4, x2: w - 4, y1: h / 2, y2: h / 2, stroke: ink(0.16), "stroke-width": "2", "stroke-linecap": "round" }));
+  s.append(svg("line", { x1: x(0), x2: x(0), y1: 4, y2: h - 4, stroke: ink(0.3) }));
   for (const t of sg) s.append(svg("line", { x1: x(t.livello), x2: x(t.livello), y1: 1, y2: h - 1, stroke: t.verso === "short" ? COL.giu : COL.su, "stroke-dasharray": "2 2", "stroke-width": "1.5" }));
-  s.append(svg("circle", { cx: x(m.daIeri), cy: h / 2, r: 4, fill: m.daIeri >= 0 ? COL.su : COL.giu, stroke: "#0e1320", "stroke-width": "2" }));
+  s.append(svg("circle", { cx: x(m.daIeri), cy: h / 2, r: 4, fill: m.daIeri >= 0 ? COL.su : COL.giu, stroke: COL.superficie, "stroke-width": "2" }));
   return s;
 }
 
@@ -1161,7 +1222,7 @@ function disegnaCandele(ds) {
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
   for (const v of tacche(lo, hi, 6)) {
     const yy = Math.round(y(v)) + 0.5;
-    ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = ink(0.05); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(sinistra + pw, yy); ctx.stroke();
     ctx.fillStyle = COL.testo3; ctx.fillText(prezzo(v), sinistra + pw + 8, yy);
   }
@@ -1176,7 +1237,7 @@ function disegnaCandele(ds) {
   for (let i = 0; i < viste.length; i++) {
     const b = viste[i];
     const vh = vmax ? (b.v / vmax) * volH : 0;
-    ctx.fillStyle = b.c >= b.o ? "rgba(61,142,255,0.28)" : "rgba(240,84,74,0.28)";
+    ctx.fillStyle = (b.c >= b.o ? COL.su : COL.giu) + "47";
     ctx.fillRect(x(i) - Math.max(1, cw * 0.33), sopra + ph - vh, Math.max(1, cw * 0.66), vh);
   }
   // linee della posizione aperta
@@ -1187,12 +1248,12 @@ function disegnaCandele(ds) {
       ctx.save(); ctx.setLineDash(tratteggio); ctx.strokeStyle = colore; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(sinistra + pw, yy); ctx.stroke(); ctx.restore();
       ctx.fillStyle = colore; arrotondato(ctx, sinistra + pw + 2, yy - 9, destra - 4, 18, 4); ctx.fill();
-      ctx.fillStyle = "#0b0f1a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 10.5px system-ui";
+      ctx.fillStyle = colore === COL.carico ? COL.superficie : COL.etichetta; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 10.5px system-ui";
       ctx.fillText(etichetta, sinistra + pw + destra / 2, yy);
     };
     linea(pos.stop, COL.giu, [5, 4], "stop " + prezzo(pos.stop));
     linea(pos.obiettivo, COL.su, [5, 4], "obiet. " + prezzo(pos.obiettivo));
-    linea(pos.prezzoCarico, "#c9d1e3", [], "carico");
+    linea(pos.prezzoCarico, COL.carico, [], "carico");
   }
   // candele
   const corpo = Math.max(1, Math.min(14, cw * 0.66));
@@ -1221,26 +1282,26 @@ function disegnaCandele(ds) {
     if (!o.uscita) {
       const giu = o.verso === "short";
       const yy = giu ? y(b.h) - 12 : y(b.l) + 12;
-      ctx.fillStyle = giu ? COL.giu : COL.su; ctx.strokeStyle = "#0b0f1a"; ctx.lineWidth = 1.5;
+      ctx.fillStyle = giu ? COL.giu : COL.su; ctx.strokeStyle = COL.superficie; ctx.lineWidth = 1.5;
       ctx.beginPath();
       if (giu) { ctx.moveTo(xx - 7, yy - 6); ctx.lineTo(xx + 7, yy - 6); ctx.lineTo(xx, yy + 5); }
       else { ctx.moveTo(xx - 7, yy + 6); ctx.lineTo(xx + 7, yy + 6); ctx.lineTo(xx, yy - 5); }
       ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
       const yy = y(o.prezzo);
-      ctx.fillStyle = o.risultato >= 0 ? COL.su : COL.giu; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+      ctx.fillStyle = o.risultato >= 0 ? COL.su : COL.giu; ctx.strokeStyle = COL.anello; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(xx, yy - 7); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 7); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); ctx.stroke();
       const testo = conSegno(o.risultato);
       ctx.font = "600 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
       const tw = ctx.measureText(testo).width + 10;
-      ctx.fillStyle = "rgba(14,19,32,0.92)"; arrotondato(ctx, xx - tw / 2, yy - 30, tw, 18, 5); ctx.fill();
+      ctx.fillStyle = pan(0.92); arrotondato(ctx, xx - tw / 2, yy - 30, tw, 18, 5); ctx.fill();
       ctx.fillStyle = COL.testo; ctx.fillText(testo, xx, yy - 16);
     }
   }
   // ultimo prezzo
   const ultima = viste.at(-1);
   const yu = Math.round(y(ultima.c)) + 0.5;
-  ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = ink(0.35);
   ctx.beginPath(); ctx.moveTo(sinistra, yu); ctx.lineTo(sinistra + pw, yu); ctx.stroke(); ctx.restore();
   ctx.fillStyle = ultima.c >= ultima.o ? COL.su : COL.giu;
   arrotondato(ctx, sinistra + pw + 2, yu - 10, destra - 4, 20, 5); ctx.fill();
@@ -1255,7 +1316,7 @@ function mirino(ds, ctx) {
   if (!v || !m) return;
   const i = Math.max(0, Math.min(v.viste.length - 1, Math.floor((m.x - v.sinistra) / v.cw)));
   const xx = Math.round(v.x(i)) + 0.5;
-  ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.setLineDash([3, 3]);
+  ctx.save(); ctx.strokeStyle = ink(0.28); ctx.setLineDash([3, 3]);
   ctx.beginPath(); ctx.moveTo(xx, v.sopra); ctx.lineTo(xx, v.sopra + v.ph); ctx.stroke();
   if (m.y > v.sopra && m.y < v.sopra + v.prezzoH) { ctx.beginPath(); ctx.moveTo(v.sinistra, m.y); ctx.lineTo(v.sinistra + v.pw, m.y); ctx.stroke(); }
   ctx.restore();
@@ -1295,7 +1356,7 @@ function disegnaLinea(ctx, w, h, punti, colore, { zero = true, pad = 6, area = t
   const t0 = punti[0][0], t1 = punti.at(-1)[0] || t0 + 1;
   const x = (t) => pad + (w - 2 * pad) * ((t - t0) / (t1 - t0 || 1));
   const y = (v) => pad + (h - 2 * pad) * (1 - (v - lo) / (hi - lo));
-  if (zero) { ctx.strokeStyle = "rgba(255,255,255,0.15)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(pad, Math.round(y(0)) + 0.5); ctx.lineTo(w - pad, Math.round(y(0)) + 0.5); ctx.stroke(); ctx.setLineDash([]); }
+  if (zero) { ctx.strokeStyle = ink(0.15); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(pad, Math.round(y(0)) + 0.5); ctx.lineTo(w - pad, Math.round(y(0)) + 0.5); ctx.stroke(); ctx.setLineDash([]); }
   if (area) {
     const g = ctx.createLinearGradient(0, pad, 0, h - pad);
     g.addColorStop(0, colore + "55"); g.addColorStop(1, colore + "00");
@@ -1414,7 +1475,7 @@ function disegnaGiorni(ds) {
   ctx.font = "11px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "right";
   for (const v of tacche(lo, hi, 4)) {
     const yy = Math.round(y(v)) + 0.5;
-    ctx.strokeStyle = v === 0 ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.05)"; ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(w - destra, yy); ctx.stroke();
+    ctx.strokeStyle = v === 0 ? ink(0.25) : ink(0.05); ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(w - destra, yy); ctx.stroke();
     ctx.fillStyle = COL.testo3; ctx.fillText(conSegno(v), sinistra - 6, yy);
   }
   punti.forEach((p, i) => {
@@ -1429,7 +1490,7 @@ function disegnaGiorni(ds) {
   ctx.strokeStyle = colore; ctx.lineWidth = 2; ctx.beginPath();
   punti.forEach((p, i) => (i ? ctx.lineTo(x(i), y(p.cum)) : ctx.moveTo(x(i), y(p.cum))));
   ctx.stroke();
-  for (let i = 0; i < punti.length; i++) { ctx.fillStyle = colore; ctx.strokeStyle = "#0e1320"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x(i), y(punti[i].cum), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  for (let i = 0; i < punti.length; i++) { ctx.fillStyle = colore; ctx.strokeStyle = COL.superficie; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x(i), y(punti[i].cum), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = COL.testo3;
   const ogni = Math.max(1, Math.ceil(44 / slot));
   punti.forEach((p, i) => { if (i % ogni === 0) ctx.fillText(giornoBreve(p.g.giorno), x(i), h - 6); });
@@ -1509,7 +1570,7 @@ function disegnaScena(adesso) {
   for (const p of SCENA.particelle) {
     if (!FERMO) { p.y += p.v * 16; if (p.y > 1.7) p.y = -0.2; }
     const q = P(p.x * 1.4, p.y - 0.4, p.z * 1.6);
-    ctx.fillStyle = "rgba(160,180,255," + (0.08 + 0.12 * (1 - Math.min(1, (q.z - 3) / 3))).toFixed(3) + ")";
+    ctx.fillStyle = "rgba(" + COL.particelle + "," + (0.08 + 0.12 * (1 - Math.min(1, (q.z - 3) / 3))).toFixed(3) + ")";
     ctx.fillRect(q.x, q.y, 1.6, 1.6);
   }
   // pavimento
@@ -1517,12 +1578,12 @@ function disegnaScena(adesso) {
   for (let i = 0; i <= 8; i++) {
     const u = i / 8;
     const a = P(X(u), 0, -1.25), b = P(X(u), 0, 1.25);
-    ctx.strokeStyle = i === 0 || i === 8 ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.06)";
+    ctx.strokeStyle = i === 0 || i === 8 ? ink(0.18) : ink(0.06);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   }
   for (const z of [-1.25, 0, 1.25]) {
     const a = P(X(0), 0, z), b = P(X(1), 0, z);
-    ctx.strokeStyle = z === 0 ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.14)";
+    ctx.strokeStyle = z === 0 ? ink(0.05) : ink(0.14);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   }
   ctx.font = "11px system-ui"; ctx.fillStyle = COL.testo3; ctx.textAlign = "center";
@@ -1560,7 +1621,7 @@ function disegnaScena(adesso) {
       const testo = conSegno(ult.v) + " " + c.valuta;
       ctx.font = "600 12px system-ui"; ctx.textAlign = "left";
       const tw = ctx.measureText(testo).width + 12;
-      ctx.fillStyle = "rgba(14,19,32,0.9)"; arrotondato(ctx, q.x + 10, q.y - 22, tw, 20, 6); ctx.fill();
+      ctx.fillStyle = pan(0.9); arrotondato(ctx, q.x + 10, q.y - 22, tw, 20, 6); ctx.fill();
       ctx.strokeStyle = c.colore; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = COL.testo; ctx.fillText(testo, q.x + 16, q.y - 8);
     } else {
@@ -1618,7 +1679,22 @@ function orologi() {
   $("oraMia").textContent = ore(Intl.DateTimeFormat().resolvedOptions().timeZone, true).format(ora);
 }
 
+/** Scuro o chiaro: si ricorda la scelta e ridisegna tutto coi colori nuovi. */
+function applicaTema(tema) {
+  if (tema === "chiaro") document.documentElement.dataset.tema = "chiaro"; else delete document.documentElement.dataset.tema;
+  try { localStorage.setItem("desk-tema", tema); } catch {}
+  leggiColori();
+  $("tema").textContent = tema === "chiaro" ? "☾ Tema scuro" : "☀ Tema chiaro";
+  for (const ds of S.desk.values()) {
+    if (ds.eventi) ds.D = deriva(ds);
+    if (ds.D) disegnaDesk(ds);
+    disegnaEsperimento(ds);
+  }
+}
+
 async function avvia() {
+  $("tema").textContent = document.documentElement.dataset.tema === "chiaro" ? "☾ Tema scuro" : "☀ Tema chiaro";
+  $("tema").addEventListener("click", () => applicaTema(document.documentElement.dataset.tema === "chiaro" ? "scuro" : "chiaro"));
   orologi();
   setInterval(orologi, 1000);
   avviaScena();

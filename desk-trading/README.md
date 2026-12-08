@@ -284,7 +284,8 @@ nessuna risorsa presa da internet. Si lancia in un terminale a parte e non distu
 - **Gli esperimenti in corso**: le regole che ogni desk sta provando, i numeri giornata per giornata e l'ultimo studio.
 
 Segue da sola la giornata più recente di ciascun desk, dal vivo o della prova automatica (se ci sono tutte e due, quella
-scritta per ultima); dal menu si rivede un altro giorno. Gli orari del Nasdaq si leggono anche nell'ora di chi guarda. La porta si cambia con `DESK_PIATTAFORMA_PORT`, l'indirizzo con `DESK_WEB_HOST` come per la sala.
+scritta per ultima); dal menu si rivede un altro giorno. Gli orari del Nasdaq si leggono anche nell'ora di chi guarda. In alto a destra un tasto passa dal tema scuro a
+quello chiaro e ritorno; la pagina si ricorda la scelta. La porta si cambia con `DESK_PIATTAFORMA_PORT`, l'indirizzo con `DESK_WEB_HOST` come per la sala.
 
 ## Il formato di REGOLE.md
 
