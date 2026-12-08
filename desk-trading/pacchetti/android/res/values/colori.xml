@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- il blu notte dell'icona (pacchetti/icona.svg) -->
+    <color name="fondo_icona">#0c1530</color>
+</resources>

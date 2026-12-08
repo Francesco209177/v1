@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 e più nuovi: il blu notte riempie tutta la forma del telefono e il tabellone 08/18/28 ci sta sopra. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/fondo_icona" />
+    <foreground android:drawable="@mipmap/icona_davanti" />
+</adaptive-icon>

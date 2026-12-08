@@ -938,7 +938,7 @@ export function codiceCambiato(cartella: string, dalle: number): boolean {
   }
 }
 
-/** Chi chiede la pagina da un telefono: l'app Desk (una WebView di Android, «; wv)») o il browser di un telefono. */
+/** Chi chiede la pagina da un telefono: l'app 08/18/28 (una WebView di Android, «; wv)») o il browser di un telefono. */
 export function daTelefono(agente: string | null): boolean {
   return agente !== null && /; wv\)|Mobi|iPhone/.test(agente);
 }
@@ -962,7 +962,7 @@ export function servitorePiattaforma(
     const url = new URL(richiesta.url);
     if (!ospiteLocale(richiesta.headers.get("host"))) return json({ errore: "la piattaforma risponde solo sulla rete locale" }, 403);
     if (richiesta.method !== "GET" && richiesta.method !== "HEAD") return json({ errore: "la piattaforma si può solo guardare: non dà ordini" }, 405);
-    // Sul telefono (l'app Desk o il browser del telefono) si apre la pagina semplice; quella completa resta a un tocco.
+    // Sul telefono (l'app 08/18/28 o il browser del telefono) si apre la pagina semplice; quella completa resta a un tocco.
     if (url.pathname === "/") return pagine(daTelefono(richiesta.headers.get("user-agent")) && !url.searchParams.has("completa") ? htmlTelefono : html);
     if (url.pathname === "/telefono") return pagine(htmlTelefono);
     if (url.pathname === "/api/panoramica") return json({ ...p.panoramica(), daRiavviare: codiceCambiato(sorgenti, partita) });
@@ -990,7 +990,7 @@ export function servitorePiattaforma(
 
 export const PORTA_PIATTAFORMA = 4180;
 
-/** Gli indirizzi di questo computer nella rete di casa: quelli da scrivere nell'app Desk sul telefono. */
+/** Gli indirizzi di questo computer nella rete di casa: quelli da scrivere nell'app 08/18/28 sul telefono. */
 export function indirizziDiCasa(reti: ReturnType<typeof networkInterfaces> = networkInterfaces()): string[] {
   const fuori: string[] = [];
   for (const lista of Object.values(reti)) {
@@ -1011,6 +1011,6 @@ if (import.meta.main) {
   if (hostname !== "127.0.0.1" && hostname !== "localhost") {
     console.log("Attenzione: così la pagina è visibile a chiunque sia sulla stessa rete.");
     const casa = indirizziDiCasa().map((a) => (port === PORTA_PIATTAFORMA ? a : `${a}:${port}`));
-    if (casa.length) console.log(`Nell'app Desk sul telefono (sulla stessa Wi-Fi) scrivi: ${casa.join(" oppure ")}`);
+    if (casa.length) console.log(`Nell'app 08/18/28 sul telefono (sulla stessa Wi-Fi) scrivi: ${casa.join(" oppure ")}`);
   }
 }

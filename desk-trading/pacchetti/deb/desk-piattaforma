@@ -5,7 +5,7 @@
 # con la sua chiave, e li scrive in un file su questo computer, dove la piattaforma li legge.
 #
 #   desk-piattaforma            solo su questo computer
-#   desk-piattaforma telefono   anche dagli apparecchi della rete di casa: l'app Desk sul telefono
+#   desk-piattaforma telefono   anche dagli apparecchi della rete di casa: l'app 08/18/28 sul telefono
 #   desk-piattaforma spegni     chiude la piattaforma e gli indici (i desk e le prove continuano: sono altri programmi)
 #
 # Dopo un «git pull» la piattaforma accesa è ancora quella di prima: la prossima volta che si apre dal menu, si riaccende.
@@ -108,7 +108,7 @@ case "$MODO" in
     if risponde 127.0.0.1 && ! risponde "$CASA"; then spegni; fi
     risponde "$CASA" || accendi 0.0.0.0
     accendiIndici
-    avvisa "Desk · telefono" "Nell'app Desk sul telefono scrivi:
+    avvisa "Desk · telefono" "Nell'app 08/18/28 sul telefono scrivi:
 
         $CASA
 

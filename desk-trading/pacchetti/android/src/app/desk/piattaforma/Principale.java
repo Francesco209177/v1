@@ -167,7 +167,7 @@ public class Principale extends Activity {
         orologio.removeCallbacks(riprova);
         if (pagina != null) pagina.stopLoading();
         LinearLayout c = colonna();
-        c.addView(testo("Desk", 30, TESTO, true));
+        c.addView(testo("08/18/28", 30, TESTO, true));
         c.addView(testo("SIMULAZIONE · la piattaforma del computer di casa, in diretta. Si guarda e basta.", 14, GIALLO, false));
         c.addView(testo("1. Sul computer apri dal menu «Desk · anche sul telefono».\n"
                 + "    Oppure, nel terminale: cd ~/v1/desk-trading && bun run piattaforma-telefono\n"
@@ -266,7 +266,7 @@ public class Principale extends Activity {
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Desk")
+                .setTitle("08/18/28")
                 .setItems(new String[] {"Cambia indirizzo del computer", "Esci"}, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int quale) {
