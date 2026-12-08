@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piattaforma · desk di trading · SIMULAZIONE</title>
+<style>
+:root {
+  --fondo: #080b14;
+  --superficie: #0e1320;
+  --superficie2: #131a2b;
+  --superficie3: #1a2236;
+  --bordo: rgba(255, 255, 255, 0.08);
+  --bordo2: rgba(255, 255, 255, 0.14);
+  --testo: #e8ecf5;
+  --testo2: #a3adc2;
+  --testo3: #6d778c;
+  --su: #3d8eff;
+  --giu: #f0544a;
+  --milano: #1fa99b;
+  --nasdaq: #a979f2;
+  --avviso: #f5b942;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--testo); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
+body { background:
+  radial-gradient(1200px 600px at 15% -10%, rgba(31, 169, 155, 0.12), transparent 60%),
+  radial-gradient(1000px 600px at 90% -10%, rgba(169, 121, 242, 0.12), transparent 60%),
+  var(--fondo); min-height: 100vh; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+button, select { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--testo2); font-weight: 600; }
+
+/* ───────── testata */
+.testata { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 22px; padding: 12px 26px;
+  background: rgba(8, 11, 20, 0.82); backdrop-filter: blur(14px); border-bottom: 1px solid var(--bordo); }
+.marchio { display: flex; align-items: center; gap: 12px; }
+.marchio b { font-size: 17px; letter-spacing: 0.04em; }
+.marchio span.sotto { color: var(--testo2); }
+.sim { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; padding: 4px 9px; border-radius: 999px; color: #1b1300;
+  background: linear-gradient(90deg, #f5b942, #ffd47a); box-shadow: 0 0 18px rgba(245, 185, 66, 0.35); }
+.cubo { width: 26px; height: 26px; perspective: 160px; }
+.cubo .dentro { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; animation: gira 9s linear infinite; }
+.cubo .faccia { position: absolute; inset: 0; border: 1.5px solid rgba(255, 255, 255, 0.55); border-radius: 4px; }
+.cubo .f1 { transform: translateZ(13px); background: rgba(31, 169, 155, 0.35); }
+.cubo .f2 { transform: rotateY(180deg) translateZ(13px); background: rgba(169, 121, 242, 0.35); }
+.cubo .f3 { transform: rotateY(90deg) translateZ(13px); background: rgba(61, 142, 255, 0.3); }
+.cubo .f4 { transform: rotateY(-90deg) translateZ(13px); background: rgba(240, 84, 74, 0.3); }
+.cubo .f5 { transform: rotateX(90deg) translateZ(13px); background: rgba(255, 255, 255, 0.12); }
+.cubo .f6 { transform: rotateX(-90deg) translateZ(13px); background: rgba(255, 255, 255, 0.06); }
+@keyframes gira { from { transform: rotateX(-20deg) rotateY(0deg); } to { transform: rotateX(-20deg) rotateY(360deg); } }
+.orologi { display: flex; gap: 18px; margin-left: auto; }
+.orologio { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.orologio small { color: var(--testo3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+.orologio b { font-family: var(--mono); font-size: 16px; font-weight: 600; }
+.collegamento { display: flex; align-items: center; gap: 8px; color: var(--testo2); font-size: 12px; min-width: 170px; justify-content: flex-end; }
+.collegamento i { width: 9px; height: 9px; border-radius: 50%; background: var(--milano); box-shadow: 0 0 0 0 rgba(31, 169, 155, 0.6); animation: battito 2s infinite; }
+.collegamento.giu i { background: var(--avviso); animation: none; }
+@keyframes battito { 0% { box-shadow: 0 0 0 0 rgba(31, 169, 155, 0.55); } 70% { box-shadow: 0 0 0 9px rgba(31, 169, 155, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 169, 155, 0); } }
+
+.pagina { max-width: 1760px; margin: 0 auto; padding: 20px 26px 60px; display: flex; flex-direction: column; gap: 22px; }
+.carta { background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.01)), var(--superficie);
+  border: 1px solid var(--bordo); border-radius: 16px; padding: 16px 18px; position: relative; }
+.carta.vetro { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+
+/* ───────── eroe: la scena 3D e i riassunti */
+.eroe { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; }
+.scena { padding: 0; overflow: hidden; min-height: 400px; }
+.scena canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.scena canvas:active { cursor: grabbing; }
+.scena-testo { position: absolute; left: 20px; top: 16px; max-width: 470px; pointer-events: none; }
+.scena-testo h2 { font-size: 18px; }
+.scena-testo p { margin: 4px 0 0; color: var(--testo2); font-size: 12.5px; }
+.scena-legenda { position: absolute; left: 20px; bottom: 14px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--testo2); pointer-events: none; }
+.scena-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.chip { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.riassunti { display: grid; grid-template-rows: 1fr 1fr; gap: 22px; }
+.riassunto { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; transition: transform 0.25s ease, box-shadow 0.25s ease; transform-style: preserve-3d; overflow: hidden; }
+.riassunto::before { content: ""; position: absolute; inset: 0; border-radius: 16px; padding: 1px; pointer-events: none;
+  background: linear-gradient(135deg, var(--colore), transparent 45%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.8; }
+.riassunto .nome { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; }
+.punto { width: 10px; height: 10px; border-radius: 50%; background: var(--colore); box-shadow: 0 0 12px var(--colore); display: inline-block; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--bordo2); color: var(--testo2); white-space: nowrap; }
+.pill.aperto { color: var(--testo); border-color: rgba(31, 169, 155, 0.6); background: rgba(31, 169, 155, 0.12); }
+.pill.aperto::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #39d98a; box-shadow: 0 0 8px #39d98a; }
+.pill.chiuso::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--testo3); }
+.riassunto .grande { font-family: var(--mono); font-size: 38px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.05; }
+.riassunto .sotto { color: var(--testo2); font-size: 12.5px; }
+.riassunto .cifre { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 6px; }
+.cifra { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--bordo); border-radius: 11px; padding: 8px 10px; }
+.cifra small { display: block; color: var(--testo3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.cifra b { font-family: var(--mono); font-size: 17px; font-weight: 600; }
+.riassunto canvas.scintilla { grid-column: 1 / -1; width: 100%; height: 54px; display: block; }
+.su { color: var(--su); }
+.giu { color: var(--giu); }
+.lampo { animation: lampo 1.2s ease; }
+@keyframes lampo { 0% { text-shadow: 0 0 0 transparent; } 20% { text-shadow: 0 0 18px currentColor; } 100% { text-shadow: 0 0 0 transparent; } }
+
+/* ───────── i due desk */
+.desks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+.desk { display: flex; flex-direction: column; gap: 14px; }
+.desk-testa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 2px 4px; }
+.desk-testa h2 { font-size: 21px; display: flex; align-items: center; gap: 10px; }
+.desk-testa .fonte { color: var(--testo2); font-size: 12.5px; }
+.desk-testa .destra { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+select { background: var(--superficie2); border: 1px solid var(--bordo2); border-radius: 9px; padding: 5px 9px; }
+.segmenti { display: inline-flex; background: var(--superficie2); border: 1px solid var(--bordo2); border-radius: 9px; padding: 2px; }
+.segmenti button, .tasto { background: transparent; border: 0; padding: 4px 10px; border-radius: 7px; cursor: pointer; color: var(--testo2); font-size: 12.5px; }
+.segmenti button[aria-pressed="true"] { background: var(--superficie3); color: var(--testo); box-shadow: inset 0 0 0 1px var(--bordo2); }
+.tasto { border: 1px solid var(--bordo2); background: var(--superficie2); }
+.tasto[aria-pressed="true"] { color: var(--testo); border-color: var(--colore); box-shadow: 0 0 12px -2px var(--colore); }
+.grafico-testa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.grafico-testa .prezzo { font-family: var(--mono); font-size: 22px; font-weight: 650; }
+.grafico-testa .var { font-family: var(--mono); font-size: 13px; }
+.grafico-testa .destra { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.legenda { display: flex; gap: 14px; flex-wrap: wrap; color: var(--testo2); font-size: 11.5px; margin: 8px 0 4px; }
+.legenda span { display: inline-flex; align-items: center; gap: 5px; }
+.tela { position: relative; }
+.tela canvas { display: block; width: 100%; height: 380px; }
+.fumetto { position: absolute; pointer-events: none; z-index: 5; background: rgba(14, 19, 32, 0.96); border: 1px solid var(--bordo2); border-radius: 10px;
+  padding: 8px 10px; font-size: 12px; min-width: 150px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.fumetto b { display: block; margin-bottom: 3px; }
+.fumetto .riga { display: flex; justify-content: space-between; gap: 14px; font-family: var(--mono); }
+.fumetto .riga span:first-child { color: var(--testo2); font-family: inherit; }
+.vuoto { color: var(--testo3); text-align: center; padding: 28px 10px; font-size: 13px; }
+.due { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.due > .carta { min-height: 230px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; color: var(--testo3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 6px; border-bottom: 1px solid var(--bordo); }
+td { padding: 7px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.posizioni td { vertical-align: top; }
+table.posizioni .fine { color: var(--testo3); font-size: 11.5px; margin-top: 3px; font-family: inherit; }
+table.posizioni .grande { font-size: 14px; font-weight: 600; }
+small.sotto { display: block; color: var(--testo3); font-size: 11px; }
+.verso { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 5px; }
+.verso.long { color: #cfe2ff; background: rgba(61, 142, 255, 0.2); }
+.verso.short { color: #ffd6d2; background: rgba(240, 84, 74, 0.2); }
+.scroll { max-height: 290px; overflow: auto; margin-top: 8px; scrollbar-width: thin; }
+.largo { overflow-x: auto; scrollbar-width: thin; }
+ol.ordini, ol.flusso { list-style: none; margin: 8px 0 0; padding: 0; max-height: 290px; overflow: auto; scrollbar-width: thin; perspective: 700px; }
+ol.ordini li { display: grid; grid-template-columns: 50px 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 8px; border-radius: 10px; margin-bottom: 6px;
+  background: rgba(255, 255, 255, 0.025); border: 1px solid var(--bordo); transform-origin: top center; }
+ol.ordini li .ora { font-family: var(--mono); color: var(--testo2); font-size: 12px; }
+ol.ordini li .cosa { font-size: 12.5px; }
+ol.ordini li .cosa small { display: block; color: var(--testo3); font-size: 11.5px; }
+ol.ordini li .ris { font-family: var(--mono); font-weight: 650; text-align: right; }
+ol.ordini li.nuovo, ol.flusso li.nuovo { animation: arriva 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
+@keyframes arriva { 0% { opacity: 0; transform: rotateX(-75deg) translateY(-10px); background: rgba(245, 185, 66, 0.25); }
+  60% { opacity: 1; transform: rotateX(8deg); } 100% { transform: none; } }
+ol.flusso li { display: grid; grid-template-columns: 50px 18px 1fr; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); font-size: 12.5px; }
+ol.flusso li .ora { font-family: var(--mono); color: var(--testo3); font-size: 12px; }
+ol.flusso li .segno { text-align: center; }
+canvas.curva { display: block; width: 100%; height: 120px; margin-top: 10px; }
+.avvisi { display: flex; gap: 8px; flex-wrap: wrap; }
+.avviso { font-size: 12px; color: #ffe3a6; background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.35); padding: 3px 9px; border-radius: 999px; }
+
+/* ───────── esperimenti */
+.titolo-sezione { display: flex; align-items: baseline; gap: 12px; padding: 0 4px; }
+.titolo-sezione h2 { font-size: 21px; }
+.titolo-sezione p { margin: 0; color: var(--testo2); font-size: 13px; }
+.esperimenti { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+.esperimento { display: flex; flex-direction: column; gap: 12px; }
+.esperimento .testa { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.esperimento .testa h3 { color: var(--testo); font-size: 15px; text-transform: none; letter-spacing: 0; }
+.regola { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--bordo); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
+.regola .riga { display: grid; grid-template-columns: 80px 1fr; gap: 8px; padding: 2px 0; }
+.regola .riga span:first-child { color: var(--testo3); }
+.regola code { font-family: var(--mono); font-size: 12px; color: #d7def0; word-break: break-word; }
+.kpi6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.esperimento canvas.giorni { display: block; width: 100%; height: 190px; }
+.studio { font-size: 12.5px; color: var(--testo2); background: rgba(169, 121, 242, 0.06); border: 1px dashed rgba(169, 121, 242, 0.35); border-radius: 12px; padding: 10px 12px; }
+.studio b { color: var(--testo); }
+footer { color: var(--testo3); font-size: 12px; text-align: center; padding: 8px 0 0; }
+.inclina { transition: transform 0.2s ease; will-change: transform; }
+
+@media (max-width: 1280px) {
+  .eroe, .desks, .esperimenti { grid-template-columns: minmax(0, 1fr); }
+  .riassunti { grid-template-rows: auto; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .riassunti, .due { grid-template-columns: minmax(0, 1fr); }
+  .riassunto .cifre, .kpi6 { grid-template-columns: repeat(2, 1fr); }
+  .orologi .orologio:nth-child(3) { display: none; }
+  .testata { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cubo .dentro, .collegamento i { animation: none; }
+  ol.ordini li.nuovo, ol.flusso li.nuovo, .lampo { animation: none; }
+}
+</style>
+</head>
+<body>
+<header class="testata">
+  <div class="marchio">
+    <div class="cubo" aria-hidden="true"><div class="dentro"><i class="faccia f1"></i><i class="faccia f2"></i><i class="faccia f3"></i><i class="faccia f4"></i><i class="faccia f5"></i><i class="faccia f6"></i></div></div>
+    <div><b>DESK</b> <span class="sotto">· la mia piattaforma di trading</span></div>
+    <span class="sim" title="Niente è vero: portafogli simulati, nessun broker, nessun soldo">SIMULAZIONE</span>
+  </div>
+  <div class="orologi">
+    <div class="orologio"><small>Milano</small><b id="oraMilano">--:--:--</b></div>
+    <div class="orologio"><small>New York</small><b id="oraNY">--:--:--</b></div>
+    <div class="orologio"><small>Da te</small><b id="oraMia">--:--:--</b></div>
+  </div>
+  <div class="collegamento" id="collegamento" role="status"><i></i><span>mi collego ai desk…</span></div>
+</header>
+
+<div class="pagina">
+  <section class="eroe">
+    <div class="carta scena vetro">
+      <canvas id="scena" aria-label="Scena 3D: il risultato minuto per minuto di Milano e del Nasdaq, e le operazioni chiuse"></canvas>
+      <div class="scena-testo">
+        <h2>La giornata in 3D</h2>
+        <p>Per ogni desk, il nastro è il risultato di oggi minuto per minuto, dall'apertura alla chiusura. Ogni colonna è un'operazione chiusa: in su se ha guadagnato, in giù se ha perso. Trascina per girare, doppio clic per tornare dritto.</p>
+      </div>
+      <div class="scena-legenda">
+        <span><i class="chip" style="background:var(--milano)"></i>Milano</span>
+        <span><i class="chip" style="background:var(--nasdaq)"></i>Nasdaq</span>
+        <span><i class="chip" style="background:var(--su)"></i>operazione in guadagno</span>
+        <span><i class="chip" style="background:var(--giu)"></i>operazione in perdita</span>
+      </div>
+    </div>
+    <div class="riassunti" id="riassunti"></div>
+  </section>
+
+  <main class="desks" id="desks"></main>
+
+  <div class="titolo-sezione"><h2>Gli esperimenti in corso</h2><p>Le regole che i desk stanno provando, giornata dopo giornata, e l'ultimo studio sul passato.</p></div>
+  <section class="esperimenti" id="esperimenti"></section>
+
+  <footer>SIMULAZIONE · la piattaforma legge i file che i desk scrivono mentre lavorano e si aggiorna da sola ogni 3 secondi. Si guarda e basta: non ha tasti che arrivino ai desk e non può dare ordini.</footer>
+</div>
+
+<script>
+"use strict";
+const MIN = 60000;
+const CSS = getComputedStyle(document.documentElement);
+const C = (n) => CSS.getPropertyValue("--" + n).trim();
+const COL = { su: C("su"), giu: C("giu"), milano: C("milano"), nasdaq: C("nasdaq"), testo: C("testo"), testo2: C("testo2"), testo3: C("testo3"), avviso: C("avviso"), bordo: "rgba(255,255,255,0.08)" };
+const FERMO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (id) => document.getElementById(id);
+
+// ───────────────────────────── numeri e ore
+
+const n2 = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n3 = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const n0 = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 });
+const soldi = (x) => (x == null || !Number.isFinite(x) ? "–" : n2.format(x));
+const conSegno = (x) => (x == null || !Number.isFinite(x) ? "–" : (x > 0.004 ? "+" : x < -0.004 ? "−" : "") + n2.format(Math.abs(x)));
+const prezzo = (x) => (x == null ? "–" : x < 10 ? n3.format(x) : n2.format(x));
+const classe = (x) => (x > 0.004 ? "su" : x < -0.004 ? "giu" : "");
+const freccia = (x) => (x > 0.004 ? "▲ " : x < -0.004 ? "▼ " : "");
+const formati = new Map();
+function ore(fuso, secondi) {
+  const k = fuso + (secondi ? "s" : "");
+  if (!formati.has(k)) {
+    try { formati.set(k, new Intl.DateTimeFormat("it-IT", { timeZone: fuso, hour: "2-digit", minute: "2-digit", second: secondi ? "2-digit" : undefined, hourCycle: "h23" })); }
+    catch { formati.set(k, new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })); }
+  }
+  return formati.get(k);
+}
+const hhmm = (t, fuso) => ore(fuso).format(new Date(t));
+function minutiIn(t, fuso) {
+  const [h, m] = hhmm(t, fuso).split(":").map(Number);
+  return h * 60 + m;
+}
+const minutiDi = (s) => { const [h, m] = String(s || "").split(":").map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
+const giornoBreve = (g) => g.slice(8, 10) + "/" + g.slice(5, 7);
+function el(tag, attr, ...figli) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else if (k === "style") e.style.cssText = v; else e.setAttribute(k, v);
+  }
+  for (const f of figli) if (f != null) e.append(f);
+  return e;
+}
+const vuota = (e) => { e.replaceChildren(); return e; };
+
+/** Un numero che scorre verso il valore nuovo, e un lampo se è cambiato. */
+function anima(e, valore, scrivi) {
+  const prima = e._v;
+  e._v = valore;
+  if (prima == null || valore == null || FERMO || !Number.isFinite(prima) || !Number.isFinite(valore) || prima === valore) {
+    e.textContent = scrivi(valore);
+    return;
+  }
+  const t0 = performance.now();
+  const passo = (t) => {
+    if (e._v !== valore) return;
+    const k = Math.min(1, (t - t0) / 700);
+    const f = 1 - Math.pow(1 - k, 3);
+    e.textContent = scrivi(prima + (valore - prima) * f);
+    if (k < 1) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+  e.classList.remove("lampo");
+  void e.offsetWidth;
+  e.classList.add("lampo");
+}
+
+/** Una tela alla risoluzione dello schermo: restituisce il contesto e le misure in pixel CSS. */
+function tela(cv) {
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function arrotondato(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+}
+/** Valori «tondi» per un asse. */
+function tacche(min, max, quante) {
+  const span = max - min || Math.abs(max) || 1;
+  const grezzo = span / Math.max(1, quante);
+  const p = Math.pow(10, Math.floor(Math.log10(grezzo)));
+  const passo = [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x >= grezzo) || 10 * p;
+  const fuori = [];
+  for (let v = Math.ceil(min / passo) * passo; v <= max + passo * 1e-9; v += passo) fuori.push(Math.abs(v) < passo * 1e-9 ? 0 : v);
+  return fuori;
+}
+
+// ───────────────────────────── lo stato della pagina
+
+const S = { pan: null, ora: Date.now(), desk: new Map(), errori: 0, ultimaLettura: 0 };
+
+function nuovoDesk(info) {
+  return {
+    id: info.id, info, ambito: info.diretta ? info.diretta.ambito : "", giorno: info.diretta ? info.diretta.giorno : "", segueDiretta: true,
+    eventi: [], totale: 0, titoli: [], ultimi: {}, barre: {}, curva: [], fuso: info.fuso || "UTC", apertura: null, chiusura: null, stato: null,
+    titolo: "", segui: true, tf: 1, D: null, visti: new Set(), vistiFlusso: new Set(), primaLettura: true, el: null, inCarica: false,
+  };
+}
+
+/** Dagli eventi del registro: portafoglio, ordini, segnali e flusso. */
+function deriva(ds) {
+  const D = { saldo: null, posizioni: [], ordini: [], segnali: new Map(), flusso: [], segnaliN: 0, rifiuti: 0, allarmi: 0, fermi: new Set(), ultimoTitolo: null, ultimoOrdine: null };
+  for (const e of ds.eventi) {
+    const d = e.dati || {};
+    const k = e.ruolo + "/" + e.tipo;
+    if ((k === "sistema/giornata" || k === "esecutore/registrata" || k === "esecutore/riconciliata")) {
+      if (typeof d.saldo === "number") D.saldo = d.saldo;
+      if (Array.isArray(d.posizioni)) D.posizioni = d.posizioni;
+    }
+    const ts = Date.parse(e.ts);
+    switch (k) {
+      case "tecnico/segnale": {
+        D.segnaliN++;
+        if (!D.segnali.has(e.titolo)) D.segnali.set(e.titolo, []);
+        D.segnali.get(e.titolo).push({ t: d.minuto, prezzo: d.prezzo, verso: d.verso === "short" ? "short" : "long" });
+        D.flusso.push({ id: ts + k + e.titolo, ts, segno: d.verso === "short" ? "▼" : "▲", colore: d.verso === "short" ? COL.giu : COL.su, testo: "Segnale " + (d.verso === "short" ? "short" : "long") + " su " + e.titolo + " a " + prezzo(d.prezzo) });
+        break;
+      }
+      case "tecnico/segnale_uscita":
+      case "sistema/chiusura":
+        D.flusso.push({ id: ts + k + e.titolo, ts, segno: "⇥", colore: COL.testo2, testo: e.testo });
+        break;
+      case "gestore/parere":
+        D.flusso.push({ id: ts + k + e.titolo, ts, segno: d.decisione === "proponi" ? "✓" : "✕", colore: d.decisione === "proponi" ? COL.milano : COL.testo3, testo: "Gestore su " + e.titolo + ": " + (d.decisione === "proponi" ? "proponi" : "scarta") });
+        break;
+      case "controllore/rifiuto":
+        D.rifiuti++;
+        D.flusso.push({ id: ts + k + e.titolo, ts, segno: "⛔", colore: COL.testo3, testo: String(e.testo || "Rifiutata").replace(/\s+/g, " ") });
+        break;
+      case "esecutore/registrata":
+      case "esecutore/riconciliata": {
+        const m = d.movimento;
+        if (!m) break;
+        const uscita = m.risultato != null;
+        const o = { id: m.idOperazione || (m.ts + m.titolo + m.lato), ts: m.ts, titolo: m.titolo, verso: m.verso === "short" ? "short" : "long", uscita, quantita: m.quantita, prezzo: m.prezzo, risultato: m.risultato, motivo: m.motivo || "", stop: d.stop, obiettivo: d.obiettivo };
+        D.ordini.push(o);
+        D.ultimoOrdine = o;
+        D.flusso.push({ id: "o" + o.id, ts: m.ts, segno: uscita ? "●" : o.verso === "short" ? "▼" : "▲", colore: uscita ? (m.risultato >= 0 ? COL.su : COL.giu) : o.verso === "short" ? COL.giu : COL.su,
+          testo: (uscita ? "Chiusa " : "Aperta ") + o.verso + " " + m.titolo + " · " + n0.format(m.quantita) + " a " + prezzo(m.prezzo) + (uscita ? " · " + conSegno(m.risultato) : "") });
+        break;
+      }
+      case "sistema/allarme": D.allarmi++; break;
+      case "tecnico/prezzo_fermo": D.allarmi++; D.fermi.add(e.titolo); break;
+      case "tecnico/prezzo_ripartito": D.fermi.delete(e.titolo); break;
+    }
+    if (e.titolo && (e.ruolo === "tecnico" || e.ruolo === "esecutore")) D.ultimoTitolo = e.titolo;
+  }
+  return D;
+}
+
+/** Il titolo da mostrare: quello scelto, o quello su cui è successo qualcosa per ultimo. */
+function titoloAFuoco(ds) {
+  const D = ds.D;
+  if (!ds.segui && ds.titolo && ds.titoli.includes(ds.titolo)) return ds.titolo;
+  if (D.ultimoOrdine) {
+    const aperta = D.posizioni.find((p) => p.titolo === D.ultimoOrdine.titolo);
+    if (aperta || !D.posizioni.length) return D.ultimoOrdine.titolo;
+  }
+  if (D.posizioni.length) return D.posizioni.at(-1).titolo;
+  return D.ultimoTitolo || ds.titolo || ds.titoli[0] || "";
+}
+
+/** Il risultato di oggi adesso: incassato più le posizioni aperte agli ultimi prezzi. */
+function conti(ds) {
+  const D = ds.D;
+  let valore = 0, inCorso = 0;
+  for (const p of D.posizioni) {
+    const u = ds.ultimi[p.titolo];
+    const px = u ? u[1] : p.prezzoCarico;
+    const segno = p.verso === "short" ? -1 : 1;
+    inCorso += p.quantita * (px - p.prezzoCarico) * segno;
+    valore += p.verso === "short" ? p.quantita * (p.prezzoCarico - px) + p.quantita * p.prezzoCarico : p.quantita * px;
+  }
+  const incassato = D.ordini.reduce((s, o) => s + (o.uscita ? o.risultato || 0 : 0), 0);
+  const patrimonio = typeof D.saldo === "number" ? D.saldo + valore : null;
+  return { incassato, inCorso, oggi: incassato + inCorso, patrimonio, valore };
+}
+
+// ───────────────────────────── costruzione della pagina
+
+function costruisciDesk(ds) {
+  const info = ds.info;
+  const colore = "var(--" + info.id + ")";
+  const sezione = el("section", { class: "desk", style: "--colore:" + colore });
+  const testa = el("div", { class: "desk-testa" },
+    el("h2", {}, el("i", { class: "punto" }), info.nome),
+    el("span", { class: "pill chiuso", "data-r": "mercato" }, "…"),
+    el("span", { class: "fonte", "data-r": "fonte" }, ""),
+    el("div", { class: "destra" }, el("select", { "data-r": "giorno", "aria-label": "La giornata da guardare" })));
+  const avvisi = el("div", { class: "avvisi", "data-r": "avvisi" });
+  const tf = el("div", { class: "segmenti", role: "group", "aria-label": "Una candela ogni" });
+  for (const [m, t] of [[1, "1 min"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 ora"]]) tf.append(el("button", { type: "button", "data-tf": String(m), "aria-pressed": String(m === 1) }, t));
+  const grafico = el("div", { class: "carta vetro" },
+    el("div", { class: "grafico-testa" },
+      el("select", { "data-r": "titolo", "aria-label": "Il titolo nel grafico" }),
+      el("span", { class: "prezzo", "data-r": "prezzo" }, "–"),
+      el("span", { class: "var", "data-r": "var" }, ""),
+      el("div", { class: "destra" }, tf, el("button", { class: "tasto", type: "button", "data-r": "segui", "aria-pressed": "true", title: "Il grafico salta da solo sul titolo dell'ultimo ordine" }, "◎ Segui gli ordini"))),
+    el("div", { class: "legenda" },
+      el("span", {}, el("i", { class: "chip", style: "background:var(--su)" }), "candela in salita"),
+      el("span", {}, el("i", { class: "chip", style: "background:var(--giu)" }), "in discesa"),
+      el("span", {}, "▲ entrata long · ▼ entrata short"),
+      el("span", {}, "◆ uscita (col risultato)"),
+      el("span", {}, "○ segnale"),
+      el("span", {}, "- - - stop e obiettivo")),
+    el("div", { class: "tela" }, el("canvas", { "data-r": "candele", role: "img", "aria-label": "Candele del titolo a fuoco" }), el("div", { class: "fumetto", "data-r": "fumetto", hidden: true })));
+  const posizioni = el("div", { class: "carta" }, el("h3", {}, "Posizioni aperte"), el("div", { class: "scroll", "data-r": "posizioni" }));
+  const ordini = el("div", { class: "carta" }, el("h3", {}, "Ordini di oggi"), el("ol", { class: "ordini", "data-r": "ordini" }));
+  const stat = el("div", { class: "carta" }, el("h3", {}, "Statistiche dal minuto in su"), el("div", { class: "largo", "data-r": "stat" }),
+    el("div", { class: "tela" }, el("canvas", { class: "curva", "data-r": "curva", role: "img", "aria-label": "Il risultato di oggi minuto per minuto" }), el("div", { class: "fumetto", "data-r": "fumettoCurva", hidden: true })));
+  const flusso = el("div", { class: "carta" }, el("h3", {}, "Cosa sta facendo il desk"), el("ol", { class: "flusso", "data-r": "flusso" }));
+  sezione.append(testa, avvisi, grafico, el("div", { class: "due" }, posizioni, ordini), el("div", { class: "due" }, stat, flusso));
+  const r = {};
+  for (const x of sezione.querySelectorAll("[data-r]")) r[x.dataset.r] = x;
+  r.tf = tf;
+  ds.el = r;
+
+  r.giorno.addEventListener("change", () => {
+    const g = r.giorno.value;
+    const [ambito, giorno] = g.split("|");
+    const ultimo = info.diretta;
+    ds.segueDiretta = Boolean(ultimo && ultimo.ambito === ambito && ultimo.giorno === giorno);
+    Object.assign(ds, { ambito, giorno });
+    ricarica(ds);
+  });
+  r.titolo.addEventListener("change", () => { ds.titolo = r.titolo.value; ds.segui = false; r.segui.setAttribute("aria-pressed", "false"); ricarica(ds, true); });
+  r.segui.addEventListener("click", () => { ds.segui = !ds.segui; r.segui.setAttribute("aria-pressed", String(ds.segui)); if (ds.segui) ricarica(ds, true); });
+  tf.addEventListener("click", (e) => {
+    const m = Number(e.target.dataset && e.target.dataset.tf);
+    if (!m) return;
+    ds.tf = m;
+    for (const b of tf.children) b.setAttribute("aria-pressed", String(Number(b.dataset.tf) === m));
+    disegnaCandele(ds);
+  });
+  agganciaFumettoCandele(ds);
+  agganciaFumettoCurva(ds);
+  return sezione;
+}
+
+function costruisciRiassunto(ds) {
+  const info = ds.info;
+  const c = el("div", { class: "carta riassunto vetro inclina", style: "--colore:var(--" + info.id + ")" });
+  c.append(
+    el("div", {}, el("div", { class: "nome" }, el("i", { class: "punto" }), info.nome, el("span", { class: "pill chiuso", "data-q": "mercato" }, "…")),
+      el("div", { class: "grande", "data-q": "patrimonio" }, "–"), el("div", { class: "sotto", "data-q": "patrimonioSotto" }, "")),
+    el("div", { style: "text-align:right" }, el("small", { style: "color:var(--testo3);text-transform:uppercase;letter-spacing:.06em;font-size:11px" }, "oggi"),
+      el("div", { class: "num", style: "font-size:26px;font-weight:650", "data-q": "oggi" }, "–"), el("div", { class: "sotto", "data-q": "oggiSotto" }, "")),
+    el("canvas", { class: "scintilla", "data-q": "scintilla", role: "img", "aria-label": "Il risultato di oggi minuto per minuto" }),
+    el("div", { class: "cifre" },
+      el("div", { class: "cifra" }, el("small", {}, "posizioni"), el("b", { "data-q": "posizioni" }, "–")),
+      el("div", { class: "cifra" }, el("small", {}, "ordini oggi"), el("b", { "data-q": "ordini" }, "–")),
+      el("div", { class: "cifra" }, el("small", {}, "vinte oggi"), el("b", { "data-q": "vinte" }, "–")),
+      el("div", { class: "cifra" }, el("small", {}, "segnali"), el("b", { "data-q": "segnali" }, "–"))));
+  const q = {};
+  for (const x of c.querySelectorAll("[data-q]")) q[x.dataset.q] = x;
+  ds.q = q;
+  inclinabile(c);
+  return c;
+}
+
+function costruisciEsperimento(ds) {
+  const info = ds.info;
+  const c = el("div", { class: "carta esperimento vetro", style: "--colore:var(--" + info.id + ")" });
+  c.append(
+    el("div", { class: "testa" }, el("i", { class: "punto" }), el("h3", { "data-x": "titolo" }, info.nome), el("span", { class: "pill", "data-x": "giornate" }, "")),
+    el("div", { "data-x": "regole" }),
+    el("div", { class: "kpi6", "data-x": "kpi" }),
+    el("div", { class: "tela" }, el("canvas", { class: "giorni", "data-x": "giorni", role: "img", "aria-label": "Il risultato di ogni giornata di prova e il totale" }), el("div", { class: "fumetto", "data-x": "fumetto", hidden: true })),
+    el("div", { class: "scroll", "data-x": "tabella", style: "max-height:220px" }),
+    el("div", { class: "studio", "data-x": "studio" }));
+  const x = {};
+  for (const e of c.querySelectorAll("[data-x]")) x[e.dataset.x] = e;
+  ds.x = x;
+  agganciaFumettoGiorni(ds);
+  return c;
+}
+
+/** Le carte si inclinano verso il mouse: un po' di profondità, niente di più. */
+function inclinabile(c) {
+  if (FERMO) return;
+  c.addEventListener("pointermove", (e) => {
+    const r = c.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    c.style.transform = "perspective(1000px) rotateX(" + (-y * 5).toFixed(2) + "deg) rotateY(" + (x * 7).toFixed(2) + "deg) translateZ(4px)";
+  });
+  c.addEventListener("pointerleave", () => { c.style.transform = ""; });
+}
+
+// ───────────────────────────── i dati: solo letture
+
+async function prendi(indirizzo) {
+  const r = await fetch(indirizzo, { cache: "no-store" });
+  if (!r.ok) throw new Error("risposta " + r.status);
+  return r.json();
+}
+
+async function leggiPanoramica() {
+  const pan = await prendi("/api/panoramica");
+  S.pan = pan;
+  S.ora = pan.ora;
+  for (const info of pan.desk) {
+    let ds = S.desk.get(info.id);
+    if (!ds) {
+      ds = nuovoDesk(info);
+      S.desk.set(info.id, ds);
+      $("desks").append(costruisciDesk(ds));
+      $("riassunti").append(costruisciRiassunto(ds));
+      $("esperimenti").append(costruisciEsperimento(ds));
+      ds.info = info;
+      riempiGiorni(ds);
+      ricarica(ds);
+    }
+    ds.info = info;
+    // Se si sta seguendo la diretta e la prova passa a un giorno nuovo, si va con lei.
+    if (ds.segueDiretta && info.diretta && (info.diretta.giorno !== ds.giorno || info.diretta.ambito !== ds.ambito)) {
+      Object.assign(ds, { ambito: info.diretta.ambito, giorno: info.diretta.giorno });
+      ricarica(ds);
+    }
+    riempiGiorni(ds);
+    disegnaTesta(ds);
+    disegnaEsperimento(ds);
+  }
+}
+
+function riempiGiorni(ds) {
+  const s = vuota(ds.el.giorno);
+  const tutte = [];
+  for (const a of ds.info.ambiti) for (const g of a.giorni) tutte.push({ a, g });
+  tutte.sort((x, y) => (x.g < y.g ? 1 : x.g > y.g ? -1 : 0));
+  if (!tutte.length) s.append(el("option", { value: "" }, "nessuna giornata"));
+  for (const { a, g } of tutte) s.append(el("option", { value: a.id + "|" + g }, g + " · " + a.nome));
+  if (ds.giorno) s.value = ds.ambito + "|" + ds.giorno;
+}
+
+async function ricarica(ds, soloTitolo) {
+  if (!ds.giorno) return;
+  if (!soloTitolo) Object.assign(ds, { eventi: [], totale: 0, barre: {}, curva: [], primaLettura: true, visti: new Set(), vistiFlusso: new Set() });
+  await aggiorna(ds, true);
+}
+
+/** Chiede solo gli eventi nuovi, le barre del titolo a fuoco e l'ultimo prezzo di ogni titolo. */
+async function aggiorna(ds, subito) {
+  if (!ds.giorno || (ds.inCarica && !subito)) return;
+  ds.inCarica = true;
+  try {
+    const titolo = ds.D ? titoloAFuoco(ds) : ds.titolo;
+    const q = "/api/giornata?desk=" + encodeURIComponent(ds.id) + "&ambito=" + encodeURIComponent(ds.ambito) + "&giorno=" + encodeURIComponent(ds.giorno) +
+      "&da=" + ds.totale + "&ultimi=1" + (titolo ? "&titolo=" + encodeURIComponent(titolo) : "");
+    const g = await prendi(q);
+    if (g.giorno !== ds.giorno || g.desk !== ds.id) return;
+    if (g.totale < ds.totale) { ds.totale = 0; ds.eventi = []; return aggiorna(ds, true); }
+    ds.eventi.push(...g.eventi);
+    Object.assign(ds, { totale: g.totale, titoli: g.titoli, ultimi: g.ultimi, curva: g.curva, fuso: g.fuso, apertura: g.apertura, chiusura: g.chiusura, stato: g.stato });
+    for (const [t, b] of Object.entries(g.barre)) ds.barre[t] = b;
+    ds.D = deriva(ds);
+    const nuovo = titoloAFuoco(ds);
+    if (nuovo && nuovo !== titolo && !ds.barre[nuovo]) { ds.titolo = nuovo; ds.inCarica = false; return aggiorna(ds, true); }
+    ds.titolo = nuovo;
+    S.ultimaLettura = Date.now();
+    S.errori = 0;
+    disegnaDesk(ds);
+    ds.primaLettura = false;
+  } catch {
+    S.errori++;
+  } finally {
+    ds.inCarica = false;
+    disegnaCollegamento();
+  }
+}
+
+// ───────────────────────────── disegno: testate, riassunti, tabelle
+
+function disegnaCollegamento() {
+  const c = $("collegamento");
+  const giu = S.errori > 2;
+  c.classList.toggle("giu", giu);
+  c.lastChild.textContent = giu ? "non riesco a leggere i desk: resto sull'ultima fotografia" : S.ultimaLettura ? "collegato · letto alle " + ore(Intl.DateTimeFormat().resolvedOptions().timeZone, true).format(new Date(S.ultimaLettura)) : "mi collego ai desk…";
+}
+
+function testoMercato(info) {
+  return (info.mercato.aperto ? "borsa aperta · " : "borsa chiusa · ") + info.mercato.perche;
+}
+
+function disegnaTesta(ds) {
+  const info = ds.info, r = ds.el;
+  for (const pill of [r.mercato, ds.q.mercato]) {
+    pill.className = "pill " + (info.mercato.aperto ? "aperto" : "chiuso");
+    pill.textContent = testoMercato(info);
+  }
+  const amb = info.ambiti.find((a) => a.id === ds.ambito);
+  r.fonte.textContent = ds.giorno ? "SIMULAZIONE · " + (amb ? amb.nome : ds.ambito) + " · " + ds.giorno + (ds.segueDiretta ? " · in diretta" : "") : "SIMULAZIONE · nessuna giornata ancora";
+}
+
+function disegnaDesk(ds) {
+  const r = ds.el, D = ds.D, info = ds.info;
+  disegnaTesta(ds);
+  const cc = conti(ds);
+  // riassunto in alto
+  const q = ds.q;
+  anima(q.patrimonio, cc.patrimonio, (x) => (x == null ? "–" : soldi(x)));
+  q.patrimonioSotto.textContent = cc.patrimonio == null ? "nessun portafoglio nel registro" : "patrimonio simulato in " + (info.valuta === "$" ? "dollari" : "euro") + (info.capitale ? " · partito da " + soldi(info.capitale) : "");
+  anima(q.oggi, cc.oggi, (x) => freccia(x) + conSegno(x));
+  q.oggi.className = "num " + classe(cc.oggi);
+  q.oggiSotto.textContent = "incassato " + conSegno(cc.incassato) + " · in corso " + conSegno(cc.inCorso);
+  q.posizioni.textContent = D.posizioni.length + (info.posizioniMassime ? " / " + info.posizioniMassime : "");
+  const chiuse = D.ordini.filter((o) => o.uscita);
+  q.ordini.textContent = D.ordini.length - chiuse.length + " ↗ · " + chiuse.length + " ↘";
+  const vinte = chiuse.filter((o) => o.risultato > 0).length;
+  q.vinte.textContent = chiuse.length ? vinte + " su " + chiuse.length : "–";
+  q.segnali.textContent = n0.format(D.segnaliN);
+  disegnaScintilla(ds);
+
+  // avvisi
+  const av = vuota(r.avvisi);
+  if (ds.stato && ds.stato.fermo) av.append(el("span", { class: "avviso" }, "⚠ /stop attivo: niente operazioni nuove"));
+  if (ds.stato && ds.stato.inPausa) av.append(el("span", { class: "avviso" }, "⚠ in pausa"));
+  if (ds.stato) for (const t of ds.stato.bloccati) av.append(el("span", { class: "avviso" }, "⚠ " + t + " bloccato"));
+  const fermiAperti = D.posizioni.filter((p) => D.fermi.has(p.titolo)).map((p) => p.titolo);
+  if (fermiAperti.length) av.append(el("span", { class: "avviso" }, "⚠ prezzi fermi su una posizione aperta: " + fermiAperti.join(", ")));
+
+  // scelta del titolo
+  const s = r.titolo;
+  const conPosizione = new Set(D.posizioni.map((p) => p.titolo));
+  const conOrdini = new Set(D.ordini.map((o) => o.titolo));
+  const ordine = [...ds.titoli].sort((a, b) => (conPosizione.has(b) - conPosizione.has(a)) || (conOrdini.has(b) - conOrdini.has(a)) || a.localeCompare(b));
+  const firma = ordine.join(",") + "|" + [...conPosizione].join(",") + "|" + [...conOrdini].join(",");
+  if (s._firma !== firma) {
+    vuota(s);
+    for (const t of ordine) s.append(el("option", { value: t }, (conPosizione.has(t) ? "● " : conOrdini.has(t) ? "◆ " : "") + t));
+    s._firma = firma;
+  }
+  s.value = ds.titolo;
+
+  disegnaCandele(ds);
+  disegnaPosizioni(ds);
+  disegnaOrdini(ds);
+  disegnaStatistiche(ds);
+  disegnaFlusso(ds);
+}
+
+function disegnaPosizioni(ds) {
+  const D = ds.D, box = vuota(ds.el.posizioni);
+  if (!D.posizioni.length) { box.append(el("div", { class: "vuoto" }, "Nessuna posizione aperta.")); return; }
+  const fine = ds.curva.length ? ds.curva.at(-1)[0] + MIN : S.ora;
+  // due righe per posizione: titolo e risultato in corso sopra, i dettagli sotto; così sta anche in una colonna stretta
+  const tab = el("table", { class: "posizioni" }, el("thead", {}, el("tr", {}, el("th", {}, "titolo"), el("th", { class: "n" }, "in corso"))));
+  const corpo = el("tbody");
+  for (const p of D.posizioni) {
+    const u = ds.ultimi[p.titolo];
+    const px = u ? u[1] : p.prezzoCarico;
+    const r = p.quantita * (px - p.prezzoCarico) * (p.verso === "short" ? -1 : 1);
+    const minuti = p.apertaAlle ? Math.max(0, Math.round((fine - p.apertaAlle) / MIN)) : null;
+    const dettagli = [n0.format(p.quantita) + " a " + prezzo(p.prezzoCarico) + " → ora " + prezzo(px)];
+    if (p.stop != null) dettagli.push("stop " + prezzo(p.stop));
+    if (p.obiettivo != null) dettagli.push("obiettivo " + prezzo(p.obiettivo));
+    corpo.append(el("tr", {},
+      el("td", {},
+        el("div", {}, el("b", {}, p.titolo), " ", el("span", { class: "verso " + (p.verso === "short" ? "short" : "long") }, p.verso === "short" ? "SHORT" : "LONG")),
+        el("div", { class: "fine" }, dettagli.join(" · "))),
+      el("td", { class: "n" },
+        el("div", { class: "grande " + classe(r) }, freccia(r) + conSegno(r)),
+        el("div", { class: "fine" }, minuti == null ? "" : "da " + n0.format(minuti) + " min"))));
+  }
+  tab.append(corpo);
+  box.append(tab);
+}
+
+/** Un'entrata è ancora in corso finché non arriva un'uscita dello stesso titolo dopo di lei. */
+const chiusaDopo = (ds, o) => ds.D.ordini.some((x) => x.uscita && x.titolo === o.titolo && x.ts >= o.ts);
+const MOTIVI = { stop: "allo stop", obiettivo: "all'obiettivo", regola: "per la regola d'uscita", chiusura: "alla chiusura", emergenza: "d'emergenza" };
+function disegnaOrdini(ds) {
+  const lista = ds.el.ordini;
+  const ordini = [...ds.D.ordini].reverse();
+  vuota(lista);
+  if (!ordini.length) { lista.append(el("li", { class: "vuoto", style: "display:block;border:0;background:none" }, "Ancora nessun ordine oggi.")); return; }
+  for (const o of ordini) {
+    const nuovo = !ds.primaLettura && !ds.visti.has(o.id);
+    ds.visti.add(o.id);
+    const azione = o.uscita
+      ? (o.verso === "short" ? "Ricompra " : "Vende ") + o.titolo + " " + (MOTIVI[o.motivo] || "")
+      : (o.verso === "short" ? "Vende allo scoperto " : "Compra ") + o.titolo;
+    lista.append(el("li", { class: nuovo ? "nuovo" : "" },
+      el("span", { class: "ora" }, hhmm(o.ts, ds.fuso)),
+      el("span", { class: "cosa" }, el("span", { class: "verso " + o.verso }, o.verso.toUpperCase()), " ", azione,
+        el("small", {}, (o.uscita ? "chiusura · " : "apertura · ") + n0.format(o.quantita) + " a " + prezzo(o.prezzo) + (o.uscita ? "" : o.stop != null ? " · stop " + prezzo(o.stop) + (o.obiettivo != null ? " · obiettivo " + prezzo(o.obiettivo) : "") : ""))),
+      el("span", { class: "ris " + (o.uscita ? classe(o.risultato) : "") }, o.uscita ? freccia(o.risultato) + conSegno(o.risultato) : chiusaDopo(ds, o) ? "chiusa" : "in corso")));
+  }
+}
+
+function disegnaFlusso(ds) {
+  const lista = vuota(ds.el.flusso);
+  const ultimi = ds.D.flusso.slice(-60).reverse();
+  if (!ultimi.length) { lista.append(el("li", { class: "vuoto", style: "display:block;border:0" }, "Niente ancora: il desk aspetta i primi segnali.")); return; }
+  for (const f of ultimi) {
+    const nuovo = !ds.primaLettura && !ds.vistiFlusso.has(f.id);
+    ds.vistiFlusso.add(f.id);
+    lista.append(el("li", { class: nuovo ? "nuovo" : "" }, el("span", { class: "ora" }, hhmm(f.ts, ds.fuso)), el("span", { class: "segno", style: "color:" + f.colore }, f.segno), el("span", {}, f.testo)));
+  }
+}
+
+/** Dal minuto alla giornata, fino a tutta la prova. */
+function disegnaStatistiche(ds) {
+  const box = vuota(ds.el.stat);
+  const curva = ds.curva;
+  const fine = curva.length ? curva.at(-1)[0] + MIN : ds.eventi.length ? Date.parse(ds.eventi.at(-1).ts) : 0;
+  const valoreA = (t) => {
+    if (!curva.length || t < curva[0][0]) return 0;
+    let lo = 0, hi = curva.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (curva[m][0] <= t) lo = m + 1; else hi = m; }
+    return curva[Math.max(0, lo - 1)][1];
+  };
+  const chiuse = ds.D.ordini.filter((o) => o.uscita);
+  const riga = (nome, minuti) => {
+    const da = minuti == null ? -Infinity : fine - minuti * MIN;
+    const variazione = curva.length ? curva.at(-1)[1] - (minuti == null ? 0 : valoreA(da - MIN)) : 0;
+    const qui = chiuse.filter((o) => o.ts > da && o.ts <= fine + MIN);
+    const v = qui.filter((o) => o.risultato > 0).length;
+    const inc = qui.reduce((s, o) => s + o.risultato, 0);
+    return [nome, variazione, qui.length, qui.length ? v + " su " + qui.length : "–", inc];
+  };
+  const righe = [riga("1 minuto", 1), riga("15 minuti", 15), riga("1 ora", 60), riga("Oggi", null)];
+  const giornate = ds.info.giornate || [];
+  if (giornate.length && ds.segueDiretta) {
+    // le giornate passate dal riepilogo, quella di oggi dai numeri appena letti: così il totale non resta indietro
+    const prima = giornate.filter((g) => g.giorno !== ds.giorno);
+    const [, varOggi, chOggi] = righe[3];
+    const viOggi = chiuse.filter((o) => o.risultato > 0).length;
+    const incOggi = chiuse.reduce((s, o) => s + o.risultato, 0);
+    const incPrima = prima.reduce((s, g) => s + g.risultato, 0);
+    const ch = prima.reduce((s, g) => s + g.chiuse, 0) + chOggi;
+    const vi = prima.reduce((s, g) => s + g.vinte, 0) + viOggi;
+    const n = prima.length + 1;
+    righe.push([el("span", {}, "Tutta la prova", el("small", { class: "sotto" }, n + (n === 1 ? " giornata" : " giornate"))), incPrima + varOggi, ch, ch ? vi + " su " + ch : "–", incPrima + incOggi]);
+  }
+  const tab = el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "periodo"), el("th", { class: "n" }, "risultato"), el("th", { class: "n" }, "vinte"), el("th", { class: "n" }, "incassato"))));
+  const corpo = el("tbody");
+  // «vinte 3 su 4» dice già quante operazioni si sono chiuse: niente colonna a parte, così sta in una carta stretta
+  for (const [nome, varz, , v, inc] of righe) corpo.append(el("tr", {}, el("td", {}, nome), el("td", { class: "n " + classe(varz) }, freccia(varz) + conSegno(varz)), el("td", { class: "n" }, v), el("td", { class: "n " + classe(inc) }, conSegno(inc))));
+  tab.append(corpo);
+  box.append(tab);
+  disegnaCurva(ds);
+}
+
+// ───────────────────────────── il grafico a candele
+
+function aggrega(barre, tf) {
+  if (tf <= 1 || !barre.length) return barre.map((b) => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: b[5], fine: b[0] + MIN }));
+  const t0 = barre[0][0], passo = tf * MIN, fuori = [];
+  for (const b of barre) {
+    const k = Math.floor((b[0] - t0) / passo);
+    const t = t0 + k * passo;
+    const ultima = fuori.at(-1);
+    if (ultima && ultima.t === t) { ultima.h = Math.max(ultima.h, b[2]); ultima.l = Math.min(ultima.l, b[3]); ultima.c = b[4]; ultima.v += b[5]; ultima.fine = b[0] + MIN; }
+    else fuori.push({ t, o: b[1], h: b[2], l: b[3], c: b[4], v: b[5], fine: b[0] + MIN });
+  }
+  return fuori;
+}
+
+function disegnaCandele(ds) {
+  const cv = ds.el.candele;
+  const { ctx, w, h } = tela(cv);
+  const titolo = ds.titolo;
+  const grezze = ds.barre[titolo] || [];
+  const u = ds.ultimi[titolo];
+  ds.el.prezzo.textContent = u ? prezzo(u[1]) : grezze.length ? prezzo(grezze.at(-1)[4]) : "–";
+  const variaz = u && u[2] ? ((u[1] - u[2]) / u[2]) * 100 : null;
+  ds.el.var.textContent = variaz == null ? "" : freccia(variaz) + (variaz >= 0 ? "+" : "−") + n2.format(Math.abs(variaz)) + "% dall'apertura";
+  ds.el.var.className = "var " + classe(variaz || 0);
+  ds.vistaCandele = null;
+  if (!grezze.length) {
+    ctx.fillStyle = COL.testo3; ctx.font = "13px system-ui"; ctx.textAlign = "center";
+    ctx.fillText(titolo ? "Nessun prezzo di " + titolo + " in questa giornata." : "Nessun titolo da mostrare.", w / 2, h / 2);
+    return;
+  }
+  const tutte = aggrega(grezze, ds.tf);
+  const destra = 72, sotto = 24, sopra = 8, sinistra = 6;
+  const pw = w - destra - sinistra, ph = h - sotto - sopra;
+  const passoMin = 8;
+  const n = Math.max(12, Math.min(tutte.length, Math.floor(pw / passoMin)));
+  const viste = tutte.slice(-n);
+  const cw = pw / n;
+  const volH = ph * 0.17, prezzoH = ph - volH - 10;
+  const D = ds.D;
+  const pos = D.posizioni.find((p) => p.titolo === titolo);
+  let lo = Infinity, hi = -Infinity, vmax = 0;
+  for (const b of viste) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); vmax = Math.max(vmax, b.v); }
+  if (pos) for (const x of [pos.prezzoCarico, pos.stop, pos.obiettivo]) if (x != null && x > lo - (hi - lo) * 1.5 && x < hi + (hi - lo) * 1.5) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  const pad = (hi - lo) * 0.08 || hi * 0.002 || 1;
+  lo -= pad; hi += pad;
+  const y = (p) => sopra + prezzoH * (1 - (p - lo) / (hi - lo));
+  const x = (i) => sinistra + (i + 0.5) * cw;
+  const indice = (t) => {
+    for (let i = viste.length - 1; i >= 0; i--) if (t >= viste[i].t && t < viste[i].fine + (ds.tf > 1 ? 0 : 0)) return i;
+    if (t >= viste.at(-1).fine) return viste.length - 1;
+    return -1;
+  };
+
+  // griglia e asse dei prezzi
+  ctx.font = "11px " + C("mono").split(",")[0] + ", monospace";
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (const v of tacche(lo, hi, 6)) {
+    const yy = Math.round(y(v)) + 0.5;
+    ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(sinistra + pw, yy); ctx.stroke();
+    ctx.fillStyle = COL.testo3; ctx.fillText(prezzo(v), sinistra + pw + 8, yy);
+  }
+  // asse del tempo
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  const ogni = Math.max(1, Math.ceil(70 / cw));
+  for (let i = 0; i < viste.length; i += ogni) {
+    ctx.fillStyle = COL.testo3;
+    ctx.fillText(hhmm(viste[i].t, ds.fuso), x(i), h - 7);
+  }
+  // volumi
+  for (let i = 0; i < viste.length; i++) {
+    const b = viste[i];
+    const vh = vmax ? (b.v / vmax) * volH : 0;
+    ctx.fillStyle = b.c >= b.o ? "rgba(61,142,255,0.28)" : "rgba(240,84,74,0.28)";
+    ctx.fillRect(x(i) - Math.max(1, cw * 0.33), sopra + ph - vh, Math.max(1, cw * 0.66), vh);
+  }
+  // linee della posizione aperta
+  if (pos) {
+    const linea = (p, colore, tratteggio, etichetta) => {
+      if (p == null) return;
+      const yy = Math.round(y(p)) + 0.5;
+      ctx.save(); ctx.setLineDash(tratteggio); ctx.strokeStyle = colore; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(sinistra + pw, yy); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = colore; arrotondato(ctx, sinistra + pw + 2, yy - 9, destra - 4, 18, 4); ctx.fill();
+      ctx.fillStyle = "#0b0f1a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 10.5px system-ui";
+      ctx.fillText(etichetta, sinistra + pw + destra / 2, yy);
+    };
+    linea(pos.stop, COL.giu, [5, 4], "stop " + prezzo(pos.stop));
+    linea(pos.obiettivo, COL.su, [5, 4], "obiet. " + prezzo(pos.obiettivo));
+    linea(pos.prezzoCarico, "#c9d1e3", [], "carico");
+  }
+  // candele
+  const corpo = Math.max(1, Math.min(14, cw * 0.66));
+  for (let i = 0; i < viste.length; i++) {
+    const b = viste[i];
+    const colore = b.c >= b.o ? COL.su : COL.giu;
+    ctx.strokeStyle = colore; ctx.fillStyle = colore; ctx.lineWidth = 1;
+    const xx = Math.round(x(i)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(xx, y(b.h)); ctx.lineTo(xx, y(b.l)); ctx.stroke();
+    const y1 = y(Math.max(b.o, b.c)), y2 = y(Math.min(b.o, b.c));
+    arrotondato(ctx, xx - corpo / 2, y1, corpo, Math.max(1, y2 - y1), Math.min(2, corpo / 4));
+    ctx.fill();
+  }
+  // segnali
+  for (const s of D.segnali.get(titolo) || []) {
+    const i = indice(s.t);
+    if (i < 0 || s.prezzo == null) continue;
+    ctx.strokeStyle = COL.testo2; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(x(i), y(s.prezzo), 4.5, 0, Math.PI * 2); ctx.stroke();
+  }
+  // ordini
+  for (const o of D.ordini.filter((o) => o.titolo === titolo)) {
+    const i = indice(o.ts - MIN);
+    if (i < 0) continue;
+    const b = viste[i], xx = x(i);
+    if (!o.uscita) {
+      const giu = o.verso === "short";
+      const yy = giu ? y(b.h) - 12 : y(b.l) + 12;
+      ctx.fillStyle = giu ? COL.giu : COL.su; ctx.strokeStyle = "#0b0f1a"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (giu) { ctx.moveTo(xx - 7, yy - 6); ctx.lineTo(xx + 7, yy - 6); ctx.lineTo(xx, yy + 5); }
+      else { ctx.moveTo(xx - 7, yy + 6); ctx.lineTo(xx + 7, yy + 6); ctx.lineTo(xx, yy - 5); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      const yy = y(o.prezzo);
+      ctx.fillStyle = o.risultato >= 0 ? COL.su : COL.giu; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(xx, yy - 7); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 7); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const testo = conSegno(o.risultato);
+      ctx.font = "600 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      const tw = ctx.measureText(testo).width + 10;
+      ctx.fillStyle = "rgba(14,19,32,0.92)"; arrotondato(ctx, xx - tw / 2, yy - 30, tw, 18, 5); ctx.fill();
+      ctx.fillStyle = COL.testo; ctx.fillText(testo, xx, yy - 16);
+    }
+  }
+  // ultimo prezzo
+  const ultima = viste.at(-1);
+  const yu = Math.round(y(ultima.c)) + 0.5;
+  ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.beginPath(); ctx.moveTo(sinistra, yu); ctx.lineTo(sinistra + pw, yu); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = ultima.c >= ultima.o ? COL.su : COL.giu;
+  arrotondato(ctx, sinistra + pw + 2, yu - 10, destra - 4, 20, 5); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "600 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(prezzo(ultima.c), sinistra + pw + destra / 2, yu);
+  ds.vistaCandele = { viste, x, y, cw, sinistra, pw, sopra, ph, prezzoH, lo, hi };
+  if (ds.mira) mirino(ds, ctx);
+}
+
+function mirino(ds, ctx) {
+  const v = ds.vistaCandele, m = ds.mira;
+  if (!v || !m) return;
+  const i = Math.max(0, Math.min(v.viste.length - 1, Math.floor((m.x - v.sinistra) / v.cw)));
+  const xx = Math.round(v.x(i)) + 0.5;
+  ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(xx, v.sopra); ctx.lineTo(xx, v.sopra + v.ph); ctx.stroke();
+  if (m.y > v.sopra && m.y < v.sopra + v.prezzoH) { ctx.beginPath(); ctx.moveTo(v.sinistra, m.y); ctx.lineTo(v.sinistra + v.pw, m.y); ctx.stroke(); }
+  ctx.restore();
+  return i;
+}
+
+function agganciaFumettoCandele(ds) {
+  const cv = ds.el.candele, f = ds.el.fumetto;
+  cv.addEventListener("pointermove", (e) => {
+    const r = cv.getBoundingClientRect();
+    ds.mira = { x: e.clientX - r.left, y: e.clientY - r.top };
+    disegnaCandele(ds);
+    const v = ds.vistaCandele;
+    if (!v) { f.hidden = true; return; }
+    const i = Math.max(0, Math.min(v.viste.length - 1, Math.floor((ds.mira.x - v.sinistra) / v.cw)));
+    const b = v.viste[i];
+    const varz = ((b.c - b.o) / b.o) * 100;
+    const ordiniQui = ds.D.ordini.filter((o) => o.titolo === ds.titolo && o.ts - MIN >= b.t && o.ts - MIN < b.fine);
+    vuota(f).append(el("b", {}, ds.titolo + " · " + hhmm(b.t, ds.fuso) + (ds.tf > 1 ? "–" + hhmm(b.fine, ds.fuso) : "")),
+      ...[["apertura", prezzo(b.o)], ["massimo", prezzo(b.h)], ["minimo", prezzo(b.l)], ["chiusura", prezzo(b.c)], ["variazione", (varz >= 0 ? "+" : "−") + n2.format(Math.abs(varz)) + "%"], ["volume", n0.format(b.v)]]
+        .map(([a, bb]) => el("div", { class: "riga" }, el("span", {}, a), el("span", {}, bb))),
+      ...ordiniQui.map((o) => el("div", { class: "riga" }, el("span", {}, (o.uscita ? "chiusa " : "aperta ") + o.verso), el("span", { class: o.uscita ? classe(o.risultato) : "" }, o.uscita ? conSegno(o.risultato) : prezzo(o.prezzo)))));
+    f.hidden = false;
+    const fx = ds.mira.x + 16 + f.offsetWidth > r.width ? ds.mira.x - f.offsetWidth - 16 : ds.mira.x + 16;
+    f.style.left = Math.max(0, fx) + "px";
+    f.style.top = Math.max(0, Math.min(r.height - f.offsetHeight, ds.mira.y - 20)) + "px";
+  });
+  cv.addEventListener("pointerleave", () => { ds.mira = null; f.hidden = true; disegnaCandele(ds); });
+}
+
+// ───────────────────────────── curve e barre
+
+function disegnaLinea(ctx, w, h, punti, colore, { zero = true, pad = 6, area = true } = {}) {
+  if (!punti.length) return null;
+  let lo = Math.min(0, ...punti.map((p) => p[1])), hi = Math.max(0, ...punti.map((p) => p[1]));
+  if (hi - lo < 1) { hi += 0.5; lo -= 0.5; }
+  const t0 = punti[0][0], t1 = punti.at(-1)[0] || t0 + 1;
+  const x = (t) => pad + (w - 2 * pad) * ((t - t0) / (t1 - t0 || 1));
+  const y = (v) => pad + (h - 2 * pad) * (1 - (v - lo) / (hi - lo));
+  if (zero) { ctx.strokeStyle = "rgba(255,255,255,0.15)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(pad, Math.round(y(0)) + 0.5); ctx.lineTo(w - pad, Math.round(y(0)) + 0.5); ctx.stroke(); ctx.setLineDash([]); }
+  if (area) {
+    const g = ctx.createLinearGradient(0, pad, 0, h - pad);
+    g.addColorStop(0, colore + "55"); g.addColorStop(1, colore + "00");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x(punti[0][0]), y(0));
+    for (const p of punti) ctx.lineTo(x(p[0]), y(p[1]));
+    ctx.lineTo(x(punti.at(-1)[0]), y(0)); ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = colore; ctx.lineWidth = 2; ctx.lineJoin = "round";
+  ctx.beginPath();
+  punti.forEach((p, i) => (i ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1]))));
+  ctx.stroke();
+  const ult = punti.at(-1);
+  ctx.fillStyle = colore; ctx.beginPath(); ctx.arc(x(ult[0]), y(ult[1]), 3.5, 0, Math.PI * 2); ctx.fill();
+  return { x, y, t0, t1 };
+}
+
+function disegnaScintilla(ds) {
+  const { ctx, w, h } = tela(ds.q.scintilla);
+  if (!ds.curva.length) { ctx.fillStyle = COL.testo3; ctx.font = "12px system-ui"; ctx.fillText("la curva di oggi compare alla prima operazione", 4, h / 2 + 4); return; }
+  disegnaLinea(ctx, w, h, ds.curva, C(ds.id));
+}
+
+function disegnaCurva(ds) {
+  const { ctx, w, h } = tela(ds.el.curva);
+  if (!ds.curva.length) { ds.vistaCurva = null; ctx.fillStyle = COL.testo3; ctx.font = "12px system-ui"; ctx.textAlign = "center"; ctx.fillText("Il risultato minuto per minuto compare alla prima operazione.", w / 2, h / 2); return; }
+  ds.vistaCurva = disegnaLinea(ctx, w, h - 14, ds.curva, C(ds.id));
+  ctx.fillStyle = COL.testo3; ctx.font = "11px system-ui"; ctx.textAlign = "left";
+  ctx.fillText(hhmm(ds.curva[0][0], ds.fuso), 6, h - 2);
+  ctx.textAlign = "right"; ctx.fillText(hhmm(ds.curva.at(-1)[0], ds.fuso), w - 6, h - 2);
+}
+
+function agganciaFumettoCurva(ds) {
+  const cv = ds.el.curva, f = ds.el.fumettoCurva;
+  cv.addEventListener("pointermove", (e) => {
+    const v = ds.vistaCurva;
+    if (!v || !ds.curva.length) { f.hidden = true; return; }
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    const t = v.t0 + ((mx - 6) / (r.width - 12)) * (v.t1 - v.t0);
+    let best = ds.curva[0];
+    for (const p of ds.curva) if (Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
+    vuota(f).append(el("b", {}, hhmm(best[0], ds.fuso)), el("div", { class: "riga" }, el("span", {}, "risultato di oggi"), el("span", { class: classe(best[1]) }, conSegno(best[1]))));
+    f.hidden = false;
+    f.style.left = Math.min(r.width - f.offsetWidth, Math.max(0, mx + 12)) + "px";
+    f.style.top = "4px";
+  });
+  cv.addEventListener("pointerleave", () => { f.hidden = true; });
+}
+
+// ───────────────────────────── esperimenti
+
+const ETICHETTE = [["ingresso", "Entra"], ["uscita", "Esce"], ["stop", "Stop"], ["obiettivo", "Obiettivo"], ["importo", "Importo"]];
+function disegnaEsperimento(ds) {
+  const info = ds.info, x = ds.x;
+  const giornate = info.giornate || [];
+  const amb = info.diretta ? info.ambiti.find((a) => a.id === info.diretta.ambito) : null;
+  x.titolo.textContent = info.nome + (amb ? " · " + amb.nome : "");
+  x.giornate.textContent = giornate.length ? giornate.length + (giornate.length === 1 ? " giornata di prova" : " giornate di prova") : "nessuna giornata ancora";
+  const rg = vuota(x.regole);
+  if (info.erroreRegole) rg.append(el("div", { class: "regola" }, "Le regole non si leggono: " + info.erroreRegole));
+  for (const r of info.regole) {
+    const box = el("div", { class: "regola" }, el("div", { style: "display:flex;gap:8px;align-items:center;margin-bottom:4px" }, el("span", { class: "verso " + r.verso }, r.verso.toUpperCase()), el("b", {}, r.nome)));
+    for (const [k, nome] of ETICHETTE) if (r.testo[k]) box.append(el("div", { class: "riga" }, el("span", {}, nome), el("code", {}, r.testo[k])));
+    rg.append(box);
+  }
+  const tot = giornate.reduce((s, g) => s + g.risultato, 0);
+  const ch = giornate.reduce((s, g) => s + g.chiuse, 0);
+  const vi = giornate.reduce((s, g) => s + g.vinte, 0);
+  const lg = giornate.reduce((s, g) => s + g.long.risultato, 0);
+  const sh = giornate.reduce((s, g) => s + g.short.risultato, 0);
+  const conDurata = giornate.filter((g) => g.minutiMedi != null && g.chiuse);
+  const durata = conDurata.length ? conDurata.reduce((s, g) => s + g.minutiMedi * g.chiuse, 0) / conDurata.reduce((s, g) => s + g.chiuse, 0) : null;
+  const kpi = vuota(x.kpi);
+  const cifra = (nome, valore, cl) => kpi.append(el("div", { class: "cifra" }, el("small", {}, nome), el("b", { class: cl || "" }, valore)));
+  cifra("risultato", freccia(tot) + conSegno(tot), classe(tot));
+  cifra("media al giorno", giornate.length ? conSegno(tot / giornate.length) : "–", classe(tot));
+  cifra("vinte", ch ? Math.round((vi / ch) * 100) + "%" : "–");
+  cifra("long", conSegno(lg), classe(lg));
+  cifra("short", conSegno(sh), classe(sh));
+  cifra("minuti dentro", durata == null ? "–" : n0.format(durata));
+  disegnaGiorni(ds);
+  const tb = vuota(x.tabella);
+  if (giornate.length) {
+    const tab = el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "giornata"), el("th", { class: "n" }, "chiuse"), el("th", { class: "n" }, "vinte"), el("th", { class: "n" }, "long"), el("th", { class: "n" }, "short"), el("th", { class: "n" }, "risultato"), el("th", { class: "n" }, "patrimonio"))));
+    const corpo = el("tbody");
+    for (const g of [...giornate].reverse()) corpo.append(el("tr", {}, el("td", {}, g.giorno), el("td", { class: "n" }, String(g.chiuse)), el("td", { class: "n" }, g.chiuse ? g.vinte + "" : "–"),
+      el("td", { class: "n " + classe(g.long.risultato) }, conSegno(g.long.risultato)), el("td", { class: "n " + classe(g.short.risultato) }, conSegno(g.short.risultato)),
+      el("td", { class: "n " + classe(g.risultato) }, freccia(g.risultato) + conSegno(g.risultato)), el("td", { class: "n" }, soldi(g.patrimonio))));
+    tab.append(corpo);
+    tb.append(tab);
+  }
+  const st = vuota(x.studio);
+  if (info.studio) {
+    st.append(el("b", {}, "Ultimo studio sul passato"), document.createTextNode(" · salvato il " + new Date(info.studio.quando).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })));
+    for (const r of info.studio.righe) st.append(el("div", {}, r));
+  } else st.append(document.createTextNode("Nessuno studio salvato per questo desk: «bun ricerca/studio.ts" + (info.id === "nasdaq" ? " nasdaq" : "") + "» lo scrive qui."));
+}
+
+function disegnaGiorni(ds) {
+  const giornate = ds.info.giornate || [];
+  const { ctx, w, h } = tela(ds.x.giorni);
+  ds.vistaGiorni = null;
+  if (!giornate.length) { ctx.fillStyle = COL.testo3; ctx.font = "12px system-ui"; ctx.textAlign = "center"; ctx.fillText("Le giornate di prova compaiono qui, una barra per giornata.", w / 2, h / 2); return; }
+  let cum = 0;
+  const punti = giornate.map((g) => ({ g, r: g.risultato, cum: (cum += g.risultato) }));
+  const sinistra = 54, destra = 10, sopra = 12, sotto = 24;
+  const pw = w - sinistra - destra, ph = h - sopra - sotto;
+  let lo = Math.min(0, ...punti.map((p) => Math.min(p.r, p.cum))), hi = Math.max(0, ...punti.map((p) => Math.max(p.r, p.cum)));
+  if (hi - lo < 2) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  const y = (v) => sopra + ph * (1 - (v - lo) / (hi - lo));
+  const slot = pw / punti.length;
+  const bw = Math.max(4, Math.min(46, slot * 0.6));
+  const x = (i) => sinistra + slot * (i + 0.5);
+  ctx.font = "11px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+  for (const v of tacche(lo, hi, 4)) {
+    const yy = Math.round(y(v)) + 0.5;
+    ctx.strokeStyle = v === 0 ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.05)"; ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(w - destra, yy); ctx.stroke();
+    ctx.fillStyle = COL.testo3; ctx.fillText(conSegno(v), sinistra - 6, yy);
+  }
+  punti.forEach((p, i) => {
+    const y0 = y(0), y1 = y(p.r);
+    ctx.fillStyle = p.r >= 0 ? COL.su : COL.giu;
+    const top = Math.min(y0, y1), alt = Math.max(1, Math.abs(y1 - y0));
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x(i) - bw / 2, top, bw, alt, p.r >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]); else ctx.rect(x(i) - bw / 2, top, bw, alt);
+    ctx.fill();
+  });
+  const colore = C(ds.id);
+  ctx.strokeStyle = colore; ctx.lineWidth = 2; ctx.beginPath();
+  punti.forEach((p, i) => (i ? ctx.lineTo(x(i), y(p.cum)) : ctx.moveTo(x(i), y(p.cum))));
+  ctx.stroke();
+  for (let i = 0; i < punti.length; i++) { ctx.fillStyle = colore; ctx.strokeStyle = "#0e1320"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x(i), y(punti[i].cum), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = COL.testo3;
+  const ogni = Math.max(1, Math.ceil(44 / slot));
+  punti.forEach((p, i) => { if (i % ogni === 0) ctx.fillText(giornoBreve(p.g.giorno), x(i), h - 6); });
+  ctx.textAlign = "left"; ctx.fillStyle = COL.testo2;
+  ctx.fillText("barre: ogni giornata · linea: il totale", sinistra + 4, sopra + 2);
+  ds.vistaGiorni = { punti, x, slot, sinistra };
+}
+
+function agganciaFumettoGiorni(ds) {
+  const cv = ds.x.giorni, f = ds.x.fumetto;
+  cv.addEventListener("pointermove", (e) => {
+    const v = ds.vistaGiorni;
+    if (!v) { f.hidden = true; return; }
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    const i = Math.max(0, Math.min(v.punti.length - 1, Math.floor((mx - v.sinistra) / v.slot)));
+    const p = v.punti[i];
+    vuota(f).append(el("b", {}, p.g.giorno),
+      ...[["risultato", conSegno(p.r), classe(p.r)], ["totale fin qui", conSegno(p.cum), classe(p.cum)], ["operazioni chiuse", String(p.g.chiuse)], ["vinte", p.g.chiuse ? p.g.vinte + " su " + p.g.chiuse : "–"], ["segnali", n0.format(p.g.segnali)]]
+        .map(([a, b, cl]) => el("div", { class: "riga" }, el("span", {}, a), el("span", { class: cl || "" }, b))));
+    f.hidden = false;
+    f.style.left = Math.min(r.width - f.offsetWidth, Math.max(0, mx + 12)) + "px";
+    f.style.top = "6px";
+  });
+  cv.addEventListener("pointerleave", () => { f.hidden = true; });
+}
+
+// ───────────────────────────── la scena 3D
+
+const SCENA = { yaw: -0.5, pitch: 0.42, trascina: null, spinta: 0, particelle: [] };
+for (let i = 0; i < 70; i++) SCENA.particelle.push({ x: Math.random() * 4 - 2, y: Math.random() * 1.6, z: Math.random() * 3 - 1.5, v: 0.0004 + Math.random() * 0.0008 });
+
+function datiScena() {
+  const corsie = [];
+  let scala = 5;
+  const lista = [...S.desk.values()];
+  lista.forEach((ds, k) => {
+    const info = ds.info;
+    const da = minutiDi(info.seduta && info.seduta.da), a = minutiDi(info.seduta && info.seduta.a);
+    const progresso = (t) => {
+      if (da == null || a == null) {
+        const c = ds.curva;
+        return c.length > 1 ? (t - c[0][0]) / (c.at(-1)[0] - c[0][0]) : 0;
+      }
+      return (minutiIn(t, ds.fuso) - da) / (a - da);
+    };
+    const punti = (ds.curva || []).map((p) => ({ u: Math.max(0, Math.min(1, progresso(p[0]))), v: p[1] }));
+    const colonne = ds.D ? ds.D.ordini.filter((o) => o.uscita).map((o) => ({ u: Math.max(0, Math.min(1, progresso(o.ts))), v: o.risultato, titolo: o.titolo })) : [];
+    for (const p of punti) scala = Math.max(scala, Math.abs(p.v));
+    for (const c of colonne) scala = Math.max(scala, Math.abs(c.v));
+    corsie.push({ nome: info.nome, colore: C(info.id), z: lista.length === 1 ? 0 : -0.75 + (1.5 * k) / (lista.length - 1), punti, colonne, valuta: info.valuta });
+  });
+  return { corsie, scala };
+}
+
+function disegnaScena(adesso) {
+  const cv = $("scena");
+  const { ctx, w, h } = tela(cv);
+  if (!FERMO && !SCENA.trascina) SCENA.yaw = -0.5 + Math.sin(adesso / 9000) * 0.38 + SCENA.spinta;
+  const { yaw, pitch } = SCENA;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  // la scena sta sotto il titolo e sopra la legenda, al centro dello spazio che resta
+  const sopra = 96, sotto = 40, alto = Math.max(120, h - sopra - sotto);
+  const dist = 4.6, f = Math.min(w * 0.95, alto * 2.3);
+  const cx = w * 0.54, cyy = sopra + alto * 0.66;
+  const P = (x, y, z) => {
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    const zc = z2 + dist;
+    return { x: cx + (x1 * f) / zc, y: cyy - (y2 * f) / zc, z: zc };
+  };
+  const { corsie, scala } = datiScena();
+  const X = (u) => -1.6 + 3.2 * u;
+  const Y = (v) => (v / scala) * 0.85;
+
+  // particelle sullo sfondo
+  for (const p of SCENA.particelle) {
+    if (!FERMO) { p.y += p.v * 16; if (p.y > 1.7) p.y = -0.2; }
+    const q = P(p.x * 1.4, p.y - 0.4, p.z * 1.6);
+    ctx.fillStyle = "rgba(160,180,255," + (0.08 + 0.12 * (1 - Math.min(1, (q.z - 3) / 3))).toFixed(3) + ")";
+    ctx.fillRect(q.x, q.y, 1.6, 1.6);
+  }
+  // pavimento
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8;
+    const a = P(X(u), 0, -1.25), b = P(X(u), 0, 1.25);
+    ctx.strokeStyle = i === 0 || i === 8 ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.06)";
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  for (const z of [-1.25, 0, 1.25]) {
+    const a = P(X(0), 0, z), b = P(X(1), 0, z);
+    ctx.strokeStyle = z === 0 ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.14)";
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  ctx.font = "11px system-ui"; ctx.fillStyle = COL.testo3; ctx.textAlign = "center";
+  for (const [u, t] of [[0, "apertura"], [0.5, "metà seduta"], [1, "chiusura"]]) { const q = P(X(u), 0, 1.4); ctx.fillText(t, q.x, q.y + 14); }
+
+  // corsie dalla più lontana alla più vicina
+  const ordinate = [...corsie].sort((a, b) => P(0, 0, b.z).z - P(0, 0, a.z).z);
+  for (const c of ordinate) {
+    const testa = P(X(0) - 0.08, 0, c.z);
+    ctx.fillStyle = c.colore; ctx.font = "600 13px system-ui"; ctx.textAlign = "right";
+    ctx.fillText(c.nome, testa.x - 6, testa.y + 4);
+    // tenda sotto il nastro
+    if (c.punti.length > 1) {
+      for (let i = 1; i < c.punti.length; i++) {
+        const p0 = c.punti[i - 1], p1 = c.punti[i];
+        const a = P(X(p0.u), Y(p0.v), c.z), b = P(X(p1.u), Y(p1.v), c.z), b0 = P(X(p1.u), 0, c.z), a0 = P(X(p0.u), 0, c.z);
+        ctx.fillStyle = c.colore + "22";
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(a0.x, a0.y); ctx.closePath(); ctx.fill();
+      }
+      // il nastro: due bordi con un po' di spessore
+      for (const dz of [-0.06, 0.06]) {
+        ctx.strokeStyle = dz < 0 ? c.colore + "88" : c.colore; ctx.lineWidth = dz < 0 ? 1.2 : 2.4;
+        ctx.shadowColor = c.colore; ctx.shadowBlur = dz < 0 ? 0 : 10;
+        ctx.beginPath();
+        c.punti.forEach((p, i) => { const q = P(X(p.u), Y(p.v), c.z + dz); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      // il punto di adesso, che pulsa
+      const ult = c.punti.at(-1);
+      const q = P(X(ult.u), Y(ult.v), c.z + 0.06);
+      const r = 4 + (FERMO ? 0 : 2.5 * (0.5 + 0.5 * Math.sin(adesso / 300)));
+      ctx.fillStyle = c.colore; ctx.shadowColor = c.colore; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      const testo = conSegno(ult.v) + " " + c.valuta;
+      ctx.font = "600 12px system-ui"; ctx.textAlign = "left";
+      const tw = ctx.measureText(testo).width + 12;
+      ctx.fillStyle = "rgba(14,19,32,0.9)"; arrotondato(ctx, q.x + 10, q.y - 22, tw, 20, 6); ctx.fill();
+      ctx.strokeStyle = c.colore; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = COL.testo; ctx.fillText(testo, q.x + 16, q.y - 8);
+    } else {
+      const q = P(X(0.5), 0.05, c.z);
+      ctx.fillStyle = COL.testo3; ctx.font = "12px system-ui"; ctx.textAlign = "center";
+      ctx.fillText("nessuna operazione oggi", q.x, q.y);
+    }
+    // colonne: ogni operazione chiusa
+    const colonne = c.colonne.map((k) => ({ ...k, d: P(X(k.u), 0, c.z).z })).sort((a, b) => b.d - a.d);
+    for (const k of colonne) {
+      const x0 = X(k.u), lato = 0.035, alt = Y(k.v);
+      const col = k.v >= 0 ? COL.su : COL.giu;
+      const facce = [
+        { pts: [[x0 - lato, 0, c.z - lato], [x0 + lato, 0, c.z - lato], [x0 + lato, alt, c.z - lato], [x0 - lato, alt, c.z - lato]], luce: 0.75 },
+        { pts: [[x0 + lato, 0, c.z - lato], [x0 + lato, 0, c.z + lato], [x0 + lato, alt, c.z + lato], [x0 + lato, alt, c.z - lato]], luce: 0.55 },
+        { pts: [[x0 - lato, 0, c.z - lato], [x0 - lato, 0, c.z + lato], [x0 - lato, alt, c.z + lato], [x0 - lato, alt, c.z - lato]], luce: 0.55 },
+        { pts: [[x0 - lato, 0, c.z + lato], [x0 + lato, 0, c.z + lato], [x0 + lato, alt, c.z + lato], [x0 - lato, alt, c.z + lato]], luce: 0.75 },
+        { pts: [[x0 - lato, alt, c.z - lato], [x0 + lato, alt, c.z - lato], [x0 + lato, alt, c.z + lato], [x0 - lato, alt, c.z + lato]], luce: 1 },
+      ].map((fc) => ({ ...fc, q: fc.pts.map((p) => P(...p)) })).map((fc) => ({ ...fc, d: fc.q.reduce((s, p) => s + p.z, 0) / 4 })).sort((a, b) => b.d - a.d);
+      for (const fc of facce) {
+        ctx.globalAlpha = 0.35 + 0.6 * fc.luce;
+        ctx.fillStyle = col;
+        ctx.beginPath(); fc.q.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (!corsie.length) { ctx.fillStyle = COL.testo3; ctx.font = "13px system-ui"; ctx.textAlign = "center"; ctx.fillText("Mi collego ai desk…", w / 2, h / 2); }
+}
+
+function avviaScena() {
+  const cv = $("scena");
+  cv.addEventListener("pointerdown", (e) => { SCENA.trascina = { x: e.clientX, y: e.clientY, yaw: SCENA.yaw, pitch: SCENA.pitch }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", (e) => {
+    const t = SCENA.trascina;
+    if (!t) return;
+    SCENA.yaw = t.yaw + (e.clientX - t.x) * 0.008;
+    SCENA.pitch = Math.max(0.08, Math.min(1.2, t.pitch + (e.clientY - t.y) * 0.006));
+    if (FERMO) disegnaScena(performance.now());
+  });
+  const lascia = () => { if (SCENA.trascina) { SCENA.spinta = SCENA.yaw - (-0.5 + Math.sin(performance.now() / 9000) * 0.38); SCENA.trascina = null; } };
+  cv.addEventListener("pointerup", lascia);
+  cv.addEventListener("pointercancel", lascia);
+  cv.addEventListener("dblclick", () => { SCENA.spinta = 0; SCENA.pitch = 0.42; if (FERMO) { SCENA.yaw = -0.5; disegnaScena(0); } });
+  const ciclo = (t) => { disegnaScena(t); requestAnimationFrame(ciclo); };
+  if (FERMO) { disegnaScena(0); setInterval(() => disegnaScena(0), 3000); } else requestAnimationFrame(ciclo);
+}
+
+// ───────────────────────────── orologi e cicli
+
+function orologi() {
+  const ora = new Date();
+  $("oraMilano").textContent = ore("Europe/Rome", true).format(ora);
+  $("oraNY").textContent = ore("America/New_York", true).format(ora);
+  $("oraMia").textContent = ore(Intl.DateTimeFormat().resolvedOptions().timeZone, true).format(ora);
+}
+
+async function avvia() {
+  orologi();
+  setInterval(orologi, 1000);
+  avviaScena();
+  try { await leggiPanoramica(); } catch { S.errori = 3; disegnaCollegamento(); }
+  setInterval(() => leggiPanoramica().catch(() => { S.errori++; disegnaCollegamento(); }), 15000);
+  setInterval(() => { for (const ds of S.desk.values()) if (ds.segueDiretta) aggiorna(ds); }, 3000);
+  let ridisegno = 0;
+  new ResizeObserver(() => {
+    clearTimeout(ridisegno);
+    ridisegno = setTimeout(() => { for (const ds of S.desk.values()) { if (ds.D) disegnaDesk(ds); disegnaEsperimento(ds); } }, 120);
+  }).observe(document.querySelector(".pagina"));
+}
+avvia();
+</script>
+</body>
+</html>

@@ -64,6 +64,7 @@ bun run sera                              # a borsa chiusa: scarica la seduta, l
 bun run addestramento                     # una settimana salvata, due volte: col gestore e con le regole da sole
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
 bun run web                               # la sala operativa: http://127.0.0.1:4173 (Nasdaq: bun run nasdaq web, porta 4174)
+bun run piattaforma                       # Milano e Nasdaq insieme, in diretta: http://127.0.0.1:4180
 bun run prova                             # la prova del canale Telegram, a desk spento  [--minuti N]
 bun run dimostrazione                     # una giornata finta di dieci minuti sul mio Telegram: prezzi e orario inventati,
                                           #   portafoglio di prova. Per capire come funziona, anche senza fonte dei prezzi
@@ -258,6 +259,25 @@ Ogni desk ha la sua porta, così le sale possono restare aperte insieme: Milano 
 
 Di suo ascolta solo su questo computer (`127.0.0.1`). Per guardarla da un altro apparecchio della rete di casa:
 `DESK_WEB_HOST=0.0.0.0 bun run web` — sapendo che così la vede chiunque sia su quella rete.
+
+### La piattaforma: Milano e Nasdaq su una pagina
+
+`bun run piattaforma` apre `http://127.0.0.1:4180`, che guarda **tutti e due i desk insieme**, mentre lavorano. Come la
+sala legge e basta: niente tasti che arrivino ai desk, niente ordini, solo richieste di lettura, solo dalla rete locale,
+nessuna risorsa presa da internet. Si lancia in un terminale a parte e non disturba le prove in corso.
+
+- **La giornata in 3D**: per ogni desk un nastro col risultato minuto per minuto e una colonna per ogni operazione chiusa
+  (in su se ha guadagnato, in giù se ha perso). Gira da sola; si trascina per girarla.
+- **I riassunti**: patrimonio simulato, risultato di oggi (incassato e in corso), posizioni, ordini, vinte, segnali.
+- **Le candele** del titolo a fuoco a 1, 5, 15, 30 minuti o un'ora, con entrate (▲ long, ▼ short), uscite col risultato,
+  segnali, carico, stop e obiettivo. «Segui gli ordini» sposta il fuoco sul titolo dell'ultimo ordine.
+- **Posizioni aperte** col risultato in corso, **ordini di oggi** (quelli che apre e quelli che chiude, i nuovi arrivano
+  con un'animazione) e **cosa sta facendo il desk**, riga per riga.
+- **Statistiche dal minuto in su**: ultimo minuto, 15 minuti, un'ora, oggi e tutta la prova.
+- **Gli esperimenti in corso**: le regole che ogni desk sta provando, i numeri giornata per giornata e l'ultimo studio.
+
+Segue da sola la giornata più recente di ciascun desk, dal vivo o della prova automatica; dal menu si rivede un altro
+giorno. La porta si cambia con `DESK_PIATTAFORMA_PORT`, l'indirizzo con `DESK_WEB_HOST` come per la sala.
 
 ## Il formato di REGOLE.md
 
