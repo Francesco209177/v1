@@ -1,11 +1,12 @@
 // La piattaforma: i due desk, Milano e Nasdaq, su una pagina sola. Legge in diretta registro, stato e barre che il desk o la
 // prova automatica scrivono mentre lavorano. Non scrive niente e non può dare ordini. bun run piattaforma
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { type Borsa, borsaChiusa } from "./calendario.ts";
+import { sedutaPrima } from "./fonte.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
-import { giornoLocale, hhmm, lunediDi, minutiLocali } from "./orologio.ts";
+import { giornoLocale, hhmm, istante, lunediDi, minutiLocali } from "./orologio.ts";
 import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileStato } from "./percorsi.ts";
 import { validaBarre } from "./prezzi.ts";
 import { type Evento, giorniRegistrati, leggiEventi } from "./registro.ts";
@@ -43,7 +44,7 @@ export function deskDiCasa(env: Record<string, string | undefined> = process.env
   ];
 }
 
-/** Chi lavora mentre la borsa è aperta: il desk vero e la prova automatica. A parità di giorno vince il desk vero. */
+/** Chi lavora mentre la borsa è aperta: il desk vero e la prova automatica. A parità di giorno vince chi ha scritto per ultimo. */
 const AMBITI = [
   { id: "vivo", nome: "Desk dal vivo (simulato)", ambiente: (casa: string) => ambienteDi("vivo", "", casa) },
   { id: "automatica", nome: "Prova automatica", ambiente: (casa: string) => ambienteDi("replay", "automatica", casa) },
@@ -226,6 +227,52 @@ export function riassuntoStudio(testo: string): string[] {
   return fuori;
 }
 
+/**
+ * La soglia d'ingresso di una regola, quando è del tipo «incrocia sopra/sotto la chiusura di ieri per un numero»:
+ * serve solo a mostrare quanto manca al segnale. Ogni altra forma non ha soglia e la pagina non inventa niente.
+ */
+export interface Soglia {
+  lato: "sopra" | "sotto";
+  /** per quanto si moltiplica la chiusura di ieri, per esempio 1.015 */
+  fattore: number;
+}
+
+const SOGLIA = /^incrocia_(sopra|sotto)\(\s*chiusura\s*,\s*chiusura_ieri\s*\*\s*(\d+(?:\.\d+)?)\s*\)$/;
+
+export function sogliaDi(ingresso: string | undefined): Soglia | null {
+  const m = SOGLIA.exec((ingresso ?? "").trim());
+  if (!m) return null;
+  const fattore = Number(m[2]);
+  return Number.isFinite(fattore) && fattore > 0 ? { lato: m[1] as Soglia["lato"], fattore } : null;
+}
+
+export interface Quotazione {
+  titolo: string;
+  /** l'inizio dell'ultimo minuto letto */
+  t: number;
+  prezzo: number;
+  apertura: number;
+  massimo: number;
+  minimo: number;
+  volume: number;
+  /** l'ultimo prezzo della seduta prima, come la «chiusura_ieri» delle regole; null se non è salvato */
+  ieri: number | null;
+  /** la giornata in poche decine di punti, per la lineetta */
+  linea: number[];
+}
+
+export interface QuotazioniPiattaforma {
+  desk: string;
+  ambito: string;
+  giorno: string;
+  /** la seduta prima di «giorno» */
+  ieri: string | null;
+  fuso: string;
+  quotazioni: Quotazione[];
+  /** i titoli seguiti che oggi non hanno ancora un prezzo */
+  senzaPrezzo: string[];
+}
+
 export interface PanoramicaDesk {
   id: string;
   nome: string;
@@ -239,8 +286,12 @@ export interface PanoramicaDesk {
   capitale: number | null;
   posizioniMassime: number | null;
   titoli: number;
-  regole: { nome: string; verso: string; testo: Record<string, string> }[];
+  regole: { nome: string; verso: string; testo: Record<string, string>; soglia: Soglia | null }[];
   erroreRegole: string | null;
+  /** oggi nel fuso della borsa */
+  oggi: string | null;
+  /** l'ultima volta che il desk ha scritto qualcosa (registro, barre, stato) per la giornata in diretta */
+  scritto: number | null;
   ambiti: { id: string; nome: string; giorni: string[] }[];
   /** l'ambito e il giorno più recenti: quelli che la pagina segue dal vivo */
   diretta: { ambito: string; giorno: string } | null;
@@ -276,6 +327,8 @@ export class Piattaforma {
   constructor(
     readonly desk: DeskPiattaforma[] = deskDiCasa(),
     private adesso: () => number = Date.now,
+    /** il fuso di chi guarda: gli orari di una borsa lontana si scrivono anche nella sua ora */
+    private fusoMio: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
   ) {}
 
   /** Rilegge un file solo se è cambiato: le prove riscrivono le barre ogni minuto, la pagina chiede ogni pochi secondi. */
@@ -326,6 +379,21 @@ export class Piattaforma {
     return settimana ? settimana.filter((b) => giornoLocale(b.t, fuso) === giorno) : [];
   }
 
+  /** L'ultima volta che qualcuno ha scritto per quel giorno: il registro, le barre di oggi o lo stato. */
+  private scrittoAlle(ambiente: Ambiente, giorno: string): number | null {
+    let ultimo: number | null = null;
+    for (const f of [join(dirEventi(ambiente), `${giorno}.jsonl`), dirBarreOggi(ambiente), fileStato(ambiente)]) {
+      try {
+        const m = statSync(f).mtimeMs;
+        // le barre e lo stato contano solo se il registro di quel giorno c'è: altrimenti sono di un altro giorno
+        if (ultimo !== null || f.endsWith(".jsonl")) ultimo = Math.max(ultimo ?? 0, m);
+      } catch {
+        // non c'è
+      }
+    }
+    return ultimo;
+  }
+
   private stato(ambiente: Ambiente): GiornataPiattaforma["stato"] {
     const s = this.letto(fileStato(ambiente), (testo) => JSON.parse(testo) as { fermo?: boolean; inPausa?: boolean; bloccati?: Record<string, string> });
     return s ? { fermo: Boolean(s.fermo), inPausa: Boolean(s.inPausa), bloccati: Object.keys(s.bloccati ?? {}) } : null;
@@ -346,10 +414,18 @@ export class Piattaforma {
       desk: this.desk.map((d) => {
         const { regole, errore } = this.regoleDi(d);
         const ambiti = AMBITI.map((a) => ({ id: a.id, nome: a.nome, giorni: giorniRegistrati(dirEventi(a.ambiente(d.casa))) }));
+        // Il giorno più recente; se il desk vero e la prova hanno tutti e due un file di oggi, quello scritto per ultimo:
+        // basta una riga d'avviso del desk spento per creare il file, e non deve rubare la scena alla prova che lavora.
         let diretta: PanoramicaDesk["diretta"] = null;
+        let scritto: number | null = null;
         for (const a of ambiti) {
           const ultimo = a.giorni.at(-1);
-          if (ultimo && (!diretta || ultimo > diretta.giorno)) diretta = { ambito: a.id, giorno: ultimo };
+          if (!ultimo) continue;
+          const quando = this.scrittoAlle(this.ambiente(d, a.id)!, ultimo);
+          if (!diretta || ultimo > diretta.giorno || (ultimo === diretta.giorno && (quando ?? 0) > (scritto ?? 0))) {
+            diretta = { ambito: a.id, giorno: ultimo };
+            scritto = quando;
+          }
         }
         const ambienteDiretta = diretta ? this.ambiente(d, diretta.ambito) : null;
         const giorni = diretta ? ambiti.find((a) => a.id === diretta!.ambito)!.giorni : [];
@@ -369,10 +445,15 @@ export class Piattaforma {
           const giorno = giornoLocale(ora, fuso);
           const minuti = minutiLocali(ora, fuso);
           const chiusa = borsaChiusa(giorno, borsa);
+          // 09:30 al Nasdaq sono le 15:30 in Italia: se l'ora di chi guarda è un'altra, si scrivono tutte e due
+          const alle = (m: number) => {
+            const mia = hhmm(minutiLocali(+istante(giorno, m, fuso), this.fusoMio));
+            return mia === hhmm(m) ? hhmm(m) : `${hhmm(m)} (${mia} da te)`;
+          };
           if (chiusa) mercato = { aperto: false, perche: chiusa };
-          else if (minuti < seduta.da) mercato = { aperto: false, perche: `apre alle ${hhmm(seduta.da)}` };
-          else if (minuti >= seduta.a) mercato = { aperto: false, perche: `ha chiuso alle ${hhmm(seduta.a)}` };
-          else mercato = { aperto: true, perche: `chiude alle ${hhmm(seduta.a)}` };
+          else if (minuti < seduta.da) mercato = { aperto: false, perche: `apre alle ${alle(seduta.da)}` };
+          else if (minuti >= seduta.a) mercato = { aperto: false, perche: `ha chiuso alle ${alle(seduta.a)}` };
+          else mercato = { aperto: true, perche: `chiude alle ${alle(seduta.a)}` };
         }
         return {
           id: d.id,
@@ -386,8 +467,10 @@ export class Piattaforma {
           capitale: regole?.limiti.capitale ?? null,
           posizioniMassime: regole?.limiti.posizioniAperte ?? null,
           titoli: regole?.titoli.length ?? 0,
-          regole: (regole?.regole ?? []).map((r) => ({ nome: r.nome, verso: r.verso, testo: r.testo })),
+          regole: (regole?.regole ?? []).map((r) => ({ nome: r.nome, verso: r.verso, testo: r.testo, soglia: sogliaDi(r.testo.ingresso) })),
           erroreRegole: errore,
+          oggi: fuso ? giornoLocale(ora, fuso) : null,
+          scritto,
           ambiti,
           diretta,
           giornate,
@@ -396,6 +479,57 @@ export class Piattaforma {
         };
       }),
     };
+  }
+
+  /**
+   * L'ultimo prezzo di ogni titolo seguito, dalle stesse barre che legge il desk: nessuna chiamata alla fonte, nessuna
+   * chiave. Accanto, l'ultimo prezzo della seduta prima, che è la «chiusura_ieri» delle regole.
+   */
+  quotazioni(desk: string, ambito: string, giorno: string): QuotazioniPiattaforma | null {
+    const d = this.trova(desk);
+    const ambiente = d ? this.ambiente(d, ambito) : null;
+    if (!d || !ambiente || !GIORNO_VALIDO.test(giorno)) return null;
+    const { regole } = this.regoleDi(d);
+    const eventi = this.eventi(ambiente, giorno);
+    const inizio = eventi.find((e) => e.ruolo === "sistema" && e.tipo === "giornata")?.dati ?? {};
+    const fuso = typeof inizio.fuso === "string" ? inizio.fuso : (regole?.orari.fuso ?? "UTC");
+    let titoli: string[] = regole?.titoli ? [...regole.titoli] : Array.isArray(inizio.titoli) ? (inizio.titoli as unknown[]).map(String) : [];
+    if (!titoli.length) {
+      try {
+        titoli = readdirSync(dirBarreOggi(ambiente)).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
+      } catch {
+        // nessuna barra di oggi
+      }
+    }
+    titoli = [...new Set(titoli)].filter((t) => TITOLO_VALIDO.test(t));
+    let ieri: string | null = null;
+    try {
+      ieri = regole ? sedutaPrima(giorno, regole.orari.borsa) : null;
+    } catch {
+      ieri = null;
+    }
+    const quotazioni: Quotazione[] = [];
+    const senzaPrezzo: string[] = [];
+    for (const titolo of titoli) {
+      const b = this.barre(d, ambiente, titolo, giorno, fuso);
+      if (!b.length) {
+        senzaPrezzo.push(titolo);
+        continue;
+      }
+      const prima = ieri ? this.barre(d, ambiente, titolo, ieri, fuso) : [];
+      const passo = Math.max(1, Math.ceil(b.length / 60));
+      const linea: number[] = [];
+      for (let i = 0; i < b.length; i += passo) linea.push(b[i]!.c);
+      if ((b.length - 1) % passo) linea.push(b.at(-1)!.c);
+      let massimo = -Infinity, minimo = Infinity, volume = 0;
+      for (const x of b) {
+        massimo = Math.max(massimo, x.h);
+        minimo = Math.min(minimo, x.l);
+        volume += x.v;
+      }
+      quotazioni.push({ titolo, t: b.at(-1)!.t, prezzo: b.at(-1)!.c, apertura: b[0]!.o, massimo, minimo, volume, ieri: prima.length ? prima.at(-1)!.c : null, linea });
+    }
+    return { desk, ambito, giorno, ieri, fuso, quotazioni, senzaPrezzo };
   }
 
   giornata(desk: string, ambito: string, giorno: string, da = 0, titolo = "", ultimi = false): GiornataPiattaforma | null {
@@ -456,6 +590,11 @@ export function servitorePiattaforma(p = new Piattaforma(), pagina = () => readF
       const da = Number(q.get("da") ?? 0);
       const g = Number.isInteger(da) && da >= 0 ? p.giornata(q.get("desk") ?? "", q.get("ambito") ?? "", q.get("giorno") ?? "", da, q.get("titolo") ?? "", q.get("ultimi") === "1") : null;
       return g ? json(g) : json({ errore: "desk, ambito o giorno non validi" }, 400);
+    }
+    if (url.pathname === "/api/quotazioni") {
+      const q = url.searchParams;
+      const v = p.quotazioni(q.get("desk") ?? "", q.get("ambito") ?? "", q.get("giorno") ?? "");
+      return v ? json(v) : json({ errore: "desk, ambito o giorno non validi" }, 400);
     }
     return json({ errore: "non c'è niente a questo indirizzo" }, 404);
   };

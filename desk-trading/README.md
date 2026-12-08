@@ -268,6 +268,13 @@ nessuna risorsa presa da internet. Si lancia in un terminale a parte e non distu
 
 - **La giornata in 3D**: per ogni desk un nastro col risultato minuto per minuto e una colonna per ogni operazione chiusa
   (in su se ha guadagnato, in giù se ha perso). Gira da sola; si trascina per girarla.
+- **Adesso**: una riga per desk che dice che cosa sta facendo in questo momento (quanti titoli guarda, l'ora dell'ultimo
+  prezzo, segnali e posizioni, il titolo più vicino alla soglia d'ingresso). Se la borsa è aperta e il desk oggi non ha
+  scritto niente, o tace da cinque minuti, lo dice in giallo e mostra il comando per rilanciare la prova.
+- **Quotazioni in diretta**: tutti i titoli seguiti, con prezzo, variazione da ieri, quanto manca alla soglia della regola
+  (quando la regola è del tipo «incrocia la chiusura di ieri per un numero»), la lineetta della giornata e l'ora
+  dell'ultimo prezzo; scorrono anche nel nastro in alto. Sono le barre al minuto che legge il desk: la piattaforma non
+  chiama nessuna fonte di prezzi e non usa nessuna chiave. Un clic su un titolo lo porta nel grafico a candele.
 - **I riassunti**: patrimonio simulato, risultato di oggi (incassato e in corso), posizioni, ordini, vinte, segnali.
 - **Le candele** del titolo a fuoco a 1, 5, 15, 30 minuti o un'ora, con entrate (▲ long, ▼ short), uscite col risultato,
   segnali, carico, stop e obiettivo. «Segui gli ordini» sposta il fuoco sul titolo dell'ultimo ordine.
@@ -276,8 +283,8 @@ nessuna risorsa presa da internet. Si lancia in un terminale a parte e non distu
 - **Statistiche dal minuto in su**: ultimo minuto, 15 minuti, un'ora, oggi e tutta la prova.
 - **Gli esperimenti in corso**: le regole che ogni desk sta provando, i numeri giornata per giornata e l'ultimo studio.
 
-Segue da sola la giornata più recente di ciascun desk, dal vivo o della prova automatica; dal menu si rivede un altro
-giorno. La porta si cambia con `DESK_PIATTAFORMA_PORT`, l'indirizzo con `DESK_WEB_HOST` come per la sala.
+Segue da sola la giornata più recente di ciascun desk, dal vivo o della prova automatica (se ci sono tutte e due, quella
+scritta per ultima); dal menu si rivede un altro giorno. Gli orari del Nasdaq si leggono anche nell'ora di chi guarda. La porta si cambia con `DESK_PIATTAFORMA_PORT`, l'indirizzo con `DESK_WEB_HOST` come per la sala.
 
 ## Il formato di REGOLE.md
 

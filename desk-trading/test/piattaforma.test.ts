@@ -1,9 +1,9 @@
 // La piattaforma: Milano e Nasdaq su una pagina sola. Legge registro, stato e barre; non scrive niente e non dà ordini.
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ambienteDi, dirBarreOggi, dirEventi, fileStato } from "../src/percorsi.ts";
-import { curvaGiorno, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, statisticheGiorno } from "../src/piattaforma.ts";
+import { curvaGiorno, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
 import type { Evento } from "../src/registro.ts";
 import type { Barra } from "../src/tipi.ts";
 import { alle, cartellaNuova, GIORNO, REGOLE_PROVA } from "./aiuti.ts";
@@ -115,6 +115,16 @@ describe("I numeri della piattaforma vengono dal registro", () => {
     ]);
     expect(riassuntoStudio("niente di utile")).toEqual([]);
   });
+
+  test("la soglia d'ingresso si legge solo dalla forma «incrocia sopra/sotto la chiusura di ieri per un numero»", () => {
+    expect(sogliaDi("incrocia_sopra(chiusura, chiusura_ieri * 1.015)")).toEqual({ lato: "sopra", fattore: 1.015 });
+    expect(sogliaDi("  incrocia_sotto(chiusura,chiusura_ieri*0.985) ")).toEqual({ lato: "sotto", fattore: 0.985 });
+    // Tutto il resto non ha soglia: la pagina non indovina.
+    expect(sogliaDi("chiusura > prec(chiusura, 1) + 1")).toBeNull();
+    expect(sogliaDi("incrocia_sopra(chiusura, media(chiusura, 20))")).toBeNull();
+    expect(sogliaDi("incrocia_sopra(chiusura, chiusura_ieri * 1.015) e volume > 0")).toBeNull();
+    expect(sogliaDi(undefined)).toBeNull();
+  });
 });
 
 /** Una casa con la prova automatica di oggi: eventi, barre di oggi, stato e regole. */
@@ -141,8 +151,12 @@ function casaConProva(): { piattaforma: Piattaforma; desk: DeskPiattaforma[] } {
     writeFileSync(join(dirBarreOggi(prova), `${titolo}.json`), JSON.stringify({ titolo, giorno: GIORNO, barre: b }));
   }
   writeFileSync(fileStato(prova), JSON.stringify({ fermo: false, inPausa: false, bloccati: { BETA: "esito incerto" } }));
+  // la seduta prima (lunedì 2 marzo) salvata solo per ALFA: l'ultimo prezzo è 98
+  const ieri = barre({ "09:30": 97, "15:59": 98 }, "15:59").map((b) => ({ ...b, t: b.t - 86_400_000 }));
+  mkdirSync(join(desk[0]!.barre, "2026-03-02"), { recursive: true });
+  writeFileSync(join(desk[0]!.barre, "2026-03-02", "ALFA.json"), JSON.stringify({ titolo: "ALFA", barre: ieri }));
   writeFileSync(join(desk[0]!.casa, "studio.txt"), "VERDETTO: nessuna regge.\n   Vuol dire poco.\n");
-  return { piattaforma: new Piattaforma(desk, () => alle(GIORNO, "10:31")), desk };
+  return { piattaforma: new Piattaforma(desk, () => alle(GIORNO, "10:31"), "America/New_York"), desk };
 }
 
 describe("La piattaforma segue i due desk", () => {
@@ -170,8 +184,54 @@ describe("La piattaforma segue i due desk", () => {
     expect(milano!.giornate.map((g) => [g.giorno, g.risultato, g.chiuse])).toEqual([["2026-03-02", 0, 0], [GIORNO, 6, 2]]);
     expect(milano!.regole.length).toBeGreaterThan(0);
     expect(milano!.regole[0]!.testo.ingresso).toBeTruthy();
+    expect(milano!.oggi).toBe(GIORNO);
+    expect(milano!.scritto).toBeGreaterThan(0);
+    // la regola della prova non è della forma «incrocia la chiusura di ieri per un numero»: niente soglia
+    expect(milano!.regole[0]!.soglia).toBeNull();
     // Il Nasdaq non ha ancora giornate: niente diretta, nessun errore.
-    expect(nasdaq).toMatchObject({ id: "nasdaq", diretta: null, giornate: [], stato: null, studio: null });
+    expect(nasdaq).toMatchObject({ id: "nasdaq", diretta: null, giornate: [], stato: null, studio: null, scritto: null });
+  });
+
+  test("gli orari di una borsa lontana si scrivono anche nell'ora di chi guarda", () => {
+    const { desk } = casaConProva();
+    const daRoma = new Piattaforma(desk, () => alle(GIORNO, "10:31"), "Europe/Rome").panoramica().desk[0]!;
+    expect(daRoma.mercato).toEqual({ aperto: true, perche: "chiude alle 16:00 (22:00 da te)" });
+    const prima = new Piattaforma(desk, () => alle(GIORNO, "08:00"), "Europe/Rome").panoramica().desk[0]!;
+    expect(prima.mercato).toEqual({ aperto: false, perche: "apre alle 09:30 (15:30 da te)" });
+  });
+
+  test("se il desk dal vivo e la prova hanno tutti e due un file di oggi, la diretta è di chi ha scritto per ultimo", () => {
+    const { piattaforma, desk } = casaConProva();
+    const vivo = ambienteDi("vivo", "", desk[0]!.casa);
+    const prova = ambienteDi("replay", "automatica", desk[0]!.casa);
+    mkdirSync(dirEventi(vivo), { recursive: true });
+    // il desk vero spento lascia solo una riga d'avviso, alle 9; la prova scrive fino alle 10:30
+    writeFileSync(join(dirEventi(vivo), `${GIORNO}.jsonl`), `${JSON.stringify(GIORNATA[0])}\n`);
+    const ora = (hhmm: string) => alle(GIORNO, hhmm) / 1000;
+    utimesSync(join(dirEventi(vivo), `${GIORNO}.jsonl`), ora("09:00"), ora("09:00"));
+    for (const f of [join(dirEventi(prova), `${GIORNO}.jsonl`), dirBarreOggi(prova), fileStato(prova)]) utimesSync(f, ora("10:30"), ora("10:30"));
+    expect(piattaforma.panoramica().desk[0]!).toMatchObject({ diretta: { ambito: "automatica", giorno: GIORNO }, scritto: alle(GIORNO, "10:30") });
+    // e se a scrivere per ultimo è il desk vero, la diretta passa a lui
+    utimesSync(join(dirEventi(vivo), `${GIORNO}.jsonl`), ora("10:31"), ora("10:31"));
+    expect(piattaforma.panoramica().desk[0]!.diretta).toEqual({ ambito: "vivo", giorno: GIORNO });
+  });
+
+  test("le quotazioni: ultimo prezzo di ogni titolo, la giornata in una lineetta e la chiusura di ieri dalle barre salvate", () => {
+    const { piattaforma } = casaConProva();
+    const v = piattaforma.quotazioni("milano", "automatica", GIORNO)!;
+    expect(v).toMatchObject({ desk: "milano", ambito: "automatica", giorno: GIORNO, ieri: "2026-03-02", senzaPrezzo: [] });
+    const [alfa, beta] = v.quotazioni;
+    expect(alfa).toMatchObject({ titolo: "ALFA", t: alle(GIORNO, "10:30"), prezzo: 102, apertura: 100, massimo: 102, minimo: 100, ieri: 98 });
+    expect(alfa!.linea.length).toBeLessThanOrEqual(62);
+    expect(alfa!.linea[0]).toBe(100);
+    expect(alfa!.linea.at(-1)).toBe(102);
+    // di BETA ieri non è salvato: niente chiusura di ieri, non un numero inventato
+    expect(beta).toMatchObject({ titolo: "BETA", prezzo: 98, ieri: null });
+    // senza barre di oggi i titoli restano in fila come «senza prezzo»
+    expect(piattaforma.quotazioni("nasdaq", "automatica", GIORNO)).toMatchObject({ quotazioni: [], senzaPrezzo: ["ALFA", "BETA"] });
+    expect(piattaforma.quotazioni("broker", "automatica", GIORNO)).toBeNull();
+    expect(piattaforma.quotazioni("milano", "conto", GIORNO)).toBeNull();
+    expect(piattaforma.quotazioni("milano", "automatica", "../../etc")).toBeNull();
   });
 
   test("la giornata: eventi a partire da «da», barre solo del titolo chiesto, l'ultimo prezzo di tutti e la curva", () => {
@@ -225,6 +285,9 @@ describe("La piattaforma si può solo guardare", () => {
     expect(pan.desk.map((d) => d.id)).toEqual(["milano", "nasdaq"]);
     const g = await chiedi(rispondi, `/api/giornata?desk=milano&ambito=automatica&giorno=${GIORNO}&titolo=BETA&ultimi=1`).json();
     expect(Object.keys((g as { barre: object }).barre)).toEqual(["BETA"]);
+    const q = (await chiedi(rispondi, `/api/quotazioni?desk=milano&ambito=automatica&giorno=${GIORNO}`).json()) as { quotazioni: { titolo: string }[] };
+    expect(q.quotazioni.map((x) => x.titolo)).toEqual(["ALFA", "BETA"]);
+    expect(chiedi(rispondi, "/api/quotazioni?desk=milano&ambito=automatica&giorno=ieri").status).toBe(400);
 
     expect(chiedi(rispondi, "/api/panoramica", { method: "POST" }).status).toBe(405);
     expect(chiedi(rispondi, "/api/giornata?desk=milano&ambito=automatica&giorno=2026-3-3").status).toBe(400);
