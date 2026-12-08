@@ -14,6 +14,7 @@
     "web": "bun run src/web.ts",
     "piattaforma": "bun run src/piattaforma.ts",
     "piattaforma-telefono": "DESK_WEB_HOST=0.0.0.0 bun run src/piattaforma.ts",
+    "indici": "bun run src/indici.ts",
     "prova": "bun run src/prova.ts",
     "dimostrazione": "bun run src/dimostrazione.ts",
     "automatico": "bun run src/automatico.ts",

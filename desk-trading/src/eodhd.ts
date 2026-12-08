@@ -9,6 +9,8 @@ const GIORNO = 24 * 60 * MINUTO;
 const VIVO = "https://ws.eodhistoricaldata.com/history";
 const STORICO = "https://eodhd.com/api/intraday/";
 const GIORNALIERO = "https://eodhd.com/api/eod/";
+/** Il valore di adesso (con il ritardo che la fonte dichiara) di uno o più strumenti: qui serve solo per gli indici. */
+const ISTANTANEA = "https://eodhd.com/api/real-time/";
 /** Lo storico al minuto si chiede al massimo per 120 giorni alla volta. */
 const GIORNI_PER_RICHIESTA = 100;
 const PAUSA_SE_TROPPE_MS = 2 * MINUTO;
@@ -69,6 +71,46 @@ export function leggiStoriche(corpo: string, titolo: string): Barra[] {
   return validaBarre(barre, titolo);
 }
 
+/** Il valore di un indice come lo dà la fonte: t in millisecondi, l'ora a cui si riferisce il valore. */
+export interface Istantanea {
+  codice: string;
+  t: number;
+  valore: number;
+  /** la chiusura della seduta prima */
+  ieri: number;
+  apertura: number | null;
+  massimo: number | null;
+  minimo: number | null;
+}
+
+const numero = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
+
+/**
+ * La risposta di «real-time»: un oggetto se si chiede uno strumento solo, un elenco se se ne chiedono tanti. Gli strumenti
+ * che la fonte non dà tornano con «NA» al posto dei numeri: qui non ci sono, e chi chiede se ne accorge.
+ */
+export function leggiIstantanee(corpo: string): Istantanea[] {
+  let dati: unknown;
+  try {
+    dati = JSON.parse(corpo);
+  } catch {
+    throw new ErroreFonte("la risposta della fonte sugli indici non si legge", "dati");
+  }
+  const righe = (Array.isArray(dati) ? dati : [dati]) as Record<string, unknown>[];
+  const fuori: Istantanea[] = [];
+  for (const r of righe) {
+    const codice = typeof r?.code === "string" ? r.code : null;
+    const [t, valore, ieri] = [numero(r?.timestamp), numero(r?.close), numero(r?.previousClose)];
+    if (!codice || t === null || valore === null || ieri === null || valore <= 0 || ieri <= 0) continue;
+    const forse = (x: unknown) => {
+      const n = numero(x);
+      return n !== null && n > 0 ? n : null;
+    };
+    fuori.push({ codice, t: t * 1000, valore, ieri, apertura: forse(r.open), massimo: forse(r.high), minimo: forse(r.low) });
+  }
+  return fuori;
+}
+
 export class FonteEodhd implements FonteConStorico {
   nome = "EODHD";
   giorniDiStorico = 120;
@@ -125,6 +167,15 @@ export class FonteEodhd implements FonteConStorico {
       tutte.push(...leggiStoriche(corpo, titolo));
     }
     return validaBarre(tutte, titolo).filter(inSeduta(mercato));
+  }
+
+  /** Il valore di adesso di alcuni indici, con una richiesta sola. La fonte conta una richiesta per ogni sigla. */
+  async istantanee(codici: string[]): Promise<Istantanea[]> {
+    if (!codici.length) return [];
+    const [primo, ...altri] = codici;
+    const s = altri.length ? `&s=${altri.map(encodeURIComponent).join(",")}` : "";
+    const corpo = await this.chiedi(`${ISTANTANEA}${encodeURIComponent(primo!)}?fmt=json${s}&api_token=${encodeURIComponent(this.chiave)}`, "Indici del mondo");
+    return leggiIstantanee(corpo);
   }
 
   /** La chiusura ufficiale di una giornata passata (un numero solo, non i minuti), oppure null se la fonte non ce l'ha. */

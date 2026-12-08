@@ -4,7 +4,7 @@
 # Mette nel menu «Desk · piattaforma» e «Desk · anche sul telefono»; il programma vero resta nel progetto.
 set -euo pipefail
 QUI="$(cd "$(dirname "$0")" && pwd)"
-VERSIONE="${1:-1.0.0}"
+VERSIONE="${1:-1.1.0}"
 RADICE="$(mktemp -d)"
 trap 'rm -rf "$RADICE"' EXIT
 chmod 0755 "$RADICE"

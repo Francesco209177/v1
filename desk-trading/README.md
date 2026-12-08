@@ -65,6 +65,7 @@ bun run addestramento                     # una settimana salvata, due volte: co
                                           #   [--settimana AAAA-MM-GG (un lunedì)] [--finto (senza chiamare Claude)]
 bun run web                               # la sala operativa: http://127.0.0.1:4173 (Nasdaq: bun run nasdaq web, porta 4174)
 bun run piattaforma                       # Milano e Nasdaq insieme, in diretta: http://127.0.0.1:4180
+bun run indici                            # gli indici del mondo per la piattaforma (il menu lo accende da solo)
 bun run prova                             # la prova del canale Telegram, a desk spento  [--minuti N]
 bun run dimostrazione                     # una giornata finta di dieci minuti sul mio Telegram: prezzi e orario inventati,
                                           #   portafoglio di prova. Per capire come funziona, anche senza fonte dei prezzi
@@ -269,8 +270,17 @@ nessuna risorsa presa da internet. Si lancia in un terminale a parte e non distu
 - **La giornata in 3D**: per ogni desk un nastro col risultato minuto per minuto e una colonna per ogni operazione chiusa
   (in su se ha guadagnato, in giù se ha perso). Gira da sola; si trascina per girarla. In alto a destra un mappamondo,
   girato verso dove è giorno, con **le cinque borse più grandi del mondo** (NYSE, Nasdaq, Shanghai, Tokyo, Euronext):
-  quelle aperte pulsano, e accanto c'è l'ora del posto e fra quanto chiudono o riaprono. Sono orari normali con le feste
-  del calendario del desk; per Shanghai le feste non sono segnate, e la pagina lo scrive. Solo da guardare.
+  quelle aperte pulsano, e accanto c'è l'ora del posto, fra quanto chiudono o riaprono e come va il loro indice. Sono
+  orari normali con le feste del calendario del desk; per Shanghai le feste non sono segnate, e la pagina lo scrive.
+  Solo da guardare.
+- **Come vanno le borse del mondo**: gli indici di America (S&P 500, Nasdaq Composite, Dow Jones), Europa (Euro Stoxx
+  50, DAX, CAC 40) e Asia (Nikkei 225, Shanghai Composite, Hang Seng), con il valore, quanto sono sopra o sotto la
+  chiusura di ieri, la linea della giornata e la media di ogni parte del mondo; scorrono anche nel nastro in alto. Li
+  chiede alla fonte del desk (EODHD), con la sua chiave, **un programma a parte**, `bun run indici`, che il menu accende
+  insieme alla piattaforma: ogni minuto quelli delle borse aperte, ogni mezz'ora gli altri, e li scrive in
+  `~/.desk-trading/indici.json`, solo su questo computer. La fonte conta una richiesta per indice: con le borse aperte
+  sono tre o sei al minuto. EODHD dà gli indici con un ritardo, di solito un quarto d'ora, e ogni riquadro dice di che
+  ora è il suo valore. Il FTSE MIB la fonte non lo dà. I desk non li usano: sono solo da guardare.
 - **Adesso**: una riga per desk che dice che cosa sta facendo in questo momento (quanti titoli guarda, l'ora dell'ultimo
   prezzo, segnali e posizioni, il titolo più vicino alla soglia d'ingresso). Se la borsa è aperta e il desk oggi non ha
   scritto niente, o tace da cinque minuti, lo dice in giallo e mostra il comando per rilanciare la prova.
@@ -289,7 +299,8 @@ nessuna risorsa presa da internet. Si lancia in un terminale a parte e non distu
 - **Statistiche dal minuto in su**: ultimo minuto, 15 minuti, un'ora, oggi e tutta la prova.
 - **Gli esperimenti in corso**: le regole che ogni desk sta provando, i numeri giornata per giornata e l'ultimo studio.
 
-Segue da sola la giornata più recente di ciascun desk, dal vivo o della prova automatica (se ci sono tutte e due, quella
+Dopo un `git pull`, se è ancora accesa la piattaforma di prima, la pagina lo dice in giallo: va chiusa e riaperta (dal
+menu lo fa da sola). Segue da sola la giornata più recente di ciascun desk, dal vivo o della prova automatica (se ci sono tutte e due, quella
 scritta per ultima); dal menu si rivede un altro giorno. Gli orari del Nasdaq si leggono anche nell'ora di chi guarda. In alto a destra un tasto passa dal tema scuro a
 quello chiaro e ritorno; la pagina si ricorda la scelta. La porta si cambia con `DESK_PIATTAFORMA_PORT`, l'indirizzo con `DESK_WEB_HOST` come per la sala.
 
@@ -298,14 +309,15 @@ quello chiaro e ritorno; la pagina si ricorda la scelta. La porta si cambia con 
 **Sul PC (Ubuntu)**, una volta sola:
 
 ```bash
-cd ~/v1/desk-trading && git pull && sudo apt install ./pacchetti/desk-piattaforma_1.0.0_all.deb
+cd ~/v1/desk-trading && git pull && sudo apt install ./pacchetti/desk-piattaforma_1.1.0_all.deb
 ```
 
 Nel menu compaiono **Desk · piattaforma** (si apre in una finestra sua, solo per questo computer) e **Desk · anche sul
 telefono** (la stessa cosa, ma visibile anche dalla rete di casa, e ti dice l'indirizzo da scrivere nell'app). Il
-programma vero resta nel progetto: dopo un `git pull` il menu apre la versione nuova. Cerca il progetto in
-`~/v1/desk-trading` (altrove: `DESK_PROGETTO`) e ha bisogno di bun. `desk-piattaforma spegni` chiude la piattaforma;
-i desk e le prove sono altri programmi e continuano.
+programma vero resta nel progetto, e anche il lanciatore del menu passa a quello del progetto: dopo un `git pull` il
+menu apre la versione nuova e, se la piattaforma di prima era ancora accesa, la riaccende da solo. Insieme accende gli
+indici del mondo. Cerca il progetto in `~/v1/desk-trading` (altrove: `DESK_PROGETTO`) e ha bisogno di bun.
+`desk-piattaforma spegni` chiude piattaforma e indici; i desk e le prove sono altri programmi e continuano.
 
 **Sul telefono (Android 6 o più nuovo)** si installa `pacchetti/desk.apk` (sul telefono va permessa l'installazione
 da questa fonte). L'app **Desk** chiede una volta l'indirizzo del computer e poi mostra la stessa piattaforma, con gli

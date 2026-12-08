@@ -9,6 +9,8 @@ Maintainer: Desk <desk@localhost>
 Description: Desk - la piattaforma dei desk di trading (SIMULAZIONE)
  Apre in una finestra la piattaforma di Milano e del Nasdaq, con i dati in
  diretta dei desk che girano su questo computer. Si guarda e basta: non da'
- ordini e non chiama nessuna fonte di prezzi. Con "anche sul telefono" si vede
- anche dall'app Desk sul telefono, sulla stessa Wi-Fi di casa.
+ ordini e non chiama nessuna fonte di prezzi. Insieme accende gli indici del
+ mondo: un programma a parte che li chiede alla fonte del desk e li scrive in
+ un file su questo computer. Con "anche sul telefono" si vede anche dall'app
+ Desk sul telefono, sulla stessa Wi-Fi di casa.
  Serve il progetto desk-trading in ~/v1/desk-trading e bun.

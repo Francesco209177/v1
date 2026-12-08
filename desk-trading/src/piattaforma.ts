@@ -5,8 +5,10 @@ import { homedir, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { type Borsa, borsaChiusa } from "./calendario.ts";
 import { sedutaPrima } from "./fonte.ts";
+import type { ValoreIndice } from "./indici.ts";
+import { INDICE_DELLA_BORSA, LE_CINQUE, mercato, seduteDi } from "./mondo.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
-import { aggiungiGiorni, giornoLocale, giornoSettimana, hhmm, istante, lunediDi, minutiLocali } from "./orologio.ts";
+import { aggiungiGiorni, giornoLocale, hhmm, istante, lunediDi, minutiLocali } from "./orologio.ts";
 import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileStato } from "./percorsi.ts";
 import { validaBarre } from "./prezzi.ts";
 import { type Evento, giorniRegistrati, leggiEventi } from "./registro.ts";
@@ -350,36 +352,66 @@ export interface BorsaDelMondo {
   sedute: { da: number; a: number; giorno: string }[];
   /** la fine dell'ultima seduta prima di adesso: serve a riconoscere la pausa di metà giornata */
   ultima: { a: number; giorno: string } | null;
+  /** la sigla dell'indice che la racconta, se c'è: il suo valore sta negli indici */
+  indice: string | null;
 }
-
-const BORSE_DEL_MONDO: { id: string; nome: string; citta: string; fuso: string; orari: [number, number][]; calendario: Borsa | null }[] = [
-  { id: "nyse", nome: "NYSE", citta: "New York", fuso: "America/New_York", orari: [[9 * 60 + 30, 16 * 60]], calendario: "NYSE" },
-  { id: "nasdaq", nome: "Nasdaq", citta: "New York", fuso: "America/New_York", orari: [[9 * 60 + 30, 16 * 60]], calendario: "NASDAQ" },
-  // Le feste della borsa di Shanghai non sono nel calendario: lì conta solo il fine settimana, e la pagina lo dice.
-  { id: "shanghai", nome: "Shanghai", citta: "Shanghai", fuso: "Asia/Shanghai", orari: [[9 * 60 + 30, 11 * 60 + 30], [13 * 60, 15 * 60]], calendario: null },
-  { id: "tokyo", nome: "Tokyo", citta: "Tokyo", fuso: "Asia/Tokyo", orari: [[9 * 60, 11 * 60 + 30], [12 * 60 + 30, 15 * 60 + 30]], calendario: "TOKYO" },
-  // Borsa Italiana è Euronext Milano: orari di Euronext, feste di Milano.
-  { id: "euronext", nome: "Euronext", citta: "Milano · Parigi · Amsterdam", fuso: "Europe/Rome", orari: [[9 * 60, 17 * 60 + 30]], calendario: "MILANO" },
-];
 
 /** Le cinque borse più grandi del mondo per valore delle aziende quotate, con la seduta in corso e le prossime. */
 export function borseDelMondo(ora: number): BorsaDelMondo[] {
-  return BORSE_DEL_MONDO.map((b) => {
-    const chiusa = (g: string) => (b.calendario ? borsaChiusa(g, b.calendario) : giornoSettimana(g) >= 6 ? "fine settimana" : null);
-    const oggi = giornoLocale(ora, b.fuso);
-    const sedute: BorsaDelMondo["sedute"] = [];
-    let ultima: BorsaDelMondo["ultima"] = null;
-    for (let k = -8; k <= 12 && sedute.length < 4; k++) {
-      const g = aggiungiGiorni(oggi, k);
-      if (chiusa(g)) continue;
-      for (const [da, a] of b.orari) {
-        const s = { da: +istante(g, da, b.fuso), a: +istante(g, a, b.fuso), giorno: g };
-        if (s.a <= ora) ultima = { a: s.a, giorno: g };
-        else if (sedute.length < 4) sedute.push(s);
-      }
-    }
-    return { id: b.id, nome: b.nome, citta: b.citta, fuso: b.fuso, feste: b.calendario !== null, chiusaOggi: chiusa(oggi), sedute, ultima };
+  return LE_CINQUE.map((id) => {
+    const b = mercato(id)!;
+    return { id: b.id, nome: b.nome, citta: b.citta, fuso: b.fuso, feste: b.calendario !== null, indice: INDICE_DELLA_BORSA[b.id] ?? null, ...seduteDi(b, ora) };
   });
+}
+
+/** Un indice come sta nel file: valore, chiusura di ieri e la linea della sua giornata. */
+export type IndiceLetto = Omit<ValoreIndice, "chiesto">;
+/** Come lo mostra la pagina: in più il fuso della sua borsa e se adesso è aperta. */
+export type IndicePiattaforma = IndiceLetto & {
+  fuso: string;
+  aperta: boolean;
+  /** la giornata del valore, dall'apertura alla chiusura della sua borsa: la linea si disegna lì dentro */
+  giornata: { da: number; a: number } | null;
+};
+
+export interface IndiciPiattaforma {
+  /** «vivo»: il programma degli indici gira; «fermo»: non scrive da più di tre minuti; «spento»: non ha mai scritto */
+  stato: "vivo" | "fermo" | "spento";
+  aggiornato: number | null;
+  fonte: string;
+  errore: string | null;
+  mancano: string[];
+  indici: IndicePiattaforma[];
+}
+
+const INDICI_FERMI_MS = 3 * MINUTO;
+const ZONE = new Set(["America", "Europa", "Asia"]);
+const CODICE_INDICE = /^[A-Z0-9][A-Z0-9.\-]{0,24}$/;
+
+/** Il file degli indici, preso solo per quello che deve essere: numeri veri, testi corti, niente di più. */
+export function validaIndici(x: unknown): Omit<IndiciPiattaforma, "stato" | "indici"> & { indici: IndiceLetto[] } {
+  const o = (x ?? {}) as Record<string, unknown>;
+  const testo = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : null);
+  const numero = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const positivo = (v: unknown) => {
+    const n = numero(v);
+    return n !== null && n > 0 ? n : null;
+  };
+  const indici: IndiceLetto[] = [];
+  for (const v of (Array.isArray(o.indici) ? o.indici : []).slice(0, 30) as Record<string, unknown>[]) {
+    const codice = testo(v?.codice, 25), nome = testo(v?.nome, 40), zona = testo(v?.zona, 10), paese = testo(v?.paese, 40), borsa = testo(v?.mercato, 20);
+    if (!codice || !CODICE_INDICE.test(codice) || !nome || !zona || !ZONE.has(zona) || paese === null || borsa === null) continue;
+    const punti = (Array.isArray(v.punti) ? v.punti : [])
+      .filter((p): p is [number, number] => Array.isArray(p) && p.length === 2 && numero(p[0]) !== null && positivo(p[1]) !== null)
+      .slice(-2000);
+    indici.push({
+      codice, nome, zona: zona as IndiceLetto["zona"], paese, mercato: borsa,
+      valore: positivo(v.valore), ieri: positivo(v.ieri), apertura: positivo(v.apertura), massimo: positivo(v.massimo), minimo: positivo(v.minimo),
+      t: numero(v.t), punti,
+    });
+  }
+  const mancano = (Array.isArray(o.mancano) ? o.mancano : []).map((m) => testo(m, 40)).filter((m): m is string => m !== null).slice(0, 20);
+  return { aggiornato: numero(o.aggiornato), fonte: testo(o.fonte, 40) ?? "", errore: testo(o.errore, 400), mancano, indici };
 }
 
 export interface GiornataPiattaforma {
@@ -411,6 +443,8 @@ export class Piattaforma {
     private adesso: () => number = Date.now,
     /** il fuso di chi guarda: gli orari di una borsa lontana si scrivono anche nella sua ora */
     private fusoMio: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
+    /** il file che scrive «bun run indici»: la piattaforma lo legge e basta */
+    private fileIndici: string = join(desk[0]?.casa ?? join(homedir(), ".desk-trading"), "indici.json"),
   ) {}
 
   /** Rilegge un file solo se è cambiato: le prove riscrivono le barre ogni minuto, la pagina chiede ogni pochi secondi. */
@@ -568,6 +602,25 @@ export class Piattaforma {
    * L'ultimo prezzo di ogni titolo seguito, dalle stesse barre che legge il desk: nessuna chiamata alla fonte, nessuna
    * chiave. Accanto, l'ultimo prezzo della seduta prima, che è la «chiusura_ieri» delle regole.
    */
+  /**
+   * Gli indici del mondo, dal file che scrive «bun run indici» (lo accende il menu insieme alla piattaforma): la
+   * piattaforma non chiama nessuna fonte e non ha chiavi. Se il file non si aggiorna da tre minuti, il programma è spento.
+   */
+  indici(): IndiciPiattaforma {
+    const letto = this.letto(this.fileIndici, (testo) => validaIndici(JSON.parse(testo)));
+    if (!letto) return { stato: "spento", aggiornato: null, fonte: "", errore: null, mancano: [], indici: [] };
+    const ora = this.adesso();
+    const fermo = letto.aggiornato === null || ora - letto.aggiornato > INDICI_FERMI_MS;
+    const indici = letto.indici.map((v) => {
+      const m = mercato(v.mercato);
+      if (!m) return { ...v, fuso: "UTC", aperta: false, giornata: null };
+      const giorno = v.t !== null ? giornoLocale(v.t, m.fuso) : null;
+      const giornata = giorno ? { da: +istante(giorno, m.orari[0]![0], m.fuso), a: +istante(giorno, m.orari.at(-1)![1], m.fuso) } : null;
+      return { ...v, fuso: m.fuso, aperta: seduteDi(m, ora).sedute.some((s) => s.da <= ora && ora < s.a), giornata };
+    });
+    return { stato: fermo ? "fermo" : "vivo", ...letto, indici };
+  }
+
   quotazioni(desk: string, ambito: string, giorno: string): QuotazioniPiattaforma | null {
     const d = this.trova(desk);
     const ambiente = d ? this.ambiente(d, ambito) : null;
@@ -691,14 +744,34 @@ const TESTATE = {
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 
-export function servitorePiattaforma(p = new Piattaforma(), pagina = () => readFileSync(join(dirProgetto(), "src", "piattaforma.html"), "utf8")) {
+/** Il file più nuovo del programma: se è più nuovo della piattaforma accesa, c'è stato un aggiornamento («git pull»). */
+export function codiceCambiato(cartella: string, dalle: number): boolean {
+  try {
+    return readdirSync(cartella).some((f) => /\.(ts|html)$/.test(f) && statSync(join(cartella, f)).mtimeMs > dalle);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * La pagina si legge una volta, quando la piattaforma parte: così pagina e programma sono sempre della stessa versione.
+ * Dopo un aggiornamento la panoramica lo dice («daRiavviare»), e la pagina chiede di chiudere e riaprire.
+ */
+export function servitorePiattaforma(
+  p = new Piattaforma(),
+  pagina = () => readFileSync(join(dirProgetto(), "src", "piattaforma.html"), "utf8"),
+  sorgenti = join(dirProgetto(), "src"),
+  partita = Date.now(),
+) {
   const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...TESTATE, "content-type": "application/json; charset=utf-8" } });
+  const html = pagina();
   return (richiesta: Request): Response => {
     const url = new URL(richiesta.url);
     if (!ospiteLocale(richiesta.headers.get("host"))) return json({ errore: "la piattaforma risponde solo sulla rete locale" }, 403);
     if (richiesta.method !== "GET" && richiesta.method !== "HEAD") return json({ errore: "la piattaforma si può solo guardare: non dà ordini" }, 405);
-    if (url.pathname === "/") return new Response(pagina(), { headers: { ...TESTATE, "content-type": "text/html; charset=utf-8" } });
-    if (url.pathname === "/api/panoramica") return json(p.panoramica());
+    if (url.pathname === "/") return new Response(html, { headers: { ...TESTATE, "content-type": "text/html; charset=utf-8" } });
+    if (url.pathname === "/api/panoramica") return json({ ...p.panoramica(), daRiavviare: codiceCambiato(sorgenti, partita) });
+    if (url.pathname === "/api/indici") return json(p.indici());
     if (url.pathname === "/api/giornata") {
       const q = url.searchParams;
       const da = Number(q.get("da") ?? 0);
