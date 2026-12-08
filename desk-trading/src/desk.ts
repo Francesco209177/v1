@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFile
 import { dirname, join } from "node:path";
 import { borsaChiusa, inIntervallo } from "./calendario.ts";
 import { type Appunto, type Cervello, ErroreCervello, type Parere, rigaAppunto } from "./cervello.ts";
+import { prendiRichiestaChiusura, RICHIESTA_VALIDA_MS } from "./chiusura-a-mano.ts";
 import { patrimonio, type Quadro, type Verdetto, verificaIngresso, verificaUscita } from "./controllore.ts";
 import type { Esecutore, EsitoRegistra } from "./esecutore.ts";
 import { dettagliIngresso, dettagliUscita, domanda, intestazione, nomeOperazione, PERCHE_USCITA, soldi, testoStato } from "./messaggi.ts";
@@ -37,9 +38,13 @@ export interface Pezzi {
   segreti?: string[];
   /** dal vivo: dopo la chiusura le barre della giornata si salvano qui */
   salvaBarreIn?: string;
+  /** il file dove il tasto «Chiudi posizioni aperte» della piattaforma lascia la richiesta (solo desk e prova automatica) */
+  chiusuraAMano?: string;
 }
 
-type MotivoUscita = "stop" | "obiettivo" | "regola" | "chiusura" | "emergenza";
+type MotivoUscita = "stop" | "obiettivo" | "regola" | "chiusura" | "emergenza" | "a_mano";
+/** chiusura, emergenza e a_mano: solo proposte di chiudere le posizioni */
+type Modo = "operativo" | "chiusura" | "emergenza" | "a_mano";
 
 export function idOperazione(minuto: number, titolo: string, lato: Lato, regola: string, fuso: string): string {
   return `${giornoLocale(minuto, fuso)}-${oraLocale(minuto, fuso).replace(":", "")}-${titolo}-${lato}-${regola}`;
@@ -242,6 +247,7 @@ export class Desk {
     const giorno = giornoLocale(adesso, orari.fuso);
     if (this.stato.giornata.giorno !== giorno) await this.nuovaGiornata(giorno);
     const g = this.stato.giornata;
+    if (this.p.chiusuraAMano) await this.chiusuraAMano(adesso);
 
     const chiusa = borsaChiusa(giorno, orari.borsa);
     if (chiusa) {
@@ -288,6 +294,48 @@ export class Desk {
     }
     await this.diRitorno();
     this.salva();
+  }
+
+  /**
+   * Il tasto «Chiudi posizioni aperte» della piattaforma: se c'è una richiesta, si propone di chiudere ogni posizione,
+   * long e short, una proposta per posizione e coi controlli di sempre. Poi il desk continua a lavorare come sempre.
+   * Conta l'ora vera, non quella del desk: nella prova automatica il desk può lavorare in differita.
+   */
+  private async chiusuraAMano(adesso: Date): Promise<void> {
+    const r = prendiRichiestaChiusura(this.p.chiusuraAMano!, Date.now());
+    if (r.stato === "nessuna") return;
+    const { orari } = this.p.regole;
+    const g = this.stato.giornata;
+    const ora = minutiLocali(adesso, orari.fuso);
+    const chiusa = borsaChiusa(g.giorno, orari.borsa);
+    let no: string | null = null;
+    if (r.stato === "scaduta") no = `la richiesta mi è arrivata dopo più di ${RICHIESTA_VALIDA_MS / MINUTO} minuti, e così vecchia non vale più`;
+    else if (chiusa) no = `oggi la borsa è chiusa (${chiusa})`;
+    else if (ora < orari.apertura) no = `il desk comincia a guardare i prezzi alle ${hhmm(orari.apertura)}`;
+    else if (g.pagellaFatta) no = "la giornata è già finita";
+    else if (inIntervallo(ora, orari.intervallo)) no = `la borsa è nell'intervallo di metà seduta fino alle ${hhmm(orari.intervallo!.a)} e non si scambia`;
+    if (no) {
+      this.evento("io", "chiusura_a_mano", null, `Dalla piattaforma hai chiesto di chiudere le posizioni aperte, ma ${no}: non si chiude niente.`, { chiesta: r.chiesta, esito: "no" });
+      await this.manda(null, `✋ Dalla piattaforma mi hai chiesto di chiudere le posizioni aperte, ma ${no}: non chiudo niente.`);
+      return;
+    }
+    // Un «Lascia stare» di una richiesta di prima non vale per questa: il tasto l'hai toccato di nuovo.
+    g.lasciate = g.lasciate.filter((x) => !x.endsWith(":a_mano"));
+    const aperte = await this.p.esecutore.posizioni().catch(() => null);
+    const nomi = (aperte ?? []).map((x) => `${x.titolo}${eShort(x) ? " (short)" : ""}`).join(", ");
+    this.evento("io", "chiusura_a_mano", null, `Dalla piattaforma hai chiesto di chiudere tutte le posizioni aperte${aperte ? `: ${nomi || "non ce n'è nessuna"}` : ""}.`, {
+      chiesta: r.chiesta,
+      esito: "si",
+      titoli: (aperte ?? []).map((x) => x.titolo),
+    });
+    if (aperte && !aperte.length) {
+      await this.manda(null, "✋ Dalla piattaforma mi hai chiesto di chiudere le posizioni aperte, ma non ce n'è nessuna.");
+      return;
+    }
+    if (aperte) {
+      await this.manda(null, `✋ Dalla piattaforma mi hai chiesto di chiudere tutte le posizioni aperte: ti propongo di chiudere ${nomi}, una proposta per posizione. Dopo il desk continua a lavorare come sempre.`);
+    }
+    await this.giroTitoli(adesso, "a_mano");
   }
 
   private async nuovaGiornata(giorno: string): Promise<void> {
@@ -356,8 +404,8 @@ export class Desk {
 
   // ───────────────────────────── il tecnico su ogni titolo
 
-  /** operativo: segnali d'ingresso e d'uscita. chiusura ed emergenza: solo proposte di chiudere le posizioni. */
-  private async giroTitoli(adesso: Date, modo: "operativo" | "chiusura" | "emergenza"): Promise<void> {
+  /** operativo: segnali d'ingresso e d'uscita. chiusura, emergenza e a_mano: solo proposte di chiudere le posizioni. */
+  private async giroTitoli(adesso: Date, modo: Modo): Promise<void> {
     const { regole } = this.p;
     let posizioni: Posizione[];
     try {
@@ -413,7 +461,7 @@ export class Desk {
         // Se la chiusura di tutto l'ho lasciata stare, la posizione resta sorvegliata come sempre: stop, obiettivo, uscita della regola.
         const daChiudere = modo !== "operativo" && !this.stato.giornata.lasciate.includes(`${titolo}:${modo}`);
         if (daChiudere) await this.giroUscita(pos, modo, esame.prezzo!, Math.floor(+adesso / MINUTO) * MINUTO);
-        else if (esame.uscita) await this.giroUscita(pos, esame.uscita.motivo, esame.uscita.prezzo, esame.uscita.minuto);
+        else if (esame.uscita && modo !== "a_mano") await this.giroUscita(pos, esame.uscita.motivo, esame.uscita.prezzo, esame.uscita.minuto);
       } else if (modo === "operativo") {
         // Con la giornata a metà (desk acceso tardi, o spento a lungo) apertura, massimi e medie del giorno non tornano: niente nuovi ingressi.
         const vuoto = this.prezzi.incompleto(titolo, adesso);
@@ -535,7 +583,8 @@ export class Desk {
     if (this.stato.giri[id]) return;
     const giro = this.nuovoGiro(id, pos.titolo, latoUscita(verso), verso, etichetta, motivo, pos.quantita, prezzo);
     const perche = PERCHE_USCITA[motivo]!(pos);
-    const daOrologio = motivo === "chiusura" || motivo === "emergenza";
+    // Chiudere tutto non nasce da un segnale del tecnico: l'ora di chiusura, /stop o il tasto della piattaforma.
+    const daOrologio = motivo === "chiusura" || motivo === "emergenza" || motivo === "a_mano";
     this.evento(daOrologio ? "sistema" : "tecnico", daOrologio ? "chiusura" : "segnale_uscita", pos.titolo, `Uscita da ${pos.titolo}: ${perche}.`, {
       idGiro: id,
       motivo,

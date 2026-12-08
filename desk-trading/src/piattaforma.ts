@@ -1,15 +1,18 @@
 // La piattaforma: i due desk, Milano e Nasdaq, su una pagina sola. Legge in diretta registro, stato e barre che il desk o la
-// prova automatica scrivono mentre lavorano. Non scrive niente e non può dare ordini. bun run piattaforma
+// prova automatica scrivono mentre lavorano. Non dà ordini: l'unica cosa che scrive è la richiesta del tasto «Chiudi posizioni
+// aperte», che il desk acceso prende al suo minuto e porta avanti coi controlli di sempre. bun run piattaforma
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { type Borsa, borsaChiusa } from "./calendario.ts";
+import { richiestaInAttesa, scriviRichiestaChiusura } from "./chiusura-a-mano.ts";
 import { sedutaPrima } from "./fonte.ts";
 import type { ValoreIndice } from "./indici.ts";
+import { chiTieneIlLucchetto, lucchettoVivo } from "./lucchetto.ts";
 import { INDICE_DELLA_BORSA, LE_CINQUE, mercato, seduteDi } from "./mondo.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
 import { aggiungiGiorni, giornoLocale, hhmm, istante, lunediDi, minutiLocali } from "./orologio.ts";
-import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileStato } from "./percorsi.ts";
+import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileChiusuraChiesta, fileLucchetto, fileStato } from "./percorsi.ts";
 import { validaBarre } from "./prezzi.ts";
 import { type Evento, giorniRegistrati, leggiEventi } from "./registro.ts";
 import { leggiRegole } from "./regole.ts";
@@ -323,6 +326,15 @@ export interface PanoramicaDesk {
   giornate: StatisticheGiorno[];
   studio: { quando: number; righe: string[] } | null;
   stato: { fermo: boolean; inPausa: boolean; bloccati: string[] } | null;
+  chiusura: TastoChiusura;
+}
+
+/** Per il tasto «Chiudi posizioni aperte»: se c'è un desk acceso che può prendere la richiesta, e se ce n'è già una in attesa. */
+export interface TastoChiusura {
+  /** un desk o una prova automatica tiene il lucchetto di questo desk */
+  acceso: boolean;
+  /** l'ora della richiesta che il desk non ha ancora preso */
+  chiesta: number | null;
 }
 
 /** Le giornate salvate prima di un giorno, per scorrere il grafico all'indietro. */
@@ -490,6 +502,7 @@ export interface EssenzialeDesk {
   operazioni: OperazioneEssenziale[];
   /** il risultato minuto per minuto, ridotto a pochi punti: [ora, risultato] */
   curva: [number, number][];
+  chiusura: TastoChiusura;
 }
 
 /** La curva di una giornata in al più «quanti» punti: l'ultimo resta sempre. */
@@ -736,6 +749,8 @@ export class Piattaforma {
           giornate,
           studio: studio && studio.length ? { quando: quandoStudio, righe: studio } : null,
           stato: ambienteDiretta ? this.stato(ambienteDiretta) : null,
+          // La pagina chiede ogni pochi secondi: qui basta sapere che il processo c'è. Il controllo intero si fa al tocco.
+          chiusura: { acceso: lucchettoVivo(fileLucchetto(d.casa)), chiesta: richiestaInAttesa(fileChiusuraChiesta(d.casa), ora) },
         };
       }),
     };
@@ -784,7 +799,26 @@ export class Piattaforma {
       capitale: info.capitale,
       ...conti,
       curva: g ? riduciCurva(g.curva) : [],
+      chiusura: info.chiusura,
     };
+  }
+
+  /**
+   * Il tasto «Chiudi posizioni aperte»: lascia la richiesta al desk acceso, che al suo prossimo minuto propone di chiudere
+   * ogni posizione, long e short. La piattaforma non chiude niente da sé e non tocca il portafoglio.
+   */
+  chiediChiusura(id: string): { status: number; testo: string } {
+    const d = this.desk.find((x) => x.id === id);
+    if (!d) return { status: 400, testo: "desk sconosciuto" };
+    if (chiTieneIlLucchetto(fileLucchetto(d.casa)) === null) {
+      return { status: 409, testo: `Il desk ${d.nome} è spento: nessuno può prendere la richiesta, quindi non si chiude niente. Accendi il desk o la prova automatica e riprova.` };
+    }
+    const info = this.panoramica().desk.find((x) => x.id === id)!;
+    if (!info.mercato.aperto) return { status: 409, testo: `La borsa di ${d.nome} adesso è chiusa (${info.mercato.perche}): non si può chiudere niente.` };
+    const file = fileChiusuraChiesta(d.casa);
+    if (richiestaInAttesa(file, this.adesso()) !== null) return { status: 409, testo: `C'è già una richiesta per ${d.nome} che il desk non ha ancora preso: arriva al suo prossimo minuto.` };
+    scriviRichiestaChiusura(file, this.adesso());
+    return { status: 202, testo: `Richiesta mandata al desk ${d.nome}: entro un minuto propone di chiudere tutte le posizioni aperte.` };
   }
 
   /**
@@ -961,6 +995,15 @@ export function servitorePiattaforma(
   return (richiesta: Request): Response => {
     const url = new URL(richiesta.url);
     if (!ospiteLocale(richiesta.headers.get("host"))) return json({ errore: "la piattaforma risponde solo sulla rete locale" }, 403);
+    // L'unica cosa che si può chiedere: il tasto «Chiudi posizioni aperte». Solo dalla pagina della piattaforma stessa:
+    // stesso indirizzo, e una testata che una pagina di un altro sito non può mettere senza un permesso che qui non si dà.
+    if (url.pathname === "/api/chiudi-posizioni") {
+      if (richiesta.method !== "POST") return json({ errore: "si chiede col tasto della pagina" }, 405);
+      const host = richiesta.headers.get("host");
+      if (richiesta.headers.get("origin") !== `http://${host}` || richiesta.headers.get("x-desk-tasto") !== "chiudi-posizioni") return json({ errore: "si chiede solo dalla pagina della piattaforma" }, 403);
+      const esito = p.chiediChiusura(url.searchParams.get("desk") ?? "");
+      return json(esito.status === 202 ? { ok: true, testo: esito.testo } : { errore: esito.testo }, esito.status);
+    }
     if (richiesta.method !== "GET" && richiesta.method !== "HEAD") return json({ errore: "la piattaforma si può solo guardare: non dà ordini" }, 405);
     // Sul telefono (l'app 08/18/28 o il browser del telefono) si apre la pagina semplice; quella completa resta a un tocco.
     if (url.pathname === "/") return pagine(daTelefono(richiesta.headers.get("user-agent")) && !url.searchParams.has("completa") ? htmlTelefono : html);
@@ -1007,7 +1050,7 @@ if (import.meta.main) {
   const hostname = process.env.DESK_WEB_HOST ?? "127.0.0.1";
   const port = Number(process.env.DESK_PIATTAFORMA_PORT) || PORTA_PIATTAFORMA;
   Bun.serve({ hostname, port, fetch: servitorePiattaforma() });
-  console.log(`Piattaforma su http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port} — Milano e Nasdaq insieme. Si guarda e basta: non scrive niente e non dà ordini.`);
+  console.log(`Piattaforma su http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port} — Milano e Nasdaq insieme. Non dà ordini: il tasto «Chiudi posizioni aperte» manda solo una richiesta al desk acceso.`);
   if (hostname !== "127.0.0.1" && hostname !== "localhost") {
     console.log("Attenzione: così la pagina è visibile a chiunque sia sulla stessa rete.");
     const casa = indirizziDiCasa().map((a) => (port === PORTA_PIATTAFORMA ? a : `${a}:${port}`));

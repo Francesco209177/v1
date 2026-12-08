@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Desk sul telefono: una finestra sulla piattaforma che gira sul computer di casa. SIMULAZIONE: si guarda e basta.
+  Desk sul telefono: una finestra sulla piattaforma che gira sul computer di casa. SIMULAZIONE: non dà ordini.
   Chiede solo internet, per parlare col computer sulla stessa Wi-Fi; il collegamento è in chiaro (http) perché resta
   dentro la rete di casa, e l'app non apre nessun altro indirizzo.
 -->

@@ -1,12 +1,13 @@
 // Dal vivo, sul portafoglio simulato: prezzi di oggi, Claude e Telegram veri. bun run desk
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Cervello, motoreClaude } from "./cervello.ts";
 import { Desk } from "./desk.ts";
 import { PortafoglioSimulato } from "./esecutore.ts";
 import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria, senzaFonte } from "./fonte.ts";
+import { chiTieneIlLucchetto, partitoAlle } from "./lucchetto.ts";
 import { OrologioVero } from "./orologio.ts";
-import { ambienteDi, dirBarre, dirBarreOggi, fileLucchetto, fileSimulato } from "./percorsi.ts";
+import { ambienteDi, dirBarre, dirBarreOggi, fileChiusuraChiesta, fileLucchetto, fileSimulato } from "./percorsi.ts";
 import { regoleOppureEsci } from "./replay.ts";
 import { leggiChiaveFonte, leggiSegreti } from "./segreti.ts";
 import { daTenereSveglio, Sveglio } from "./sveglio.ts";
@@ -16,44 +17,14 @@ const MINUTO = 60_000;
 /** Il giro del minuto parte qualche secondo dopo lo scoccare: la fonte deve avere il tempo di pubblicare la barra appena chiusa. */
 const RITARDO_DOPO_IL_MINUTO_MS = 5000;
 
-/** Quando è partito quel processo, come lo dice il sistema. Vuoto se il processo non c'è; null se non si riesce a chiederlo. */
-function partitoAlle(pid: number): string | null {
-  try {
-    const ps = Bun.spawnSync(["ps", "-p", String(pid), "-o", "lstart="], { stdout: "pipe", stderr: "ignore" });
-    return ps.stdout.toString().trim().replace(/\s+/g, " ");
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Un solo desk alla volta sullo stesso portafoglio. Restituisce false se un altro desk è già vivo.
  * Nel lucchetto ci sono il numero del processo e l'ora in cui è partito: dopo un riavvio del computer lo stesso numero
  * può toccare a un programma qualunque, e senza l'ora il desk crederebbe di essere già acceso.
  */
 export function prendiLucchetto(file = fileLucchetto()): boolean {
-  if (existsSync(file)) {
-    let vecchio: { pid?: number; partito?: string } = {};
-    try {
-      const letto: unknown = JSON.parse(readFileSync(file, "utf8"));
-      vecchio = typeof letto === "number" ? { pid: letto } : ((letto ?? {}) as typeof vecchio);
-    } catch {
-      // lucchetto illeggibile: è vecchio
-    }
-    const pid = Number(vecchio.pid);
-    if (pid && pid !== process.pid) {
-      let vivo = true;
-      try {
-        process.kill(pid, 0);
-      } catch (e) {
-        // EPERM: il processo esiste ma è di un altro utente. Ogni altro errore: non esiste più.
-        vivo = (e as NodeJS.ErrnoException).code === "EPERM";
-      }
-      const adesso = vivo && vecchio.partito ? partitoAlle(pid) : null;
-      // Se so quando era partito il desk del lucchetto e quel numero ora è di un processo partito in un altro momento, non è lui.
-      if (vivo && (adesso === null || adesso === vecchio.partito)) return false;
-    }
-  }
+  const chi = chiTieneIlLucchetto(file);
+  if (chi !== null && chi !== process.pid) return false;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify({ pid: process.pid, partito: partitoAlle(process.pid) || undefined }));
   return true;
@@ -83,6 +54,7 @@ if (import.meta.main) {
       ambiente,
       segreti: [segreti.token, segreti.chat, leggiChiaveFonte()].filter(Boolean),
       salvaBarreIn: dirBarre(),
+      chiusuraAMano: fileChiusuraChiesta(),
     });
 
     let acceso = true;

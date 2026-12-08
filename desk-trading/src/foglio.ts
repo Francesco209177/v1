@@ -22,7 +22,7 @@ export interface Operazione {
   prezzoUscita: number | null;
   /** quello che ha registrato il portafoglio simulato all'uscita */
   risultato: number | null;
-  /** perché si è usciti: stop, obiettivo, regola, chiusura, emergenza */
+  /** perché si è usciti: stop, obiettivo, regola, chiusura, emergenza, a_mano */
   uscita: string | null;
 }
 
@@ -72,6 +72,7 @@ const USCITE: Record<string, string> = {
   regola: "uscita della regola",
   chiusura: "chiusura della giornata",
   emergenza: "/stop",
+  a_mano: "chiusa dalla piattaforma",
 };
 /** Come si legge nel foglio il motivo di un'uscita. */
 export const comeUscita = (motivo: string | null): string => (motivo === null ? "ancora aperta" : (USCITE[motivo] ?? motivo));
@@ -330,7 +331,7 @@ export function foglioOperazioni(d: DatiFoglio): Uint8Array {
   voce("Uscite per stop", { v: chiuse.filter((o) => o.uscita === "stop").length, formula: `COUNTIF(${zona(C_COME)},"${comeUscita("stop")}")`, stile: { formato: "intero" } }, "Il prezzo è arrivato al limite di perdita della regola: più in basso per un long, più in alto per uno short.");
   voce("Uscite alla chiusura della giornata", { v: chiuse.filter((o) => o.uscita === "chiusura").length, formula: `COUNTIF(${zona(C_COME)},"${comeUscita("chiusura")}")`, stile: { formato: "intero" } }, `All'ora di chiusura di ${regoleFile} si chiude quello che è rimasto.`);
   const altre = chiuse.filter((o) => !["obiettivo", "stop", "chiusura"].includes(o.uscita ?? "")).length;
-  if (altre) voce("Altre uscite", { v: altre, stile: { formato: "intero" } }, "Uscita scritta nella regola, oppure /stop.");
+  if (altre) voce("Altre uscite", { v: altre, stile: { formato: "intero" } }, "Uscita scritta nella regola, /stop, oppure il tasto «Chiudi posizioni aperte» della piattaforma.");
   if (migliore && peggiore && d.giornate.length > 1) {
     voce("", null);
     voce("Giornata migliore", { v: giornoExcel(migliore.giorno), stile: { formato: "data", allinea: "destra" } }, `incassato ${migliore.incassato >= 0 ? "+" : ""}${migliore.incassato.toFixed(2)}`);

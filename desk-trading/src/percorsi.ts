@@ -29,6 +29,8 @@ export const dirBarreOggi = (a: Ambiente) => join(a.base, "barre-oggi");
 export const fileAppunti = (a: Ambiente) => join(a.casa, "diario", "appunti.md");
 export const fileSegreti = (casa = casaDesk()) => join(casa, "secrets.json");
 export const fileLucchetto = (casa = casaDesk()) => join(casa, "desk.lock");
+/** La richiesta di chiudere le posizioni aperte, lasciata dal tasto della piattaforma: la prende il desk acceso. */
+export const fileChiusuraChiesta = (casa = casaDesk()) => join(casa, "chiudi-posizioni.json");
 
 export const dirProgetto = () => resolve(import.meta.dir, "..");
 

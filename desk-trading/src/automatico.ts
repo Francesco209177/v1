@@ -12,7 +12,7 @@ import { type DatiFoglio, didascaliaFoglio, fileFoglio, foglioOperazioni, giorni
 import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria, sedutaPrima, senzaFonte } from "./fonte.ts";
 import { intestazione, nomeOperazione, soldi } from "./messaggi.ts";
 import { giornoLocale, hhmm, istante, minutiLocali, oraLocale, OrologioSpostato } from "./orologio.ts";
-import { type Ambiente, ambienteDi, dirBarre, dirBarreOggi, fileLucchetto, fileSimulato } from "./percorsi.ts";
+import { type Ambiente, ambienteDi, dirBarre, dirBarreOggi, fileChiusuraChiesta, fileLucchetto, fileSimulato } from "./percorsi.ts";
 import { chiuse, type FonteConStorico, type FontePrezzi, FonteSalvata } from "./prezzi.ts";
 import type { Regole } from "./regole.ts";
 import { regoleOppureEsci } from "./replay.ts";
@@ -67,6 +67,8 @@ export interface OpzioniAutomatico {
   /** cose da dirmi subito all'avvio (per esempio: mancano le barre di ieri) */
   avvisi?: string[];
   salvaBarreIn?: string;
+  /** il file della richiesta del tasto «Chiudi posizioni aperte» della piattaforma */
+  chiusuraAMano?: string;
   segreti?: string[];
   di?: (riga: string) => void;
 }
@@ -181,6 +183,7 @@ export class Automatico {
       diario: false,
       segreti: o.segreti,
       salvaBarreIn: o.salvaBarreIn,
+      chiusuraAMano: o.chiusuraAMano,
     });
     this.finto.prossimoAggiornamento = this.desk.stato.ultimoAggiornamento + 1;
   }
@@ -537,6 +540,7 @@ if (import.meta.main) {
       },
       avvisi,
       salvaBarreIn: dirBarre(),
+      chiusuraAMano: fileChiusuraChiesta(),
       segreti: [segreti.token, segreti.chat, leggiChiaveFonte()].filter(Boolean),
       di: (riga) => console.log(`\n${riga}`),
     });

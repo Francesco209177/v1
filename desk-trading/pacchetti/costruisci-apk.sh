@@ -1,7 +1,7 @@
 #!/bin/bash
 # Costruisce l'app Desk per Android (pacchetti/desk.apk) con gli strumenti di Ubuntu, senza Android Studio:
 #   sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless
-# L'app è una finestra sulla piattaforma del computer di casa: SIMULAZIONE, si guarda e basta.
+# L'app è una finestra sulla piattaforma del computer di casa: SIMULAZIONE, non dà ordini.
 #
 # La chiave per firmare resta fuori dal progetto, in ~/.desk-trading (o dove dice DESK_FIRMA_APK), leggibile solo da te.
 # Con la stessa chiave l'app nuova si installa sopra quella vecchia; con una chiave diversa, prima si disinstalla dal telefono.

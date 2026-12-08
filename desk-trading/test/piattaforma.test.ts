@@ -1,8 +1,10 @@
-// La piattaforma: Milano e Nasdaq su una pagina sola. Legge registro, stato e barre; non scrive niente e non dà ordini.
+// La piattaforma: Milano e Nasdaq su una pagina sola. Legge registro, stato e barre e non dà ordini: l'unica cosa che
+// scrive è la richiesta del tasto «Chiudi posizioni aperte», per il desk acceso.
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ambienteDi, dirBarreOggi, dirEventi, fileStato } from "../src/percorsi.ts";
+import { partitoAlle } from "../src/lucchetto.ts";
+import { ambienteDi, dirBarreOggi, dirEventi, fileChiusuraChiesta, fileLucchetto, fileStato } from "../src/percorsi.ts";
 import { borseDelMondo, contiEssenziali, curvaGiorno, daTelefono, indirizziDiCasa, riduciCurva, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
 import type { Evento } from "../src/registro.ts";
 import type { Barra } from "../src/tipi.ts";
@@ -399,7 +401,18 @@ describe("La piattaforma segue i due desk", () => {
   });
 });
 
-describe("La piattaforma si può solo guardare", () => {
+/** L'unica richiesta che non è una lettura, scritta così in tutte e due le pagine. */
+const RICHIESTA_DEL_TASTO = 'fetch("/api/chiudi-posizioni?desk=" + encodeURIComponent(id), { method: "POST", headers: { "x-desk-tasto": "chiudi-posizioni" }, cache: "no-store" })';
+
+/** Nella pagina c'è una sola richiesta che non è una lettura: quella del tasto «Chiudi posizioni aperte». */
+function soloIlTasto(html: string): void {
+  expect(html).not.toMatch(/<form|method=["']?post/i);
+  expect(html.match(/method:/g)).toEqual(["method:"]);
+  expect(html.split(RICHIESTA_DEL_TASTO)).toHaveLength(2);
+  expect(html.match(/fetch\(/g)).toHaveLength(2); // la lettura dei dati e il tasto
+}
+
+describe("La piattaforma si guarda; l'unico tasto chiede al desk di chiudere le posizioni", () => {
   test("per il telefono si scrivono solo gli indirizzi della rete di casa, non quelli di internet o del computer stesso", () => {
     const rete = (address: string, internal = false, family: string = "IPv4") => ({ address, internal, family, netmask: "", mac: "", cidr: null }) as never;
     expect(
@@ -425,10 +438,9 @@ describe("La piattaforma si può solo guardare", () => {
     expect(html).toContain("SIMULAZIONE");
     expect(pagina.headers.get("content-security-policy")).toContain("default-src 'none'");
     expect(pagina.headers.get("content-security-policy")).toContain("connect-src 'self'");
-    // La pagina non chiama niente fuori di qui e non ha moduli che mandino qualcosa.
+    // La pagina non chiama niente fuori di qui e non ha moduli che mandino qualcosa: solo il tasto delle posizioni.
     expect(html).not.toMatch(/https?:\/\/(?!127\.0\.0\.1)/);
-    expect(html).not.toMatch(/<form|method=["']?post/i);
-    expect(html).not.toMatch(/fetch\([^)]*method/);
+    soloIlTasto(html);
 
     const pan = (await chiedi(rispondi, "/api/panoramica").json()) as { desk: { id: string }[] };
     expect(pan.desk.map((d) => d.id)).toEqual(["milano", "nasdaq"]);
@@ -478,9 +490,71 @@ describe("La piattaforma si può solo guardare", () => {
     expect(html).toContain("/api/essenziale");
     expect(html).toContain('href="/?completa=1"');
     expect(html).not.toMatch(/https?:\/\/(?!127\.0\.0\.1)/);
-    expect(html).not.toMatch(/<form|method=["']?post/i);
-    expect(html).not.toMatch(/fetch\([^)]*method/);
+    soloIlTasto(html);
     expect(html).not.toMatch(/<canvas|webgl|getContext/i);
-    expect(html).not.toMatch(/<button/i);
+    // I tasti: «Chiudi posizioni aperte» e, nella conferma, «Annulla» e «Sì, chiudi tutto». Nient'altro.
+    expect(html.match(/el\("button"[^)]*\)/g)).toEqual(['el("button", { type: "button" }, "Chiudi posizioni aperte")']);
+    expect(html.match(/<button[^>]*>[^<]*<\/button>/g)).toEqual([
+      '<button type="button" class="annulla" id="confermaNo">Annulla</button>',
+      '<button type="button" class="si" id="confermaSi">Sì, chiudi tutto</button>',
+    ]);
+  });
+
+  test("il tasto: solo dalla pagina stessa, solo col desk acceso e la borsa aperta, una richiesta alla volta", async () => {
+    const { piattaforma, desk } = casaConProva();
+    const rispondi = servitorePiattaforma(piattaforma);
+    const dallaPagina = { origin: "http://localhost:4180", "x-desk-tasto": "chiudi-posizioni" };
+    const tocca = (percorso: string, testate: Record<string, string> = dallaPagina, metodo = "POST", host = "localhost:4180") =>
+      rispondi(new Request(`http://localhost:4180${percorso}`, { method: metodo, headers: { host, ...testate } }));
+    const milano = "/api/chiudi-posizioni?desk=milano";
+    const file = fileChiusuraChiesta(desk[0]!.casa);
+    const errore = async (r: Response) => ((await r.json()) as { errore: string }).errore;
+
+    // Da un'altra pagina, senza la testata del tasto, da fuori casa o in lettura: no.
+    expect(tocca(milano, {}).status).toBe(403);
+    expect(tocca(milano, { ...dallaPagina, origin: "http://sito-cattivo.example" }).status).toBe(403);
+    expect(tocca(milano, { origin: "http://localhost:4180" }).status).toBe(403);
+    expect(tocca(milano, { ...dallaPagina, "x-desk-tasto": "altro" }).status).toBe(403);
+    expect(tocca(milano, { ...dallaPagina, origin: "http://sito-cattivo.example:4180" }, "POST", "sito-cattivo.example:4180").status).toBe(403);
+    expect(tocca(milano, dallaPagina, "GET").status).toBe(405);
+    // Le altre strade restano in sola lettura.
+    expect(tocca("/api/panoramica").status).toBe(405);
+    expect(tocca("/api/ordine").status).toBe(405);
+    expect(existsSync(file)).toBe(false);
+
+    // Un desk che non c'è; un desk spento, anche con un lucchetto vecchio lasciato lì.
+    expect(tocca("/api/chiudi-posizioni?desk=tokyo").status).toBe(400);
+    expect(tocca("/api/chiudi-posizioni").status).toBe(400);
+    const spento = tocca(milano);
+    expect(spento.status).toBe(409);
+    expect(await errore(spento)).toContain("Il desk Milano è spento");
+    writeFileSync(fileLucchetto(desk[0]!.casa), JSON.stringify({ pid: Bun.spawnSync(["true"]).pid }));
+    expect(tocca(milano).status).toBe(409);
+    expect(piattaforma.panoramica().desk[0]!.chiusura).toEqual({ acceso: false, chiesta: null });
+    expect(existsSync(file)).toBe(false);
+
+    // Desk acceso: la richiesta resta nel file finché il desk non la prende, e le pagine la vedono.
+    writeFileSync(fileLucchetto(desk[0]!.casa), JSON.stringify({ pid: process.pid, partito: partitoAlle(process.pid) }));
+    expect(piattaforma.panoramica().desk[0]!.chiusura).toEqual({ acceso: true, chiesta: null });
+    const mandata = tocca(milano);
+    expect(mandata.status).toBe(202);
+    expect(((await mandata.json()) as { testo: string }).testo).toContain("Richiesta mandata al desk Milano");
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ chiesta: alle(GIORNO, "10:31"), da: "piattaforma" });
+    expect(piattaforma.panoramica().desk[0]!.chiusura).toEqual({ acceso: true, chiesta: alle(GIORNO, "10:31") });
+    expect(piattaforma.essenziale().desk[0]!.chiusura).toEqual({ acceso: true, chiesta: alle(GIORNO, "10:31") });
+    // Il Nasdaq non c'entra.
+    expect(piattaforma.panoramica().desk[1]!.chiusura).toEqual({ acceso: false, chiesta: null });
+    // Un secondo tocco prima che il desk la prenda: no.
+    const doppio = tocca(milano);
+    expect(doppio.status).toBe(409);
+    expect(await errore(doppio)).toContain("già una richiesta");
+
+    // A borsa chiusa: no, e niente file.
+    rmSync(file);
+    const sera = servitorePiattaforma(new Piattaforma(desk, () => alle(GIORNO, "20:00"), "America/New_York"));
+    const chiusa = sera(new Request(`http://localhost:4180${milano}`, { method: "POST", headers: { host: "localhost:4180", ...dallaPagina } }));
+    expect(chiusa.status).toBe(409);
+    expect(await errore(chiusa)).toContain("adesso è chiusa");
+    expect(existsSync(file)).toBe(false);
   });
 });

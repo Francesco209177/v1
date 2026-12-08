@@ -179,6 +179,25 @@ select { background: var(--superficie2); border: 1px solid var(--bordo2); border
 .fumetto .riga { display: flex; justify-content: space-between; gap: 14px; font-family: var(--mono); }
 .fumetto .riga span:first-child { color: var(--testo2); font-family: inherit; }
 .vuoto { color: var(--testo3); text-align: center; padding: 28px 10px; font-size: 13px; }
+/* il tasto «Chiudi posizioni aperte» e la sua conferma */
+.chiudi { margin-top: 10px; }
+.chiudi:empty { display: none; }
+.tasto-chiudi, .dialogo button { font-weight: 600; font-size: 13px; border-radius: 9px; padding: 8px 14px; border: 1px solid var(--giu); background: transparent; color: var(--giu); cursor: pointer; }
+.tasto-chiudi { width: 100%; }
+.tasto-chiudi:hover:not(:disabled) { background: rgba(240, 84, 74, 0.1); }
+.tasto-chiudi:disabled { opacity: 0.45; cursor: default; }
+.chiudi p { margin: 6px 2px 0; font-size: 12px; color: var(--testo3); }
+.chiudi p.ok { color: var(--verde); }
+.chiudi p.no { color: var(--avviso-testo); }
+.velo { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.velo[hidden] { display: none; }
+.dialogo { background: var(--superficie); border: 1px solid var(--bordo2); border-radius: 14px; padding: 18px 20px; width: 100%; max-width: 460px; box-shadow: 0 20px 50px var(--ombra); }
+.dialogo h2 { margin: 0 0 8px; font-size: 18px; }
+.dialogo p { margin: 6px 0; font-size: 14px; color: var(--testo2); }
+.dialogo p.chi { color: var(--testo); font-weight: 600; }
+.dialogo .tasti { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+.dialogo .annulla { border-color: var(--bordo2); color: var(--testo); }
+.dialogo .si { background: var(--giu); color: #fff; }
 .due { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .due > .carta { min-height: 230px; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -445,7 +464,18 @@ table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
   <div class="titolo-sezione"><h2>Gli esperimenti in corso</h2><p>Le regole che i desk stanno provando, giornata dopo giornata, e l'ultimo studio sul passato.</p></div>
   <section class="esperimenti" id="esperimenti"></section>
 
-  <footer>SIMULAZIONE · la piattaforma legge i file che i desk scrivono mentre lavorano e si aggiorna da sola ogni 3 secondi. Le quotazioni sono le barre al minuto che legge il desk; gli indici del mondo li scrive in un file un programma a parte («bun run indici»): la pagina non chiama nessuna fonte di prezzi. Si guarda e basta: non ha tasti che arrivino ai desk e non può dare ordini.</footer>
+  <footer>SIMULAZIONE · la piattaforma legge i file che i desk scrivono mentre lavorano e si aggiorna da sola ogni 3 secondi. Le quotazioni sono le barre al minuto che legge il desk; gli indici del mondo li scrive in un file un programma a parte («bun run indici»): la pagina non chiama nessuna fonte di prezzi. Non dà ordini: l'unico tasto che arriva ai desk è «Chiudi posizioni aperte», che manda una richiesta al desk acceso; il desk le chiude coi controlli di sempre.</footer>
+</div>
+
+<div class="velo" id="conferma" hidden>
+  <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="confermaTitolo">
+    <h2 id="confermaTitolo"></h2>
+    <p class="chi" id="confermaChi"></p>
+    <p>Il desk le chiude al suo prossimo minuto, una per una, coi controlli di sempre.</p>
+    <p id="confermaCome"></p>
+    <p>Dopo, il desk continua a lavorare come sempre: se arriva un segnale nuovo può aprire altre posizioni.</p>
+    <div class="tasti"><button type="button" class="annulla" id="confermaNo">Annulla</button><button type="button" class="si" id="confermaSi">Sì, chiudi tutto</button></div>
+  </div>
 </div>
 
 <script>
@@ -601,6 +631,9 @@ function deriva(ds) {
       case "sistema/chiusura":
         D.flusso.push({ id: ts + k + e.titolo, ts, segno: "⇥", colore: COL.testo2, testo: e.testo });
         break;
+      case "io/chiusura_a_mano":
+        D.flusso.push({ id: ts + k, ts, segno: "✋", colore: COL.avviso, testo: e.testo });
+        break;
       case "gestore/parere":
         D.flusso.push({ id: ts + k + e.titolo, ts, segno: d.decisione === "proponi" ? "✓" : "✕", colore: d.decisione === "proponi" ? COL.milano : COL.testo3, testo: "Gestore su " + e.titolo + ": " + (d.decisione === "proponi" ? "proponi" : "scarta") });
         break;
@@ -698,7 +731,7 @@ function costruisciDesk(ds) {
   const quotazioni = el("div", { class: "carta vetro" },
     el("div", { class: "quot-testa" }, el("h3", {}, "Quotazioni in diretta"), el("span", { class: "info", "data-r": "quotInfo" }, ""), el("div", { class: "destra" }, ordineQuot)),
     el("div", { class: "scroll quot", "data-r": "quot" }, el("div", { class: "vuoto" }, "Aspetto i prezzi…")));
-  const posizioni = el("div", { class: "carta" }, el("h3", {}, "Posizioni aperte"), el("div", { class: "scroll", "data-r": "posizioni" }));
+  const posizioni = el("div", { class: "carta" }, el("h3", {}, "Posizioni aperte"), el("div", { class: "scroll", "data-r": "posizioni" }), el("div", { class: "chiudi", "data-r": "chiudi" }));
   const ordini = el("div", { class: "carta" }, el("h3", {}, "Ordini di oggi"), el("ol", { class: "ordini", "data-r": "ordini" }));
   const stat = el("div", { class: "carta" }, el("h3", {}, "Statistiche dal minuto in su"), el("div", { class: "largo", "data-r": "stat" }),
     el("div", { class: "tela" }, el("canvas", { class: "curva", "data-r": "curva", role: "img", "aria-label": "Il risultato di oggi minuto per minuto" }), el("div", { class: "fumetto", "data-r": "fumettoCurva", hidden: true })));
@@ -802,7 +835,7 @@ function inclinabile(c) {
   c.addEventListener("pointerleave", () => { c.style.transform = ""; });
 }
 
-// ───────────────────────────── i dati: solo letture
+// ───────────────────────────── i dati: solo letture (l'unica eccezione è il tasto «Chiudi posizioni aperte», più su)
 
 async function prendi(indirizzo) {
   const r = await fetch(indirizzo, { cache: "no-store" });
@@ -838,6 +871,7 @@ async function leggiPanoramica() {
     disegnaTesta(ds);
     disegnaEsperimento(ds);
     disegnaAdesso(ds);
+    if (ds.D) disegnaTastoChiusura(ds);
   }
 }
 
@@ -972,6 +1006,7 @@ function disegnaDesk(ds) {
 
   disegnaCandele(ds);
   disegnaPosizioni(ds);
+  disegnaTastoChiusura(ds);
   disegnaOrdini(ds);
   disegnaStatistiche(ds);
   disegnaFlusso(ds);
@@ -1232,9 +1267,79 @@ function disegnaPosizioni(ds) {
   box.append(tab);
 }
 
+// ───────────────────────────── il tasto «Chiudi posizioni aperte»
+
+/** quanto resta scritto sotto il tasto l'esito della richiesta */
+const ESITO_MS = 90000;
+const TASTO = { esiti: new Map(), inVolo: new Set(), daChiudere: null };
+const oraMia = (t) => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+
+/**
+ * C'è solo quando si segue la diretta di oggi e ci sono posizioni. Non chiude niente da sé: dopo la conferma manda una
+ * richiesta al desk acceso, che le chiude al suo prossimo minuto.
+ */
+function disegnaTastoChiusura(ds) {
+  const box = vuota(ds.el.chiudi), info = ds.info, D = ds.D;
+  if (!D || !D.posizioni.length || !ds.segueDiretta || ds.giorno !== info.oggi) return;
+  const c = info.chiusura || { acceso: false, chiesta: null };
+  const aperto = Boolean(info.mercato && info.mercato.aperto);
+  const esito = TASTO.esiti.get(info.id);
+  const inVolo = TASTO.inVolo.has(info.id);
+  let nota = null;
+  if (inVolo) nota = el("p", {}, "Mando la richiesta…");
+  else if (c.chiesta) nota = el("p", { class: "ok" }, "Richiesta mandata alle " + oraMia(c.chiesta) + ": il desk la prende entro un minuto.");
+  else if (esito && Date.now() - esito.t < ESITO_MS) nota = el("p", { class: esito.ok ? "ok" : "no" }, esito.testo);
+  else if (!c.acceso) nota = el("p", {}, "Il desk è spento: per chiudere da qui dev'essere acceso.");
+  else if (!aperto) nota = el("p", {}, "A borsa chiusa non si chiude niente.");
+  const tasto = el("button", { type: "button", class: "tasto-chiudi" }, "Chiudi posizioni aperte");
+  tasto.disabled = !(c.acceso && aperto && !c.chiesta && !inVolo);
+  tasto.addEventListener("click", () => apriConferma(ds));
+  box.append(tasto);
+  if (nota) box.append(nota);
+}
+
+function apriConferma(ds) {
+  TASTO.daChiudere = ds.info.id;
+  $("confermaTitolo").textContent = "Chiudere tutte le posizioni di " + ds.info.nome + "?";
+  $("confermaChi").textContent = ds.D.posizioni.map((p) => p.titolo + " (" + (p.verso === "short" ? "short" : "long") + ")").join(", ");
+  $("confermaCome").textContent = ds.ambito === "automatica"
+    ? "È la prova automatica: le chiusure si approvano da sole."
+    : "Ogni chiusura ti arriva su Telegram e aspetta il tuo «Procedi».";
+  $("conferma").hidden = false;
+  $("confermaNo").focus();
+}
+
+function chiudiConferma() {
+  TASTO.daChiudere = null;
+  $("conferma").hidden = true;
+}
+
+/** L'unica richiesta che la pagina manda: quella del tasto. Tutto il resto si legge e basta. */
+async function chiediChiusura(id) {
+  const ds = S.desk.get(id);
+  TASTO.inVolo.add(id);
+  if (ds) disegnaTastoChiusura(ds);
+  let esito;
+  try {
+    const r = await fetch("/api/chiudi-posizioni?desk=" + encodeURIComponent(id), { method: "POST", headers: { "x-desk-tasto": "chiudi-posizioni" }, cache: "no-store" });
+    const x = await r.json().catch(() => ({}));
+    esito = { ok: r.ok, testo: x.testo || x.errore || "Risposta " + r.status + ": non so se la richiesta è arrivata." };
+  } catch {
+    esito = { ok: false, testo: "La piattaforma non risponde: la richiesta non è partita." };
+  }
+  TASTO.esiti.set(id, { ...esito, t: Date.now() });
+  TASTO.inVolo.delete(id);
+  try { await leggiPanoramica(); } catch { if (ds) disegnaTastoChiusura(ds); }
+}
+
+$("confermaNo").addEventListener("click", chiudiConferma);
+$("confermaSi").addEventListener("click", () => { const id = TASTO.daChiudere; chiudiConferma(); if (id) chiediChiusura(id); });
+$("conferma").addEventListener("click", (ev) => { if (ev.target === $("conferma")) chiudiConferma(); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("conferma").hidden) chiudiConferma(); });
+
 /** Un'entrata è ancora in corso finché non arriva un'uscita dello stesso titolo dopo di lei. */
 const chiusaDopo = (ds, o) => ds.D.ordini.some((x) => x.uscita && x.titolo === o.titolo && x.ts >= o.ts);
-const MOTIVI = { stop: "allo stop", obiettivo: "all'obiettivo", regola: "per la regola d'uscita", chiusura: "alla chiusura", emergenza: "d'emergenza" };
+const MOTIVI = { stop: "allo stop", obiettivo: "all'obiettivo", regola: "per la regola d'uscita", chiusura: "alla chiusura", emergenza: "d'emergenza", a_mano: "dalla piattaforma" };
 function disegnaOrdini(ds) {
   const lista = ds.el.ordini;
   const ordini = [...ds.D.ordini].reverse();

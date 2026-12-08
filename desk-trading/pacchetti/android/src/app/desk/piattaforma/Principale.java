@@ -28,7 +28,8 @@ import java.util.Locale;
 
 /**
  * Desk sul telefono: la stessa piattaforma che gira sul computer di casa, con gli stessi dati in diretta.
- * SIMULAZIONE: si guarda e basta, non ci sono tasti che arrivino ai desk. L'app apre soltanto l'indirizzo del computer
+ * SIMULAZIONE: non dà ordini. L'unico tasto che arriva ai desk è «Chiudi posizioni aperte» della pagina, che chiede al
+ * desk acceso di chiuderle coi suoi controlli di sempre. L'app apre soltanto l'indirizzo del computer
  * scritto qui, e nessun altro sito.
  */
 public class Principale extends Activity {
@@ -168,7 +169,7 @@ public class Principale extends Activity {
         if (pagina != null) pagina.stopLoading();
         LinearLayout c = colonna();
         c.addView(testo("08/18/28", 30, TESTO, true));
-        c.addView(testo("SIMULAZIONE · la piattaforma del computer di casa, in diretta. Si guarda e basta.", 14, GIALLO, false));
+        c.addView(testo("SIMULAZIONE · la piattaforma del computer di casa, in diretta. Non dà ordini.", 14, GIALLO, false));
         c.addView(testo("1. Sul computer apri dal menu «Desk · anche sul telefono».\n"
                 + "    Oppure, nel terminale: cd ~/v1/desk-trading && bun run piattaforma-telefono\n"
                 + "2. Il computer ti dice l'indirizzo da scrivere, per esempio 192.168.1.20\n"

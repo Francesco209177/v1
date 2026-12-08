@@ -263,9 +263,10 @@ Di suo ascolta solo su questo computer (`127.0.0.1`). Per guardarla da un altro 
 
 ### La piattaforma: Milano e Nasdaq su una pagina
 
-`bun run piattaforma` apre `http://127.0.0.1:4180`, che guarda **tutti e due i desk insieme**, mentre lavorano. Come la
-sala legge e basta: niente tasti che arrivino ai desk, niente ordini, solo richieste di lettura, solo dalla rete locale,
-nessuna risorsa presa da internet. Si lancia in un terminale a parte e non disturba le prove in corso.
+`bun run piattaforma` apre `http://127.0.0.1:4180`, che guarda **tutti e due i desk insieme**, mentre lavorano. Non dà
+ordini: tutto è in lettura tranne un tasto, «Chiudi posizioni aperte» (più sotto), che manda solo una richiesta al desk
+acceso. Risponde solo dalla rete locale e non prende niente da internet. Si lancia in un terminale a parte e non disturba
+le prove in corso.
 
 - **La giornata in 3D**: per ogni desk un nastro col risultato minuto per minuto e una colonna per ogni operazione chiusa
   (in su se ha guadagnato, in giù se ha perso). Gira da sola; si trascina per girarla. In alto a destra un mappamondo,
@@ -296,6 +297,16 @@ nessuna risorsa presa da internet. Si lancia in un terminale a parte e non distu
   ogni giornata ha la sua data in alto. «adesso» torna agli ultimi prezzi.
 - **Posizioni aperte** col risultato in corso e lo scostamento in percentuale dal prezzo di carico, **ordini di oggi** (quelli che apre e quelli che chiude, i nuovi arrivano
   con un'animazione) e **cosa sta facendo il desk**, riga per riga.
+- **Il tasto «Chiudi posizioni aperte»**, sotto le posizioni (anche nella pagina del telefono, quindi nell'app 08/18/28):
+  chiude tutte le posizioni aperte, long e short, quando lo decidi tu. C'è solo sulla giornata di oggi, a borsa aperta,
+  col desk o la prova automatica acceso. Prima chiede conferma; poi lascia una richiesta in `~/.desk-trading/chiudi-posizioni.json`
+  (per il Nasdaq in `~/.desk-trading-nasdaq/`), e il desk, al suo prossimo minuto, propone di chiudere ogni posizione, una
+  proposta per posizione, coi controlli di sempre. Dal vivo ogni chiusura ti arriva su Telegram e aspetta il tuo «Procedi»;
+  nella prova automatica si approvano da sole. Non è /stop: dopo, il desk continua a lavorare, e con un segnale nuovo può
+  aprire altre posizioni. Una richiesta vale cinque minuti: se il desk non la prende in tempo (spento, borsa chiusa,
+  intervallo, prima dell'apertura) non chiude niente e lo scrive su Telegram. La piattaforma la accetta solo dalla sua
+  pagina (stesso indirizzo e una testata che altri siti non possono mettere), e nel foglio Excel queste uscite si leggono
+  «chiusa dalla piattaforma».
 - **Statistiche dal minuto in su**: ultimo minuto, 15 minuti, un'ora, oggi e tutta la prova.
 - **Gli esperimenti in corso**: le regole che ogni desk sta provando, i numeri giornata per giornata e l'ultimo studio.
 
