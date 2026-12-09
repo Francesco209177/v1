@@ -53,6 +53,37 @@ lo storico al minuto dei titoli di Milano, e le giornate si aggiungono una al gi
 Più regole si provano, più è facile che una sembri buona per caso: per questo c'è la seconda parte, per questo il
 verdetto chiede una forza alta, e per questo può essere «nessuna». È sempre una SIMULAZIONE sul passato: non dice come andrà domani.
 
+## Obiettivo +1% al giorno (Nasdaq)
+
+```
+bun ricerca/uno-per-cento.ts          # tutti i titoli salvati del desk del Nasdaq, ognuno un conto a sé
+bun ricerca/uno-per-cento.ts AAPL     # un titolo solo
+bun ricerca/uno-per-cento.ts --cartella CARTELLA [TITOLO]   # barre nello stesso formato, da un'altra cartella
+```
+
+Cerca due regole intraday, long e short, con un obiettivo di **+1% dal prezzo d'entrata**, e dice se reggono. Usa solo
+le barre al minuto già salvate (`dati/barre-nasdaq`), nessuna fonte esterna, e non tocca il desk. Le regole del gioco
+sono fissate nel file prima di guardare i numeri:
+
+- orari di New York: alle 15:45 ET si chiude tutto, niente notte; una posizione alla volta, senza leva;
+- raggiunto il +1% la giornata è chiusa; uno stop costa al massimo lo 0,5% del capitale **costi compresi** (con uno
+  stop più largo si usa meno capitale); perdite del giorno al massimo 1%;
+- costi 0,05% di slittamento + 0,05% di spread per lato, 0,2% il giro;
+- si entra all'apertura del minuto dopo il segnale; se nello stesso minuto si toccano stop e obiettivo, conta lo stop;
+- **Regola 1**: si esce a +1%, oppure allo stop, oppure a tempo. **Regola 2**: stessa entrata e stesso stop, ma
+  raggiunto il +1% si resta dentro e si esce quando il prezzo torna indietro di una soglia dal meglio raggiunto (0,25%,
+  0,5% o 0,75%), e comunque appena torna al +1%: il +1% non si restituisce;
+- 192 combinazioni per la Regola 1: 4 entrate (rottura dei primi 15 o 30 minuti, ±1,5% dalla chiusura di ieri, VWAP
+  nella direzione del giorno), con o senza filtro del volume, 2 finestre per entrare (fino alle 11:30 o alle 14:30),
+  4 stop (0,3%, 0,5%, 0,8%, 3 volte l'ATR di un minuto), 3 uscite a tempo (60 o 120 minuti, nessuna). Si sceglie solo
+  tra quelle che operano almeno un giorno su quattro: una regola che non opera mai non perde, ma non punta a niente.
+
+Sceglie sui **primi due mesi** degli ultimi tre e guarda l'**ultimo mese** una volta sola, alla fine. Per ogni regola
+dice: giornate col +1%, media delle giornate senza +1%, drawdown, peggiore giornata, win rate, profit factor,
+rendimento medio giornaliero netto e quante volte sono scattati i limiti. Il verdetto è fissato prima: «robusta» solo
+se guadagna nei due periodi e anche il basso della forbice al 95% dell'ultimo mese è sopra zero. Altrimenti lo dice.
+Il testo finisce anche in `~/.desk-trading-nasdaq/uno-per-cento.txt`, con tutte le 192 combinazioni dei primi due mesi.
+
 ## Mettere una regola in REGOLE.md
 
 ```
