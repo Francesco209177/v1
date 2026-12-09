@@ -329,11 +329,14 @@ programma vero resta nel progetto, e anche il lanciatore del menu passa a quello
 menu apre la versione nuova e, se la piattaforma di prima era ancora accesa, la riaccende da solo. Insieme accende gli
 indici del mondo. Cerca il progetto in `~/v1/desk-trading` (altrove: `DESK_PROGETTO`) e ha bisogno di bun.
 `desk-piattaforma spegni` chiude piattaforma e indici; i desk e le prove sono altri programmi e continuano.
+Con Chrome o Chromium la finestra si apre con un profilo tutto suo (`~/.local/share/desk-piattaforma`, o sotto `~/snap`
+se il browser è uno snap): così nella barra in basso ha l'icona 08/18/28 anche quando Chrome è già aperto o Ubuntu usa
+Wayland. Senza un profilo suo la finestra prende il nome di Chrome e in basso compare una rotella.
 
 **Sul telefono (Android 6 o più nuovo)** si installa `pacchetti/desk.apk` (sul telefono va permessa l'installazione
 da questa fonte). L'app **08/18/28** chiede una volta l'indirizzo del computer e poi mostra la stessa piattaforma, con gli
-stessi dati in diretta: è una finestra sul computer di casa, non ha dati suoi, non ha tasti che arrivino ai desk e apre
-soltanto quell'indirizzo. Telefono e computer devono stare sulla stessa Wi-Fi, e sul computer la piattaforma va aperta
+stessi dati in diretta: è una finestra sul computer di casa, non ha dati suoi, non dà ordini (l'unico tasto, «Chiudi posizioni aperte», chiede
+al desk acceso di chiuderle) e apre soltanto quell'indirizzo. Telefono e computer devono stare sulla stessa Wi-Fi, e sul computer la piattaforma va aperta
 con «Desk · anche sul telefono» oppure con `bun run piattaforma-telefono`, che scrive l'indirizzo. Fuori casa non si
 vede: la piattaforma risponde solo alla rete di casa. Se il computer è spento l'app lo dice e riprova da sola ogni
 10 secondi; «indietro» permette di cambiare indirizzo.

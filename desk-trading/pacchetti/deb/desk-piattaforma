@@ -127,10 +127,28 @@ Così la piattaforma si vede da tutta la rete di casa. Non dà ordini: col tasto
     ;;
 esac
 
-# una finestra sua se c'è Chrome o Chromium, altrimenti il browser di sempre
+# Una finestra sua se c'è Chrome o Chromium, altrimenti il browser di sempre.
+# La finestra deve chiamarsi «desk-piattaforma»: è così che la barra in basso le dà l'icona 08/18/28 (StartupWMClass
+# nel .desktop). Altrimenti compare la rotella. Per questo:
+#   - un profilo suo: il browser parte come programma a parte. Col profilo di sempre, se Chrome è già aperto, la
+#     finestra la fa il Chrome acceso, col nome suo, e --class non conta;
+#   - su Wayland il nome della finestra lo sceglie Chrome e --class non conta: se c'è X (su Ubuntu c'è sempre, anche
+#     con Wayland) la finestra si apre lì.
+# Un browser in snap può scrivere solo nella sua cartella sotto ~/snap.
+inSnap() {
+  case "$(realpath "$1" 2>/dev/null)" in /usr/bin/snap | /snap/*) return 0 ;; esac
+  [ "$(head -c 2 "$1" 2>/dev/null)" = "#!" ] && grep -qs '/snap/' "$1"
+}
 for b in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
-  if command -v "$b" >/dev/null 2>&1; then
-    exec "$b" --app="$URL" --class=desk-piattaforma >/dev/null 2>&1
+  percorso="$(command -v "$b" 2>/dev/null)" || continue
+  if inSnap "$percorso"; then
+    profilo="$HOME/snap/$(basename "$b" -browser)/common/desk-piattaforma"
+  else
+    profilo="${XDG_DATA_HOME:-$HOME/.local/share}/desk-piattaforma/$b"
   fi
+  mkdir -p "$profilo"
+  suX=()
+  [ -n "${DISPLAY:-}" ] && suX=(--ozone-platform=x11)
+  exec "$b" --user-data-dir="$profilo" --no-first-run --no-default-browser-check "${suX[@]}" --class=desk-piattaforma --app="$URL" >/dev/null 2>&1
 done
 exec xdg-open "$URL"
