@@ -9,10 +9,11 @@
 // proposta e la registrazione. Il riepilogo dell'ora su Telegram conta le operazioni e i rifiuti del controllore, ma
 // non i segnali che il gestore ha scartato: qui si vedono tutti, uno per riga.
 import { ambienteNasdaq } from "../src/nasdaq.ts";
-import { giornoLocale, oraLocale } from "../src/orologio.ts";
+import { oraLocale } from "../src/orologio.ts";
 import { ambienteDi, dirEventi } from "../src/percorsi.ts";
 import { type Evento, leggiEventi } from "../src/registro.ts";
 import { caricaRegole } from "../src/regole.ts";
+import { giornoDaGuardare } from "./giorno.ts";
 
 const argomenti = process.argv.slice(2);
 const nasdaq = argomenti[0] === "nasdaq";
@@ -25,7 +26,9 @@ if (argomenti.some((a) => a !== "nasdaq" && a !== giornoChiesto)) {
 
 const regole = caricaRegole();
 const { fuso } = regole.orari;
-const giorno = giornoChiesto ?? giornoLocale(new Date(), fuso);
+const scelto = giornoChiesto ? { giorno: giornoChiesto, nota: null } : giornoDaGuardare(fuso, regole.orari.borsa);
+const giorno = scelto.giorno;
+if (scelto.nota) console.log(scelto.nota);
 const cartella = dirEventi(ambienteDi("replay", "automatica"));
 const eventi = leggiEventi(cartella, giorno);
 const nome = nasdaq ? "del Nasdaq" : "di Milano";

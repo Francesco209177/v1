@@ -20,6 +20,7 @@ import { FERMA_DOPO_MS, FonteSalvata, validaBarre } from "../src/prezzi.ts";
 import { leggiEventi } from "../src/registro.ts";
 import { caricaRegole } from "../src/regole.ts";
 import type { Barra } from "../src/tipi.ts";
+import { giornoDaGuardare } from "./giorno.ts";
 
 const MINUTO = 60_000;
 /** Un minuto finito da più di così e non ancora arrivato è un ritardo della fonte, non un'attesa normale. */
@@ -38,7 +39,9 @@ if (argomenti.some((a) => a !== "nasdaq" && a !== giornoChiesto)) {
 
 const regole = caricaRegole();
 const { fuso, apertura, chiusura } = regole.orari;
-const giorno = giornoChiesto ?? giornoLocale(new Date(), fuso);
+const scelto = giornoChiesto ? { giorno: giornoChiesto, nota: null } : giornoDaGuardare(fuso, regole.orari.borsa);
+const giorno = scelto.giorno;
+if (scelto.nota) console.log(scelto.nota);
 const ambiente = ambienteDi("replay", "automatica");
 const eventi = leggiEventi(dirEventi(ambiente), giorno);
 if (!eventi.length) {

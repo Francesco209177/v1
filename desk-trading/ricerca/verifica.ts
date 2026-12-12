@@ -27,6 +27,7 @@ import { leggiEventi } from "../src/registro.ts";
 import { caricaRegole, type Regola } from "../src/regole.ts";
 import type { Barra, Verso } from "../src/tipi.ts";
 import { USCITE } from "./candidate.ts";
+import { giornoDaGuardare } from "./giorno.ts";
 
 const MINUTO = 60_000;
 /** Una stima MINIMA di quanto costa dal vero un'operazione (entrata più uscita): lo 0,1% dell'importo. Come nello studio. */
@@ -44,7 +45,9 @@ if (argomenti.some((a) => a !== "nasdaq" && a !== giornoChiesto)) {
 const regole = caricaRegole();
 const { fuso, apertura, chiusura, intervallo } = regole.orari;
 const { limiti } = regole;
-const giorno = giornoChiesto ?? giornoLocale(new Date(), fuso);
+const scelto = giornoChiesto ? { giorno: giornoChiesto, nota: null } : giornoDaGuardare(fuso, regole.orari.borsa);
+const giorno = scelto.giorno;
+if (scelto.nota) console.log(scelto.nota);
 const ambiente = ambienteDi("replay", "automatica");
 const eventi = leggiEventi(dirEventi(ambiente), giorno);
 const nome = nasdaq ? "del Nasdaq" : "di Milano";

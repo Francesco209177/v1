@@ -95,6 +95,28 @@ Cambia solo la parte «Regole d'ingresso e d'uscita» del file delle regole: tit
 Prima salva una copia delle regole che c'erano (in `~/.desk-trading/regole-di-prima/`), e non scrive niente se il desk
 non capisce le regole nuove. Poi «bun run storico» le rigioca col desk vero.
 
+## La settimana delle due prove
+
+```
+bun ricerca/settimana.ts               # Milano e Nasdaq: la settimana di oggi (se non c'è ancora niente, quella prima)
+bun ricerca/settimana.ts 2026-12-09    # la settimana di quel giorno
+```
+
+Una riga per giorno e per desk: operazioni chiuse, vinte e risultato, gli stessi numeri della piattaforma (col parere
+del gestore, con le chiusure a mano, senza costi). Poi il totale della settimana e quello dall'inizio della prova. In
+fondo a ogni riga dice com'è andata la giornata: «regolare», oppure **acceso tardi** (e a che ora: i segnali di prima il
+desk non li ha visti), **riavviato** a seduta aperta, **spento prima della chiusura**, **chiuse a mano** dalla
+piattaforma, desk spento tutto il giorno. Legge solo i registri delle due prove.
+
+Quando lo studio della giornata dà per le regole di adesso numeri molto diversi dalla verifica, di solito è perché il
+desk è stato acceso tardi: lo studio guarda tutti i prezzi del giorno, la verifica parte dai segnali che il desk ha
+visto, cioè solo quelli da quando è partito.
+
+## Senza data, nel fine settimana
+
+`verifica.ts`, `oggi.ts` e `prezzi-fermi.ts` senza data guardano oggi; se oggi la borsa è chiusa (sabato, domenica,
+festa) guardano l'ultima seduta, e lo scrivono nella prima riga.
+
 ## Perché tanti «prezzo fermo» nella prova automatica
 
 ```
