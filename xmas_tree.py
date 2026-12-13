@@ -392,7 +392,7 @@ def audio_test(custom=None):
 class Music:
     def __init__(self, custom=None, enabled=True, start=None, end=None):
         self.custom, self.enabled = custom, enabled
-        self.start, self.end = start, end
+        self.t_start, self.t_end = start, end
         self.status = "audio off" if not enabled else "synthesizing..."
         self.stop_ev = threading.Event()
         self.proc = self.syn = None
@@ -491,7 +491,7 @@ class Music:
                 self.status = "winsound (loop)"
                 self.stop_ev.wait()
                 return
-            cands = player_candidates(path, self.start, self.end)
+            cands = player_candidates(path, self.t_start, self.t_end)
             if not cands:
                 self.status = ("per gli URL servono mpv + yt-dlp" if is_url(path)
                                else "nessun player (paplay/aplay/ffplay/mpv)")
