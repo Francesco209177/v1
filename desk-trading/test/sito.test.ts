@@ -19,6 +19,7 @@ import {
   indirizzoDi,
   leggiComando,
   leggiSegretiSito,
+  leggiOgni15,
   LINK_AL_MASSIMO,
   riassuntoDa,
   repoDa,
@@ -77,7 +78,10 @@ function riassuntoFinto() {
 function banco(oltre: { fallisce?: () => boolean } = {}) {
   const cartella = cartellaNuova();
   const fileCodici = join(cartella, "codici.json");
+  const fileOgni15 = join(cartella, "ogni15.json");
   const mandati: string[] = [];
+  const zitti: string[] = [];
+  const cancellati: number[] = [];
   const pubblicate: Busta[] = [];
   let adesso = INIZIO;
   let byte = 0;
@@ -99,13 +103,23 @@ function banco(oltre: { fallisce?: () => boolean } = {}) {
     },
     riassunto: riassuntoFinto,
     fileCodici,
+    fileOgni15,
+    messaggi: {
+      async mandaZitto(testo) {
+        zitti.push(testo);
+        return 100 + zitti.length;
+      },
+      async cancella(id) {
+        cancellati.push(id);
+      },
+    },
     indirizzo: "https://utente.github.io/risultati/",
     adesso: () => adesso,
     fuso: "Europe/Rome",
     // codici diversi a ogni richiesta, ma ripetibili
     casuale: (n) => new Uint8Array(n).fill(++byte),
   });
-  return { sito, mandati, pubblicate, fileCodici, cartella, avanza: (ms: number) => (adesso += ms), ultima: () => pubblicate.at(-1)! };
+  return { sito, mandati, zitti, cancellati, pubblicate, fileCodici, fileOgni15, cartella, avanza: (ms: number) => (adesso += ms), ultima: () => pubblicate.at(-1)! };
 }
 
 describe("La busta", () => {
@@ -152,8 +166,10 @@ describe("Il riassunto", () => {
 
 describe("Il bot del sito", () => {
   test("capisce i comandi, anche scritti alla buona", () => {
-    expect(leggiComando("/codice")).toEqual({ tipo: "codice", minuti: 30 });
-    expect(leggiComando("codice")).toEqual({ tipo: "codice", minuti: 30 });
+    expect(leggiComando("/codice")).toEqual({ tipo: "codice", minuti: 15 });
+    expect(leggiComando("codice")).toEqual({ tipo: "codice", minuti: 15 });
+    expect(leggiComando("/ogni15")).toEqual({ tipo: "ogni15" });
+    expect(leggiComando("/ogni 15")).toEqual({ tipo: "ogni15" });
     expect(leggiComando("/codice 60")).toEqual({ tipo: "codice", minuti: 60 });
     expect(leggiComando("/codice@IlMioBot 5")).toEqual({ tipo: "codice", minuti: 5 });
     expect(leggiComando("/codice 2h")).toEqual({ tipo: "codice", minuti: 120 });
@@ -168,11 +184,11 @@ describe("Il bot del sito", () => {
     const b = banco();
     await b.sito.comando("/codice");
     expect(b.mandati).toHaveLength(1);
-    expect(b.mandati[0]).toContain("vale fino alle 15:30 (30 minuti)");
+    expect(b.mandati[0]).toContain("vale fino alle 15:15 (15 minuti)");
     expect(b.mandati[0]).toContain("https://utente.github.io/risultati/#");
     const codice = codiceDalTesto(b.mandati[0]!)!;
     const aperta = await apri(b.ultima(), codice);
-    expect(aperta?.fino).toBe(INIZIO + 30 * MINUTO);
+    expect(aperta?.fino).toBe(INIZIO + 15 * MINUTO);
     expect(aperta?.dati.desk[0].nome).toBe("Milano");
     // il codice sta in un file leggibile solo da me
     expect(statSync(b.fileCodici).mode & 0o777).toBe(0o600);
@@ -184,6 +200,54 @@ describe("Il bot del sito", () => {
     // tutti e due aprono la busta nuova
     expect(await apri(b.ultima(), codice)).not.toBeNull();
     expect(await apri(b.ultima(), secondo)).not.toBeNull();
+  });
+
+  test("/ogni15: un link nuovo ogni quarto d'ora, senza suono; quello di prima si cancella e muore poco dopo", async () => {
+    const b = banco();
+    await b.sito.comando("/ogni15");
+    // il primo arriva subito, col suono, e spiega cosa succede
+    expect(b.mandati).toHaveLength(1);
+    expect(b.mandati[0]).toContain("ogni 15 minuti");
+    expect(b.mandati[0]).toContain("Link fino alle 15:17 (il prossimo arriva alle 15:15)");
+    const primo = codiceDalTesto(b.mandati[0]!)!;
+    expect(await apri(b.ultima(), primo)).not.toBeNull();
+    await b.sito.comando("/ogni15");
+    expect(b.mandati.at(-1)).toContain("già accesi");
+
+    // il giro arriva qualche secondo dopo il quarto: i quarti restano fissi
+    b.avanza(15 * MINUTO + 20_000);
+    await b.sito.giro();
+    expect(b.zitti).toHaveLength(1);
+    expect(b.zitti[0]).toContain("Link fino alle 15:32 (il prossimo arriva alle 15:30)");
+    expect(b.zitti[0]).not.toContain("Fatto");
+    expect(b.cancellati).toEqual([1]);
+    const secondo = codiceDalTesto(b.zitti[0]!)!;
+    // per due minuti valgono tutti e due, poi solo il nuovo
+    expect(await apri(b.ultima(), primo)).not.toBeNull();
+    expect(await apri(b.ultima(), secondo)).not.toBeNull();
+    b.avanza(2 * MINUTO);
+    await b.sito.giro();
+    expect(await apri(b.ultima(), primo)).toBeNull();
+    expect(await apri(b.ultima(), secondo)).not.toBeNull();
+    expect(b.zitti).toHaveLength(1);
+
+    // col PC spento per un'ora si riparte da adesso, con un link solo
+    b.avanza(60 * MINUTO);
+    await b.sito.giro();
+    expect(b.zitti).toHaveLength(2);
+    expect(b.cancellati).toEqual([1, 101]);
+    expect(leggiOgni15(b.fileOgni15)).toMatchObject({ acceso: true, messaggio: 102 });
+
+    await b.sito.comando("/stato");
+    expect(b.mandati.at(-1)).toContain("Link ogni 15 minuti: acceso");
+    await b.sito.comando("/basta");
+    expect(b.mandati.at(-1)).toContain("Fermati anche i link ogni 15 minuti");
+    expect(b.cancellati).toEqual([1, 101, 102]);
+    expect(leggiOgni15(b.fileOgni15).acceso).toBe(false);
+    expect(b.ultima().chiavi).toEqual([]);
+    b.avanza(30 * MINUTO);
+    await b.sito.giro();
+    expect(b.zitti).toHaveLength(2);
   });
 
   test("un link scaduto non apre quello che si pubblica dopo; quando muore l'ultimo resta la busta vuota", async () => {

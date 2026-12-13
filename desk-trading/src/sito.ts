@@ -1,11 +1,12 @@
 // Il sito dei risultati: il PC pubblica su GitHub un riassunto delle due prove, chiuso a chiave. Si apre solo con un
-// codice che chiedi al bot del sito su Telegram: ogni richiesta ne fa uno nuovo, che vale per poco e poi muore.
+// codice che chiedi al bot del sito su Telegram (/codice), o che il bot ti manda da solo ogni 15 minuti (/ogni15): ogni
+// codice è nuovo, vale per poco e poi muore.
 //
 //   bun run sito github <utente/repository>   il repository del sito e il token per scriverci (una volta sola)
 //   bun run sito bot                          il bot di Telegram del sito (una volta sola)
 //   bun run sito                              acceso in questo terminale (Ctrl-C per spegnere)
 //   bun run sito accendi | spegni | stato | riavvia    come servizio, parte da solo a ogni avvio del PC
-//   bun run sito basta                        chiude subito tutti i link aperti
+//   bun run sito basta                        chiude subito tutti i link aperti e ferma quelli ogni 15 minuti
 //
 // Il sito legge e basta: niente ordini, niente conti. Sopra ci sono solo i conti delle prove (risultato, posizioni,
 // operazioni), cifrati: le candele e i prezzi della fonte restano sul PC.
@@ -21,8 +22,11 @@ import { ErroreTelegram, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVer
 import { prendiLucchetto } from "./vivo.ts";
 
 const MINUTO = 60_000;
-/** Un link vale mezz'ora, se non dici altro: «/codice 60» lo fa valere un'ora. */
-export const MINUTI_DI_SOLITO = 30;
+/** Un link vale un quarto d'ora, se non dici altro: «/codice 60» lo fa valere un'ora. */
+export const MINUTI_DI_SOLITO = 15;
+/** Con /ogni15 arriva un link nuovo ogni quarto d'ora; ognuno resta buono due minuti in più, così chi guarda non resta al buio. */
+export const OGNI15_MS = 15 * MINUTO;
+export const SOVRAPPOSIZIONE_MS = 2 * MINUTO;
 export const MINUTI_AL_MASSIMO = 24 * 60;
 /** Oltre, il bot non ne apre altri: prima si chiudono con /basta. */
 export const LINK_AL_MASSIMO = 10;
@@ -41,6 +45,7 @@ export const casaSito = (ambiente: Record<string, string | undefined> = process.
 export const fileSegretiSito = (casa = casaSito()) => join(casa, "segreti.json");
 export const fileCodici = (casa = casaSito()) => join(casa, "codici.json");
 export const fileLucchettoSito = (casa = casaSito()) => join(casa, "sito.lock");
+export const fileOgni15 = (casa = casaSito()) => join(casa, "ogni15.json");
 
 interface FileSegretiSito {
   telegram_token?: string;
@@ -146,6 +151,28 @@ export function codiciValidi(adesso: number, file = fileCodici()): Codice[] {
 
 export function salvaCodici(lista: Codice[], file = fileCodici()): void {
   scriviPrivato(file, `${JSON.stringify(lista)}\n`);
+}
+
+/** Il link ogni quarto d'ora: se è acceso, quando arriva il prossimo, e il messaggio di quello di adesso (da cancellare). */
+export interface Ogni15 {
+  acceso: boolean;
+  prossimo: number;
+  messaggio: number | null;
+}
+
+const SPENTO: Ogni15 = { acceso: false, prossimo: 0, messaggio: null };
+
+export function leggiOgni15(file = fileOgni15()): Ogni15 {
+  try {
+    const x = JSON.parse(readFileSync(file, "utf8")) as Partial<Ogni15>;
+    return { acceso: x.acceso === true, prossimo: Number.isFinite(x.prossimo) ? Number(x.prossimo) : 0, messaggio: Number.isInteger(x.messaggio) ? Number(x.messaggio) : null };
+  } catch {
+    return SPENTO;
+  }
+}
+
+export function salvaOgni15(stato: Ogni15, file = fileOgni15()): void {
+  scriviPrivato(file, `${JSON.stringify(stato)}\n`);
 }
 
 // ───────────────────────────── la busta
@@ -350,9 +377,9 @@ export async function aggiornaPagina(g: GitHub, repo: string, sorgente?: string)
 
 // ───────────────────────────── il bot e il giro
 
-export type Comando = { tipo: "codice"; minuti: number } | { tipo: "basta" } | { tipo: "stato" } | { tipo: "aiuto"; capito: boolean };
+export type Comando = { tipo: "codice"; minuti: number } | { tipo: "ogni15" } | { tipo: "basta" } | { tipo: "stato" } | { tipo: "aiuto"; capito: boolean };
 
-/** /codice, /codice 60, /codice 2h, /basta, /stato. Il resto riceve l'aiuto. */
+/** /codice, /codice 60, /codice 2h, /ogni15, /basta, /stato. Il resto riceve l'aiuto. */
 export function leggiComando(testo: string): Comando {
   const t = testo.trim().toLowerCase().replace(/^\/(\w+)@\w+/, "/$1");
   const codice = /^\/?(?:codice|link|sito)(?:\s+(\d+)\s*(m|min|minuti|h|ora|ore)?)?$/.exec(t);
@@ -360,7 +387,8 @@ export function leggiComando(testo: string): Comando {
     const n = codice[1] ? Number(codice[1]) * (/^(h|ora|ore)$/.test(codice[2] ?? "") ? 60 : 1) : MINUTI_DI_SOLITO;
     return { tipo: "codice", minuti: Math.min(Math.max(n, 1), MINUTI_AL_MASSIMO) };
   }
-  if (/^\/?(basta|chiudi|chiudili)$/.test(t)) return { tipo: "basta" };
+  if (/^\/?(ogni\s*15|ogni15minuti|automatico)$/.test(t)) return { tipo: "ogni15" };
+  if (/^\/?(basta|chiudi|chiudili|stop)$/.test(t)) return { tipo: "basta" };
   if (/^\/?stato$/.test(t)) return { tipo: "stato" };
   return { tipo: "aiuto", capito: /^\/?(start|aiuto|help)$/.test(t) };
 }
@@ -370,7 +398,8 @@ const AIUTO = [
   "",
   `/codice — un link nuovo, che vale ${MINUTI_DI_SOLITO} minuti`,
   "/codice 60 — lo stesso, per 60 minuti (al massimo 24 ore: /codice 24h)",
-  "/basta — chiude subito tutti i link",
+  "/ogni15 — un link nuovo ogni 15 minuti, da solo e senza suono, finché non scrivi /basta",
+  "/basta — chiude subito tutti i link e ferma quelli ogni 15 minuti",
   "/stato — quali link sono aperti",
 ].join("\n");
 
@@ -383,6 +412,10 @@ export interface OpzioniSito {
   adesso: () => number;
   /** il fuso in cui scrivere le ore nei messaggi */
   fuso: string;
+  /** il link ogni quarto d'ora: dove sta scritto se è acceso */
+  fileOgni15: string;
+  /** i link ogni quarto d'ora arrivano senza suono, e quello di prima si cancella: in chat resta solo quello buono */
+  messaggi?: { mandaZitto(testo: string): Promise<number | null>; cancella(id: number): Promise<void> };
   casuale?: (n: number) => Uint8Array;
   di?: (riga: string) => void;
 }
@@ -439,11 +472,36 @@ export class Sito {
    */
   async giro(): Promise<void> {
     const adesso = this.o.adesso();
+    const ogni15 = leggiOgni15(this.o.fileOgni15);
+    if (ogni15.acceso && adesso >= ogni15.prossimo) await this.ruota(adesso, ogni15, true);
     const codici = codiciValidi(adesso, this.o.fileCodici);
     const cambiati = codici.map((c) => c.codice).join(",") !== this.firma;
     // Una pubblicazione fallita non cambia né la firma né l'ora dell'ultima: al giro dopo si riprova da sé.
     const daAggiornare = codici.length > 0 && adesso - this.ultima >= OGNI_MS;
     if (cambiati || daAggiornare) await this.pubblica();
+  }
+
+  /**
+   * Il link del quarto d'ora: uno nuovo, buono fino al prossimo più due minuti. I quarti restano fissi (15:00, 15:15…)
+   * anche se il giro arriva qualche secondo dopo; se il PC era spento si riparte da adesso.
+   */
+  private async ruota(adesso: number, prima: Ogni15, zitto: boolean): Promise<void> {
+    const base = prima.acceso && adesso - prima.prossimo < OGNI15_MS ? prima.prossimo : adesso;
+    const prossimo = base + OGNI15_MS;
+    const nuovo: Codice = { codice: nuovoCodice(this.o.casuale), fino: prossimo + SOVRAPPOSIZIONE_MS, creato: adesso };
+    salvaCodici([...codiciValidi(adesso, this.o.fileCodici), nuovo], this.o.fileCodici);
+    // Prima di pubblicare si segna il prossimo: se GitHub è lento, il giro dopo non ne fa un altro.
+    salvaOgni15({ ...prima, acceso: true, prossimo }, this.o.fileOgni15);
+    const ok = await this.pubblica();
+    const testo = [
+      ...(zitto ? [] : ["Fatto: da adesso ti mando un link nuovo ogni 15 minuti, senza suono, e cancello quello di prima. Per fermarli: /basta", ""]),
+      `🔑 Link fino alle ${this.ora(nuovo.fino)} (il prossimo arriva alle ${this.ora(prossimo)}):`,
+      `${this.o.indirizzo}#${nuovo.codice}`,
+      ...(ok ? [] : ["", "GitHub adesso non risponde: il link funziona appena il sito si aggiorna."]),
+    ].join("\n");
+    const id = zitto && this.o.messaggi ? await this.o.messaggi.mandaZitto(testo) : await this.o.telegram.manda(testo);
+    if (prima.messaggio !== null) await this.o.messaggi?.cancella(prima.messaggio).catch(() => undefined);
+    salvaOgni15({ acceso: true, prossimo, messaggio: id }, this.o.fileOgni15);
   }
 
   /** Un messaggio arrivato dalla tua chat. */
@@ -456,18 +514,33 @@ export class Sito {
     }
     if (c.tipo === "stato") {
       const codici = codiciValidi(adesso, this.o.fileCodici);
+      const ogni15 = leggiOgni15(this.o.fileOgni15);
       const quando = this.ultima ? `Ultimo aggiornamento del sito alle ${this.ora(this.ultima)}.` : "Il sito non è ancora stato aggiornato da quando è acceso.";
-      await this.o.telegram.manda(codici.length ? `Link aperti: ${codici.length}, fino alle ${codici.map((x) => this.ora(x.fino)).join(", ")}. ${quando}` : `Nessun link aperto: il sito non si legge. ${quando}`);
+      const giro = ogni15.acceso ? ` Link ogni 15 minuti: acceso, il prossimo alle ${this.ora(ogni15.prossimo)}.` : "";
+      await this.o.telegram.manda(`${codici.length ? `Link aperti: ${codici.length}, fino alle ${codici.map((x) => this.ora(x.fino)).join(", ")}.` : "Nessun link aperto: il sito non si legge."}${giro} ${quando}`);
+      return;
+    }
+    if (c.tipo === "ogni15") {
+      const ogni15 = leggiOgni15(this.o.fileOgni15);
+      if (ogni15.acceso) {
+        await this.o.telegram.manda(`I link ogni 15 minuti sono già accesi: il prossimo arriva alle ${this.ora(ogni15.prossimo)}. Per fermarli: /basta`);
+        return;
+      }
+      await this.ruota(adesso, SPENTO, false);
       return;
     }
     if (c.tipo === "basta") {
       const quanti = codiciValidi(adesso, this.o.fileCodici).length;
+      const ogni15 = leggiOgni15(this.o.fileOgni15);
       salvaCodici([], this.o.fileCodici);
+      salvaOgni15(SPENTO, this.o.fileOgni15);
+      if (ogni15.messaggio !== null) await this.o.messaggi?.cancella(ogni15.messaggio).catch(() => undefined);
       const ok = await this.pubblica();
+      const fermo = ogni15.acceso ? " Fermati anche i link ogni 15 minuti." : "";
       await this.o.telegram.manda(
         quanti === 0
-          ? "Non c'era nessun link aperto. Il sito non si legge."
-          : `🔒 ${quanti === 1 ? "Chiuso l'unico link" : `Chiusi ${quanti} link`}: il sito non si legge più con nessuno${ok ? "" : " (appena GitHub risponde)"}. Il prossimo /codice ne apre uno nuovo.`,
+          ? `Non c'era nessun link aperto. Il sito non si legge.${fermo}`
+          : `🔒 ${quanti === 1 ? "Chiuso l'unico link" : `Chiusi ${quanti} link`}: il sito non si legge più con nessuno${ok ? "" : " (appena GitHub risponde)"}.${fermo} Il prossimo /codice ne apre uno nuovo.`,
       );
       return;
     }
@@ -660,15 +733,28 @@ export async function aspettaChat(chiama: Trasporto, sec: number): Promise<strin
 /** Chiude tutti i link dal PC. Il sito acceso se ne accorge al suo prossimo giro e pubblica la busta vuota. */
 function basta(): void {
   const quanti = codiciValidi(Date.now()).length;
+  const ogni15 = leggiOgni15().acceso;
   salvaCodici([]);
-  console.log(quanti ? `Chiusi ${quanti} link: entro mezzo minuto il sito acceso pubblica la busta vuota.` : "Non c'era nessun link aperto.");
+  salvaOgni15(SPENTO);
+  const fermo = ogni15 ? " Fermati anche i link ogni 15 minuti." : "";
+  console.log(quanti ? `Chiusi ${quanti} link: entro mezzo minuto il sito acceso pubblica la busta vuota.${fermo}` : `Non c'era nessun link aperto.${fermo}`);
 }
 
 async function avvia(): Promise<void> {
   const segreti = leggiSegretiSito();
   if (!prendiLucchetto(fileLucchettoSito())) throw new Error("Il sito è già acceso (in un terminale o come servizio): «bun run sito stato».");
   const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const telegram = new Telegram(trasportoVero(segreti.telegram), segreti.chat, new OrologioVero());
+  const trasporto = trasportoVero(segreti.telegram);
+  const telegram = new Telegram(trasporto, segreti.chat, new OrologioVero());
+  const messaggi: OpzioniSito["messaggi"] = {
+    async mandaZitto(testo) {
+      const m = (await trasporto("sendMessage", { chat_id: segreti.chat, text: testo, disable_web_page_preview: true, disable_notification: true }).catch(() => null)) as { message_id?: number } | null;
+      return typeof m?.message_id === "number" ? m.message_id : null;
+    },
+    async cancella(id) {
+      await trasporto("deleteMessage", { chat_id: segreti.chat, message_id: id }).catch(() => undefined);
+    },
+  };
   const g = gitHub(segreti.repo, segreti.github);
   const chiudi = () => rmSync(fileLucchettoSito(), { force: true });
   process.on("SIGINT", () => {
@@ -691,6 +777,8 @@ async function avvia(): Promise<void> {
     porta: g,
     riassunto: () => riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica()),
     fileCodici: fileCodici(),
+    fileOgni15: fileOgni15(),
+    messaggi,
     indirizzo: segreti.indirizzo,
     adesso: Date.now,
     fuso,

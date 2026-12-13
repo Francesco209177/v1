@@ -274,9 +274,12 @@ ogni due minuti; sopra ci sono solo i conti (risultato, posizioni aperte, operaz
 le candele e i prezzi della fonte restano sul PC. Da lì non parte nessun ordine e non si tocca nessun conto.
 
 **Come si entra.** Niente password fissa: scrivi `/codice` al bot del sito su Telegram e lui ti manda un link nuovo,
-che vale mezz'ora (`/codice 60` un'ora, al massimo 24 ore). Il codice sta nel link dopo il `#`, una parte che il
-browser non manda mai a GitHub. Dopo l'ora scritta il link muore: chi l'aveva non legge più niente di quello che si
-pubblica dopo. `/basta` chiude subito tutti i link; `/stato` dice quali sono aperti. Il bot risponde solo alla tua chat.
+che vale un quarto d'ora (`/codice 60` un'ora, al massimo 24 ore). Con `/ogni15` il bot te ne manda uno nuovo da solo
+ogni 15 minuti, senza suono, e cancella quello di prima (che resta buono altri due minuti, così chi guarda non resta al
+buio). Il codice è di 22 caratteri a caso, ogni volta diverso: indovinarlo non si può. Sta nel link dopo il `#`, una
+parte che il browser non manda mai a GitHub. Dopo l'ora scritta il link muore: chi l'aveva non legge più niente di
+quello che si pubblica dopo. `/basta` chiude subito tutti i link e ferma quelli ogni 15 minuti; `/stato` dice cosa è
+aperto. Il bot risponde solo alla tua chat.
 
 Cosa il sito non può promettere: chi ha aperto un link ha visto quello che c'era, e può averlo salvato. Un link girato
 a qualcuno vale anche per lui, fino alla sua ora. E il PC dev'essere acceso: è lui che pubblica e che risponde al bot.
