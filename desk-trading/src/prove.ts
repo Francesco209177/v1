@@ -74,7 +74,8 @@ export function accendi(s: Sistema = sistemaVero(), attesaMs = 8000, prove = pro
     s.di("  Se vuoi la prova al suo posto: «bun run spegni», poi di nuovo «bun run prove accendi». Per ora accendo solo il Nasdaq.");
     return false;
   });
-  const giaInTerminale = new Set(daAccendere.filter((p) => lucchettoVivo(p.lucchetto)).map((p) => p.nome));
+  // Il lucchetto lo tiene anche il servizio stesso, quando è già acceso: solo senza servizio attivo è un terminale.
+  const giaInTerminale = new Set(daAccendere.filter((p) => !attivo(s, p.unita) && lucchettoVivo(p.lucchetto)).map((p) => p.nome));
   for (const p of daAccendere) {
     const file = fileDi(s, p);
     mkdirSync(dirname(file), { recursive: true });

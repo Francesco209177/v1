@@ -84,6 +84,17 @@ describe("Accendere, spegnere, vedere, riavviare", () => {
     expect(righe.join("\n")).toContain("bun run spegni");
   });
 
+  test("se il servizio è già acceso, il lucchetto è il suo: non dice «in un terminale»", () => {
+    const { s, righe } = sistema(ATTIVE);
+    const prove = proveDi(s.ambiente);
+    const lucchetto = prove[0]!.lucchetto;
+    require("node:fs").mkdirSync(dirname(lucchetto), { recursive: true });
+    writeFileSync(lucchetto, JSON.stringify({ pid: process.pid }));
+    accendi(s, 0, prove);
+    expect(righe.join("\n")).not.toContain("in un terminale");
+    expect(righe.join("\n")).toContain("Milano: prova automatica ACCESA");
+  });
+
   test("se una prova è già accesa in un terminale, il servizio la prenderà in mano quando la chiudi", () => {
     const { s, righe } = sistema({ "systemctl --user is-active desk-prova": { codice: 3, uscita: "activating" } });
     const prove = proveDi(s.ambiente);
