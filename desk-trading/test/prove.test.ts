@@ -1,0 +1,136 @@
+// Le due prove automatiche come servizi: si accendono da sole, riprovano se all'avvio manca la rete, non pestano i piedi al desk dal vivo.
+import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { accendi, type Prova, proveDi, riavvia, spegni, stato, testoProva } from "../src/prove.ts";
+import { type Eseguito, fileUnita, type Sistema } from "../src/servizio.ts";
+import { cartellaNuova } from "./aiuti.ts";
+
+/** Un Linux finto: ricorda i comandi lanciati e risponde come gli si dice. */
+function sistema(risposte: Record<string, Eseguito> = {}, ambiente: Record<string, string | undefined> = {}) {
+  const lanciati: string[] = [];
+  const righe: string[] = [];
+  const s: Sistema = {
+    piattaforma: "linux",
+    ambiente: { XDG_CONFIG_HOME: cartellaNuova(), HOME: cartellaNuova(), USER: "io", ...ambiente },
+    dove: (comando) => ({ systemctl: "/usr/bin/systemctl", claude: "/home/io/.local/bin/claude" })[comando] ?? null,
+    esegui: (comando) => {
+      const riga = comando.join(" ");
+      lanciati.push(riga);
+      return Object.entries(risposte).find(([inizio]) => riga.startsWith(inizio))?.[1] ?? { codice: 0, uscita: "" };
+    },
+    bun: "/home/io/.bun/bin/bun",
+    progetto: "/home/io/desk-trading",
+    di: (riga) => righe.push(riga),
+  };
+  return { s, lanciati, righe };
+}
+const ATTIVE = { "systemctl --user is-active desk-prova": { codice: 0, uscita: "active" }, "systemctl --user is-enabled desk-prova": { codice: 0, uscita: "enabled" } };
+const unitaScritta = (s: Sistema, p: Prova) => readFileSync(join(dirname(fileUnita(s.ambiente)), p.unita), "utf8");
+
+describe("Il file di ciascuna prova", () => {
+  test("Milano lancia la prova automatica, il Nasdaq la sua; riprovano ogni due minuti senza arrendersi", () => {
+    const { s } = sistema({}, { DESK_MODELLO: "un-modello", DESK_HOME: "/altrove" });
+    const [milano, nasdaq] = proveDi(s.ambiente) as [Prova, Prova];
+    const m = testoProva(s, milano);
+    expect(m).toContain('ExecStart="/home/io/.bun/bin/bun" run src/automatico.ts\n');
+    expect(m).toContain("StartLimitIntervalSec=0\n");
+    expect(m).toContain("RestartSec=120\n");
+    expect(m).toContain("Restart=on-failure\n");
+    expect(m).toContain('Environment="DESK_HOME=/altrove"');
+    expect(m).toContain('Environment="PATH=/home/io/.bun/bin:/home/io/.local/bin:/usr/local/bin:/usr/bin:/bin"');
+    const n = testoProva(s, nasdaq);
+    expect(n).toContain('ExecStart="/home/io/.bun/bin/bun" run src/nasdaq.ts automatico\n');
+    expect(n).toContain('Environment="DESK_MODELLO=un-modello"');
+    // I file di Milano non valgono per il Nasdaq: lui ha i suoi.
+    expect(n).not.toContain("DESK_HOME");
+    expect(`${m}${n}`.toLowerCase()).not.toContain("token");
+  });
+
+  test("ognuna guarda il lucchetto del suo desk", () => {
+    const [milano, nasdaq] = proveDi({ HOME: "/home/io" }) as [Prova, Prova];
+    expect(milano.lucchetto).toBe("/home/io/.desk-trading/desk.lock");
+    expect(nasdaq.lucchetto).toBe("/home/io/.desk-trading-nasdaq/desk.lock");
+  });
+});
+
+describe("Accendere, spegnere, vedere, riavviare", () => {
+  test("accendi: scrive i due servizi, li abilita e controlla che restino accesi", () => {
+    const { s, lanciati, righe } = sistema({ ...ATTIVE, "systemctl --user is-enabled desk-trading": { codice: 1, uscita: "disabled" }, "systemctl --user is-active desk-trading": { codice: 3, uscita: "inactive" }, "loginctl show-user io -p Linger": { codice: 0, uscita: "Linger=no" } });
+    const prove = proveDi(s.ambiente);
+    expect(accendi(s, 0, prove)).toBe(true);
+    for (const p of prove) expect(unitaScritta(s, p)).toContain(`run ${p.comando}`);
+    expect(lanciati.filter((c) => /daemon-reload|enable --now|reset-failed/.test(c))).toEqual([
+      "systemctl --user daemon-reload",
+      "systemctl --user reset-failed desk-prova-milano.service",
+      "systemctl --user enable --now desk-prova-milano.service",
+      "systemctl --user reset-failed desk-prova-nasdaq.service",
+      "systemctl --user enable --now desk-prova-nasdaq.service",
+    ]);
+    expect(righe.join("\n")).toContain("Milano: prova automatica ACCESA");
+    expect(righe.join("\n")).toContain("Nasdaq: prova automatica ACCESA");
+    expect(righe.join("\n")).toContain("loginctl enable-linger"); // lo suggerisce, non lo fa
+    expect(lanciati.some((c) => c.includes("enable-linger"))).toBe(false);
+    expect(righe.join("\n")).toContain("bun run prove riavvia");
+  });
+
+  test("col desk dal vivo acceso come servizio, Milano non si accende: lo dice e accende solo il Nasdaq", () => {
+    const { s, lanciati, righe } = sistema({ ...ATTIVE, "systemctl --user is-enabled desk-trading": { codice: 0, uscita: "enabled" } });
+    const prove = proveDi(s.ambiente);
+    expect(accendi(s, 0, prove)).toBe(false);
+    expect(lanciati).not.toContain("systemctl --user enable --now desk-prova-milano.service");
+    expect(lanciati).toContain("systemctl --user enable --now desk-prova-nasdaq.service");
+    expect(existsSync(join(dirname(fileUnita(s.ambiente)), "desk-prova-milano.service"))).toBe(false);
+    expect(righe.join("\n")).toContain("bun run spegni");
+  });
+
+  test("se una prova è già accesa in un terminale, il servizio la prenderà in mano quando la chiudi", () => {
+    const { s, righe } = sistema({ "systemctl --user is-active desk-prova": { codice: 3, uscita: "activating" } });
+    const prove = proveDi(s.ambiente);
+    // Il lucchetto di Milano è tenuto da un processo vivo: questo stesso test.
+    const lucchetto = prove[0]!.lucchetto;
+    require("node:fs").mkdirSync(dirname(lucchetto), { recursive: true });
+    writeFileSync(lucchetto, JSON.stringify({ pid: process.pid }));
+    accendi(s, 0, prove);
+    expect(righe.join("\n")).toContain("Milano: la prova è già accesa in un terminale");
+    expect(righe.join("\n")).toContain("Nasdaq: il servizio è scritto, ma la prova non resta accesa");
+  });
+
+  test("se una prova esce subito, accendi lo dice e mostra perché", () => {
+    const perche = "REGOLE.md non si può usare così:\n- Titoli: l'elenco è vuoto";
+    const { s, righe } = sistema({ "systemctl --user is-active": { codice: 3, uscita: "activating" }, "journalctl --user": { codice: 0, uscita: perche } });
+    expect(accendi(s, 0, proveDi(s.ambiente))).toBe(false);
+    expect(righe.join("\n")).toContain("la prova non resta accesa");
+    expect(righe.join("\n")).toContain(perche);
+  });
+
+  test("spegni le toglie tutte e due; stato dice di ciascuna; riavvia tocca solo quelle accese come servizio", () => {
+    const { s, lanciati, righe } = sistema({ ...ATTIVE, "journalctl --user": { codice: 0, uscita: "Prova automatica partita." } });
+    const prove = proveDi(s.ambiente);
+    expect(stato(s, prove)).toBe(true);
+    expect(righe).toContain("Milano: prova ACCESA · avvio automatico sì");
+    expect(righe).toContain("Nasdaq: prova ACCESA · avvio automatico sì");
+    expect(riavvia(s, prove)).toBe(true);
+    expect(lanciati).toContain("systemctl --user restart desk-prova-milano.service");
+    expect(spegni(s, prove)).toBe(true);
+    expect(lanciati).toContain("systemctl --user disable --now desk-prova-milano.service");
+    expect(lanciati).toContain("systemctl --user disable --now desk-prova-nasdaq.service");
+
+    const spente = sistema({ "systemctl --user is-active": { codice: 3, uscita: "inactive" }, "systemctl --user is-enabled": { codice: 1, uscita: "disabled" } });
+    expect(stato(spente.s, prove)).toBe(false);
+    expect(spente.righe).toContain("Milano: prova SPENTA · avvio automatico no");
+    expect(riavvia(spente.s, prove)).toBe(true);
+    expect(spente.lanciati.some((c) => c.includes("restart"))).toBe(false);
+  });
+
+  test("dove non c'è systemd non scrive niente e spiega come accendere a mano", () => {
+    const { s, righe } = sistema();
+    s.piattaforma = "darwin";
+    const prove = proveDi(s.ambiente);
+    expect(accendi(s, 0, prove)).toBe(false);
+    expect(spegni(s, prove)).toBe(false);
+    expect(stato(s, prove)).toBe(false);
+    expect(righe.join("\n")).toContain("bun run nasdaq automatico");
+    expect(existsSync(dirname(fileUnita(s.ambiente)))).toBe(false);
+  });
+});

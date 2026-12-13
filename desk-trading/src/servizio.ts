@@ -28,7 +28,7 @@ export const fileUnita = (ambiente: Record<string, string | undefined> = process
   join(ambiente.XDG_CONFIG_HOME || join(homedir(), ".config"), "systemd", "user", NOME);
 
 /** Nei file di systemd «%» introduce una variabile sua e le virgolette chiudono il valore. */
-const pulito = (testo: string) => testo.replaceAll("%", "%%").replaceAll('"', '\\"');
+export const pulito = (testo: string) => testo.replaceAll("%", "%%").replaceAll('"', '\\"');
 
 export interface DatiUnita {
   /** il percorso completo di bun */
@@ -39,29 +39,67 @@ export interface DatiUnita {
   variabili?: Record<string, string>;
 }
 
-export function testoUnita(d: DatiUnita): string {
+/** Quello che cambia da un servizio all'altro: cosa lancia e come si presenta. */
+export interface Unita {
+  /** la riga di commento in cima: chi l'ha scritto e come si cambia */
+  nota: string;
+  descrizione: string;
+  /** quello che viene dopo «bun run» */
+  comando: string;
+  /**
+   * Senza limite systemd riprova per sempre, ogni «attesaSec» secondi: serve a chi all'accensione del computer può
+   * trovare la rete non ancora pronta. Col limite, cinque partenze fallite in dieci minuti e si ferma.
+   */
+  senzaLimite?: boolean;
+  attesaSec?: number;
+}
+
+export function testoServizio(d: DatiUnita, u: Unita): string {
   return [
-    "# Scritto da «bun run accendi». Per cambiarlo: «bun run spegni», poi di nuovo «bun run accendi».",
+    `# ${u.nota}`,
     "[Unit]",
-    "Description=Desk di trading simulato (solo portafoglio simulato, nessun conto)",
-    // Cinque partenze fallite in dieci minuti e systemd si ferma: di solito manca qualcosa in REGOLE.md o nei segreti.
-    "StartLimitIntervalSec=600",
-    "StartLimitBurst=5",
+    `Description=${u.descrizione}`,
+    ...(u.senzaLimite
+      ? ["StartLimitIntervalSec=0"]
+      : [
+          // Cinque partenze fallite in dieci minuti e systemd si ferma: di solito manca qualcosa in REGOLE.md o nei segreti.
+          "StartLimitIntervalSec=600",
+          "StartLimitBurst=5",
+        ]),
     "",
     "[Service]",
     "Type=simple",
     `WorkingDirectory=${d.progetto.replaceAll("%", "%%")}`,
-    `ExecStart="${pulito(d.bun)}" run src/vivo.ts`,
+    `ExecStart="${pulito(d.bun)}" run ${u.comando}`,
     `Environment="PATH=${pulito(d.percorso)}"`,
     ...Object.entries(d.variabili ?? {}).map(([nome, valore]) => `Environment="${nome}=${pulito(valore)}"`),
     "Restart=on-failure",
-    "RestartSec=60",
+    `RestartSec=${u.attesaSec ?? 60}`,
     "",
     "[Install]",
     "WantedBy=default.target",
     "",
   ].join("\n");
 }
+
+export function testoUnita(d: DatiUnita): string {
+  return testoServizio(d, {
+    nota: "Scritto da «bun run accendi». Per cambiarlo: «bun run spegni», poi di nuovo «bun run accendi».",
+    descrizione: "Desk di trading simulato (solo portafoglio simulato, nessun conto)",
+    comando: "src/vivo.ts",
+  });
+}
+
+/** Le cartelle dove un servizio cerca bun, claude e i comandi di sistema. */
+export function percorsoServizio(s: Pick<Sistema, "bun" | "dove">): string {
+  const claude = s.dove("claude");
+  const cartelle = [dirname(s.bun), claude ? dirname(claude) : null, "/usr/local/bin", "/usr/bin", "/bin"].filter((c): c is string => Boolean(c));
+  return [...new Set(cartelle)].join(delimiter);
+}
+
+/** Le variabili del desk impostate adesso, da portare nel servizio. Mai segreti. */
+export const variabiliServizio = (ambiente: Record<string, string | undefined>): Record<string, string> =>
+  Object.fromEntries(VARIABILI.filter((v) => ambiente[v]).map((v) => [v, ambiente[v]!]));
 
 export interface Sistema {
   piattaforma: string;
@@ -74,7 +112,7 @@ export interface Sistema {
   di: (riga: string) => void;
 }
 
-const sistemaVero = (): Sistema => ({
+export const sistemaVero = (): Sistema => ({
   piattaforma: process.platform,
   ambiente: process.env,
   dove: (comando) => Bun.which(comando),
@@ -84,7 +122,7 @@ const sistemaVero = (): Sistema => ({
   di: (riga) => console.log(riga),
 });
 
-const sc = (...argomenti: string[]) => ["systemctl", "--user", ...argomenti];
+export const sc = (...argomenti: string[]) => ["systemctl", "--user", ...argomenti];
 
 /** Senza systemd dell'utente non c'è servizio: lo dice e spiega come accendere a mano. */
 function pronto(s: Sistema): boolean {
@@ -103,11 +141,9 @@ export function accendi(s: Sistema = sistemaVero(), attesaMs = 4000): boolean {
   if (!pronto(s)) return false;
   const claude = s.dove("claude");
   if (!claude) s.di("Attenzione: non trovo «claude» nel PATH. Senza, analista e gestore non rispondono e ogni segnale viene scartato.");
-  const cartelle = [dirname(s.bun), claude ? dirname(claude) : null, "/usr/local/bin", "/usr/bin", "/bin"].filter((c): c is string => Boolean(c));
-  const variabili = Object.fromEntries(VARIABILI.filter((v) => s.ambiente[v]).map((v) => [v, s.ambiente[v]!]));
   const file = fileUnita(s.ambiente);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, testoUnita({ bun: s.bun, progetto: s.progetto, percorso: [...new Set(cartelle)].join(delimiter), variabili }));
+  writeFileSync(file, testoUnita({ bun: s.bun, progetto: s.progetto, percorso: percorsoServizio(s), variabili: variabiliServizio(s.ambiente) }));
   s.esegui(sc("daemon-reload"));
   s.esegui(sc("reset-failed", NOME));
   const avvio = s.esegui(sc("enable", "--now", NOME));

@@ -1,0 +1,173 @@
+// Le due prove automatiche come servizi di Linux: partono da sole quando entri nel computer e vanno avanti giorno dopo
+// giorno, Milano e Nasdaq ognuna per conto suo. bun run prove accendi | spegni | stato | riavvia
+//
+// È la stessa prova di «bun run automatico» e «bun run nasdaq automatico», col portafoglio di prova: niente conti veri.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { lucchettoVivo } from "./lucchetto.ts";
+import { ambienteNasdaq } from "./nasdaq.ts";
+import { fileLucchetto } from "./percorsi.ts";
+import { fileUnita, percorsoServizio, type Sistema, sc, sistemaVero, testoServizio, variabiliServizio } from "./servizio.ts";
+
+export interface Prova {
+  nome: string;
+  unita: string;
+  /** dopo «bun run» */
+  comando: string;
+  /** il lucchetto del suo desk: se è preso, la prova (o il desk) gira già in un terminale */
+  lucchetto: string;
+  /** le variabili del desk che valgono per lei: al Nasdaq quelle dei file di Milano non vanno passate */
+  variabili: (ambiente: Record<string, string | undefined>) => Record<string, string>;
+}
+
+/** Il servizio del desk dal vivo: usa lo stesso bot e lo stesso portafoglio di Milano, quindi non può girare insieme. */
+const VIVO = "desk-trading.service";
+
+export function proveDi(ambiente: Record<string, string | undefined>): Prova[] {
+  const casa = ambiente.HOME || homedir();
+  const soloComuni = (a: Record<string, string | undefined>) => {
+    const { DESK_HOME: _h, DESK_REGOLE: _r, DESK_DATI: _d, ...resto } = variabiliServizio(a);
+    return resto;
+  };
+  return [
+    { nome: "Milano", unita: "desk-prova-milano.service", comando: "src/automatico.ts", lucchetto: fileLucchetto(ambiente.DESK_HOME || join(casa, ".desk-trading")), variabili: variabiliServizio },
+    { nome: "Nasdaq", unita: "desk-prova-nasdaq.service", comando: "src/nasdaq.ts automatico", lucchetto: fileLucchetto(ambienteNasdaq({}, casa).DESK_HOME), variabili: soloComuni },
+  ];
+}
+
+const fileDi = (s: Sistema, p: Prova) => join(dirname(fileUnita(s.ambiente)), p.unita);
+
+export function testoProva(s: Pick<Sistema, "bun" | "progetto" | "dove" | "ambiente">, p: Prova): string {
+  return testoServizio(
+    { bun: s.bun, progetto: s.progetto, percorso: percorsoServizio(s), variabili: p.variabili(s.ambiente) },
+    {
+      nota: "Scritto da «bun run prove accendi». Per toglierlo: «bun run prove spegni».",
+      descrizione: `Prova automatica del desk di trading, ${p.nome} (solo portafoglio di prova, nessun conto)`,
+      comando: p.comando,
+      // All'accensione la rete può non esserci ancora: si riprova ogni due minuti, senza arrendersi.
+      senzaLimite: true,
+      attesaSec: 120,
+    },
+  );
+}
+
+function pronto(s: Sistema): boolean {
+  if (s.piattaforma === "linux" && s.dove("systemctl") && s.esegui(sc("show-environment")).codice === 0) return true;
+  s.di("Qui non c'è il systemd dell'utente (serve un Linux con systemd e la sessione del tuo utente aperta).");
+  s.di("Le prove si accendono comunque a mano: «bun run automatico» e «bun run nasdaq automatico».");
+  return false;
+}
+
+const ultimeRighe = (s: Sistema, unita: string, quante: number) => s.esegui(["journalctl", "--user", "-u", unita, "-n", String(quante), "--no-pager", "-o", "cat"]).uscita;
+const attivo = (s: Sistema, unita: string) => s.esegui(sc("is-active", unita)).uscita.trim() === "active";
+const abilitato = (s: Sistema, unita: string) => s.esegui(sc("is-enabled", unita)).uscita.trim() === "enabled";
+
+/** Scrive i due servizi e li accende adesso e a ogni ingresso nel computer. true se entrambi sono a posto. */
+export function accendi(s: Sistema = sistemaVero(), attesaMs = 8000, prove = proveDi(s.ambiente)): boolean {
+  if (!pronto(s)) return false;
+  if (!s.dove("claude")) s.di("Attenzione: non trovo «claude» nel PATH. Senza, il gestore non risponde e valgono le regole da sole.");
+  const vivo = abilitato(s, VIVO) || attivo(s, VIVO);
+  const daAccendere = prove.filter((p) => {
+    if (p.nome !== "Milano" || !vivo) return true;
+    s.di("Milano: è acceso il desk dal vivo come servizio, e la prova di Milano usa lo stesso bot e lo stesso portafoglio.");
+    s.di("  Se vuoi la prova al suo posto: «bun run spegni», poi di nuovo «bun run prove accendi». Per ora accendo solo il Nasdaq.");
+    return false;
+  });
+  const giaInTerminale = new Set(daAccendere.filter((p) => lucchettoVivo(p.lucchetto)).map((p) => p.nome));
+  for (const p of daAccendere) {
+    const file = fileDi(s, p);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, testoProva(s, p));
+  }
+  s.esegui(sc("daemon-reload"));
+  let tutto = daAccendere.length === prove.length;
+  for (const p of daAccendere) {
+    s.esegui(sc("reset-failed", p.unita));
+    const avvio = s.esegui(sc("enable", "--now", p.unita));
+    if (avvio.codice !== 0) {
+      s.di(`${p.nome}: non riesco ad accendere il servizio: ${avvio.uscita || "systemctl ha risposto con un errore"}`);
+      tutto = false;
+    }
+  }
+  // Se manca qualcosa (regole, segreti, fonte) la prova esce subito: meglio dirlo adesso che scoprirlo domattina.
+  if (attesaMs) Bun.sleepSync(attesaMs);
+  for (const p of daAccendere) {
+    if (giaInTerminale.has(p.nome)) {
+      s.di(`${p.nome}: la prova è già accesa in un terminale. Il servizio la prende in mano da solo, entro un paio di minuti da quando la chiudi lì (Ctrl-C): il portafoglio di prova resta com'è.`);
+      continue;
+    }
+    if (attivo(s, p.unita)) {
+      s.di(`${p.nome}: prova automatica ACCESA. Riparte da sola ogni volta che entri nel computer; ti ha scritto su Telegram.`);
+      continue;
+    }
+    tutto = false;
+    s.di(`${p.nome}: il servizio è scritto, ma la prova non resta accesa. Ecco cosa dice:`);
+    s.di(ultimeRighe(s, p.unita, 15) || "(nessuna riga nel registro di sistema)");
+    s.di("  Il servizio riprova da solo ogni due minuti; «bun run prove stato» dice come va.");
+  }
+  const utente = s.ambiente.USER ?? "";
+  if (utente && s.esegui(["loginctl", "show-user", utente, "-p", "Linger"]).uscita.trim() === "Linger=no") {
+    s.di("Partono quando entri col tuo utente. Per farle partire all'accensione anche senza entrare: «loginctl enable-linger».");
+  }
+  s.di("Dopo un «git pull», per usare il programma nuovo: «bun run prove riavvia».");
+  return tutto;
+}
+
+/** Le spegne adesso e toglie l'avvio automatico. */
+export function spegni(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente)): boolean {
+  if (!pronto(s)) return false;
+  let tutto = true;
+  for (const p of prove) {
+    const esito = s.esegui(sc("disable", "--now", p.unita));
+    if (esito.codice !== 0 && !/not loaded|does not exist|No such file/i.test(esito.uscita)) {
+      s.di(`${p.nome}: non riesco a spegnere il servizio: ${esito.uscita}`);
+      tutto = false;
+    } else s.di(`${p.nome}: prova spenta, non riparte da sola finché non scrivi «bun run prove accendi».`);
+  }
+  return tutto;
+}
+
+/** Dice di ciascuna se è accesa, se parte da sola e le ultime righe che ha scritto. */
+export function stato(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente)): boolean {
+  if (!pronto(s)) return false;
+  let tutte = true;
+  for (const p of prove) {
+    const acceso = attivo(s, p.unita);
+    tutte &&= acceso;
+    s.di(`${p.nome}: prova ${acceso ? "ACCESA" : "SPENTA"} · avvio automatico ${abilitato(s, p.unita) ? "sì" : "no"}`);
+    const righe = ultimeRighe(s, p.unita, 6);
+    if (righe) s.di(righe.split("\n").map((r) => `  ${r}`).join("\n"));
+  }
+  s.di("Come stanno andando: la piattaforma («bun run piattaforma») o «bun ricerca/settimana.ts».");
+  return tutte;
+}
+
+/** Dopo un «git pull»: le riaccende col programma nuovo. Il portafoglio di prova resta com'è. */
+export function riavvia(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente)): boolean {
+  if (!pronto(s)) return false;
+  let tutto = true;
+  for (const p of prove) {
+    if (!abilitato(s, p.unita)) {
+      s.di(`${p.nome}: non è un servizio acceso, non la tocco («bun run prove accendi» per accenderla).`);
+      continue;
+    }
+    const esito = s.esegui(sc("restart", p.unita));
+    if (esito.codice === 0) s.di(`${p.nome}: prova riaccesa col programma di adesso.`);
+    else {
+      s.di(`${p.nome}: non riesco a riaccenderla: ${esito.uscita}`);
+      tutto = false;
+    }
+  }
+  return tutto;
+}
+
+if (import.meta.main) {
+  const azioni: Record<string, () => boolean> = { accendi: () => accendi(), spegni: () => spegni(), stato: () => stato(), riavvia: () => riavvia() };
+  const azione = azioni[process.argv[2] ?? ""];
+  if (!azione) {
+    console.error("Uso: bun run prove accendi | spegni | stato | riavvia");
+    process.exit(1);
+  }
+  process.exit(azione() ? 0 : 1);
+}

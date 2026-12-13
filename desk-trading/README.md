@@ -76,6 +76,8 @@ bun run desk                              # dal vivo, sul portafoglio simulato, 
 bun run accendi                           # dal vivo come servizio: parte ora e a ogni avvio del PC
 bun run spegni                            # lo spegne e toglie l'avvio automatico
 bun run stato                             # acceso o spento, e le ultime righe che ha scritto
+bun run prove accendi                     # le due prove automatiche (Milano e Nasdaq) come servizi: partono ora e a ogni
+                                          #   avvio del PC, e da sole ogni giorno di borsa. Anche: spegni, stato, riavvia
 bun run tokyo <comando>                   # lo stesso comando (regole, fonte, scarica, replay, addestramento, web, desk)
                                           #   sui file del desk di Tokyo, separati da quelli del desk di sempre
 bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Telegram suo: token, chat, prova, regole,
@@ -244,6 +246,24 @@ mostra il perché. `bun run spegni` e `bun run stato` fanno il resto. Tutto rest
   deve essere acceso. Se il sistema rifiuta la richiesta, lo trovi scritto una volta in `bun run stato`.
 - Dopo un riavvio non partono mai due desk, e un lucchetto rimasto dal giorno prima non blocca la partenza.
 - Dove non c'è systemd: `bun run desk` in un terminale.
+
+### Le due prove automatiche da sole
+
+`bun run prove accendi` fa per le prove automatiche quello che `bun run accendi` fa per il desk dal vivo: scrive due
+servizi del tuo utente (`desk-prova-milano.service` e `desk-prova-nasdaq.service`), li accende e li fa ripartire a ogni
+avvio del PC. Non serve più lanciare `bun run automatico` alle 8:55 e `bun run nasdaq automatico` alle 15:25: le prove
+restano accese tra un giorno e l'altro e guardano ogni seduta dall'apertura.
+
+- `bun run prove stato` dice di ciascuna se è accesa e mostra le ultime righe; `bun run prove spegni` le spegne e toglie
+  l'avvio automatico.
+- **Dopo un `git pull`** le prove accese continuano col codice di prima: `bun run prove riavvia` le fa ripartire col nuovo.
+- Se all'avvio manca qualcosa (la rete, le regole) la prova riprova da sola ogni due minuti, senza arrendersi.
+- Se una prova è già accesa in un terminale, `accendi` lo dice: il servizio la prende in mano quando chiudi il terminale
+  (Ctrl-C).
+- La prova di Milano usa lo stesso bot del desk dal vivo: se il desk dal vivo è acceso come servizio (`bun run accendi`),
+  quella di Milano non si accende e il comando lo spiega. Quella del Nasdaq ha il suo bot e parte comunque.
+- Valgono le stesse note del desk dal vivo: `loginctl enable-linger` per partire senza entrare, e il PC acceso la
+  mattina.
 
 ### La sala operativa
 

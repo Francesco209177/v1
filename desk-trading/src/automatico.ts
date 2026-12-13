@@ -488,7 +488,7 @@ if (import.meta.main) {
     if (scoperta) throw new Error(scoperta);
     const segreti = leggiSegreti();
     const indicata = fonteDalVivo(undefined, regole.orari.borsa);
-    if (!prendiLucchetto()) throw new Error("Il desk è acceso: la prova automatica usa lo stesso bot e la stessa fonte, quindi si fa a desk spento. Spegnilo con «bun run spegni» e rilancia.");
+    if (!prendiLucchetto()) throw new Error("Il desk è acceso: la prova automatica usa lo stesso bot e la stessa fonte, quindi si fa a desk spento. Se è questa stessa prova accesa come servizio, va già da sola: non serve rilanciarla («bun run prove stato»). Se è il desk dal vivo, spegnilo con «bun run spegni» e rilancia.");
     mio = true;
     const ambiente = ambienteDi("replay", "automatica");
     if (process.argv.includes("--da-capo")) rmSync(ambiente.base, { recursive: true, force: true });
