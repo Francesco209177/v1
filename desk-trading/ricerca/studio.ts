@@ -43,7 +43,7 @@ const QUOTA_PRIMA_PARTE = 0.7;
 const GIORNI_MINIMI_DI_CONTROLLO = 15;
 /** Una stima MINIMA di quanto costa dal vero un'operazione (entrata più uscita): lo 0,1% dell'importo, cioè la sola
  *  differenza tra prezzo di acquisto e di vendita sui titoli più scambiati. Le commissioni della banca sono in più. */
-const COSTO_PER_OPERAZIONE = 0.001;
+export const COSTO_PER_OPERAZIONE = 0.001;
 /** «Stare dentro poco»: in media non più di tanti minuti a operazione. */
 const MINUTI_POCHI = 30;
 
@@ -70,7 +70,7 @@ class Colonna {
   }
 }
 
-interface Segnali {
+export interface Segnali {
   /** una riga per segnale: quando (il minuto in cui il desk lo vede), su che titolo, in che giornata */
   tick: number[];
   titolo: number[];
@@ -84,7 +84,7 @@ interface Segnali {
   esito: { risultato: Colonna; dopo: Colonna; motivo: string[] | null }[];
 }
 
-const vuoti = (quanteUscite: number, conMotivi = false): Segnali => ({
+export const vuoti = (quanteUscite: number, conMotivi = false): Segnali => ({
   tick: [],
   titolo: [],
   giorno: [],
@@ -287,6 +287,10 @@ export interface Conto {
   peggiore: number;
   discesa: number;
   perGiorno: number[];
+  /** giorno per giorno: quante operazioni prese col limite, quante vinte, e i minuti dentro in tutto */
+  operazioniPerGiorno: number[];
+  vintePerGiorno: number[];
+  minutiPerGiorno: number[];
   /** lo stesso, tolta la stima minima dei costi */
   nettoPerGiorno: number[];
   netto: number;
@@ -357,6 +361,8 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
   const nato = gruppi.map((g) => new Uint8Array(g.segnali.tick.length));
   const perGiorno = new Array<number>(nGiorni).fill(0);
   const operazioniGiorno = new Array<number>(nGiorni).fill(0);
+  const vinteGiorno = new Array<number>(nGiorni).fill(0);
+  const minutiGiorno = new Array<number>(nGiorni).fill(0);
   const motivi: Record<string, number> = {};
   const presi: Conto["presi"] = [];
   let operazioni = 0;
@@ -395,6 +401,8 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
     if (r > 0) vinte++;
     perGiorno[s.giorno[i]!]! += r;
     operazioniGiorno[s.giorno[i]!]!++;
+    if (r > 0) vinteGiorno[s.giorno[i]!]!++;
+    minutiGiorno[s.giorno[i]!]! += e.dopo.at(i);
     const motivo = e.motivo?.[i] ?? "";
     motivi[motivo] = (motivi[motivo] ?? 0) + 1;
     if (tieniPresi) presi.push({ tick, titolo, verso: gruppo.verso, risultato: r, motivo, minutiDaApertura: s.minutiDaApertura[i]! });
@@ -422,6 +430,9 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
     peggiore: Math.min(0, ...perGiorno),
     discesa: cent(discesa),
     perGiorno,
+    operazioniPerGiorno: operazioniGiorno,
+    vintePerGiorno: vinteGiorno,
+    minutiPerGiorno: minutiGiorno,
     nettoPerGiorno,
     netto: tot(nettoPerGiorno),
     minutiMedi: operazioni ? minutiDentro / operazioni : 0,

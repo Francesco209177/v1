@@ -1,11 +1,12 @@
 // Il sito dei risultati: i dati vanno su GitHub chiusi a chiave e si aprono solo con un codice vivo, chiesto al bot.
 import { describe, expect, test } from "bun:test";
-import { chmodSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OrologioFinto } from "../src/orologio.ts";
 import type { EssenzialeDesk, GiornataPiattaforma, StatisticheGiorno } from "../src/piattaforma.ts";
 import {
   aggiornaPagina,
+  ATTESA_GUASTO_MS,
   aspettaChat,
   chiediIndirizzi,
   type Busta,
@@ -26,10 +27,12 @@ import {
   COMANDI_DEL_MENU,
   type AzioniSito,
   daSito,
+  foglioDelDesk,
   leggiComando,
   leggiPosta,
   leggiSegretiSito,
   LINK_AL_MASSIMO,
+  mandaFogli,
   DURATA_LINK_MS,
   nascosto,
   OGGETTO_EMAIL,
@@ -38,14 +41,19 @@ import {
   repoDa,
   salvaCodici,
   salvaNeiSegreti,
+  type SaluteDesk,
+  saluteProve,
   Sito,
   testoPagina,
   testoUnitaSito,
   versionePagina,
 } from "../src/sito.ts";
 import { ErrorePosta } from "../src/posta.ts";
+import { fileDellApp } from "../src/icona.ts";
+import { ambienteDi, fileSimulato } from "../src/percorsi.ts";
+import type { Movimento } from "../src/tipi.ts";
 import { Telegram } from "../src/telegram.ts";
-import { cartellaNuova } from "./aiuti.ts";
+import { cartellaNuova, REGOLE_PROVA } from "./aiuti.ts";
 
 const MINUTO = 60_000;
 const INIZIO = Date.UTC(2026, 11, 14, 14, 0);
@@ -58,9 +66,10 @@ const { apri, apriStorico } = new Function(`${PAGINA.split("// apri:inizio")[1]!
 };
 
 /** Come la pagina scrive i carichi dei tasti per il bot: presi dalla pagina, come sopra. */
-const tasti = new Function(`${PAGINA.split("// comandi:inizio")[1]!.split("// comandi:fine")[0]}; return { caricoChiudi, caricoRegole, linkBot };`)() as {
+const tasti = new Function(`${PAGINA.split("// comandi:inizio")[1]!.split("// comandi:fine")[0]}; return { caricoChiudi, caricoRegole, caricoExcel, linkBot };`)() as {
   caricoChiudi: (desk: string, titolo: string | null) => string;
-  caricoRegole: (desk: string, cosa: string | { ingresso: string; uscita: string; modo: string }) => string;
+  caricoRegole: (desk: string, cosa: string | { ingresso: string; uscita: string; modo: string } | { copia: string }) => string;
+  caricoExcel: (desk: string) => string;
   linkBot: (bot: string | null, carico: string) => string | null;
 };
 
@@ -101,13 +110,14 @@ function riassuntoFinto() {
 
 /** Un banco: il bot finto, GitHub finto, i file in una cartella nuova e un orologio che si sposta a mano. */
 function banco(
-  oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"]; giorniPassati?: OpzioniSito["giorniPassati"]; storicoFallisce?: () => boolean; azioni?: AzioniSito; pagina?: string } = {},
+  oltre: Pick<OpzioniSito, "email" | "giorniPassati" | "azioni" | "pagina" | "report" | "salute" | "segnaStrategie"> & { fallisce?: () => boolean; storicoFallisce?: () => boolean } = {},
 ) {
   const cartella = cartellaNuova();
   const fileCodici = join(cartella, "codici.json");
   const mandati: string[] = [];
   const pubblicate: Busta[] = [];
   const storici: BustaStorico[] = [];
+  const righe: string[] = [];
   let adesso = INIZIO;
   let byte = 0;
   const telegram = new Telegram(
@@ -131,6 +141,9 @@ function banco(
       },
     },
     giorniPassati: oltre.giorniPassati,
+    report: oltre.report,
+    salute: oltre.salute,
+    segnaStrategie: oltre.segnaStrategie,
     riassunto: riassuntoFinto,
     fileCodici,
     email: oltre.email,
@@ -141,8 +154,9 @@ function banco(
     fuso: "Europe/Rome",
     // codici diversi a ogni richiesta, ma ripetibili
     casuale: (n) => new Uint8Array(n).fill(++byte),
+    di: (riga) => righe.push(riga),
   });
-  return { sito, mandati, pubblicate, storici, fileCodici, cartella, avanza: (ms: number) => (adesso += ms), ultima: () => pubblicate.at(-1)! };
+  return { sito, mandati, pubblicate, storici, righe, fileCodici, cartella, avanza: (ms: number) => (adesso += ms), ultima: () => pubblicate.at(-1)! };
 }
 
 describe("La busta", () => {
@@ -567,6 +581,52 @@ describe("I tasti del sito, attraverso il bot", () => {
     expect(tasti.linkBot("IlMioBot", "c milano")).toBeNull();
   });
 
+  test("i tasti nuovi: rimettere una copia delle regole, il foglio Excel, e un link chiesto dalla pagina senza link", () => {
+    const copia = "2026-12-14T22-30-00-000Z";
+    expect(tasti.caricoRegole("milano", { copia })).toBe(`r-milano-k-${copia}`);
+    expect(leggiComando(`/start ${tasti.caricoRegole("milano", { copia })}`)).toEqual({ tipo: "regole", desk: "milano", cambio: { tipo: "copia", nome: copia } });
+    expect(daSito("r-milano-k-2026-12-14T22-30-00-00Z")).toBeNull();
+    expect(daSito("r-milano-k-2026-12-14T22-30-00-0000")).toBeNull();
+    expect(daSito("r-milano-k-..%2F..%2FREGOLE")).toBeNull();
+    expect(tasti.caricoExcel("nasdaq")).toBe("x-nasdaq");
+    expect(leggiComando(`/start ${tasti.caricoExcel("nasdaq")}`)).toEqual({ tipo: "excel", desk: "nasdaq" });
+    expect(daSito("x-Nasdaq")).toBeNull();
+    for (const t of ["/excel", "excel", "/foglio", "/Excel@IlMioBot"]) expect(leggiComando(t)).toEqual({ tipo: "excel", desk: null });
+    expect(leggiComando("/start codice")).toEqual({ tipo: "codice" });
+    expect(leggiComando("/start email")).toEqual({ tipo: "email" });
+    expect(COMANDI_DEL_MENU.map((c) => c.command)).toContain("excel");
+  });
+
+  test("/excel e il tasto Excel: il foglio parte dal bot; se tutto va il bot non aggiunge parole, se no dice cosa", async () => {
+    const chiesti: (string | null)[] = [];
+    let risposta = "";
+    const b = banco({
+      azioni: {
+        chiudi: () => ({ status: 202, testo: "" }),
+        inAttesa: () => false,
+        regole: { chiedi: () => "", annulla: () => "", applica: () => [] },
+        excel: async (desk) => {
+          chiesti.push(desk);
+          if (risposta === "rotto") throw new Error("disco pieno");
+          return risposta;
+        },
+      },
+    });
+    await b.sito.comando("/excel");
+    await b.sito.comando(`/start ${tasti.caricoExcel("milano")}`);
+    expect(chiesti).toEqual([null, "milano"]);
+    expect(b.mandati).toEqual([]);
+    risposta = "Nasdaq: ancora nessuna operazione, il foglio sarebbe vuoto.";
+    await b.sito.comando("/excel");
+    expect(b.mandati).toEqual([risposta]);
+    risposta = "rotto";
+    await b.sito.comando("/excel");
+    expect(b.mandati.at(-1)).toBe("⚠️ Il foglio Excel non è partito: disco pieno.");
+    const vecchio = banco();
+    await vecchio.sito.comando("/excel");
+    expect(vecchio.mandati).toEqual(["Da qui non posso preparare il foglio Excel."]);
+  });
+
   function azioniFinte(esito = { status: 202, testo: "Richiesta mandata al desk Milano: entro un minuto propone di chiudere ENI.MI." }) {
     const chieste: [string, string | null][] = [];
     const regole: string[] = [];
@@ -709,7 +769,7 @@ describe("GitHub", () => {
     // la stessa impronta di «git hash-object»
     expect(improntaGit("hello\n")).toBe("ce013625030ba8dba906f756967f9e9ca394464a");
 
-    const scritte: [string, string, string | null][] = [];
+    const scritte: [string, string | Uint8Array, string | null][] = [];
     const g = (impronta: string | null): GitHub => ({
       pubblica: async () => {},
       repository: async () => ({ privato: false }),
@@ -718,13 +778,47 @@ describe("GitHub", () => {
         scritte.push([percorso, contenuto, sha]);
       },
     });
-    expect(await aggiornaPagina(g(improntaGit(pagina)), "utente/risultati")).toBe(false);
-    expect(await aggiornaPagina(g("vecchia"), "utente/risultati")).toBe(true);
-    expect(await aggiornaPagina(g(null), "utente/risultati")).toBe(true);
+    expect(await aggiornaPagina(g(improntaGit(pagina)), "utente/risultati", undefined, [])).toBe(false);
+    expect(await aggiornaPagina(g("vecchia"), "utente/risultati", undefined, [])).toBe(true);
+    expect(await aggiornaPagina(g(null), "utente/risultati", undefined, [])).toBe(true);
     expect(scritte.map(([p, , sha]) => [p, sha])).toEqual([
       ["index.html", "vecchia"],
       ["index.html", null],
     ]);
+  });
+
+  test("accanto alla pagina il manifesto e le icone, per aggiungere il sito alla schermata Home: scritti solo se cambiano", async () => {
+    const app = fileDellApp();
+    expect(app.map((f) => f.percorso)).toEqual(["manifest.webmanifest", "icona-180.png", "icona-192.png", "icona-512.png"]);
+    const manifesto = JSON.parse(app[0]!.contenuto as string);
+    expect(manifesto).toMatchObject({ short_name: "Desk", start_url: "./", display: "standalone" });
+    expect(manifesto.icons.map((i: { src: string }) => i.src)).toEqual(["icona-192.png", "icona-512.png", "icona-512.png"]);
+    // le icone sono PNG veri, della misura che dice il nome
+    for (const f of app.slice(1)) {
+      const b = f.contenuto as Uint8Array;
+      expect([...b.slice(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+      const lato = Number(f.percorso.match(/\d+/)![0]);
+      const v = new DataView(b.buffer, b.byteOffset);
+      expect([v.getUint32(16), v.getUint32(20)]).toEqual([lato, lato]);
+    }
+    // la pagina li chiama per nome, e la regola di sicurezza della pagina li lascia caricare
+    const pagina = testoPagina("utente/risultati");
+    expect(pagina).toContain('<link rel="manifest" href="manifest.webmanifest">');
+    expect(pagina).toContain('<link rel="apple-touch-icon" href="icona-180.png">');
+    expect(pagina).toContain("manifest-src 'self'");
+
+    const scritte: string[] = [];
+    const sul: Record<string, string> = { "icona-180.png": improntaGit(app[1]!.contenuto), "index.html": improntaGit(pagina) };
+    const g: GitHub = {
+      pubblica: async () => {},
+      repository: async () => ({ privato: false }),
+      impronta: async (percorso) => sul[percorso] ?? null,
+      scrivi: async (percorso) => {
+        scritte.push(percorso);
+      },
+    };
+    expect(await aggiornaPagina(g, "utente/risultati")).toBe(false);
+    expect(scritte).toEqual(["manifest.webmanifest", "icona-192.png", "icona-512.png"]);
   });
 });
 
@@ -836,5 +930,175 @@ describe("Il repository, i segreti e il servizio", () => {
     expect(testo).toContain("StartLimitIntervalSec=0\n");
     expect(testo).toContain('Environment="DESK_SITO_HOME=/altrove"');
     expect(testo.toLowerCase()).not.toContain("token");
+  });
+});
+
+describe("Gli avvisi del bot: le prove ferme e il report", () => {
+  test("una prova ferma a borsa aperta: dopo cinque minuti il bot lo dice, una volta; quando riparte dice anche quello", async () => {
+    let stati: SaluteDesk[] = [];
+    const b = banco({ salute: () => stati });
+    const ferma = (problema: string | null): SaluteDesk[] => [
+      { id: "milano", nome: "Milano", problema },
+      { id: "nasdaq", nome: "Nasdaq", problema: null },
+    ];
+    await b.sito.giro();
+    stati = ferma("Fermo da 15 minuti: la prova si è chiusa?");
+    await b.sito.giro();
+    b.avanza(ATTESA_GUASTO_MS - 1);
+    await b.sito.giro();
+    expect(b.mandati).toEqual([]);
+    b.avanza(1);
+    await b.sito.giro();
+    expect(b.mandati).toEqual([
+      "⚠️ Milano, borsa aperta: Fermo da 15 minuti: la prova si è chiusa? Sul PC «bun run prove stato» dice com'è, «bun run prove accendi» la riaccende. Quando riparte te lo scrivo.",
+    ]);
+    b.avanza(10 * MINUTO);
+    await b.sito.giro();
+    expect(b.mandati).toHaveLength(1);
+    stati = ferma(null);
+    await b.sito.giro();
+    expect(b.mandati.at(-1)).toBe("✅ Milano: la prova è di nuovo al lavoro.");
+    // un problema di un minuto solo non fa scrivere niente, né all'inizio né alla fine
+    stati = ferma("La prova è spenta.");
+    await b.sito.giro();
+    b.avanza(MINUTO);
+    stati = ferma(null);
+    await b.sito.giro();
+    expect(b.mandati).toHaveLength(2);
+  });
+
+  test("se non si vede come stanno le prove, o la strategia non si segna, il sito va avanti lo stesso", async () => {
+    let segnate = 0;
+    const b = banco({
+      salute: () => {
+        throw new Error("piattaforma rotta");
+      },
+      segnaStrategie: () => {
+        segnate++;
+        throw new Error("disco pieno");
+      },
+      report: { giro: () => ["📊 Milano · venerdì 11 dicembre — report di fine giornata (SIMULAZIONE)"] },
+    });
+    await b.sito.giro();
+    expect(segnate).toBe(1);
+    expect(b.righe).toEqual(["La strategia del giorno non si segna: disco pieno", "Non riesco a vedere come stanno le prove: piattaforma rotta"]);
+    // il report arriva lo stesso
+    expect(b.mandati).toEqual(["📊 Milano · venerdì 11 dicembre — report di fine giornata (SIMULAZIONE)"]);
+  });
+
+  test("la salute delle prove: un problema solo nell'orario del desk a borsa aperta, e solo se la prova è spenta, ferma o senza regole", () => {
+    // lunedì 14 dicembre 2026, 15:00 a Milano; il desk lavora dalle 09:05 alle 17:25
+    const alle = (ora: string) => Date.parse(`2026-12-14T${ora}:00+01:00`);
+    const p = (avviso: EssenzialeDesk["avviso"], aperto = true) => ({
+      essenziale: () => ({ ora: 0, desk: [essenziale("milano", { avviso, mercato: { aperto, perche: "" } })] }),
+      panoramica: () => ({ desk: [{ id: "milano", fuso: "Europe/Rome", orari: { apertura: "09:05", chiusura: "17:25" } }] }) as unknown as ReturnType<Parameters<typeof saluteProve>[0]["panoramica"]>,
+    });
+    const ferma: EssenzialeDesk["avviso"] = { tipo: "guasto", testo: "Fermo da 15 minuti: la prova si è chiusa?", codice: "fermo" };
+    expect(saluteProve(p(ferma), alle("15:00"))).toEqual([{ id: "milano", nome: "Milano", problema: "Fermo da 15 minuti: la prova si è chiusa?" }]);
+    expect(saluteProve(p({ ...ferma, codice: "spento" }), alle("09:05"))[0]!.problema).not.toBeNull();
+    expect(saluteProve(p({ ...ferma, codice: "regole" }), alle("17:24"))[0]!.problema).not.toBeNull();
+    // fuori orario, a borsa chiusa, o fermata da te (/stop, pausa): niente
+    expect(saluteProve(p(ferma), alle("08:59"))[0]!.problema).toBeNull();
+    expect(saluteProve(p(ferma), alle("17:25"))[0]!.problema).toBeNull();
+    expect(saluteProve(p(ferma, false), alle("15:00"))[0]!.problema).toBeNull();
+    expect(saluteProve(p({ ...ferma, codice: "stop" }), alle("15:00"))[0]!.problema).toBeNull();
+    expect(saluteProve(p({ ...ferma, codice: "pausa" }), alle("15:00"))[0]!.problema).toBeNull();
+    expect(saluteProve(p({ tipo: "vivo", testo: "Al lavoro" }), alle("15:00"))[0]!.problema).toBeNull();
+  });
+});
+
+describe("La linea del patrimonio e i giorni col report", () => {
+  test("il patrimonio di fine giornata, giorno per giorno; dove manca si somma il risultato al giorno prima; l'ultimo è quello di adesso", () => {
+    const r = riassuntoDa(
+      { ora: INIZIO, desk: [essenziale("milano"), essenziale("nasdaq", { giorno: null as unknown as string, patrimonio: null })] },
+      {
+        desk: [
+          { id: "milano", giornate: [giornata("2026-12-10", -1.25, 3, 1), { ...giornata("2026-12-11", 4, 1, 1), patrimonio: 1010.004 }, giornata("2026-12-14", 2, 2, 1)] },
+          { id: "nasdaq", giornate: [giornata("2026-12-11", 5, 1, 1)] },
+        ],
+      },
+    );
+    expect(r.desk[0]!.linea).toEqual({
+      capitale: 1000,
+      giorni: [
+        ["2026-12-10", 998.75],
+        ["2026-12-11", 1010],
+        ["2026-12-14", 1003.5],
+      ],
+    });
+    expect(r.desk[1]!.linea).toEqual({ capitale: 1000, giorni: [["2026-12-11", 1005]] });
+  });
+
+  test("ai giorni passati si aggiunge il report e la strategia del giorno; se arriva un report nuovo cambia la firma", () => {
+    let nuovi = "a";
+    const delGiorno = {
+      firma: () => nuovi,
+      di: (desk: string, giorno: string) => ({ report: null, strategia: `${desk} ${giorno}` }),
+    };
+    const t = Date.parse("2026-12-10T10:00:00Z");
+    const p = {
+      panoramica: () => ({ desk: [{ id: "milano", ambiti: [{ id: "automatica", nome: "prova", giorni: ["2026-12-10", "2026-12-11"] }], diretta: { ambito: "automatica", giorno: "2026-12-11" } }] }),
+      giornata: (desk: string, ambito: string, giorno: string) =>
+        ({ desk, ambito, giorno, totale: 0, fuso: "Europe/Rome", apertura: "09:05", chiusura: "17:25", titoli: [], barre: {}, ultimi: {}, stato: null, curva: [[t, 0]], eventi: [] }) as unknown as GiornataPiattaforma,
+    } as unknown as Parameters<typeof giorniPassati>[0];
+    const prima = giorniPassati(p, 10, delGiorno);
+    expect(prima.firma).toBe("milano:automatica:2026-12-10|a");
+    expect(prima.leggi().desk[0]!.giornate[0]).toMatchObject({ giorno: "2026-12-10", report: null, strategia: "milano 2026-12-10" });
+    nuovi = "b";
+    expect(giorniPassati(p, 10, delGiorno).firma).not.toBe(prima.firma);
+  });
+});
+
+describe("Il foglio Excel dal sito", () => {
+  function deskConLibro(movimenti: Movimento[] | null) {
+    const casa = cartellaNuova();
+    const regole = join(casa, "REGOLE.md");
+    writeFileSync(regole, REGOLE_PROVA);
+    if (movimenti) {
+      const a = ambienteDi("replay", "automatica", casa);
+      mkdirSync(a.base, { recursive: true });
+      writeFileSync(fileSimulato(a), JSON.stringify({ saldo: 10001.5, posizioni: {}, movimenti }));
+    }
+    return {
+      desk: [{ id: "milano", nome: "Milano", casa, regole }],
+      panoramica: () => ({ desk: [{ id: "milano", diretta: { ambito: "automatica", giorno: "2026-03-03" } }] }),
+      essenziale: () => ({ ora: 0, desk: [{ id: "milano", posizioni: [] }] }),
+    } as unknown as Parameters<typeof foglioDelDesk>[0];
+  }
+  const mov = (n: number, lato: "compra" | "vendi", prezzo: number, risultato: number | null): Movimento => ({
+    idOperazione: "g-1",
+    idPreparazione: `P-${n}`,
+    ts: Date.parse(`2026-03-03T1${4 + n}:00:00Z`),
+    titolo: "ALFA",
+    lato,
+    quantita: 10,
+    prezzo,
+    importo: 10 * prezzo,
+    risultato,
+    regola: "gradino",
+    motivo: lato === "compra" ? "segnale" : "obiettivo",
+    tocco: { ricevutoAlle: 0, idAggiornamento: n },
+  });
+
+  test("il foglio della prova che si vede sul sito, letto dal portafoglio di prova senza toccarlo", async () => {
+    const p = deskConLibro([mov(0, "compra", 100, null), mov(1, "vendi", 100.15, 1.5)]);
+    const prima = readFileSync(fileSimulato(ambienteDi("replay", "automatica", p.desk[0]!.casa)), "utf8");
+    const f = foglioDelDesk(p, "milano")!;
+    expect(f.nome).toMatch(/^milano-prova-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    expect(String.fromCharCode(...(f.contenuto as Uint8Array).slice(0, 2))).toBe("PK");
+    expect(f.didascalia).toContain("Milano");
+    expect(readFileSync(fileSimulato(ambienteDi("replay", "automatica", p.desk[0]!.casa)), "utf8")).toBe(prima);
+    const partiti: string[] = [];
+    expect(await mandaFogli(p, "milano", async (x) => (partiti.push(x.nome), { partito: true }))).toBe("");
+    expect(partiti).toEqual([f.nome]);
+    expect(await mandaFogli(p, null, async () => ({ partito: false, perche: "file troppo grande" }))).toBe("Milano: Telegram non ha preso il foglio (file troppo grande).");
+    expect(await mandaFogli(p, "tokyo", async () => ({ partito: true }))).toBe("Questo desk non lo conosco.");
+  });
+
+  test("senza operazioni non manda un foglio vuoto", async () => {
+    for (const p of [deskConLibro(null), deskConLibro([])]) {
+      expect(foglioDelDesk(p, "milano")).toBeNull();
+      expect(await mandaFogli(p, null, async () => ({ partito: true }))).toBe("Milano: ancora nessuna operazione, il foglio sarebbe vuoto.");
+    }
   });
 });

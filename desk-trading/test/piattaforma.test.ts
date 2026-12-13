@@ -286,7 +286,7 @@ describe("La piattaforma segue i due desk", () => {
     const ora = (hhmm: string) => alle(GIORNO, hhmm) / 1000;
     for (const f of [join(dirEventi(prova), `${GIORNO}.jsonl`), dirBarreOggi(prova), fileStato(prova)]) utimesSync(f, ora("10:30"), ora("10:30"));
     const tace = new Piattaforma(desk, () => alle(GIORNO, "10:45"), "America/New_York").essenziale().desk[0]!;
-    expect(tace.avviso).toEqual({ tipo: "guasto", testo: "Fermo da 15 minuti: la prova si è chiusa?" });
+    expect(tace.avviso).toEqual({ tipo: "guasto", testo: "Fermo da 15 minuti: la prova si è chiusa?", codice: "fermo" });
     const sera = new Piattaforma(desk, () => alle(GIORNO, "18:00"), "America/New_York").essenziale().desk[0]!;
     expect(sera.avviso).toEqual({ tipo: "quiete", testo: "Borsa chiusa: ha chiuso alle 16:00" });
     // la giornata resta lì da guardare

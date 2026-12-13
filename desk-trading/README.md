@@ -81,7 +81,10 @@ bun run prove accendi                     # le due prove automatiche (Milano e N
 bun run sito accendi                      # il sito dei risultati, da guardare fuori casa: si apre col link che manda
                                           #   il bot del sito (/codice su Telegram, /email per email; vale due ore); i suoi
                                           #   tasti chiudono posizioni e cambiano strategia passando dal tuo Telegram.
+                                          #   Ogni sera il suo bot manda il report di fine giornata.
                                           #   Prima, una volta: sito github, sito bot (facoltativo: sito email)
+bun run report [milano|nasdaq] [giorni]   # il report di fine giornata a mano: l'ultima seduta finita, o quei giorni
+                                          #   (AAAA-MM-GG). Con il sito acceso si fa da solo, ogni sera
 bun run tokyo <comando>                   # lo stesso comando (regole, fonte, scarica, replay, addestramento, web, desk)
                                           #   sui file del desk di Tokyo, separati da quelli del desk di sempre
 bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Telegram suo: token, chat, prova, regole,
@@ -272,9 +275,14 @@ restano accese tra un giorno e l'altro e guardano ogni seduta dall'apertura.
 ### Il sito dei risultati
 
 Una pagina su GitHub coi risultati delle due prove, da guardare fuori casa o da girare a chi vuoi. Il PC la aggiorna
-ogni due minuti; sopra ci sono solo i conti (risultato, posizioni aperte, operazioni, ultime giornate, e i giorni
-passati da sfogliare) e le regole delle prove, **cifrati**: le candele e i prezzi della fonte restano sul PC. Sul
-telefono i desk stanno uno sotto l'altro, sul PC affiancati. Nessun conto vero: solo i portafogli di prova.
+ogni due minuti; sopra ci sono solo i conti (risultato, posizioni aperte, operazioni, ultime giornate con la strategia
+di ogni giorno, la linea del patrimonio di tutta la prova, il report di fine giornata, e i giorni passati da sfogliare)
+e le regole delle prove, **cifrati**: le candele e i prezzi della fonte restano sul PC. Sul telefono i desk stanno uno
+sotto l'altro, sul PC affiancati. Nessun conto vero: solo i portafogli di prova.
+
+**Come app sul telefono.** Dal browser del telefono, sul sito: «Aggiungi a schermata Home» (Safari: tasto Condividi;
+Chrome: menu ⋮). Si apre a tutto schermo con la sua icona. Il link scade lo stesso dopo due ore: quando è scaduto, la
+pagina ha il tasto «Chiedi un link nuovo su Telegram», che apre il bot del sito; il link nuovo lo tocchi da lì.
 
 **Come si entra.** Niente password fissa: chiedi un link nuovo al bot del sito su Telegram. Con `/codice` te lo manda
 lì, in chat; con `/email` lo manda all'indirizzo che hai preparato (vedi sotto), e su Telegram arriva solo la conferma.
@@ -296,8 +304,22 @@ link girato i tasti non servono a niente).
   e orari restano, e prima si salva una copia in `regole-di-prima`. Il desk legge le regole quando parte: il cambio si
   mette solo fuori dall'orario del desk (prima dell'apertura, dopo la pagella, o a borsa chiusa) e poi la prova di quel
   desk riparte da sola. Chiesto a borsa aperta resta **in attesa** fino alla sera, e dal sito lo puoi annullare.
-  «Rimetti le regole di prima» rimette l'ultima copia, come `metti.ts indietro`. Il desk dal vivo, o una prova accesa
-  in un terminale, non si tocca: prende le regole nuove quando lo riaccendi.
+  **Rimetti una copia salvata**: nel pannello della strategia c'è l'elenco delle copie (una a ogni cambio, le ultime
+  dodici), ognuna con la strategia che c'era dentro e fino a quando è stata in uso. Se ne sceglie una e si rimette
+  intera (anche titoli, limiti e orari di allora); prima si salva quella di adesso, quindi si torna sempre indietro.
+  Vale la stessa regola dell'orario. Il desk dal vivo, o una prova accesa in un terminale, non si tocca: prende le
+  regole nuove quando lo riaccendi.
+- **Excel**, accanto alle ultime giornate (o `/excel` al bot del sito): il bot ti manda su Telegram il foglio con tutte
+  le operazioni della prova, lo stesso di `/excel` della prova. Lo legge e basta: il portafoglio non si tocca.
+
+**Cosa scrive il bot da solo.** Solo tre cose: il report di fine giornata (sotto); un avviso se a borsa aperta, nelle
+ore del desk, una prova è spenta, ferma o senza regole da cinque minuti (con i comandi per vedere e riaccendere), e un
+messaggio quando riparte; e se il sito non riesce più ad aggiornarsi. «/stop» e la pausa li hai chiesti tu: per quelli
+non scrive.
+
+**La strategia di ogni giorno.** Mentre il desk lavora, il sito si segna quale strategia c'è nel file delle regole (le
+regole si cambiano solo fuori orario, quindi è quella del giorno) e la scrive sotto ogni giornata. Comincia dal giorno
+in cui accendi questa versione del sito: i giorni di prima restano senza.
 
 Cosa il sito non può promettere: chi ha aperto un link ha visto quello che c'era, e può averlo salvato. Un link girato
 a qualcuno vale anche per lui, fino alla sua ora. E il PC dev'essere acceso: è lui che pubblica e che risponde al bot.
@@ -335,6 +357,28 @@ Attenzione: la password per le app apre tutta la casella di quell'account. Sta s
 leggibile solo da te; più tranquillo ancora è un account Gmail nuovo, solo per mandare, che scrive alla tua casella di
 sempre. Se il PC finisce in mani sbagliate la revochi da Google in un clic (Password per le app → cestino). E come per
 Telegram, chi gestisce la posta può leggere il link: dura due ore.
+
+### Il report di fine giornata
+
+Dieci minuti dopo la chiusura del desk il sito rigioca i prezzi di quel giorno con la strategia della prova e con
+**tutte le voci del menu** di `bun ricerca/metti.ts` (17 ingressi × 28 uscite × solo long, solo short, insieme: 1428
+prove), con lo stesso motore dello studio e la stessa stima minima dei costi a ogni operazione. Poi il bot del sito
+manda su Telegram, una volta per desk:
+
+- com'è andata la prova (risultato, vinte su chiuse, patrimonio) e con quale strategia;
+- che cosa ha fatto il mercato (in media dall'apertura alla chiusura, quanti titoli saliti e scesi);
+- la strategia del giorno rifatta come le altre, e quante delle voci che hanno operato hanno fatto meglio;
+- le migliori e le peggiori del giorno (almeno tre operazioni), le uscite in media;
+- dall'inizio dei report: la strategia di ogni giorno sommata, la stessa strategia in tutti i giorni, le migliori.
+
+Sul sito lo stesso report sta sotto ogni giornata, con «Mostra tutto il report» per le tabelle intere; sfogliando i
+giorni passati si vede il report di quel giorno. Sono **numeri col senno di poi**, non consigli: tra 1428 prove
+qualcuna va bene per caso, e la prova vera può differire da quella rifatta (lì il gestore dice sì o no). Il report non
+cambia niente: le regole le cambi solo tu. Se il PC era spento la sera, al primo avvio il sito recupera le giornate di
+prova senza report (fino alle ultime dieci) e manda quello dell'ultima seduta. Il calcolo gira in un processo a parte:
+il sito intanto risponde. I report restano sul PC, in `~/.desk-trading/report/` e `~/.desk-trading-nasdaq/report/`:
+solo risultati, nessun prezzo. A mano: `bun run report nasdaq` (l'ultima seduta finita) o `bun run report milano
+2026-12-11`.
 
 ### La sala operativa
 
@@ -526,6 +570,9 @@ Finché non ci sono abbastanza minuti per calcolare una regola, quella regola no
 | registro degli eventi | `~/.desk-trading/eventi/AAAA-MM-GG.jsonl` (una riga per evento: `ts, ruolo, tipo, titolo, testo, dati`) |
 | pagelle e appunti | `~/.desk-trading/diario/` |
 | barre salvate | `dati/barre/` (fuori da git) |
+| i report di fine giornata | `~/.desk-trading/report/AAAA-MM-GG.json` (e `~/.desk-trading-nasdaq/report/`): solo risultati |
+| le copie delle regole di prima | `~/.desk-trading/regole-di-prima/` (e `~/.desk-trading-nasdaq/regole-di-prima/`) |
+| il sito: segreti, link aperti, strategia di ogni giorno, report già mandati | `~/.desk-trading-sito/` (`segreti.json` 600, `codici.json`, `strategie.json`, `report-mandati.json`) |
 | il desk di Tokyo (`bun run tokyo …`) | `REGOLE.tokyo.md`, `dati/barre-tokyo/`, `~/.desk-trading-tokyo/` (tutti fuori da git) |
 | il desk del Nasdaq (`bun run nasdaq …`) | `REGOLE.nasdaq.md`, `dati/barre-nasdaq/`, `~/.desk-trading-nasdaq/` con i segreti del suo bot (tutti fuori da git) |
 

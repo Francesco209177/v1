@@ -3,7 +3,23 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { INGRESSI, testoRegole, USCITE } from "../ricerca/candidate.ts";
 import { leggiRegole } from "../src/regole.ts";
-import { CambiRegole, cartellaCopie, conRegole, type DeskRegole, MENU, metti, rimettiPrima, sceltaDi } from "../src/strategia.ts";
+import {
+  alLavoro,
+  CambiRegole,
+  cartellaCopie,
+  conRegole,
+  COPIE_SUL_SITO,
+  copieDi,
+  type DeskRegole,
+  etichettaStrategia,
+  MENU,
+  metti,
+  quandoCopia,
+  RegistroStrategie,
+  rimettiCopia,
+  rimettiPrima,
+  sceltaDi,
+} from "../src/strategia.ts";
 import { cartellaNuova, REGOLE_PROVA } from "./aiuti.ts";
 
 // Le regole di prova sono del NYSE: il desk lavora dalle 08:55 (note del mattino meno cinque minuti) alle 16:45 di New
@@ -143,5 +159,127 @@ describe("I cambi chiesti dal sito", () => {
     expect(testo).toContain("⚠️ Milano: le regole non le ho cambiate");
     expect(readFileSync(d.regole, "utf8")).toBe("# niente\n");
     expect(riavviati).toEqual([]);
+  });
+});
+
+/** Come il bot scrive l'ora di una copia: nell'ora del PC. */
+function oraDelPc(t: number): string {
+  const x = new Date(t);
+  const due = (n: number) => String(n).padStart(2, "0");
+  return `${x.getDate() === 8 || x.getDate() === 11 ? "l'" : "il "}${due(x.getDate())}/${due(x.getMonth() + 1)} alle ${due(x.getHours())}:${due(x.getMinutes())}`;
+}
+
+describe("Le copie delle regole: sceglierne una", () => {
+  test("il nome di una copia è l'ora in cui è stata salvata", () => {
+    expect(quandoCopia("2026-12-14T22-30-00-001Z")).toBe(Date.parse("2026-12-14T22:30:00.001Z"));
+    for (const no of ["2026-12-14T22-30-00Z", "../REGOLE", "2026-12-14T22:30:00.000Z", ""]) expect(quandoCopia(no)).toBeNull();
+  });
+
+  test("rimettiCopia: rimette quella scelta, intera, salvando prima le regole di adesso", () => {
+    const d = deskDiProva();
+    metti(d.regole, d.casa, { ingresso: "rottura-60", uscita: "D", modo: "insieme" }, new Date(NY_SERA));
+    metti(d.regole, d.casa, { ingresso: "segue-2.0", uscita: "A", modo: "long" }, new Date(NY_SERA + 60_000));
+    const [prima, seconda] = copieDi(d.casa).map((f) => f.replace(/\.md$/, ""));
+    expect(readFileSync(join(cartellaCopie(d.casa), `${seconda}.md`), "utf8")).toContain("rottura-60-long");
+    // la più vecchia: le regole di prova di partenza
+    const { copia, lette } = rimettiCopia(d.regole, d.casa, prima!, new Date(NY_SERA + 120_000));
+    expect(readFileSync(d.regole, "utf8")).toBe(REGOLE_PROVA);
+    expect(lette.regole.map((r) => r.nome)).toEqual(["gradino"]);
+    expect(sceltaDi(readFileSync(copia!, "utf8"))).toEqual({ ingresso: "segue-2.0", uscita: "A", modo: "long" });
+    expect(copieDi(d.casa)).toHaveLength(3);
+    // la stessa di nuovo: sono già quelle, non salva niente
+    expect(rimettiCopia(d.regole, d.casa, prima!, new Date(NY_SERA + 180_000)).copia).toBeNull();
+    expect(copieDi(d.casa)).toHaveLength(3);
+    // nomi che non sono copie, o copie che non ci sono: non tocca niente
+    for (const no of ["../REGOLE", "2026-01-01T00-00-00-000Z"]) expect(() => rimettiCopia(d.regole, d.casa, no)).toThrow("Questa copia non c'è");
+    // una copia che il desk non capisce: non la mette
+    writeFileSync(join(cartellaCopie(d.casa), "2026-01-01T00-00-00-000Z.md"), "# niente\n");
+    expect(() => rimettiCopia(d.regole, d.casa, "2026-01-01T00-00-00-000Z")).toThrow();
+    expect(readFileSync(d.regole, "utf8")).toBe(REGOLE_PROVA);
+    expect(copieDi(d.casa)).toHaveLength(4);
+  });
+
+  test("dal sito: l'elenco delle copie, dalla più recente, e quella scelta si rimette come gli altri cambi", () => {
+    const d = deskDiProva();
+    let ora = NY_SERA;
+    const riavviati: string[] = [];
+    const c = new CambiRegole({
+      desk: [d],
+      file: join(cartellaNuova(), "regole-in-attesa.json"),
+      adesso: () => ora,
+      riavvia: (x) => {
+        riavviati.push(x.id);
+        return "Ho riacceso la prova.";
+      },
+    });
+    expect(c.stato("milano")!.copie).toEqual([]);
+    metti(d.regole, d.casa, { ingresso: "rottura-60", uscita: "D", modo: "insieme" }, new Date(NY_SERA));
+    metti(d.regole, d.casa, { ingresso: "segue-2.0", uscita: "A", modo: "long" }, new Date(NY_SERA + 60_000));
+    const copie = c.stato("milano")!.copie!;
+    expect(copie.map((x) => [x.quando, x.scelta, x.nomi])).toEqual([
+      [NY_SERA + 60_000, { ingresso: "rottura-60", uscita: "D", modo: "insieme" }, ["rottura-60-long", "rottura-60-short"]],
+      [NY_SERA, null, ["gradino"]],
+    ]);
+    // col desk al lavoro resta in attesa
+    ora = NY_MEZZOGIORNO + 86_400_000;
+    const attesa = c.chiedi("milano", { tipo: "copia", nome: copie[1]!.nome });
+    expect(attesa).toBe(`📝 Milano, rimettere le regole salvate ${oraDelPc(NY_SERA)} (regole scritte a mano: gradino).\nIl desk adesso è al lavoro: le metto quando ha finito la giornata, e poi riavvio la prova. Fino ad allora puoi annullare dal sito.`);
+    expect(c.stato("milano")!.inAttesa).toEqual({ tipo: "copia", nome: copie[1]!.nome, chiesta: ora });
+    expect(riavviati).toEqual([]);
+    // la sera si mette
+    ora = NY_SERA + 86_400_000;
+    expect(c.applica()).toEqual([`↩️ Milano: rimesse le regole salvate ${oraDelPc(NY_SERA)} (regole scritte a mano: gradino). Quelle di prima sono salvate. Ho riacceso la prova.`]);
+    expect(readFileSync(d.regole, "utf8")).toBe(REGOLE_PROVA);
+    expect(riavviati).toEqual(["milano"]);
+    // la stessa di nuovo: già quelle
+    expect(c.chiedi("milano", { tipo: "copia", nome: copie[1]!.nome })).toContain("sono già quelle di adesso: non cambio niente.");
+    expect(riavviati).toEqual(["milano"]);
+    // una copia che non c'è
+    expect(c.chiedi("milano", { tipo: "copia", nome: "2020-01-01T00-00-00-000Z" })).toBe("Di Milano questa copia delle regole non c'è (forse è stata tolta): non cambio niente.");
+    // il sito ne mostra solo le ultime
+    for (let i = 0; i < COPIE_SUL_SITO + 3; i++) writeFileSync(join(cartellaCopie(d.casa), `2027-01-${String(i + 1).padStart(2, "0")}T10-00-00-000Z.md`), REGOLE_PROVA);
+    const ultime = c.stato("milano")!.copie!;
+    expect(ultime).toHaveLength(COPIE_SUL_SITO);
+    expect(ultime[0]!.nome).toBe(`2027-01-${COPIE_SUL_SITO + 3}T10-00-00-000Z`);
+  });
+});
+
+describe("La strategia di ogni giorno", () => {
+  test("il registro: un giorno si scrive una volta sola", () => {
+    const file = join(cartellaNuova(), "sito", "strategie.json");
+    const r = new RegistroStrategie(file);
+    expect(r.leggi()).toEqual({});
+    expect(r.di("milano", "2026-12-14")).toBeUndefined();
+    const voce = { scelta: { ingresso: "rottura-60", uscita: "D", modo: "insieme" as const }, nomi: ["rottura-60-long", "rottura-60-short"] };
+    expect(r.segna("milano", "2026-12-14", voce)).toBe(true);
+    expect(r.segna("milano", "2026-12-14", { scelta: null, nomi: ["altro"] })).toBe(false);
+    expect(r.segna("nasdaq", "2026-12-14", { scelta: null, nomi: ["gradino"] })).toBe(true);
+    expect(new RegistroStrategie(file).di("milano", "2026-12-14")).toEqual(voce);
+    expect(r.di("nasdaq", "2026-12-14")).toEqual({ scelta: null, nomi: ["gradino"] });
+    // una riga rovinata non si usa
+    writeFileSync(file, JSON.stringify({ milano: { "2026-12-15": { scelta: { ingresso: "inventata" }, nomi: [] } } }));
+    expect(r.di("milano", "2026-12-15")).toBeUndefined();
+    writeFileSync(file, "{ a metà");
+    expect(r.leggi()).toEqual({});
+  });
+
+  test("l'etichetta: la voce del menu, oppure i nomi delle regole scritte a mano", () => {
+    expect(etichettaStrategia({ scelta: { ingresso: "segue-1.5", uscita: "C", modo: "insieme" }, nomi: [] })).toBe("segue-1.5 · C · long e short");
+    expect(etichettaStrategia({ scelta: { ingresso: "rottura-60", uscita: "A", modo: "short" }, nomi: [] })).toBe("rottura-60 · A · solo short");
+    expect(etichettaStrategia({ scelta: null, nomi: ["gradino", "scalino"] })).toBe("a mano: gradino, scalino");
+    expect(etichettaStrategia({ scelta: null, nomi: [] })).toBe("—");
+  });
+
+  test("al lavoro: dall'apertura alla chiusura, solo nei giorni di borsa aperta", () => {
+    const d = deskDiProva();
+    const rotto = deskDiProva("# niente\n");
+    expect(alLavoro([d, rotto], NY_MEZZOGIORNO)).toEqual([{ d, giorno: "2026-12-14" }]);
+    // prima dell'apertura (9:35) e dopo la chiusura (15:45) di New York: no
+    expect(alLavoro([d], Date.parse("2026-12-14T14:30:00Z"))).toEqual([]);
+    expect(alLavoro([d], Date.parse("2026-12-14T14:35:00Z"))).toHaveLength(1);
+    expect(alLavoro([d], Date.parse("2026-12-14T20:45:00Z"))).toEqual([]);
+    // sabato e Natale: borsa chiusa
+    expect(alLavoro([d], Date.parse("2026-12-19T17:00:00Z"))).toEqual([]);
+    expect(alLavoro([d], Date.parse("2026-12-25T17:00:00Z"))).toEqual([]);
   });
 });

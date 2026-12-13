@@ -9,16 +9,21 @@
 //   bun run sito accendi | spegni | stato | riavvia    come servizio, parte da solo a ogni avvio del PC
 //   bun run sito basta                        chiude subito tutti i link aperti
 //
-// Sopra ci sono solo i conti delle prove (risultato, posizioni, operazioni) e le loro regole, cifrati: le candele e i
-// prezzi della fonte restano sul PC. Il sito da sé non manda niente a nessuno: i suoi tasti («Chiudi», «Cambia
-// strategia») aprono il TUO Telegram su questo bot, che accetta solo la tua chat e poi lascia la richiesta al desk,
-// come il tasto della piattaforma. Niente conti veri: solo i portafogli di prova.
+// Sopra ci sono solo i conti delle prove (risultato, posizioni, operazioni), le loro regole e il report di fine
+// giornata, cifrati: le candele e i prezzi della fonte restano sul PC. Il sito da sé non manda niente a nessuno: i suoi
+// tasti («Chiudi», «Cambia strategia», «Excel») aprono il TUO Telegram su questo bot, che accetta solo la tua chat e poi
+// lascia la richiesta al desk, come il tasto della piattaforma. Niente conti veri: solo i portafogli di prova.
+//
+// Il bot del sito, da solo, scrive solo tre cose: il report di fine giornata di ogni desk, l'avviso se una prova si
+// ferma a borsa aperta (e quando riparte), e se il sito non riesce più ad aggiornarsi.
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { titoloValido } from "./chiusura-a-mano.ts";
-import { OrologioVero, oraLocale } from "./orologio.ts";
-import { dirProgetto } from "./percorsi.ts";
+import { type DatiFoglio, didascaliaFoglio, foglioOperazioni, giorniDaiMovimenti } from "./foglio.ts";
+import { fileDellApp } from "./icona.ts";
+import { minutiLocali, OrologioVero, giornoLocale, oraLocale } from "./orologio.ts";
+import { ambienteDi, dirEventi, dirProgetto, fileSimulato } from "./percorsi.ts";
 import {
   contiEssenziali,
   type EssenzialeDesk,
@@ -31,10 +36,14 @@ import {
 } from "./piattaforma.ts";
 import { difettoPasswordApp, ErrorePosta, indirizzoEmail, mandaEmail, type Posta, Postino, passwordApp, serverDi } from "./posta.ts";
 import { riavviaPerRegole } from "./prove.ts";
+import { giorniRegistrati } from "./registro.ts";
+import { leggiRegole } from "./regole.ts";
+import { type ProvaDelGiorno, Reports, type SintesiReport } from "./report.ts";
 import { chiediNascosto } from "./segreti.ts";
 import { fileUnita, percorsoServizio, type Sistema, sc, sistemaVero, testoServizio, variabiliServizio } from "./servizio.ts";
-import { type Cambio, CambiRegole, MENU, MODI, type Modo, type StrategiaSito } from "./strategia.ts";
-import { ErroreTelegram, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
+import { alLavoro, type Cambio, CambiRegole, etichettaStrategia, MENU, MODI, type Modo, NOME_COPIA, RegistroStrategie, type StrategiaSito } from "./strategia.ts";
+import { ErroreTelegram, type FileDaMandare, mandaFile, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
+import { type Movimento, type Posizione, valoreA } from "./tipi.ts";
 import { prendiLucchetto } from "./vivo.ts";
 
 const MINUTO = 60_000;
@@ -56,6 +65,8 @@ const QUANTE_GIORNATE = 10;
 export const GIORNI_STORICO = 60;
 /** I punti della linea di un giorno passato: basta per vederne l'andamento. */
 const PUNTI_STORICO = 60;
+/** Una prova ferma a borsa aperta: il bot lo dice se dura almeno tanto (all'apertura il desk ci mette un momento). */
+export const ATTESA_GUASTO_MS = 5 * MINUTO;
 
 // ───────────────────────────── i file del sito
 
@@ -67,6 +78,10 @@ export const fileLucchettoSito = (casa = casaSito()) => join(casa, "sito.lock");
 const fileOgni15 = (casa = casaSito()) => join(casa, "ogni15.json");
 /** I cambi di regole chiesti dal sito che aspettano la fine della giornata del desk. */
 export const fileRegoleInAttesa = (casa = casaSito()) => join(casa, "regole-in-attesa.json");
+/** La strategia di ogni giorno, desk per desk: la scrive il sito nell'orario del desk. */
+export const fileStrategie = (casa = casaSito()) => join(casa, "strategie.json");
+/** L'ultimo report di fine giornata mandato su Telegram, desk per desk. */
+export const fileReportMandati = (casa = casaSito()) => join(casa, "report-mandati.json");
 
 interface FileSegretiSito {
   telegram_token?: string;
@@ -257,6 +272,8 @@ export interface GiornoSito {
   risultato: number;
   chiuse: number;
   vinte: number;
+  /** la strategia di quel giorno, in breve; null se non si sa */
+  strategia?: string | null;
 }
 
 export type PosizioneSito = Omit<PosizioneEssenziale, "prezzo" | "t">;
@@ -269,6 +286,10 @@ export interface DeskSito extends Omit<EssenzialeDesk, "chiusura" | "posizioni" 
   giornate: GiornoSito[];
   /** dall'inizio della prova: l'incassato di tutte le giornate più quello che fanno adesso le aperte */
   tutta: { giornate: number; risultato: number; chiuse: number; vinte: number };
+  /** il patrimonio a fine giornata, giorno per giorno dall'inizio della prova (l'ultimo punto è quello di adesso) */
+  linea?: { capitale: number | null; giorni: [string, number][] };
+  /** il report di fine giornata del giorno mostrato, se è già fatto */
+  report?: SintesiReport | null;
 }
 
 export interface RiassuntoSito {
@@ -291,6 +312,23 @@ const cent = (x: number) => Math.round(x * 100) / 100;
  * sito passano dal bot), e nemmeno l'ultimo prezzo dei titoli, che è della fonte.
  */
 export function riassuntoDa(essenziale: { ora: number; desk: EssenzialeDesk[] }, panoramica: { desk: Pick<PanoramicaDesk, "id" | "giornate">[] }): RiassuntoSito {
+  // Il patrimonio di fine giornata; se un giorno non l'ha scritto, quello di prima più l'incassato del giorno.
+  const lineaDi = (d: EssenzialeDesk, giornate: Pick<PanoramicaDesk, "giornate">["giornate"]): NonNullable<DeskSito["linea"]> => {
+    let prima = d.capitale;
+    const giorni: [string, number][] = [];
+    for (const g of giornate) {
+      const p = g.patrimonio ?? (prima === null ? null : prima + g.risultato);
+      if (p === null) continue;
+      prima = p;
+      giorni.push([g.giorno, cent(p)]);
+    }
+    const ultimo = giorni.at(-1);
+    if (d.giorno && d.patrimonio !== null) {
+      if (ultimo && ultimo[0] === d.giorno) ultimo[1] = cent(d.patrimonio);
+      else giorni.push([d.giorno, cent(d.patrimonio)]);
+    }
+    return { capitale: d.capitale, giorni };
+  };
   return {
     ora: essenziale.ora,
     desk: essenziale.desk.map((d): DeskSito => {
@@ -310,6 +348,7 @@ export function riassuntoDa(essenziale: { ora: number; desk: EssenzialeDesk[] },
           chiuse: giornate.reduce((s, g) => s + g.chiuse, 0),
           vinte: giornate.reduce((s, g) => s + g.vinte, 0),
         },
+        linea: lineaDi(d, giornate),
       };
     }),
   };
@@ -327,6 +366,9 @@ export interface GiornataSito {
   /** tutte le operazioni chiuse quel giorno, dalla più recente */
   operazioni: OperazioneEssenziale[];
   curva: [number, number][];
+  /** il report di fine giornata e la strategia di quel giorno, se ci sono */
+  report?: SintesiReport | null;
+  strategia?: string | null;
 }
 
 export interface StoricoSito {
@@ -353,22 +395,31 @@ export type FonteStorico = {
   giornata(desk: string, ambito: string, giorno: string, da?: number, titolo?: string, ultimi?: boolean): GiornataPiattaforma | null;
 };
 
+/** Quello che si aggiunge ai giorni: il report di fine giornata e la strategia. «firma» cambia quando arriva qualcosa di nuovo. */
+export interface DelGiorno {
+  firma(): string;
+  di(desk: string, giorno: string): { report: SintesiReport | null; strategia: string | null };
+}
+
 /**
  * Quali giorni passati ci sono (la firma: se non cambia, non c'è niente di nuovo da scrivere) e, solo se serve, i loro
  * conti. Sono i giorni della stessa prova che si vede adesso, tranne quello mostrato in alto, che si aggiorna ancora.
  */
-export function giorniPassati(p: FonteStorico, quanti = GIORNI_STORICO): { firma: string; leggi: () => StoricoSito } {
+export function giorniPassati(p: FonteStorico, quanti = GIORNI_STORICO, delGiorno?: DelGiorno): { firma: string; leggi: () => StoricoSito } {
   const elenco = p.panoramica().desk.map((d) => {
     const diretta = d.diretta;
     const giorni = diretta ? (d.ambiti.find((a) => a.id === diretta.ambito)?.giorni ?? []).filter((g) => g !== diretta.giorno) : [];
     return { id: d.id, ambito: diretta?.ambito ?? "", giorni: giorni.slice(-quanti).reverse() };
   });
   return {
-    firma: elenco.map((e) => `${e.id}:${e.ambito}:${e.giorni.join(",")}`).join(";"),
+    firma: elenco.map((e) => `${e.id}:${e.ambito}:${e.giorni.join(",")}`).join(";") + (delGiorno ? `|${delGiorno.firma()}` : ""),
     leggi: () => ({
       desk: elenco.map((e) => ({
         id: e.id,
-        giornate: e.giorni.map((g) => p.giornata(e.id, e.ambito, g, 0, "", true)).filter((g): g is GiornataPiattaforma => g !== null).map(giornataSito),
+        giornate: e.giorni
+          .map((g) => p.giornata(e.id, e.ambito, g, 0, "", true))
+          .filter((g): g is GiornataPiattaforma => g !== null)
+          .map((g) => ({ ...giornataSito(g), ...(delGiorno ? delGiorno.di(e.id, g.giorno) : {}) })),
       })),
     }),
   };
@@ -405,9 +456,9 @@ export interface PortaSito {
 
 export interface GitHub extends PortaSito {
   repository(): Promise<{ privato: boolean }>;
-  /** l'impronta git della pagina sul ramo principale; null se non c'è */
+  /** l'impronta git di un file sul ramo principale; null se non c'è */
   impronta(percorso: string): Promise<string | null>;
-  scrivi(percorso: string, contenuto: string, impronta: string | null): Promise<void>;
+  scrivi(percorso: string, contenuto: string | Uint8Array, impronta: string | null): Promise<void>;
 }
 
 export function gitHub(repo: string, token: string, chiama: Chiamata = fetch): GitHub {
@@ -455,7 +506,7 @@ export function gitHub(repo: string, token: string, chiama: Chiamata = fetch): G
       }
     },
     async scrivi(percorso, contenuto, impronta) {
-      await api("PUT", `/contents/${percorso}`, { message: "La pagina del sito", content: Buffer.from(contenuto).toString("base64"), ...(impronta ? { sha: impronta } : {}) });
+      await api("PUT", `/contents/${percorso}`, { message: percorso === "index.html" ? "La pagina del sito" : `Il sito come app: ${percorso}`, content: Buffer.from(contenuto).toString("base64"), ...(impronta ? { sha: impronta } : {}) });
     },
   };
 }
@@ -475,14 +526,21 @@ export function testoPagina(repo: string, sorgente = sorgentePagina()): string {
   return sorgente.replaceAll("__REPO__", repo).replaceAll("__VERSIONE__", versionePagina(sorgente));
 }
 
-/** L'impronta che git darebbe a quel testo: se è uguale a quella su GitHub, la pagina è già quella giusta. */
-export function improntaGit(testo: string): string {
-  const byte = Buffer.from(testo);
+/** L'impronta che git darebbe a quel contenuto: se è uguale a quella su GitHub, il file è già quello giusto. */
+export function improntaGit(contenuto: string | Uint8Array): string {
+  const byte = Buffer.from(contenuto);
   return new Bun.CryptoHasher("sha1").update(Buffer.concat([Buffer.from(`blob ${byte.length}\0`), byte])).digest("hex");
 }
 
-/** Mette la pagina sul ramo principale, se è cambiata. true se l'ha scritta adesso. */
-export async function aggiornaPagina(g: GitHub, repo: string, sorgente?: string): Promise<boolean> {
+/**
+ * Mette la pagina sul ramo principale, se è cambiata, e accanto i file per aggiungere il sito alla schermata Home
+ * (manifesto e icone). true se la pagina l'ha scritta adesso.
+ */
+export async function aggiornaPagina(g: GitHub, repo: string, sorgente?: string, app: { percorso: string; contenuto: string | Uint8Array }[] = fileDellApp()): Promise<boolean> {
+  for (const f of app) {
+    const la = await g.impronta(f.percorso);
+    if (la !== improntaGit(f.contenuto)) await g.scrivi(f.percorso, f.contenuto, la);
+  }
   const pagina = testoPagina(repo, sorgente);
   const la = await g.impronta("index.html");
   if (la === improntaGit(pagina)) return false;
@@ -501,7 +559,9 @@ export type Comando =
   /** dal tasto «Chiudi» del sito: un titolo solo, o tutte le posizioni (titolo null) */
   | { tipo: "chiudi"; desk: string; titolo: string | null }
   /** dal tasto «Cambia strategia» del sito */
-  | { tipo: "regole"; desk: string; cambio: Cambio | "annulla" };
+  | { tipo: "regole"; desk: string; cambio: Cambio | "annulla" }
+  /** il foglio Excel delle operazioni: di un desk, o di tutti e due (desk null) */
+  | { tipo: "excel"; desk: string | null };
 
 const SIGLA_MODO: Record<string, Modo> = { l: "long", s: "short", i: "insieme" };
 const daB64 = (x: string): string | null => {
@@ -516,9 +576,18 @@ const daB64 = (x: string): string | null => {
  *   c-<desk>-<titolo>                chiudi quella posizione
  *   r-<desk>-<l|s|i>-<uscita>-<ingresso>   metti quelle regole
  *   r-<desk>-indietro | r-<desk>-annulla
+ *   r-<desk>-k-<copia>               rimetti quella copia delle regole
+ *   x-<desk>                         il foglio Excel di quel desk
+ *   codice | email                   un link nuovo (dalla pagina senza link)
  */
 export function daSito(carico: string): Comando | null {
-  let m = /^c-([a-z0-9]+)$/.exec(carico);
+  if (carico === "codice") return { tipo: "codice" };
+  if (carico === "email") return { tipo: "email" };
+  let m = /^x-([a-z0-9]+)$/.exec(carico);
+  if (m) return { tipo: "excel", desk: m[1]! };
+  m = /^r-([a-z0-9]+)-k-([0-9TZ-]{24})$/.exec(carico);
+  if (m) return NOME_COPIA.test(m[2]!) ? { tipo: "regole", desk: m[1]!, cambio: { tipo: "copia", nome: m[2]! } } : null;
+  m = /^c-([a-z0-9]+)$/.exec(carico);
   if (m) return { tipo: "chiudi", desk: m[1]!, titolo: null };
   m = /^c-([a-z0-9]+)-([A-Za-z0-9_-]+)$/.exec(carico);
   if (m) {
@@ -535,7 +604,7 @@ export function daSito(carico: string): Comando | null {
   return null;
 }
 
-/** /codice, /email, /basta, /stato, e i tasti del sito. Il resto riceve l'aiuto. */
+/** /codice, /email, /basta, /stato, /excel, e i tasti del sito. Il resto riceve l'aiuto. */
 export function leggiComando(testo: string): Comando {
   const avvio = /^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{1,64})$/.exec(testo.trim());
   const dalSito = avvio ? daSito(avvio[1]!) : null;
@@ -546,6 +615,7 @@ export function leggiComando(testo: string): Comando {
   if (/^\/?(?:email|e-mail|mail|posta)$/.test(t)) return { tipo: "email" };
   if (/^\/?(basta|chiudi|chiudili|stop)$/.test(t)) return { tipo: "basta" };
   if (/^\/?stato$/.test(t)) return { tipo: "stato" };
+  if (/^\/?(excel|foglio)$/.test(t)) return { tipo: "excel", desk: null };
   return { tipo: "aiuto", capito: /^\/?(start|aiuto|help)$/.test(t) || avvio !== null };
 }
 
@@ -566,8 +636,11 @@ const AIUTO = [
   "/email — un link nuovo, all'indirizzo email preparato sul PC («bun run sito email»)",
   "/basta — chiude subito tutti i link aperti",
   "/stato — quali link sono aperti",
+  "/excel — il foglio Excel con tutte le operazioni delle prove",
   "",
-  "Sul sito i tasti «Chiudi» e «Cambia strategia» aprono questa chat: tocchi «Avvia» e la richiesta arriva al desk. Funzionano solo dal tuo Telegram.",
+  "Da solo ti scrivo il report di fine giornata di ogni desk (com'è andata e come sarebbero andate le altre voci del menu), e ti avviso se una prova si ferma a borsa aperta.",
+  "",
+  "Sul sito i tasti «Chiudi», «Cambia strategia» ed «Excel» aprono questa chat: tocchi «Avvia» e la richiesta arriva al desk. Funzionano solo dal tuo Telegram.",
 ].join("\n");
 
 /** Il menu dei comandi del bot su Telegram. */
@@ -576,6 +649,7 @@ export const COMANDI_DEL_MENU = [
   { command: "email", description: "Un link nuovo al sito, per email (vale due ore)" },
   { command: "basta", description: "Chiude subito tutti i link aperti" },
   { command: "stato", description: "Quali link sono aperti" },
+  { command: "excel", description: "Il foglio Excel delle operazioni delle prove" },
 ];
 
 /** Quello che i tasti del sito fanno fare: chiudere posizioni e cambiare le regole, sempre passando dal desk. */
@@ -584,6 +658,15 @@ export interface AzioniSito {
   /** la richiesta di chiusura è ancora lì: il desk non l'ha presa */
   inAttesa(desk: string, titolo: string | null): boolean;
   regole: Pick<CambiRegole, "chiedi" | "annulla" | "applica">;
+  /** prepara il foglio Excel di un desk (o di tutti) e lo manda: il testo dice com'è andata */
+  excel?(desk: string | null): Promise<string>;
+}
+
+/** Come sta una prova: null se va (o se non è la sua ora), altrimenti cosa non va. */
+export interface SaluteDesk {
+  id: string;
+  nome: string;
+  problema: string | null;
 }
 
 export interface OpzioniSito {
@@ -603,6 +686,12 @@ export interface OpzioniSito {
   azioni?: AzioniSito;
   /** la versione della pagina sul sito (versionePagina) */
   pagina?: string;
+  /** il report di fine giornata: a ogni giro i testi nuovi da mandare */
+  report?: { giro(): string[] };
+  /** come stanno le prove, nell'orario del desk a borsa aperta */
+  salute?: () => SaluteDesk[];
+  /** a ogni giro: segna la strategia del giorno dei desk al lavoro */
+  segnaStrategie?: () => void;
   casuale?: (n: number) => Uint8Array;
   di?: (riga: string) => void;
 }
@@ -618,6 +707,8 @@ export class Sito {
   private storicoGiu = false;
   /** le richieste di chiusura mandate al desk, finché non le prende */
   private chiusure: { desk: string; titolo: string | null; chiesta: number }[] = [];
+  /** le prove con un problema: da quando, e se il bot l'ha già detto */
+  private guasti = new Map<string, { dal: number; detto: boolean }>();
   private coda: Promise<unknown> = Promise.resolve();
 
   constructor(private o: OpzioniSito) {}
@@ -686,12 +777,51 @@ export class Sito {
    */
   async giro(): Promise<void> {
     const adesso = this.o.adesso();
+    try {
+      this.o.segnaStrategie?.();
+    } catch (e) {
+      this.di(`La strategia del giorno non si segna: ${e instanceof Error ? e.message : "errore imprevisto"}`);
+    }
+    await this.controllaProve(adesso);
+    for (const t of this.o.report?.giro() ?? []) await this.o.telegram.manda(t);
     const regoleCambiate = await this.azioni(adesso);
     const codici = codiciValidi(adesso, this.o.fileCodici);
     const cambiati = codici.map((c) => c.codice).join(",") !== this.firma || (regoleCambiate && codici.length > 0);
     // Una pubblicazione fallita non cambia né la firma né l'ora dell'ultima: al giro dopo si riprova da sé.
     const daAggiornare = codici.length > 0 && adesso - this.ultima >= OGNI_MS;
     if (cambiati || daAggiornare) await this.pubblica();
+  }
+
+  /**
+   * Una prova ferma a borsa aperta, nell'orario del desk: se dura cinque minuti il bot lo dice, una volta; quando
+   * riparte dice anche quello.
+   */
+  private async controllaProve(adesso: number): Promise<void> {
+    if (!this.o.salute) return;
+    let stati: SaluteDesk[];
+    try {
+      stati = this.o.salute();
+    } catch (e) {
+      this.di(`Non riesco a vedere come stanno le prove: ${e instanceof Error ? e.message : "errore imprevisto"}`);
+      return;
+    }
+    for (const s of stati) {
+      const g = this.guasti.get(s.id);
+      if (s.problema === null) {
+        if (g?.detto) await this.o.telegram.manda(`✅ ${s.nome}: la prova è di nuovo al lavoro.`);
+        this.guasti.delete(s.id);
+        continue;
+      }
+      if (!g) {
+        this.guasti.set(s.id, { dal: adesso, detto: false });
+        continue;
+      }
+      if (g.detto || adesso - g.dal < ATTESA_GUASTO_MS) continue;
+      g.detto = true;
+      await this.o.telegram.manda(
+        `⚠️ ${s.nome}, borsa aperta: ${s.problema.replace(/[.?!]?$/, (x) => x || ".")} Sul PC «bun run prove stato» dice com'è, «bun run prove accendi» la riaccende. Quando riparte te lo scrivo.`,
+      );
+    }
   }
 
   /**
@@ -780,6 +910,12 @@ export class Sito {
   async comando(testo: string): Promise<void> {
     const c = leggiComando(testo);
     const adesso = this.o.adesso();
+    if (c.tipo === "excel") {
+      const excel = this.o.azioni?.excel;
+      const t = excel ? await excel(c.desk).catch((e) => `⚠️ Il foglio Excel non è partito: ${e instanceof Error ? e.message : "errore imprevisto"}.`) : "Da qui non posso preparare il foglio Excel.";
+      if (t) await this.o.telegram.manda(t);
+      return;
+    }
     if (c.tipo === "chiudi" || c.tipo === "regole") {
       const a = this.o.azioni;
       if (!a) {
@@ -1118,6 +1254,113 @@ function basta(): void {
   console.log(quanti ? `Chiusi ${quanti} link: entro mezzo minuto il sito acceso pubblica la busta vuota.` : "Non c'era nessun link aperto.");
 }
 
+/** I giorni in cui la prova (o il desk) di quel desk ha lavorato: quelli col registro. */
+function giorniDellaProva(p: Piattaforma, desk: string): string[] {
+  const d = p.desk.find((x) => x.id === desk);
+  if (!d) return [];
+  const giorni = new Set([...giorniRegistrati(dirEventi(ambienteDi("replay", "automatica", d.casa))), ...giorniRegistrati(dirEventi(ambienteDi("vivo", "", d.casa)))]);
+  return [...giorni].sort();
+}
+
+/** I conti veri della prova quel giorno, dalla piattaforma. */
+function provaDelGiorno(p: Piattaforma, desk: string, giorno: string): ProvaDelGiorno | null {
+  const g = p
+    .panoramica()
+    .desk.find((x) => x.id === desk)
+    ?.giornate.find((x) => x.giorno === giorno);
+  return g ? { risultato: g.risultato, chiuse: g.chiuse, vinte: g.vinte, patrimonio: g.patrimonio } : null;
+}
+
+/**
+ * Il report fatto da un processo a parte: rigiocare tutte le voci del menu prende qualche secondo (di più col Nasdaq), e
+ * intanto il sito deve continuare a rispondere. Se dopo un quarto d'ora non ha finito, si ferma.
+ */
+async function reportAParte(desk: string, giorni: string[]): Promise<void> {
+  const figlio = Bun.spawn([process.execPath, join(dirProgetto(), "src", "report.ts"), desk, ...giorni], { stdout: "ignore", stderr: "pipe", env: process.env });
+  const tempo = setTimeout(() => figlio.kill(), 15 * MINUTO);
+  const codice = await figlio.exited;
+  clearTimeout(tempo);
+  if (codice !== 0) {
+    const errore = (await new Response(figlio.stderr).text()).trim().split("\n").at(-1);
+    throw new Error(errore || `il calcolo si è fermato (${codice})`);
+  }
+}
+
+/**
+ * Come stanno le prove: un problema solo nell'orario del desk (dall'apertura alla chiusura di REGOLE.md) a borsa
+ * aperta, e solo se la prova è spenta, ferma o senza regole. «/stop» e la pausa li hai chiesti tu: non sono problemi.
+ */
+export function saluteProve(p: Pick<Piattaforma, "essenziale" | "panoramica">, adesso = Date.now()): SaluteDesk[] {
+  const info = p.panoramica().desk;
+  return p.essenziale().desk.map((d) => {
+    const i = info.find((x) => x.id === d.id);
+    let alLavoro = false;
+    if (i?.fuso && i.orari && d.mercato.aperto) {
+      const [ha, ma] = i.orari.apertura.split(":").map(Number) as [number, number];
+      const [hc, mc] = i.orari.chiusura.split(":").map(Number) as [number, number];
+      const m = minutiLocali(adesso, i.fuso);
+      alLavoro = m >= ha * 60 + ma && m < hc * 60 + mc;
+    }
+    const guasto = d.avviso.tipo === "guasto" && (d.avviso.codice === "spento" || d.avviso.codice === "fermo" || d.avviso.codice === "regole");
+    return { id: d.id, nome: d.nome, problema: alLavoro && guasto ? d.avviso.testo : null };
+  });
+}
+
+/** Il foglio Excel di un desk, dal portafoglio della prova che si vede sul sito. Lo legge e basta. null se è vuoto. */
+export function foglioDelDesk(p: Pick<Piattaforma, "panoramica" | "essenziale" | "desk">, desk: string): FileDaMandare | null {
+  const d = p.desk.find((x) => x.id === desk);
+  if (!d) return null;
+  const ambito = p.panoramica().desk.find((x) => x.id === desk)?.diretta?.ambito ?? "automatica";
+  const ambiente = ambito === "vivo" ? ambienteDi("vivo", "", d.casa) : ambienteDi("replay", "automatica", d.casa);
+  let libro: { saldo: number; posizioni: Record<string, Posizione>; movimenti: Movimento[] };
+  try {
+    libro = JSON.parse(readFileSync(fileSimulato(ambiente), "utf8"));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(libro.movimenti) || !libro.movimenti.length) return null;
+  const regole = leggiRegole(readFileSync(d.regole, "utf8"));
+  const aperte = p.essenziale().desk.find((x) => x.id === desk)?.posizioni ?? [];
+  const prezzi: Record<string, number> = {};
+  for (const x of Object.values(libro.posizioni ?? {})) prezzi[x.titolo] = aperte.find((a) => a.titolo === x.titolo)?.prezzo ?? x.prezzoCarico;
+  const dati: DatiFoglio = {
+    prova: ambito === "vivo" ? `Desk dal vivo di ${d.nome} (simulato)` : `Prova automatica di ${d.nome}`,
+    come:
+      ambito === "vivo"
+        ? "Prezzi veri seguiti in diretta; ogni operazione l'hai approvata tu su Telegram, su un portafoglio simulato."
+        : "Prezzi veri seguiti in diretta; ogni proposta è stata approvata in automatico dal programma, su un portafoglio di prova separato da quello del desk.",
+    regole,
+    movimenti: libro.movimenti,
+    giornate: giorniDaiMovimenti(libro.movimenti, regole.orari.fuso),
+    patrimonio: cent(libro.saldo + Object.values(libro.posizioni ?? {}).reduce((t, x) => t + valoreA(x, prezzi[x.titolo]!), 0)),
+    prezzi,
+  };
+  return { nome: `${d.id}-${ambito === "vivo" ? "desk" : "prova"}-${giornoLocale(Date.now(), regole.orari.fuso)}.xlsx`, contenuto: foglioOperazioni(dati), didascalia: didascaliaFoglio(dati) };
+}
+
+/** /excel e il tasto del sito: prepara i fogli e li manda. Il testo dice cosa non è andato; vuoto se sono partiti tutti. */
+export async function mandaFogli(p: Pick<Piattaforma, "panoramica" | "essenziale" | "desk">, desk: string | null, manda: (f: FileDaMandare) => Promise<{ partito: boolean; perche?: string }>): Promise<string> {
+  const quali = desk === null ? p.desk : p.desk.filter((d) => d.id === desk);
+  if (!quali.length) return "Questo desk non lo conosco.";
+  const righe: string[] = [];
+  for (const d of quali) {
+    let file: FileDaMandare | null;
+    try {
+      file = foglioDelDesk(p, d.id);
+    } catch (e) {
+      righe.push(`${d.nome}: il foglio non si prepara (${e instanceof Error ? e.message.split("\n")[0] : "errore imprevisto"}).`);
+      continue;
+    }
+    if (!file) {
+      righe.push(`${d.nome}: ancora nessuna operazione, il foglio sarebbe vuoto.`);
+      continue;
+    }
+    const esito = await manda(file);
+    if (!esito.partito) righe.push(`${d.nome}: Telegram non ha preso il foglio (${esito.perche ?? "non so perché"}).`);
+  }
+  return righe.join("\n");
+}
+
 async function avvia(): Promise<void> {
   const segreti = leggiSegretiSito();
   if (!prendiLucchetto(fileLucchettoSito())) throw new Error("Il sito è già acceso (in un terminale o come servizio): «bun run sito stato».");
@@ -1152,19 +1395,57 @@ async function avvia(): Promise<void> {
   // Il menu dei comandi che Telegram mostra toccando «/»: solo quelli che ci sono (via quelli di prima, come /ogni15).
   await trasporto("setMyCommands", { commands: COMANDI_DEL_MENU }).catch(() => undefined);
   const cambi = new CambiRegole({ desk: piattaforma.desk, file: fileRegoleInAttesa(), adesso: Date.now, riavvia: (d) => riavviaPerRegole(d.nome) });
+  const strategie = new RegistroStrategie(fileStrategie());
+  const strategiaDi = (desk: string, giorno: string) => strategie.di(desk, giorno);
+  const report = new Reports({
+    desk: piattaforma.desk,
+    adesso: Date.now,
+    calcola: (d, giorni) => reportAParte(d.id, giorni),
+    giorniProva: (desk) => giorniDellaProva(piattaforma, desk),
+    prova: (desk, giorno) => provaDelGiorno(piattaforma, desk, giorno),
+    strategiaDi,
+    fileMandati: fileReportMandati(),
+    di: (riga) => console.log(`${oraLocale(Date.now(), fuso)} ${riga}`),
+  });
+  const delGiorno: DelGiorno = {
+    firma: () => `${report.firma()}|${JSON.stringify(strategie.leggi())}`,
+    di: (desk, giorno) => {
+      const s = strategiaDi(desk, giorno);
+      return { report: report.sintesi(desk, giorno), strategia: s ? etichettaStrategia(s) : null };
+    },
+  };
   const sito = new Sito({
     telegram,
     porta: g,
     riassunto: () => {
       const r = riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica());
-      return { ...r, desk: r.desk.map((d) => ({ ...d, strategia: cambi.stato(d.id) })), bot: bot || null, menu: MENU };
+      return {
+        ...r,
+        desk: r.desk.map((d) => ({
+          ...d,
+          strategia: cambi.stato(d.id),
+          giornate: d.giornate.map((x) => ({ ...x, strategia: delGiorno.di(d.id, x.giorno).strategia })),
+          report: d.giorno ? report.sintesi(d.id, d.giorno) : null,
+        })),
+        bot: bot || null,
+        menu: MENU,
+      };
     },
     azioni: {
       chiudi: (desk, titolo) => piattaforma.chiediChiusura(desk, { da: "sito", titolo }),
       inAttesa: (desk, titolo) => piattaforma.chiusuraInAttesa(desk, titolo !== null),
       regole: cambi,
+      excel: (desk) => mandaFogli(piattaforma, desk, (file) => mandaFile(segreti.telegram, segreti.chat, file)),
     },
-    giorniPassati: () => giorniPassati(piattaforma),
+    giorniPassati: () => giorniPassati(piattaforma, GIORNI_STORICO, delGiorno),
+    report,
+    salute: () => saluteProve(piattaforma),
+    segnaStrategie: () => {
+      for (const { d, giorno } of alLavoro(piattaforma.desk, Date.now())) {
+        const st = cambi.stato(d.id);
+        if (st && !st.errore && strategie.segna(d.id, giorno, { scelta: st.attuale, nomi: st.nomi })) console.log(`${oraLocale(Date.now(), fuso)} ${d.nome}: oggi la strategia è ${etichettaStrategia({ scelta: st.attuale, nomi: st.nomi })}.`);
+      }
+    },
     fileCodici: fileCodici(),
     pagina,
     email: { a: () => leggiPosta()?.a ?? null, manda: (oggetto, testo, html) => postino.manda(oggetto, testo, html) },

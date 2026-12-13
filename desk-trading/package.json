@@ -25,6 +25,7 @@
     "spegni": "bun run src/servizio.ts spegni",
     "stato": "bun run src/servizio.ts stato",
     "prove": "bun run src/prove.ts",
-    "sito": "bun run src/sito.ts"
+    "sito": "bun run src/sito.ts",
+    "report": "bun run src/report.ts"
   }
 }

@@ -9,6 +9,8 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { dirname, join } from "node:path";
 import { INGRESSI, testoRegole, USCITE } from "../ricerca/candidate.ts";
 import { leggiRegole, type Regole } from "./regole.ts";
+import { borsaChiusa } from "./calendario.ts";
+import { giornoLocale, minutiLocali } from "./orologio.ts";
 import { daTenereSveglio } from "./sveglio.ts";
 
 export type Modo = "long" | "short" | "insieme";
@@ -20,7 +22,8 @@ export interface Scelta {
   modo: Modo;
 }
 
-export type Cambio = ({ tipo: "scelta" } & Scelta) | { tipo: "indietro" };
+/** «copia»: rimettere una delle copie salvate, col suo nome (l'ora in cui è stata salvata, senza «.md»). */
+export type Cambio = ({ tipo: "scelta" } & Scelta) | { tipo: "indietro" } | { tipo: "copia"; nome: string };
 
 /** Il menu del sito: le stesse voci di metti.ts, con le loro parole. */
 export const MENU = {
@@ -56,6 +59,25 @@ export const cartellaCopie = (casa: string) => join(casa, "regole-di-prima");
 
 export const copieDi = (casa: string): string[] => (existsSync(cartellaCopie(casa)) ? readdirSync(cartellaCopie(casa)).filter((f) => f.endsWith(".md")).sort() : []);
 
+/** Il nome di una copia è l'ora in cui è stata salvata: «2026-12-13T21-05-00-000Z». */
+export const NOME_COPIA = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/;
+
+/** Quando è stata salvata una copia (cioè fino a quando sono valse quelle regole); null se il nome non è di una copia. */
+export function quandoCopia(nome: string): number | null {
+  const m = NOME_COPIA.exec(nome);
+  return m ? Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}.${m[5]}Z`) : null;
+}
+
+/** Salva quel testo tra le copie, con l'ora come nome: due nello stesso millesimo non si coprono, la seconda va un millesimo dopo. */
+function salvaCopia(casa: string, testo: string, adesso: Date): string {
+  mkdirSync(cartellaCopie(casa), { recursive: true });
+  let t = adesso.getTime();
+  const nome = (ms: number) => join(cartellaCopie(casa), `${new Date(ms).toISOString().replace(/[:.]/g, "-")}.md`);
+  while (existsSync(nome(t))) t++;
+  writeFileSync(nome(t), testo);
+  return nome(t);
+}
+
 /** Mette la scelta nel file delle regole, dopo averne salvato una copia. Se il desk non le capisce non scrive niente. */
 export function metti(file: string, casa: string, s: Scelta, adesso = new Date()): { copia: string; lette: Regole; blocchi: string } {
   const ingresso = INGRESSI.find((i) => i.nome === s.ingresso);
@@ -65,15 +87,24 @@ export function metti(file: string, casa: string, s: Scelta, adesso = new Date()
   const blocchi = testoRegole(ingresso, uscita, s.modo);
   const dopo = conRegole(prima, blocchi);
   const lette = leggiRegole(dopo);
-  mkdirSync(cartellaCopie(casa), { recursive: true });
-  // Le copie si mettono in ordine col nome: due nello stesso millesimo non si coprono, la seconda va un millesimo dopo.
-  let t = adesso.getTime();
-  const nome = (ms: number) => join(cartellaCopie(casa), `${new Date(ms).toISOString().replace(/[:.]/g, "-")}.md`);
-  while (existsSync(nome(t))) t++;
-  const copia = nome(t);
-  writeFileSync(copia, prima);
+  const copia = salvaCopia(casa, prima, adesso);
   scriviAccanto(file, dopo);
   return { copia, lette, blocchi };
+}
+
+/**
+ * Rimette una copia scelta, intera: anche titoli, limiti e orari sono quelli che c'erano allora. Prima salva una copia
+ * delle regole di adesso, così si può tornare indietro anche da qui. Se il desk non capisce la copia non scrive niente.
+ */
+export function rimettiCopia(file: string, casa: string, nome: string, adesso = new Date()): { copia: string | null; lette: Regole } {
+  if (!NOME_COPIA.test(nome) || !copieDi(casa).includes(`${nome}.md`)) throw new Error("Questa copia non c'è: non cambio niente.");
+  const testo = readFileSync(join(cartellaCopie(casa), `${nome}.md`), "utf8");
+  const lette = leggiRegole(testo);
+  const prima = readFileSync(file, "utf8");
+  if (prima === testo) return { copia: null, lette };
+  const copia = salvaCopia(casa, prima, adesso);
+  scriviAccanto(file, testo);
+  return { copia, lette };
 }
 
 /** Rimette l'ultima copia salvata, come «metti.ts indietro». */
@@ -143,7 +174,19 @@ export interface StrategiaSito {
   inAttesa: CambioInAttesa | null;
   /** c'è una copia delle regole di prima da rimettere */
   indietro: boolean;
+  /** le ultime copie salvate, dalla più recente: ognuna dice fino a quando sono valse quelle regole */
+  copie?: CopiaSito[];
 }
+
+export interface CopiaSito {
+  nome: string;
+  quando: number;
+  scelta: Scelta | null;
+  nomi: string[];
+}
+
+/** Quante copie si possono scegliere dal sito: le più recenti. */
+export const COPIE_SUL_SITO = 12;
 
 export interface OpzioniCambi {
   desk: DeskRegole[];
@@ -157,6 +200,8 @@ export interface OpzioniCambi {
 export class CambiRegole {
   /** l'ultima lettura di ogni file delle regole: la scelta si cerca solo quando il file cambia */
   private letti = new Map<string, { testo: string; stato: Pick<StrategiaSito, "attuale" | "nomi" | "errore"> }>();
+  /** le copie non cambiano più: lette una volta sola */
+  private copieLette = new Map<string, CopiaSito>();
 
   constructor(private o: OpzioniCambi) {}
 
@@ -168,7 +213,7 @@ export class CambiRegole {
       const buoni: Record<string, CambioInAttesa> = {};
       for (const [id, c] of Object.entries(letti)) {
         if (!this.desk(id) || typeof c?.chiesta !== "number") continue;
-        if (c.tipo === "indietro" || (c.tipo === "scelta" && sceltaValida(c))) buoni[id] = c;
+        if (c.tipo === "indietro" || (c.tipo === "scelta" && sceltaValida(c)) || (c.tipo === "copia" && typeof c.nome === "string" && NOME_COPIA.test(c.nome))) buoni[id] = c;
       }
       return buoni;
     } catch {
@@ -222,7 +267,38 @@ export class CambiRegole {
       letto = { testo, stato };
       this.letti.set(id, letto);
     }
-    return { ...letto.stato, inAttesa: this.inAttesa(id), indietro: copieDi(d.casa).length > 0 };
+    const copie = copieDi(d.casa);
+    return { ...letto.stato, inAttesa: this.inAttesa(id), indietro: copie.length > 0, copie: this.copie(d, copie) };
+  }
+
+  /** Le ultime copie, dalla più recente, con la strategia che c'era dentro. */
+  private copie(d: DeskRegole, nomi: string[]): CopiaSito[] {
+    return nomi
+      .map((f) => f.replace(/\.md$/, ""))
+      .filter((nome) => NOME_COPIA.test(nome))
+      .slice(-COPIE_SUL_SITO)
+      .reverse()
+      .map((nome) => {
+        const chiave = `${d.casa}/${nome}`;
+        let c = this.copieLette.get(chiave);
+        if (!c) {
+          let testo = "";
+          try {
+            testo = readFileSync(join(cartellaCopie(d.casa), `${nome}.md`), "utf8");
+          } catch {
+            testo = "";
+          }
+          let nomiRegole: string[] = [];
+          try {
+            nomiRegole = leggiRegole(testo).regole.map((r) => r.nome);
+          } catch {
+            nomiRegole = [];
+          }
+          c = { nome, quando: quandoCopia(nome)!, scelta: testo ? sceltaDi(testo) : null, nomi: nomiRegole };
+          this.copieLette.set(chiave, c);
+        }
+        return c;
+      });
   }
 
   /** Dal sito: un cambio da mettere appena si può. Il testo è la risposta da mandare su Telegram. */
@@ -231,6 +307,7 @@ export class CambiRegole {
     if (!d) return "Questo desk non lo conosco: non cambio niente.";
     if (cambio.tipo === "scelta" && !sceltaValida(cambio)) return "Questa scelta non è nel menu: non cambio niente.";
     if (cambio.tipo === "indietro" && !copieDi(d.casa).length) return `Di ${d.nome} non c'è nessuna copia delle regole di prima: non ho niente da rimettere.`;
+    if (cambio.tipo === "copia" && (!NOME_COPIA.test(cambio.nome) || !copieDi(d.casa).includes(`${cambio.nome}.md`))) return `Di ${d.nome} questa copia delle regole non c'è (forse è stata tolta): non cambio niente.`;
     if (cambio.tipo === "scelta") {
       const attuale = this.stato(id)?.attuale;
       if (attuale && attuale.ingresso === cambio.ingresso && attuale.uscita === cambio.uscita && attuale.modo === cambio.modo) {
@@ -244,9 +321,21 @@ export class CambiRegole {
     const tutti = this.tutti();
     tutti[id] = { ...cambio, chiesta: this.o.adesso() };
     this.salva(tutti);
-    const cosa = cambio.tipo === "scelta" ? `regole nuove: ${inParole(cambio)}.` : "rimettere le regole di prima.";
+    const cosa = cambio.tipo === "scelta" ? `regole nuove: ${inParole(cambio)}.` : cambio.tipo === "copia" ? `rimettere le regole salvate ${this.quando(cambio.nome)}${this.sceltaCopia(d, cambio.nome)}.` : "rimettere le regole di prima.";
     if (this.siPuo(d).si) return [`📝 ${d.nome}, ${cosa}`, ...this.applica(id)].join("\n");
     return `📝 ${d.nome}, ${cosa}\nIl desk adesso è al lavoro: le metto quando ha finito la giornata, e poi riavvio la prova. Fino ad allora puoi annullare dal sito.`;
+  }
+
+  /** «il 13/12 alle 21:05» nell'ora del PC */
+  private quando(nome: string): string {
+    const t = new Date(quandoCopia(nome) ?? 0);
+    const due = (x: number) => String(x).padStart(2, "0");
+    return `${t.getDate() === 8 || t.getDate() === 11 ? "l'" : "il "}${due(t.getDate())}/${due(t.getMonth() + 1)} alle ${due(t.getHours())}:${due(t.getMinutes())}`;
+  }
+
+  private sceltaCopia(d: DeskRegole, nome: string): string {
+    const c = this.copie(d, [`${nome}.md`])[0];
+    return c?.scelta ? ` (${inParole(c.scelta)})` : c?.nomi.length ? ` (regole scritte a mano: ${c.nomi.join(", ")})` : "";
   }
 
   annulla(id: string): string {
@@ -273,6 +362,13 @@ export class CambiRegole {
         if (c.tipo === "scelta") {
           const { lette } = metti(d.regole, d.casa, c, new Date(this.o.adesso()));
           testi.push(`✅ ${d.nome}: regole cambiate (${lette.regole.map((r) => r.nome).join(", ")}). Titoli, limiti e orari sono quelli di prima; le regole di prima sono salvate. ${this.o.riavvia(d)}`);
+        } else if (c.tipo === "copia") {
+          const { copia } = rimettiCopia(d.regole, d.casa, c.nome, new Date(this.o.adesso()));
+          testi.push(
+            copia === null
+              ? `${d.nome}: le regole salvate ${this.quando(c.nome)} sono già quelle di adesso: non cambio niente.`
+              : `↩️ ${d.nome}: rimesse le regole salvate ${this.quando(c.nome)}${this.sceltaCopia(d, c.nome)}. Quelle di prima sono salvate. ${this.o.riavvia(d)}`,
+          );
         } else {
           rimettiPrima(d.regole, d.casa);
           const attuale = sceltaDi(readFileSync(d.regole, "utf8"));
@@ -283,5 +379,71 @@ export class CambiRegole {
       }
     }
     return testi;
+  }
+}
+
+// ───────────────────────────── la strategia di ogni giorno
+
+/** Che strategia c'era un giorno: la voce del menu (null se scritta a mano) e i nomi delle regole. */
+export interface StrategiaGiorno {
+  scelta: Scelta | null;
+  nomi: string[];
+}
+
+/** «segue-1.5 · D · long e short», oppure i nomi delle regole scritte a mano. */
+export function etichettaStrategia(s: StrategiaGiorno): string {
+  if (s.scelta) return `${s.scelta.ingresso} · ${s.scelta.uscita} · ${s.scelta.modo === "insieme" ? "long e short" : `solo ${s.scelta.modo}`}`;
+  return s.nomi.length ? `a mano: ${s.nomi.join(", ")}` : "—";
+}
+
+/**
+ * I desk che adesso sono nell'orario di lavoro (dall'apertura alla chiusura di REGOLE.md, in un giorno di borsa aperta)
+ * col loro giorno. Le regole si cambiano solo fuori da quell'orario: quelle di adesso sono le regole del giorno.
+ */
+export function alLavoro(desk: DeskRegole[], adesso: number): { d: DeskRegole; giorno: string }[] {
+  const fuori: { d: DeskRegole; giorno: string }[] = [];
+  for (const d of desk) {
+    let regole: Regole;
+    try {
+      regole = leggiRegole(readFileSync(d.regole, "utf8"));
+    } catch {
+      continue;
+    }
+    const { fuso, borsa, apertura, chiusura } = regole.orari;
+    const giorno = giornoLocale(adesso, fuso);
+    const m = minutiLocali(adesso, fuso);
+    if (!borsaChiusa(giorno, borsa) && m >= apertura && m < chiusura) fuori.push({ d, giorno });
+  }
+  return fuori;
+}
+
+/**
+ * Il registro della strategia di ogni giorno: il sito ci scrive, nell'orario del desk, quella che c'è. Un giorno si
+ * scrive una volta sola. Serve alla tabella delle giornate e al report di fine giornata.
+ */
+export class RegistroStrategie {
+  constructor(private file: string) {}
+
+  leggi(): Record<string, Record<string, StrategiaGiorno>> {
+    try {
+      const x = JSON.parse(readFileSync(this.file, "utf8")) as unknown;
+      return x && typeof x === "object" ? (x as Record<string, Record<string, StrategiaGiorno>>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  di(desk: string, giorno: string): StrategiaGiorno | undefined {
+    const s = this.leggi()[desk]?.[giorno];
+    return s && Array.isArray(s.nomi) && (s.scelta === null || sceltaValida(s.scelta)) ? s : undefined;
+  }
+
+  /** true se l'ha scritta adesso */
+  segna(desk: string, giorno: string, s: StrategiaGiorno): boolean {
+    const tutto = this.leggi();
+    if (tutto[desk]?.[giorno]) return false;
+    tutto[desk] = { ...(tutto[desk] ?? {}), [giorno]: { scelta: s.scelta ? { ingresso: s.scelta.ingresso, uscita: s.scelta.uscita, modo: s.scelta.modo } : null, nomi: s.nomi } };
+    scriviAccanto(this.file, JSON.stringify(tutto));
+    return true;
   }
 }

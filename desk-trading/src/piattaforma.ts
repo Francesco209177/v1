@@ -486,8 +486,12 @@ export interface EssenzialeDesk {
   /** la giornata mostrata: quella in diretta, o l'ultima registrata */
   giorno: string | null;
   ambito: string | null;
-  /** una riga sola su come sta il desk: «vivo» lavora, «guasto» vuol dire che qualcosa non va, «quiete» è chiuso */
-  avviso: { tipo: "vivo" | "guasto" | "quiete"; testo: string };
+  /**
+   * Una riga sola su come sta il desk: «vivo» lavora, «guasto» vuol dire che qualcosa non va, «quiete» è chiuso. Il
+   * codice dice che guasto è: «spento» (oggi non ha scritto niente), «fermo» (ha smesso di scrivere), «regole» (il file
+   * non si legge), «stop» e «pausa» (li hai chiesti tu).
+   */
+  avviso: { tipo: "vivo" | "guasto" | "quiete"; testo: string; codice?: "spento" | "fermo" | "regole" | "stop" | "pausa" };
   /** l'ora dell'ultimo prezzo arrivato oggi */
   ultimoPrezzo: number | null;
   capitale: number | null;
@@ -779,12 +783,12 @@ export class Piattaforma {
     const silenzio = info.scritto ? Math.floor((ora - info.scritto) / MINUTO) : null;
     const ultimo = conti.ultimoPrezzo !== null ? ` · prezzi delle ${hhmm(minutiLocali(conti.ultimoPrezzo, this.fusoMio))}` : "";
     let avviso: EssenzialeDesk["avviso"];
-    if (info.erroreRegole) avviso = { tipo: "guasto", testo: `Le regole non si leggono: ${info.erroreRegole}` };
-    else if (!d) avviso = aperto ? { tipo: "guasto", testo: "Borsa aperta ma nessuna giornata registrata: la prova è accesa?" } : { tipo: "quiete", testo: `Borsa chiusa: ${info.mercato.perche}` };
-    else if (aperto && d.giorno !== info.oggi) avviso = { tipo: "guasto", testo: "Borsa aperta ma oggi non ha scritto niente: la prova è accesa?" };
-    else if (aperto && silenzio !== null && silenzio >= 5) avviso = { tipo: "guasto", testo: `Fermo da ${silenzio} minuti: la prova si è chiusa?` };
-    else if (aperto && g?.stato?.fermo) avviso = { tipo: "guasto", testo: "/stop attivo: niente operazioni nuove" };
-    else if (aperto && g?.stato?.inPausa) avviso = { tipo: "guasto", testo: "In pausa" };
+    if (info.erroreRegole) avviso = { tipo: "guasto", testo: `Le regole non si leggono: ${info.erroreRegole}`, codice: "regole" };
+    else if (!d) avviso = aperto ? { tipo: "guasto", testo: "Borsa aperta ma nessuna giornata registrata: la prova è accesa?", codice: "spento" } : { tipo: "quiete", testo: `Borsa chiusa: ${info.mercato.perche}` };
+    else if (aperto && d.giorno !== info.oggi) avviso = { tipo: "guasto", testo: "Borsa aperta ma oggi non ha scritto niente: la prova è accesa?", codice: "spento" };
+    else if (aperto && silenzio !== null && silenzio >= 5) avviso = { tipo: "guasto", testo: `Fermo da ${silenzio} minuti: la prova si è chiusa?`, codice: "fermo" };
+    else if (aperto && g?.stato?.fermo) avviso = { tipo: "guasto", testo: "/stop attivo: niente operazioni nuove", codice: "stop" };
+    else if (aperto && g?.stato?.inPausa) avviso = { tipo: "guasto", testo: "In pausa", codice: "pausa" };
     else if (aperto) avviso = { tipo: "vivo", testo: `Al lavoro${ultimo}` };
     else avviso = { tipo: "quiete", testo: `Borsa chiusa: ${info.mercato.perche}` };
     return {
