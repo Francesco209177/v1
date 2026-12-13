@@ -8,6 +8,8 @@ Uso:
     python3 xmas_tree.py canzone.mp3     # usa un tuo file audio (mp3/ogg/wav/...)
     python3 xmas_tree.py "https://youtu.be/ID"   # streaming online (richiede mpv + yt-dlp)
     python3 xmas_tree.py "URL" --from=1:05 --to=1:40   # in loop solo quel tratto (mpv/ffplay)
+    python3 xmas_tree.py --lyrics=parole.lrc   # tue parole: .lrc sincronizzato o testo semplice
+                         [--lyrics-offset=-2] [--duration=4:00]
     python3 xmas_tree.py --no-sound      # solo animazione
     python3 xmas_tree.py --ascii         # solo caratteri ASCII (font/terminali spartani)
     python3 xmas_tree.py --256           # palette a 256 colori (console Linux, vecchi terminali)
@@ -26,6 +28,7 @@ import atexit
 import math
 import os
 import random
+import re
 import shutil
 import signal
 import struct
@@ -34,6 +37,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 import wave
 from array import array
 
@@ -572,6 +576,486 @@ def pop(t, ti, col, dur=0.5):
 # --------------------------------------------------------------------------- #
 #  Mondo
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+#  Spettacolo da 4 minuti: scene, didascalie e scritte a forma di Natale
+# --------------------------------------------------------------------------- #
+CONFIG = {"duration": 240.0, "lyrics": None, "offset": 0.0}
+
+SCENES = [  # (nome, durata base in secondi, commento per il log)
+    ("tree", 20, "// tree: the finished tree twinkles, caption on the ribbon"),
+    ("fireworks", 28, "// fireworks: rockets burst over the snowy valley"),
+    ("sleigh", 30, "// sleigh: a sleigh full of gifts crosses the moon"),
+    ("fireplace", 30, "// fireplace: crackling fire, stockings and candles"),
+    ("wreath", 26, "// wreath: holly wreath with golden sparks"),
+    ("aurora", 28, "// aurora: northern lights over the village"),
+]
+SCENE_COMMENT = {n: c for n, _, c in SCENES}
+SCENE_COMMENT["build"] = "// building the tree"
+SCENE_COMMENT["finale"] = "// finale: the tree under a sky full of fireworks"
+
+CAP_COLS = [(255, 215, 70), (255, 255, 255), (255, 95, 95), (140, 255, 165)]
+FW_COLS = [(255, 80, 80), (255, 210, 60), (90, 200, 255), (255, 120, 230),
+           (120, 255, 140), (255, 160, 50), (255, 255, 255)]
+
+# Auguri originali (nessun testo di canzoni nel programma). Per le parole di un brano
+# usa --lyrics=FILE con un file di testo/LRC tuo.
+GREETINGS = [
+    "Buon Natale a tutti!", "Merry Christmas!", "Pace e serenita nel cuore",
+    "Joyeux Noel!", "Che le tue feste siano luminose", "Frohe Weihnachten!",
+    "Tanti auguri di cuore", "Peace, love and joy", "Neve, luci e sorrisi",
+    "Feliz Navidad!", "Un anno nuovo pieno di cose belle", "Buone feste!",
+    "Happy holidays!", "Calore, famiglia e magia", "Ho ho ho!",
+    "Stelle sul tuo cammino", "Auguri 2026!", "Che ogni giorno sia un regalo",
+    "God Jul!", "Buon Natale e felice anno nuovo", "Wesolych Swiat!",
+    "Magia di Natale", "Gioia e speranza", "Merry & Bright",
+]
+
+
+def mmss(t):
+    t = int(max(0, t))
+    return "%02d:%02d" % (t // 60, t % 60)
+
+
+# --- font a blocchi 5 righe -------------------------------------------------- #
+FONT = {
+    "A": [" ### ", "#   #", "#####", "#   #", "#   #"], "B": ["#### ", "#   #", "#### ", "#   #", "#### "],
+    "C": [" ####", "#    ", "#    ", "#    ", " ####"], "D": ["#### ", "#   #", "#   #", "#   #", "#### "],
+    "E": ["#####", "#    ", "#### ", "#    ", "#####"], "F": ["#####", "#    ", "#### ", "#    ", "#    "],
+    "G": [" ####", "#    ", "#  ##", "#   #", " ####"], "H": ["#   #", "#   #", "#####", "#   #", "#   #"],
+    "I": ["#####", "  #  ", "  #  ", "  #  ", "#####"], "J": ["  ###", "   # ", "   # ", "#  # ", " ##  "],
+    "K": ["#   #", "#  # ", "###  ", "#  # ", "#   #"], "L": ["#    ", "#    ", "#    ", "#    ", "#####"],
+    "M": ["#   #", "## ##", "# # #", "#   #", "#   #"], "N": ["#   #", "##  #", "# # #", "#  ##", "#   #"],
+    "O": [" ### ", "#   #", "#   #", "#   #", " ### "], "P": ["#### ", "#   #", "#### ", "#    ", "#    "],
+    "Q": [" ### ", "#   #", "# # #", "#  # ", " ## #"], "R": ["#### ", "#   #", "#### ", "#  # ", "#   #"],
+    "S": [" ####", "#    ", " ### ", "    #", "#### "], "T": ["#####", "  #  ", "  #  ", "  #  ", "  #  "],
+    "U": ["#   #", "#   #", "#   #", "#   #", " ### "], "V": ["#   #", "#   #", "#   #", " # # ", "  #  "],
+    "W": ["#   #", "#   #", "# # #", "## ##", "#   #"], "X": ["#   #", " # # ", "  #  ", " # # ", "#   #"],
+    "Y": ["#   #", " # # ", "  #  ", "  #  ", "  #  "], "Z": ["#####", "   # ", "  #  ", " #   ", "#####"],
+    "0": [" ### ", "#  ##", "# # #", "##  #", " ### "], "1": ["  #  ", " ##  ", "  #  ", "  #  ", " ### "],
+    "2": [" ### ", "#   #", "  ## ", " #   ", "#####"], "3": ["#### ", "    #", " ### ", "    #", "#### "],
+    "4": ["#  # ", "#  # ", "#####", "   # ", "   # "], "5": ["#####", "#    ", "#### ", "    #", "#### "],
+    "6": [" ### ", "#    ", "#### ", "#   #", " ### "], "7": ["#####", "   # ", "  #  ", " #   ", " #   "],
+    "8": [" ### ", "#   #", " ### ", "#   #", " ### "], "9": [" ### ", "#   #", " ####", "    #", " ### "],
+    "!": ["#", "#", "#", " ", "#"], ".": [" ", " ", " ", " ", "#"], ",": [" ", " ", " ", "#", "#"],
+    "'": ["#", "#", " ", " ", " "], "?": [" ### ", "#   #", "  ## ", "     ", "  #  "],
+    "-": ["     ", "     ", "#####", "     ", "     "], ":": [" ", "#", " ", "#", " "],
+    "&": [" ##  ", "#  # ", " ## #", "#  # ", " ## #"], " ": ["   ", "   ", "   ", "   ", "   "],
+}
+
+
+def strip_accents(s):
+    return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
+
+
+def big_width(t):
+    ws = [len(FONT[c][0]) + 1 for c in t if c in FONT]
+    return max(0, sum(ws) - 1)
+
+
+def wrap_text(text, width):
+    lines, cur = [], ""
+    for w in text.split():
+        if cur and len(cur) + 1 + len(w) > width:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = (cur + " " + w) if cur else w
+    if cur:
+        lines.append(cur)
+    return lines or [""]
+
+
+def setc(cv, y, x, ch, fg, bg=None):
+    if 0 <= y < len(cv) and 0 <= x < len(cv[0]):
+        cv[y][x] = (ch, fg, bg if bg is not None else cv[y][x][2])
+
+
+def bauble_lines(text):
+    w = max(10, min(26, int(math.ceil(len(text) / 3.0)) + 2))
+    lines = wrap_text(text, w)
+    while len(lines) > 4:
+        w += 3
+        lines = wrap_text(text, w)
+    return lines, max(len(x) for x in lines)
+
+
+def shape_size(shape, text, cols, zone_h):
+    n = len(text)
+    if n == 0:
+        return None
+    if shape == "tree":
+        R = max(3, int(math.ceil(math.sqrt(n))))
+        w, h = 2 * R - 1, R + 2
+    elif shape == "bauble":
+        lines, m = bauble_lines(text)
+        ry = len(lines) / 2.0 + 2.0
+        rx = max((m / 2.0 + 1.5) / 0.9, 2 * ry)
+        w, h = int(2 * rx) + 3, 2 * int(math.ceil(ry)) + 3
+    elif shape == "arch":
+        rx = max(8.0, n * 0.5)
+        w, h = int(2 * rx) + 5, int(rx * 0.5) + 4
+    else:
+        if n > 14:
+            return None
+        w, h = big_width(strip_accents(text).upper()), 6
+    return (w, h) if (w <= cols - 2 and h <= zone_h) else None
+
+
+def caption_layout(text, idx, cols, zone_h):
+    order = ["tree", "arch", "bauble", "banner"]
+    k = idx % 4
+    for s in order[k:] + order[:k]:
+        sz = shape_size(s, text, cols, zone_h)
+        if sz:
+            return s, sz
+    return None, None
+
+
+def draw_tree_text(cv, text, cx, ytop, rev, fade, t):
+    n = len(text)
+    R = max(3, int(math.ceil(math.sqrt(n))))
+    shown = int(rev * R * R + 0.999)
+    sc = mix(GOLD, WHITE, 0.5 + 0.5 * math.sin(t * 5))
+    for dx, ch in ((-2, "-"), (-1, "="), (0, "*"), (1, "="), (2, "-")):
+        if shown > 0:
+            setc(cv, ytop, cx + dx, ch, scale(sc, fade))
+    idx = 0
+    for r in range(R):
+        y = ytop + 1 + r
+        for c in range(-r, r + 1):
+            if idx >= shown:
+                break
+            ci = idx
+            idx += 1
+            noise = ((r * 31 + c * 17) % 7) / 7.0
+            bg = scale((0, 58, 14), fade * (0.7 + 0.5 * noise))
+            if ci < n and text[ci] != " ":
+                ch = text[ci]
+                col = mix(CAP_COLS[ci % 4], WHITE, 0.3 * max(0.0, math.sin(t * 4 - ci * 0.6)))
+            else:
+                ch = "*+o'"[(r + c) % 4]
+                col = (255, 90, 90) if (r + c) % 3 == 0 else (230, 190, 70)
+                col = scale(col, 0.75)
+            setc(cv, y, cx + c, ch, scale(col, fade), bg)
+    if shown >= R * R:
+        for dx, ch in ((-1, "|"), (0, "#"), (1, "|")):
+            setc(cv, ytop + 1 + R, cx + dx, ch, scale((150, 100, 50), fade), scale((60, 35, 15), fade))
+
+
+def draw_bauble_text(cv, text, cx, ytop, rev, fade, t):
+    lines, m = bauble_lines(text)
+    ry = len(lines) / 2.0 + 2.0
+    rx = max((m / 2.0 + 1.5) / 0.9, 2 * ry)
+    rc = int(math.ceil(ry))
+    cy = ytop + 2 + rc
+    for yy in range(-rc, rc + 1):
+        for xx in range(-int(rx) - 1, int(rx) + 2):
+            d = (xx / rx) ** 2 + (yy / ry) ** 2
+            if d <= 1.0:
+                hl = ((xx + 0.4 * rx) / rx) ** 2 + ((yy + 0.45 * ry) / ry) ** 2
+                k = 0.55 + 0.6 * math.exp(-hl * 2.2)
+                base = scale((205, 25, 45), k * fade)
+                edge = d > 0.82
+                setc(cv, cy + yy, cx + xx, ":" if edge else " ",
+                     scale((255, 170, 170), fade * 0.8), base)
+    gold = scale(GOLD, fade)
+    setc(cv, ytop, cx, "|", gold, BLACK)
+    for dx, ch in ((-1, "["), (0, "="), (1, "]")):
+        setc(cv, ytop + 1, cx + dx, ch, gold, scale((90, 60, 10), fade))
+    total = sum(len(x) for x in lines)
+    shown = int(rev * total + 0.999)
+    cnt = 0
+    for li, line in enumerate(lines):
+        y = cy - len(lines) // 2 + li
+        x0 = cx - len(line) // 2
+        for k, ch in enumerate(line):
+            if cnt >= shown:
+                return
+            cnt += 1
+            if ch != " ":
+                col = mix(CAP_COLS[(cnt) % 2], WHITE, 0.4 * max(0.0, math.sin(t * 4 - cnt * 0.5)))
+                setc(cv, y, x0 + k, ch, scale(col, fade))
+
+
+def draw_arch_text(cv, text, cx, ytop, rev, fade, t):
+    n = len(text)
+    rx = max(8.0, n * 0.5)
+    ry = rx * 0.5
+    by = ytop + ry + 2
+    steps = int(rx * 6)
+    for k in range(steps):
+        if k / float(steps) > rev:
+            break
+        a = math.pi * 1.1 - k * (math.pi * 1.2) / steps
+        gx = cx + (rx + 2.0) * math.cos(a)
+        gy = by - (ry + 1.0) * math.sin(a)
+        if k % 9 == 4:
+            ch, col = "o", (235, 40, 55)
+        elif k % 13 == 6:
+            ch, col = "*", mix((255, 220, 90), WHITE, 0.5 + 0.5 * math.sin(t * 5 + k))
+        else:
+            ch = "@%*#"[k % 4]
+            col = (30 + (k * 7) % 40, 130 + (k * 13) % 70, 40 + (k * 5) % 30)
+        setc(cv, int(round(gy)), int(round(gx)), ch, scale(col, fade))
+    for i, ch in enumerate(text):
+        if i >= rev * n + 0.001:
+            break
+        a = math.pi * 1.08 - i * (math.pi * 1.16) / max(1, n - 1)
+        x, y = cx + rx * math.cos(a), by - ry * math.sin(a)
+        if ch != " ":
+            col = mix(CAP_COLS[i % 4], WHITE, 0.3 * max(0.0, math.sin(t * 4 - i * 0.6)))
+            setc(cv, int(round(y)), int(round(x)), ch, scale(col, fade))
+    if rev >= 1:
+        for sgn in (-1, 1):
+            ex = int(round(cx + sgn * (rx + 2.6)))
+            ey = int(round(by + 0.4))
+            for dx, ch in ((-1, "("), (0, "@"), (1, ")")):
+                setc(cv, ey, ex + dx, ch, scale((235, 40, 55), fade))
+
+
+def draw_banner_text(cv, text, cx, ytop, rev, fade, t, uni=True):
+    s = strip_accents(text).upper()
+    total = big_width(s)
+    x0 = cx - total // 2
+    fill, shade = ("█", "▒") if uni else ("#", ".")
+    shown = rev * total
+    px = []
+    xc = 0
+    for c in s:
+        g = FONT.get(c)
+        if not g:
+            continue
+        for gx in range(len(g[0])):
+            for gy in range(5):
+                if g[gy][gx] == "#":
+                    px.append((xc + gx, gy))
+        xc += len(g[0]) + 1
+    for gx, gy in px:
+        if gx <= shown:
+            setc(cv, ytop + gy + 1, x0 + gx + 1, shade, scale((110, 25, 30), fade))
+    for gx, gy in px:
+        if gx <= shown:
+            u = clamp(gx / float(max(1, total)) + 0.12 * math.sin(t * 3 + gx * 0.3))
+            col = mix(mix((255, 70, 70), GOLD, u * 2) if u < 0.5 else mix(GOLD, WHITE, (u - 0.5) * 1.6), WHITE,
+                      0.25 * max(0.0, math.sin(t * 6 - gx * 0.5)))
+            setc(cv, ytop + gy, x0 + gx, fill, scale(col, fade))
+
+
+def draw_caption(cv, text, idx, cols, zy0, zy1, tl, dur, t):
+    zone_h = zy1 - zy0
+    shape, size = caption_layout(text, idx, cols, zone_h)
+    rev = clamp(tl / max(0.5, min(1.4, dur * 0.3)))
+    fade = clamp((dur - tl) / 0.5)
+    cx = cols // 2
+    if shape is None:                       # niente forma che entri: riga semplice
+        s = text[:cols - 4]
+        for k, ch in enumerate(s):
+            if k < rev * len(s):
+                setc(cv, zy0 + zone_h // 2, cx - len(s) // 2 + k, ch, scale(CAP_COLS[k % 4], fade))
+        return
+    ytop = zy0 + (zone_h - size[1]) // 2
+    if shape == "tree":
+        draw_tree_text(cv, text, cx, ytop, rev, fade, t)
+    elif shape == "bauble":
+        draw_bauble_text(cv, text, cx, ytop, rev, fade, t)
+    elif shape == "arch":
+        draw_arch_text(cv, text, cx, ytop, rev, fade, t)
+    else:
+        draw_banner_text(cv, text, cx, ytop, rev, fade, t, CH.uni)
+
+
+def draw_ribbon(cv, text, cols, cx, y, tl, dur, t):
+    text = text[:max(4, cols - 12)]
+    s = "* " + text + " *"
+    x0 = cx - len(s) // 2
+    for x in range(x0 - 3, x0 + len(s) + 3):
+        setc(cv, y, x, " ", WHITE, BLACK)
+    rev = clamp(tl / max(0.5, min(1.4, dur * 0.3)))
+    fade = clamp((dur - tl) / 0.5)
+    for k, ch in enumerate(s):
+        if k >= rev * len(s):
+            break
+        if ch == " ":
+            continue
+        col = GOLD if (k < 2 or k >= len(s) - 2) else CAP_COLS[k % 4]
+        col = mix(col, WHITE, 0.35 * max(0.0, math.sin(t * 5 - k * 0.5)))
+        setc(cv, y, x0 + k, ch, scale(col, fade), BLACK)
+
+
+def load_lyrics(path, offset, D):
+    """Legge un file .lrc ([mm:ss.xx]testo) oppure un testo semplice (una riga per frase).
+    I testi li fornisce l'utente: il programma non contiene testi di canzoni."""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines()
+    timed, plain = [], []
+    for ln in lines:
+        stamps = re.findall(r"\[(\d+):(\d+(?:[.,]\d+)?)\]", ln)
+        text = re.sub(r"\[[^\]]*\]", "", ln).strip()
+        if stamps:
+            for m, s in stamps:
+                timed.append((int(m) * 60 + float(s.replace(",", ".")) + offset, text))
+        elif text:
+            plain.append(text)
+    items = []
+    if timed:
+        timed.sort()
+        for i, (a, txt) in enumerate(timed):
+            b = timed[i + 1][0] if i + 1 < len(timed) else a + 6.0
+            if txt:
+                items.append((a, min(b, a + 9.0), txt))
+    elif plain:
+        slot = max(2.0, (D - 6.0) / len(plain))
+        for i, txt in enumerate(plain):
+            a = 3.0 + i * slot
+            items.append((a, a + slot * 0.94, txt))
+    return items
+
+
+class Captions:
+    def __init__(self, D):
+        self.items = []
+        ly = CONFIG["lyrics"]
+        if ly:
+            try:
+                self.items = load_lyrics(ly, CONFIG["offset"], D)
+            except OSError:
+                self.items = []
+        if not self.items:
+            t, i = END + 0.5, 0
+            while t + 3 < D:
+                self.items.append((t, t + 6.0, GREETINGS[i % len(GREETINGS)]))
+                t += 6.0
+                i += 1
+
+    def at(self, t):
+        for i, (a, b, txt) in enumerate(self.items):
+            if a <= t < b:
+                return i, a, b, txt
+        return None
+
+
+class Timeline:
+    def __init__(self, D):
+        self.D = D
+        total = float(sum(d for _, d, _ in SCENES))
+        room = max(0.0, D - END - 25.0)
+        k = clamp(room / total, 0.0, 2.0)
+        t = END
+        self.segs = [("build", 0.0, END)]
+        for n, d, _ in SCENES:
+            dd = d * k
+            if dd >= 4.0:
+                self.segs.append((n, t, t + dd))
+                t += dd
+        self.segs.append(("finale", t, 1e9))
+
+    def at(self, t):
+        last = len(self.segs) - 1
+        for i, (n, a, b) in enumerate(self.segs):
+            if t < b or i == last:
+                ts = t - a
+                dur = (b - a) if i < last else max(1.0, self.D - a)
+                f = 1.0
+                if i > 0:
+                    f = min(f, clamp(ts / 0.7))
+                if i < last:
+                    f = min(f, clamp((b - t) / 0.7))
+                return n, ts, dur, f, i
+        return "finale", 0.0, 1.0, 1.0, last
+
+
+def _star_pts(n=40):
+    v = []
+    for i in range(10):
+        a = math.radians(-90 + 36 * i)
+        r = 1.0 if i % 2 == 0 else 0.45
+        v.append((r * math.cos(a), r * math.sin(a)))
+    pts = []
+    for i in range(10):
+        (x0, y0), (x1, y1) = v[i], v[(i + 1) % 10]
+        for k in range(n // 10):
+            u = k / float(n // 10)
+            pts.append((x0 + (x1 - x0) * u, y0 + (y1 - y0) * u))
+    return pts
+
+
+def _heart_pts(n=44):
+    pts = []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        pts.append((16 * math.sin(t) ** 3 / 16.0,
+                    -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 16.0))
+    return pts
+
+
+STAR_PTS, HEART_PTS = _star_pts(), _heart_pts()
+
+
+# --- omino pixel (originale) che ogni tanto passa a salutare ----------------------- #
+M_PAL = {"R": (215, 40, 50), "F": (250, 250, 255), "W": (232, 240, 252), "B": (105, 135, 190),
+         "E": (25, 25, 40), "O": (255, 150, 50), "G": (40, 165, 85)}
+M_BODY = [".....FF...", "....RRR...", "...RRRRR..", "..RRRRRRR.", ".FFFFFFFFF", "..WWWWWW..",
+          "..WEWWEW..", "..WWOOWW..", "..WWWWWW..", ".GGGGGGGG.", ".WWWWWWWW."]
+M_FEET = [["..WW..WW..", ".BBB..BBB."], ["...WW.WW..", "..BBB.BBB."]]
+M_MSGS = ["Buon Natale!", "Ho ho ho!", "Auguri a tutti!", "Che bella serata!", "Felice anno nuovo!",
+          "Pace e gioia!"]
+M_FIRST, M_EVERY, M_LEN = 32.0, 37.0, 12.0
+
+
+def draw_mascot(cv, cols, avail, t):
+    k = int((t - M_FIRST) // M_EVERY)
+    if t < M_FIRST or k < 0:
+        return
+    ts = t - (M_FIRST + M_EVERY * k)
+    if ts >= M_LEN:
+        return
+    xt = int(cols * (0.2 + 0.6 * ((k * 0.37) % 1.0))) - 10
+    left_in = k % 2 == 0
+    xa, xb = (-22, cols + 2) if left_in else (cols + 2, -22)
+    walking = ts < 4.0 or ts >= 9.0
+    if ts < 4.0:
+        x = xa + (xt - xa) * (ts / 4.0)
+    elif ts < 9.0:
+        x = xt
+    else:
+        x = xt + (xb - xt) * ((ts - 9.0) / 3.0)
+    x = int(x)
+    body = [list(r) for r in M_BODY]
+    beat = int(t * 6) % 2
+    if not walking:                                   # saluta con il braccio
+        body[8][0] = "W"
+        if beat:
+            body[7][0] = "W"
+    rows = ["".join(r) for r in body] + M_FEET[beat if walking else 0]
+    top = avail - 2 - len(rows) + 1 - (beat if walking else 0)
+    for r, line in enumerate(rows):
+        for c, ch in enumerate(line):
+            col = M_PAL.get(ch)
+            if col is None:
+                continue
+            if ch == "W" and c >= 7:
+                col = scale(col, 0.88)
+            for dx in (0, 1):
+                xx, yy = x + 2 * c + dx, top + r
+                if 0 <= yy < avail and 0 <= xx < cols:
+                    cv[yy][xx] = (" ", WHITE, col)
+    if not walking and 4.3 <= ts <= 8.7:
+        msg = " %s " % M_MSGS[k % len(M_MSGS)]
+        bx = int(clamp(x + 10 - len(msg) // 2, 1, cols - len(msg) - 2))
+        by = top - 4
+        fr = (200, 220, 255)
+        for i in range(len(msg) + 2):
+            ch_t = CH.tl if i == 0 else (CH.tr if i == len(msg) + 1 else CH.h)
+            ch_b = CH.bl if i == 0 else (CH.br if i == len(msg) + 1 else CH.h)
+            setc(cv, by, bx + i, ch_t, fr, (18, 22, 40))
+            setc(cv, by + 2, bx + i, ch_b, fr, (18, 22, 40))
+        setc(cv, by + 1, bx, CH.v, fr, (18, 22, 40))
+        setc(cv, by + 1, bx + len(msg) + 1, CH.v, fr, (18, 22, 40))
+        for i, ch in enumerate(msg):
+            setc(cv, by + 1, bx + 1 + i, ch, (255, 235, 150), (18, 22, 40))
+        setc(cv, by + 3, int(clamp(x + 10, 1, cols - 2)), "v", fr)
+
+
 def make_present(x0, ybot, w, h, body, ribbon):
     cells = []
     wf = w - 2
@@ -822,6 +1306,89 @@ class World:
                       for _ in range(max(10, cols * sh // 110))]
         self.shoot = None
 
+        # --- paesaggio: colline, pini, casette ------------------------------------------------
+        lrng = random.Random(11)
+        lh = max(4, min(8, avail // 5))
+        self.lh = lh
+        gy = avail - 1
+        land, hill = {}, []
+        for x in range(cols):
+            h = lh * 0.55 + 1.3 * math.sin(x * 0.045 + 1.0) + 0.9 * math.sin(x * 0.12 + 2.0)
+            hill.append(max(1, int(round(h))))
+        for x in range(cols):
+            top = gy - hill[x] + 1
+            for y in range(top, gy + 1):
+                d = y - top
+                if d == 0:
+                    land[(y, x)] = (lrng.choice("~~.-"), (235, 240, 255), (62, 78, 112), None)
+                else:
+                    land[(y, x)] = (lrng.choice(". :,"), scale((175, 195, 230), 1 - 0.05 * d), (22, 30, 54), None)
+        x = lrng.randint(1, 6)
+        while x < cols - 2:
+            ph = lrng.randint(3, 3 + lh // 2)
+            base = gy - hill[x] + 1
+            for r in range(ph):
+                for c in range(-r, r + 1):
+                    if lrng.random() < 0.18:
+                        cell = (".", (230, 240, 255), (6, 30, 18), None)
+                    else:
+                        cell = (lrng.choice("#%*@"), (lrng.randint(8, 25), lrng.randint(60, 105), lrng.randint(25, 48)),
+                                (4, 22, 12), None)
+                    land[(base - ph + r, x + c)] = cell
+            land[(base, x)] = ("|", (110, 70, 35), (30, 18, 8), None)
+            x += lrng.randint(6, 13)
+        self.chimneys = []
+        if cols >= 60:
+            for hx in (int(cols * 0.12), int(cols * 0.80)):
+                w = 9
+                base = gy - min(hill[min(cols - 1, hx + k)] for k in range(w)) + 1
+                for y in range(base - 3, base):
+                    for xx in range(hx, hx + w):
+                        land[(y, xx)] = ("#", (150, 80, 55), (70, 32, 22), None)
+                for xx in range(hx + 1, hx + w - 1):
+                    land[(base - 5, xx)] = ("=", (240, 245, 255), (90, 105, 150), None)
+                for xx in range(hx - 1, hx + w + 1):
+                    land[(base - 4, xx)] = ("=", (240, 245, 255), (90, 105, 150), None)
+                land[(base - 6, hx + w - 3)] = ("#", (150, 80, 55), (70, 32, 22), None)
+                self.chimneys.append((hx + w - 3, base - 7))
+                for wx in (hx + 2, hx + w - 3):
+                    land[(base - 2, wx)] = ("#", (255, 225, 120), (160, 115, 30), "win")
+                land[(base - 1, hx + 4)] = ("|", (120, 75, 40), (45, 25, 12), None)
+        self.land = [(y, x, ch, fg, bg, tag) for (y, x), (ch, fg, bg, tag) in land.items()
+                     if 0 <= x < cols and 0 <= y < avail]
+
+        # --- fuochi d'artificio: calendario fisso ------------------------------------------------
+        frng = random.Random(77)
+        self.fw = []
+        tt = 1.0
+        while tt < 400:
+            kind = frng.choice(["ring", "peony", "willow", "star", "heart", "ring"])
+            col, col2 = frng.choice(FW_COLS), frng.choice(FW_COLS)
+            pts = []
+            if kind in ("ring", "peony", "willow"):
+                for i in range(40 if kind != "ring" else 36):
+                    a = 2 * math.pi * i / (40 if kind != "ring" else 36)
+                    k = frng.uniform(0.85, 1.0)
+                    c = (255, 200, 80) if kind == "willow" else col
+                    pts.append((math.cos(a) * k, math.sin(a) * k, c))
+                if kind == "peony":
+                    for i in range(24):
+                        a = 2 * math.pi * i / 24
+                        pts.append((math.cos(a) * 0.55, math.sin(a) * 0.55, col2))
+            elif kind == "star":
+                pts = [(x, y, col) for x, y in STAR_PTS]
+            else:
+                pts = [(x, y, (255, 90, 120)) for x, y in HEART_PTS]
+            self.fw.append({"t0": tt, "x": frng.uniform(cols * 0.12, cols * 0.88),
+                            "y": frng.uniform(2, max(4.0, avail * 0.42)), "lx": 0.0,
+                            "kind": kind, "sz": frng.uniform(0.85, 1.2), "pts": pts})
+            self.fw[-1]["lx"] = self.fw[-1]["x"] + frng.uniform(-6, 6)
+            tt += frng.uniform(0.45, 1.3)
+
+        self.tl = Timeline(CONFIG["duration"])
+        self.caps = Captions(CONFIG["duration"])
+        self.zone = (2, max(4, avail - 6))
+
     # ---------------------------------------------------------------------- #
     def step(self, dt, t):
         h = max(1, self.avail)
@@ -843,7 +1410,7 @@ class World:
             if s[0] < 0 or s[1] >= h * 0.55:
                 self.shoot = None
 
-    def compose(self, t, info):
+    def compose_tree(self, t, info, cap=None, fw=None):
         cols, rows, T, cx = self.cols, self.rows, self.T, self.cx
         cv = [[BLANK] * cols for _ in range(rows)]
         sin = math.sin
@@ -868,6 +1435,9 @@ class World:
                     a = (k + 1) / (len(trail) + 1)
                     cv[y][x] = ("*" if k == len(trail) - 1 else CH.dot,
                                 scale((190, 220, 255), a), BLACK)
+
+        if fw is not None:
+            self.draw_fireworks(cv, fw)
 
         # chioma
         pc = prog(t, "cone")
@@ -960,14 +1530,18 @@ class World:
         # scritta
         px = prog(t, "text")
         n_t = n_on(px, len(self.text))
-        for idx in range(n_t):
-            y, x, ch, col = self.text[idx]
-            if px >= 1:
-                col = mix(col, WHITE, 0.35 * max(0.0, sin(t * 4 - idx * 0.5)))
-            cv[y][x] = (ch, col, BLACK)
-        if 0 < px < 1 and n_t < len(self.text):
-            y, x, _, _ = self.text[n_t]
-            cv[y][x] = ("_", WHITE, BLACK)
+        ribbon = cap is not None and (t >= END or t < PH["text"][0])
+        if ribbon:
+            draw_ribbon(cv, cap[0], cols, cx, self.text_y, cap[1], cap[2], t)
+        else:
+            for idx in range(n_t):
+                y, x, ch, col = self.text[idx]
+                if px >= 1:
+                    col = mix(col, WHITE, 0.35 * max(0.0, sin(t * 4 - idx * 0.5)))
+                cv[y][x] = (ch, col, BLACK)
+            if 0 < px < 1 and n_t < len(self.text):
+                y, x, _, _ = self.text[n_t]
+                cv[y][x] = ("_", WHITE, BLACK)
 
         # stella con alone pulsante
         ps = prog(t, "star")
@@ -983,8 +1557,334 @@ class World:
 
         counts = (n_on(pl, len(self.lights)), len(self.lights), n_on(pb, len(self.baubles)),
                   len(self.baubles), n_t, self.n_letters)
+        return cv, counts
+
+    # ---------------------------------------------------------------------- #
+    #  Scene dello spettacolo
+    # ---------------------------------------------------------------------- #
+    def compose(self, t, info):
+        name, ts, dur, fade, si = self.tl.at(t)
+        cap = self.caps.at(t)
+        cols, rows, avail = self.cols, self.rows, self.avail
+        info = dict(info)
+        info["scene"] = (name, si, len(self.tl.segs))
+        info["cap"] = (cap[0] + 1, len(self.caps.items)) if cap else (0, len(self.caps.items))
+        full = (len(self.lights), len(self.lights), len(self.baubles), len(self.baubles),
+                self.n_letters, self.n_letters)
+        if name in ("build", "tree", "finale"):
+            te = t if name == "build" else END + 6.0 + ts
+            capr = (cap[3], t - cap[1], cap[2] - cap[1]) if cap else None
+            cv, counts = self.compose_tree(te, info, capr, fw=(ts if name == "finale" else None))
+        else:
+            cv = [[BLANK] * cols for _ in range(rows)]
+            counts = full
+            self.draw_sky(cv, t)
+            getattr(self, "scene_" + name)(cv, ts, dur)
+            if cap:
+                tl, cdur = t - cap[1], cap[2] - cap[1]
+                if name == "wreath":
+                    self.caption_in_wreath(cv, cap[3], tl, cdur, t)
+                else:
+                    zy0, zy1 = self.zone
+                    draw_caption(cv, cap[3], cap[0], cols, zy0, zy1, tl, cdur, t)
+        if fade < 1.0:
+            for y in range(avail):
+                row = cv[y]
+                for x in range(cols):
+                    c = row[x]
+                    if c is not BLANK:
+                        row[x] = (c[0], scale(c[1], fade), scale(c[2], fade))
+        if t >= END:
+            draw_mascot(cv, cols, avail, t)
         self.draw_panel(cv, t, info, counts)
         return cv
+
+    def draw_sky(self, cv, t):
+        cols, sin = self.cols, math.sin
+        for x, y, ch, ph, sp in self.stars:
+            b = 0.5 + 0.5 * sin(t * sp + ph)
+            if b > 0.35:
+                v = int(80 + 175 * b)
+                cv[y][x] = (ch, (v, v, min(255, v + 15)), BLACK)
+        snow_cols = ((95, 100, 115), (165, 170, 185), (245, 248, 255))
+        for x, y, sp, layer, ph in self.snow:
+            xx = int(x + sin(t * 0.7 + ph) * (0.6 + layer * 0.9)) % cols
+            yy = int(y)
+            if 0 <= yy < self.avail:
+                cv[yy][xx] = (CH.snow[layer], snow_cols[layer], BLACK)
+        if self.shoot:
+            trail = self.shoot[4]
+            for k, (x, y) in enumerate(trail):
+                if 0 <= x < cols and 0 <= y < self.avail:
+                    a = (k + 1) / (len(trail) + 1)
+                    cv[y][x] = ("*" if k == len(trail) - 1 else CH.dot, scale((190, 220, 255), a), BLACK)
+
+    def draw_landscape(self, cv, t):
+        cols = self.cols
+        for y, x, ch, fg, bg, tag in self.land:
+            if tag == "win":
+                k = 0.8 + 0.2 * math.sin(t * 3 + x)
+                fg, bg = scale(fg, k), scale(bg, k)
+            cv[y][x] = (ch, fg, bg)
+        for (hx, hy) in self.chimneys:
+            for k in range(5):
+                ph = (t * 0.7 + k * 0.2) % 1.0
+                setc(cv, int(hy - ph * 6), int(hx + 1.6 * math.sin(ph * 5 + k)),
+                     "o" if ph < 0.5 else ".", scale((205, 210, 225), 1 - ph))
+
+    def draw_fireworks(self, cv, ts):
+        S = min(1.2, max(0.5, self.avail / 28.0))
+        gy = self.avail - 1 - self.lh
+        for b in self.fw:
+            a = ts - b["t0"]
+            if a < -0.95 or a > 3.0:
+                continue
+            bx, by = b["x"], b["y"]
+            if a < 0:                                   # razzo in salita
+                u = (a + 0.95) / 0.95
+                yy = gy + (by - gy) * (u ** 0.8)
+                xx = b["lx"] + (bx - b["lx"]) * u
+                for k in range(4):
+                    setc(cv, int(round(yy + k)), int(round(xx)), "|" if k == 0 else ".",
+                         scale((255, 230, 160), 1 - k * 0.22))
+                continue
+            willow = b["kind"] == "willow"
+            life = 2.8 if willow else 2.2
+            if a > life:
+                continue
+            f = 1 - a / life
+            R = 26 * S * b["sz"]
+            grav = 7.0 if willow else 3.4
+            for vx, vy, col in b["pts"]:
+                for tr in (0, 1, 2):
+                    aa = a - 0.07 * tr
+                    if aa < 0:
+                        break
+                    dd = (1 - math.exp(-2.2 * aa)) / 2.2
+                    px = bx + vx * R * dd * 2.0
+                    py = by + vy * R * dd + grav * 0.5 * aa * aa
+                    if tr == 0:
+                        ch = "*" if f > 0.65 else ("+" if f > 0.35 else ".")
+                        c = mix(col, WHITE, 0.8) if a < 0.12 else col
+                        ff = f
+                    else:
+                        ch, c, ff = ".", col, f * (1.0 - 0.4 * tr)
+                    setc(cv, int(round(py)), int(round(px)), ch, scale(c, max(0.05, ff)))
+
+    def scene_fireworks(self, cv, ts, dur):
+        self.zone = (2, self.avail - self.lh - 1)
+        self.draw_fireworks(cv, ts)
+        self.draw_landscape(cv, ts)
+
+    def scene_aurora(self, cv, ts, dur):
+        cols, zone = self.cols, max(6, self.avail - self.lh - 2)
+        sin = math.sin
+        for x in range(cols):
+            for y in range(zone):
+                ph = x * 0.06 + ts * 0.35 + 1.8 * sin(y * 0.15 + ts * 0.25 + x * 0.02)
+                band = 0.5 + 0.5 * sin(ph * 2.0)
+                vert = max(0.0, 1 - y / float(zone)) ** 0.7 * (0.55 + 0.45 * sin(x * 0.11 - ts * 0.4))
+                inten = band * vert
+                if inten > 0.12:
+                    col = mix((20, 170, 120), (130, 70, 210), clamp(y / float(zone) * 0.9
+                                                                  + 0.2 * sin(x * 0.05 + ts * 0.3)))
+                    cv[y][x] = (":" if inten > 0.35 else " ", scale(col, min(1.0, inten * 1.4)),
+                                scale(col, inten * 0.55))
+        self.draw_landscape(cv, ts)
+        self.zone = (3, self.avail - self.lh - 2)
+
+    def _blit(self, cv, lines, x, y, colfn):
+        for r, line in enumerate(lines):
+            for c, ch in enumerate(line):
+                if ch == " ":
+                    continue
+                yy, xx = y + r, x + c
+                if 0 <= yy < len(cv) and 0 <= xx < self.cols:
+                    bg = cv[yy][xx][2]
+                    fg = colfn(ch)
+                    if bg[0] + bg[1] + bg[2] > 450:      # davanti alla luna: silhouette scura
+                        fg = (35, 20, 12)
+                    cv[yy][xx] = (ch, fg, bg)
+
+    def scene_sleigh(self, cv, ts, dur):
+        cols, avail = self.cols, self.avail
+        mr = max(3.0, min(5.0, avail / 6.0))
+        mx, my = int(cols * 0.72), int(mr) + 3
+        for yy in range(-int(mr) - 3, int(mr) + 4):
+            for xx in range(-int(mr * 2) - 6, int(mr * 2) + 7):
+                d = math.hypot(xx / 2.0, yy)
+                if d <= mr:
+                    k = 0.84 + 0.16 * math.sin(xx * 0.7 + yy * 1.3)
+                    cr = scale((245, 240, 215), k)
+                    if ((xx * 7 + yy * 13) % 11) == 0 and d < mr - 1:
+                        cr = scale(cr, 0.82)
+                    setc(cv, my + yy, mx + xx, " ", WHITE, cr)
+                elif d <= mr + 2.4:
+                    setc(cv, my + yy, mx + xx, " ", WHITE, scale((62, 64, 90), (1 - (d - mr) / 2.4) * 0.8))
+        self.draw_landscape(cv, ts)
+        cross = max(8.0, dur * 0.9)
+        span = cols + 70
+        x0 = cols + 6 - (ts / cross) * span
+        y0 = int(my + 1 + 2 * math.sin(ts * 1.1))
+        gait = int(ts * 6) % 2
+        rein = [[" \\|/       ", "<(o)======~", "  /\\  /\\   "],
+                [" \\|/       ", "<(o)======~", "  ||  ||   "]][gait]
+        sleigh = ["     .-[###]-.    ", "  ,-'_______`-.,  ", " (_____________)>~",
+                  "  `-o---------o-' "]
+
+        def rcol(ch):
+            return (255, 245, 220) if ch == "o" else (205, 135, 75)
+
+        def scol(ch):
+            if ch in "#[]":
+                return (255, 205, 70)
+            if ch in "o-`'":
+                return (255, 205, 70)
+            return (215, 45, 55)
+        for i in range(3):
+            self._blit(cv, rein, int(x0 + 13 * i), y0, rcol)
+            for k in range(2):
+                setc(cv, y0 + 1, int(x0 + 13 * i + 11 + k), "-", (255, 205, 70))
+        sx = int(x0 + 39)
+        self._blit(cv, sleigh, sx, y0 - 1, scol)
+        for k in range(28):
+            px = sx + 18 + k * 1.4
+            py = y0 + 2 + math.sin(k * 0.6 + ts * 4) * 1.3
+            col = mix(GOLD, WHITE, (k % 2) * 0.6)
+            setc(cv, int(round(py)), int(round(px)), "*" if k % 3 == 0 else ".", scale(col, 1 - k / 30.0))
+        self.zone = (my + int(mr) + 3, self.avail - self.lh - 1)
+
+    def scene_fireplace(self, cv, ts, dur):
+        cols, avail, sin = self.cols, self.avail, math.sin
+        FW = min(46, cols - 8)
+        FW -= FW % 2
+        FH = max(9, min(13, avail - 10))
+        x0 = cols // 2 - FW // 2
+        ybot = avail - 1
+        ytop = ybot - FH + 1
+        flick = 0.85 + 0.15 * sin(ts * 9) * sin(ts * 5.3)
+        # mattoni
+        for y in range(ytop + 2, ybot + 1):
+            for x in range(x0, x0 + FW):
+                inner = x0 + 6 <= x < x0 + FW - 6 and y >= ytop + 4
+                if inner:
+                    cv[y][x] = (" ", WHITE, scale((18, 6, 4), flick))
+                    continue
+                mortar = (x + (y % 2) * 3) % 6 == 0
+                col = (95, 40, 30) if mortar else (150 + (x * 7 + y * 3) % 30, 62, 44)
+                cv[y][x] = ("|" if mortar else "#", scale(col, 0.75 * flick), scale(col, 0.32 * flick))
+        # mensola
+        for x in range(x0 - 3, x0 + FW + 3):
+            setc(cv, ytop, x, "=", scale((190, 130, 70), flick), scale((90, 55, 25), flick))
+            setc(cv, ytop + 1, x, "#", scale((120, 75, 38), flick), scale((60, 34, 16), flick))
+        # fiamme
+        ox0, ox1 = x0 + 6, x0 + FW - 6
+        oy_top, oy_bot = ytop + 4, ybot - 2
+        Ho, Wo = oy_bot - oy_top, ox1 - ox0
+        ramp = [(40, 0, 0), (200, 30, 0), (255, 120, 10), (255, 210, 60), (255, 250, 200)]
+        for x in range(ox0, ox1):
+            u = (x - (ox0 + ox1) / 2.0) / (Wo / 2.0)
+            taper = 1 - 0.5 * u * u
+            hgt = Ho * (0.75 + 0.5 * (0.5 + 0.5 * sin(ts * 7 + x * 1.7) * sin(ts * 4.3 + x * 0.9))) * taper
+            for r in range(min(Ho, int(hgt) + 1)):
+                k = r / max(1.0, hgt)
+                heat = (1 - k) ** 0.9 * (0.78 + 0.22 * sin(ts * 13 + r + x))
+                pos = clamp(heat) * (len(ramp) - 1)
+                i = min(len(ramp) - 2, int(pos))
+                col = mix(ramp[i], ramp[i + 1], pos - i)
+                ch = "@" if heat > 0.8 else ("#" if heat > 0.6 else ("*" if heat > 0.4 else ("^" if heat > 0.22 else ":")))
+                setc(cv, oy_bot - r, x, ch, col, scale(col, 0.45))
+        for x in range(ox0 + 1, ox1 - 1):                       # ceppi
+            for r in (0, 1):
+                g = 0.6 + 0.4 * sin(ts * 5 + x)
+                setc(cv, ybot - 1 + r, x, "=", scale((120, 70, 30), g), scale((90, 30, 6), g))
+        # calze appese
+        sock = [["====", " ###", " ###", "####", "####"]]
+        for k, sx in enumerate((x0 + 1, x0 + FW - 5)):
+            body = ((205, 35, 50), (40, 150, 70))[k]
+
+            def sc(ch, body=body):
+                return (245, 245, 250) if ch == "=" else body
+            self._blit(cv, sock[0], sx, ytop + 3, sc)
+        # candele + ghirlanda sulla mensola
+        for cxp in (x0 - 1, x0 + FW):
+            for r in range(1, 4):
+                setc(cv, ytop - r, cxp, "|", (245, 235, 205), scale((60, 50, 40), 1.0))
+            fl = ")(^"[int(ts * 8) % 3]
+            setc(cv, ytop - 4, cxp, fl, mix((255, 200, 50), (255, 120, 20), 0.5 + 0.5 * sin(ts * 12)))
+        for x in range(x0 + 2, x0 + FW - 1):
+            if (x - x0) % 3 == 0:
+                setc(cv, ytop - 1, x, "o", (230, 40, 55))
+            else:
+                setc(cv, ytop - 1, x, "*", scale((50, 160 + (x * 11) % 60, 60), 1.0))
+            if (x - x0) % 5 == 2:
+                setc(cv, ytop - 1, x, "*", mix(GOLD, WHITE, 0.5 + 0.5 * sin(ts * 6 + x)))
+        # braci che salgono
+        for k in range(18):
+            ph = (ts * 0.45 + k * 0.137) % 1.0
+            ex = (ox0 + ox1) / 2.0 + sin(k * 12.9898) * Wo * 0.4 + sin(ph * 6 + k) * 2
+            ey = oy_bot - ph * (Ho + 8)
+            setc(cv, int(ey), int(ex), "." if k % 2 else "'", scale((255, 160, 50), 1 - ph))
+        self.zone = (2, ytop - 5)
+
+    def scene_wreath(self, cv, ts, dur):
+        cols, avail, sin, cos = self.cols, self.avail, math.sin, math.cos
+        cx, cy = cols // 2, avail // 2 - 1
+        ry = min(cols * 0.30 / 2.1, avail / 2.0 - 3.0)
+        rx = ry * 2.1
+        self.wreath = (cx, cy, rx, ry)
+        N = int(rx * 16)
+        for k in range(N):
+            a = k * 2 * math.pi / N
+            for th in (-1.2, -0.6, 0.0, 0.6, 1.2):
+                x = cx + (rx + th * 2.0) * cos(a)
+                y = cy + (ry + th) * sin(a)
+                h = (k * 31 + int(th * 10) * 17) % 23
+                col = (25 + h, 120 + (h * 7) % 80, 40 + (h * 3) % 30)
+                setc(cv, int(round(y)), int(round(x)), "@%*#&"[(k + int(th * 5)) % 5], col)
+            if k % 11 == 0:
+                x, y = cx + (rx + 0.8) * cos(a), cy + (ry + 0.4) * sin(a)
+                setc(cv, int(round(y)), int(round(x)), "o", (240, 45, 60))
+            if k % 17 == 3:
+                x, y = cx + (rx - 0.8) * cos(a), cy + (ry - 0.4) * sin(a)
+                setc(cv, int(round(y)), int(round(x)), "*", mix(GOLD, WHITE, 0.5 + 0.5 * sin(ts * 6 + k)))
+        for j in range(12):
+            a = 2 * math.pi * j / 12 + 0.26
+            col = ((225, 25, 45), (255, 200, 50), (205, 215, 230))[j % 3]
+            tw = 0.85 + 0.15 * sin(ts * 2 + j)
+            setc(cv, int(round(cy + (ry + 0.1) * sin(a))), int(round(cx + (rx + 0.2) * cos(a))), "O",
+                 scale(col, tw), scale(col, 0.32))
+        by = int(cy + ry + 1)
+        for dx, ch in ((-2, "("), (-1, "@"), (0, "@"), (1, "@"), (2, ")")):
+            setc(cv, by, cx + dx, ch, (235, 40, 55), (90, 10, 18))
+        for dx, ch, c in ((-2, "/", (235, 40, 55)), (-3, "/", (255, 205, 70)), (2, "\\", (235, 40, 55)),
+                          (3, "\\", (255, 205, 70))):
+            setc(cv, by + 1, cx + dx, ch, c)
+        for s in range(3):                                      # scintille che orbitano
+            a0 = ts * 1.1 + s * 2.094
+            for k in range(8):
+                a = a0 - k * 0.07
+                x, y = cx + (rx + 2.4) * cos(a), cy + (ry + 1.2) * sin(a)
+                setc(cv, int(round(y)), int(round(x)), "*" if k == 0 else ".",
+                     scale(mix(GOLD, WHITE, 0.6), 1 - k / 9.0))
+
+    def caption_in_wreath(self, cv, text, tl, dur, t):
+        cx, cy, rx, ry = getattr(self, "wreath", (self.cols // 2, self.avail // 2, 20, 8))
+        lines = wrap_text(text, max(10, int(rx * 1.05)))[:max(1, int(ry * 1.4))]
+        rev = clamp(tl / max(0.5, min(1.4, dur * 0.3)))
+        fade = clamp((dur - tl) / 0.5)
+        total = sum(len(x) for x in lines)
+        shown, cnt = int(rev * total + 0.999), 0
+        for li, line in enumerate(lines):
+            y = cy - len(lines) // 2 + li
+            x0 = cx - len(line) // 2
+            for k, ch in enumerate(line):
+                if cnt >= shown:
+                    return
+                cnt += 1
+                if ch != " ":
+                    col = mix(CAP_COLS[cnt % 4], WHITE, 0.3 * max(0.0, math.sin(t * 4 - cnt * 0.6)))
+                    setc(cv, y, x0 + k, ch, scale(col, fade), BLACK)
 
     def draw_panel(self, cv, t, info, counts):
         cols = self.cols
@@ -994,9 +1894,10 @@ class World:
         for i, (n, s, d, cmt) in enumerate(PHASES):
             if t >= s:
                 phase_i, comment = i + 1, cmt
+        sc = info["scene"]
         if t >= END:
-            comment = "// done. merry christmas 2026 :)"
-        tot = clamp(t / END)
+            comment = SCENE_COMMENT[sc[0]]
+        tot = clamp(t / CONFIG["duration"])
         frame_c, dim, grn, cyn = (60, 120, 80), (110, 115, 120), (110, 220, 130), (110, 200, 235)
 
         title, right = " thinkinggods.ascii ", " xmas_tree.js "
@@ -1021,11 +1922,12 @@ class World:
             else:
                 puts(cv, y0 + 1, x + k, CH.empty, (55, 62, 58))
         x += bw
-        puts(cv, y0 + 1, x, " %3d%%  phase %d/%d  t=%5.1fs  frame %06d"
-             % (int(tot * 100), min(phase_i, len(PHASES)), len(PHASES), t, info["frame"]), (235, 200, 90))
+        puts(cv, y0 + 1, x, (" %3d%%  scene %d/%d %-9s %s/%s  frame %06d"
+             % (int(tot * 100), sc[1] + 1, sc[2], sc[0], mmss(t), mmss(CONFIG["duration"]), info["frame"]))
+             [:max(0, cols - 3 - x)], (235, 200, 90))
         puts(cv, y0 + 2, 2, comment[:cols - 5], (120, 175, 125))
-        puts(cv, y0 + 3, 2, "lights %03d/%03d   baubles %03d/%03d   letters %02d/%02d   %2.0f fps"
-             % (n_l, N_l, n_b, N_b, n_t, N_t, info["fps"]), cyn)
+        puts(cv, y0 + 3, 2, ("lights %03d/%03d  baubles %03d/%03d  letters %02d/%02d  lines %02d/%02d  %2.0f fps"
+             % (n_l, N_l, n_b, N_b, n_t, N_t, info["cap"][0], info["cap"][1], info["fps"]))[:max(0, cols - 4)], cyn)
 
         m = info["music"]
         st = m.status + (" [in pausa]" if m.paused else "")
@@ -1225,6 +2127,12 @@ def main(argv):
             uni = False
         elif a == "--256":
             truecolor = False
+        elif a.startswith("--lyrics="):
+            CONFIG["lyrics"] = os.path.expanduser(a.split("=", 1)[1])
+        elif a.startswith("--lyrics-offset="):
+            CONFIG["offset"] = float(a.split("=", 1)[1])
+        elif a.startswith("--duration="):
+            CONFIG["duration"] = max(30.0, parse_time(a.split("=", 1)[1]))
         elif a.startswith("--snapshot="):          # debug: stampa un solo fotogramma
             snap = float(a.split("=", 1)[1])
         elif a.startswith("--size="):
@@ -1233,6 +2141,9 @@ def main(argv):
             custom = a
     CH = Charset(uni)
     PAL = Palette(truecolor)
+    if CONFIG["lyrics"] and not os.path.isfile(CONFIG["lyrics"]):
+        print("File dei testi non trovato: %s" % CONFIG["lyrics"], file=sys.stderr)
+        return 2
     if custom and not is_url(custom) and not os.path.isfile(custom):
         print("File audio non trovato: %s" % custom, file=sys.stderr)
         return 2
