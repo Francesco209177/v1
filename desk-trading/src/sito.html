@@ -188,6 +188,9 @@ const OGNI_MS = 120000;
 const RIPROVA_MS = 15000;
 const TENTATIVI = 8;
 const MEMORIA = "desk-sito-codice";
+/** la versione di questa pagina: se il PC ne ha messa su una più nuova, la pagina si ricarica da sola */
+const VERSIONE = "__VERSIONE__";
+const MEMORIA_PAGINA = "desk-sito-pagina";
 const n0 = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 });
 const n2 = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const n3 = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -267,6 +270,22 @@ function linkBot(bot, carico) {
   return /^[A-Za-z0-9_]{3,40}$/.test(String(bot || "")) && /^[A-Za-z0-9_-]{1,64}$/.test(carico) ? "https://t.me/" + bot + "?start=" + carico : null;
 }
 // comandi:fine
+
+/**
+ * Il browser tiene la pagina in memoria per qualche minuto, e un link nuovo toccato a pagina aperta cambia solo la parte
+ * dopo il «#»: senza questo si continuerebbe a vedere la pagina di prima. Se i dati dicono che sul sito ce n'è una più
+ * nuova, la si chiede di nuovo (il link resta: è nella scheda). GitHub ci mette un paio di minuti a metterla su: se
+ * arriva ancora la vecchia, si riprova dopo tre minuti, non di continuo.
+ */
+function paginaNuova(v) {
+  if (!v || v === VERSIONE || VERSIONE.startsWith("__")) return false;
+  let prima = null;
+  try { prima = JSON.parse(sessionStorage.getItem(MEMORIA_PAGINA) || "null"); } catch {}
+  if (prima && prima.v === v && Date.now() - prima.alle < 180000) return false;
+  try { sessionStorage.setItem(MEMORIA_PAGINA, JSON.stringify({ v, alle: Date.now() })); } catch { return false; }
+  location.replace(location.pathname + "?v=" + encodeURIComponent(v));
+  return true;
+}
 
 /** Il codice da un link intero o da solo: 22 lettere. */
 function codiceDa(testo) {
@@ -414,6 +433,7 @@ async function leggi() {
   S.tentativi = 0;
   S.fino = aperta.fino;
   S.e = aperta.dati;
+  if (paginaNuova(S.e.pagina)) return;
   S.copia = preso.copia;
   S.letto = Date.now();
   $("porta").hidden = true;

@@ -41,6 +41,7 @@ import {
   Sito,
   testoPagina,
   testoUnitaSito,
+  versionePagina,
 } from "../src/sito.ts";
 import { ErrorePosta } from "../src/posta.ts";
 import { Telegram } from "../src/telegram.ts";
@@ -100,7 +101,7 @@ function riassuntoFinto() {
 
 /** Un banco: il bot finto, GitHub finto, i file in una cartella nuova e un orologio che si sposta a mano. */
 function banco(
-  oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"]; giorniPassati?: OpzioniSito["giorniPassati"]; storicoFallisce?: () => boolean; azioni?: AzioniSito } = {},
+  oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"]; giorniPassati?: OpzioniSito["giorniPassati"]; storicoFallisce?: () => boolean; azioni?: AzioniSito; pagina?: string } = {},
 ) {
   const cartella = cartellaNuova();
   const fileCodici = join(cartella, "codici.json");
@@ -134,6 +135,7 @@ function banco(
     fileCodici,
     email: oltre.email,
     azioni: oltre.azioni,
+    pagina: oltre.pagina,
     indirizzo: "https://utente.github.io/risultati/",
     adesso: () => adesso,
     fuso: "Europe/Rome",
@@ -312,6 +314,15 @@ describe("Il bot del sito", () => {
     expect(leggiComando("/stato")).toEqual({ tipo: "stato" });
     expect(leggiComando("/start")).toEqual({ tipo: "aiuto", capito: true });
     expect(leggiComando("ciao")).toEqual({ tipo: "aiuto", capito: false });
+  });
+
+  test("nei dati va la versione della pagina, se il sito la conosce", async () => {
+    const b = banco({ pagina: "abc123def456" });
+    await b.sito.comando("/codice");
+    expect((await apri(b.ultima(), codiceDalTesto(b.mandati[0]!)!))?.dati.pagina).toBe("abc123def456");
+    const senza = banco();
+    await senza.sito.comando("/codice");
+    expect((await apri(senza.ultima(), codiceDalTesto(senza.mandati[0]!)!))?.dati.pagina).toBeUndefined();
   });
 
   test("/codice: un link nuovo che apre il sito, con l'ora in cui muore", async () => {
@@ -690,6 +701,10 @@ describe("GitHub", () => {
     const pagina = testoPagina("utente/risultati");
     expect(pagina).toContain('const REPO = "utente/risultati";');
     expect(pagina).not.toContain("__REPO__");
+    // la versione: dentro la pagina, e cambia quando cambia la pagina
+    expect(versionePagina()).toMatch(/^[0-9a-f]{12}$/);
+    expect(pagina).toContain(`const VERSIONE = "${versionePagina()}";`);
+    expect(versionePagina("<p>altra</p>")).not.toBe(versionePagina());
     expect(() => testoPagina('x/y"; alert(1); "')).toThrow();
     // la stessa impronta di «git hash-object»
     expect(improntaGit("hello\n")).toBe("ce013625030ba8dba906f756967f9e9ca394464a");

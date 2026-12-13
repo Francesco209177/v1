@@ -280,6 +280,8 @@ export interface RiassuntoSito {
   bot?: string | null;
   /** le voci tra cui scegliere la strategia: quelle di «bun ricerca/metti.ts» */
   menu?: typeof MENU;
+  /** la versione della pagina che il PC ha messo su GitHub: una pagina più vecchia si ricarica da sola */
+  pagina?: string;
 }
 
 const cent = (x: number) => Math.round(x * 100) / 100;
@@ -461,9 +463,16 @@ export function gitHub(repo: string, token: string, chiama: Chiamata = fetch): G
 // ───────────────────────────── la pagina
 
 /** La pagina del sito, col nome del repository dentro: è lì che va a prendere la busta. */
-export function testoPagina(repo: string, sorgente = readFileSync(join(dirProgetto(), "src", "sito.html"), "utf8")): string {
+const sorgentePagina = () => readFileSync(join(dirProgetto(), "src", "sito.html"), "utf8");
+
+/** La versione della pagina: cambia quando cambia sito.html. Va anche nei dati, così una pagina vecchia si riconosce. */
+export function versionePagina(sorgente = sorgentePagina()): string {
+  return new Bun.CryptoHasher("sha256").update(sorgente).digest("hex").slice(0, 12);
+}
+
+export function testoPagina(repo: string, sorgente = sorgentePagina()): string {
   if (!REPO.test(repo)) throw new Error("repository non valido");
-  return sorgente.replaceAll("__REPO__", repo);
+  return sorgente.replaceAll("__REPO__", repo).replaceAll("__VERSIONE__", versionePagina(sorgente));
 }
 
 /** L'impronta che git darebbe a quel testo: se è uguale a quella su GitHub, la pagina è già quella giusta. */
@@ -592,6 +601,8 @@ export interface OpzioniSito {
   email?: { a: () => string | null; manda: (oggetto: string, testo: string, html: string) => Promise<boolean> };
   /** i tasti del sito: senza, il bot risponde che da qui non si fa niente */
   azioni?: AzioniSito;
+  /** la versione della pagina sul sito (versionePagina) */
+  pagina?: string;
   casuale?: (n: number) => Uint8Array;
   di?: (riga: string) => void;
 }
@@ -629,7 +640,7 @@ export class Sito {
     if (codici.length) await this.aggiornaStorico();
     try {
       // Senza codici aperti sul sito non resta niente da leggere: solo la busta vuota.
-      const busta = await chiudiInBusta(codici.length ? { ...this.o.riassunto(), storico: this.storico ? { k: this.storico.k } : null } : null, codici, adesso);
+      const busta = await chiudiInBusta(codici.length ? { ...this.o.riassunto(), storico: this.storico ? { k: this.storico.k } : null, ...(this.o.pagina ? { pagina: this.o.pagina } : {}) } : null, codici, adesso);
       await this.o.porta.pubblica(JSON.stringify(busta));
     } catch (e) {
       this.fallite++;
@@ -1127,8 +1138,11 @@ async function avvia(): Promise<void> {
     chiudi();
     process.exit(0);
   });
+  // La versione va nei dati solo se su GitHub c'è davvero: altrimenti la pagina vecchia si ricaricherebbe per niente.
+  let pagina: string | undefined;
   try {
-    if (await aggiornaPagina(g, segreti.repo)) console.log("Pagina del sito aggiornata su GitHub.");
+    if (await aggiornaPagina(g, segreti.repo)) console.log("Pagina del sito aggiornata su GitHub: chi ha il sito aperto la vede tra un paio di minuti.");
+    pagina = versionePagina();
   } catch (e) {
     console.log(`La pagina del sito non si aggiorna (${e instanceof Error ? e.message : "errore imprevisto"}): resta quella di prima.`);
   }
@@ -1152,6 +1166,7 @@ async function avvia(): Promise<void> {
     },
     giorniPassati: () => giorniPassati(piattaforma),
     fileCodici: fileCodici(),
+    pagina,
     email: { a: () => leggiPosta()?.a ?? null, manda: (oggetto, testo, html) => postino.manda(oggetto, testo, html) },
     indirizzo: segreti.indirizzo,
     adesso: Date.now,
