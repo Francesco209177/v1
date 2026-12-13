@@ -3,16 +3,19 @@ import { describe, expect, test } from "bun:test";
 import { chmodSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OrologioFinto } from "../src/orologio.ts";
-import type { EssenzialeDesk, StatisticheGiorno } from "../src/piattaforma.ts";
+import type { EssenzialeDesk, GiornataPiattaforma, StatisticheGiorno } from "../src/piattaforma.ts";
 import {
   aggiornaPagina,
   aspettaChat,
   chiediIndirizzi,
   type Busta,
+  type BustaStorico,
   chiudiInBusta,
+  chiudiStorico,
   type Codice,
   codiciValidi,
   ErroreGitHub,
+  giorniPassati,
   gitHub,
   type GitHub,
   difettoTokenBot,
@@ -43,7 +46,10 @@ const INIZIO = Date.UTC(2026, 11, 14, 14, 0);
 const PAGINA = readFileSync(join(import.meta.dir, "..", "src", "sito.html"), "utf8");
 
 /** La funzione con cui la pagina apre la busta, presa dalla pagina stessa: si prova quella che girerà nel browser. */
-const apri = new Function(`${PAGINA.split("// apri:inizio")[1]!.split("// apri:fine")[0]}; return apri;`)() as (busta: Busta, codice: string) => Promise<{ dati: any; fino: number } | null>;
+const { apri, apriStorico } = new Function(`${PAGINA.split("// apri:inizio")[1]!.split("// apri:fine")[0]}; return { apri, apriStorico };`)() as {
+  apri: (busta: Busta, codice: string) => Promise<{ dati: any; fino: number } | null>;
+  apriStorico: (busta: BustaStorico, k: string) => Promise<any>;
+};
 
 const codiceDalTesto = (testo: string) => /#([A-Za-z0-9_-]{22})/.exec(testo)?.[1] ?? null;
 
@@ -81,7 +87,7 @@ function riassuntoFinto() {
 }
 
 /** Un banco: il bot finto, GitHub finto, i file in una cartella nuova e un orologio che si sposta a mano. */
-function banco(oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"] } = {}) {
+function banco(oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"]; giorniPassati?: OpzioniSito["giorniPassati"]; storicoFallisce?: () => boolean } = {}) {
   const cartella = cartellaNuova();
   const fileCodici = join(cartella, "codici.json");
   const fileOgni15 = join(cartella, "ogni15.json");
@@ -89,6 +95,7 @@ function banco(oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"] }
   const zitti: string[] = [];
   const cancellati: number[] = [];
   const pubblicate: Busta[] = [];
+  const storici: BustaStorico[] = [];
   let adesso = INIZIO;
   let byte = 0;
   const telegram = new Telegram(
@@ -106,7 +113,12 @@ function banco(oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"] }
         if (oltre.fallisce?.()) throw new ErroreGitHub("GitHub non è raggiungibile");
         pubblicate.push(JSON.parse(contenuto));
       },
+      async pubblicaStorico(contenuto) {
+        if (oltre.storicoFallisce?.()) throw new ErroreGitHub("GitHub non è raggiungibile");
+        storici.push(JSON.parse(contenuto));
+      },
     },
+    giorniPassati: oltre.giorniPassati,
     riassunto: riassuntoFinto,
     fileCodici,
     fileOgni15,
@@ -126,7 +138,7 @@ function banco(oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"] }
     // codici diversi a ogni richiesta, ma ripetibili
     casuale: (n) => new Uint8Array(n).fill(++byte),
   });
-  return { sito, mandati, zitti, cancellati, pubblicate, fileCodici, fileOgni15, cartella, avanza: (ms: number) => (adesso += ms), ultima: () => pubblicate.at(-1)! };
+  return { sito, mandati, zitti, cancellati, pubblicate, storici, fileCodici, fileOgni15, cartella, avanza: (ms: number) => (adesso += ms), ultima: () => pubblicate.at(-1)! };
 }
 
 describe("La busta", () => {
@@ -150,6 +162,114 @@ describe("La busta", () => {
     const busta = await chiudiInBusta(riassuntoFinto(), [], INIZIO);
     expect(busta).toEqual({ v: 1, pubblicato: INIZIO, chiavi: [], iv: null, dati: null });
     expect(await apri(busta, "A".repeat(22))).toBeNull();
+  });
+});
+
+describe("I giorni passati", () => {
+  /** Una piattaforma finta: per ogni desk i giorni registrati, e per ogni giorno un'operazione. */
+  function piattaformaFinta(giorni: Record<string, string[]>) {
+    const lette: string[] = [];
+    return {
+      lette,
+      panoramica: () => ({
+        desk: Object.entries(giorni).map(([id, g]) => ({ id, ambiti: [{ id: "automatica", nome: "prova", giorni: g }], diretta: g.length ? { ambito: "automatica", giorno: g.at(-1)! } : null })),
+      }),
+      giornata(desk: string, ambito: string, giorno: string): GiornataPiattaforma {
+        lette.push(`${desk}/${ambito}/${giorno}`);
+        const t = Date.parse(`${giorno}T10:00:00Z`);
+        return {
+          desk,
+          ambito,
+          giorno,
+          totale: 3,
+          fuso: "Europe/Rome",
+          apertura: "09:05",
+          chiusura: "17:25",
+          titoli: ["ENI.MI"],
+          barre: {},
+          ultimi: {},
+          stato: null,
+          curva: [
+            [t, 0],
+            [t + 60 * MINUTO, 1.5],
+          ],
+          eventi: [
+            { t: t - MINUTO, ruolo: "sistema", tipo: "giornata", titolo: null, testo: "", dati: { saldo: 1000, posizioni: [] } },
+            { t, ruolo: "esecutore", tipo: "registrata", titolo: "ENI.MI", testo: "", dati: { saldo: 860, posizioni: [{ titolo: "ENI.MI", quantita: 10, prezzoCarico: 14, apertaAlle: t }], movimento: { ts: t, titolo: "ENI.MI", lato: "buy", quantita: 10, prezzo: 14, risultato: null } } },
+            { t: t + 60 * MINUTO, ruolo: "esecutore", tipo: "registrata", titolo: "ENI.MI", testo: "", dati: { saldo: 1001.5, posizioni: [], movimento: { ts: t + 60 * MINUTO, titolo: "ENI.MI", lato: "sell", quantita: 10, prezzo: 14.15, risultato: 1.5, motivo: "obiettivo" } } },
+          ],
+        } as unknown as GiornataPiattaforma;
+      },
+    };
+  }
+
+  test("i giorni della prova che si vede, tranne quello in alto, dal più recente; e li legge solo se servono", () => {
+    const p = piattaformaFinta({ milano: ["2026-12-09", "2026-12-10", "2026-12-11"], nasdaq: [] });
+    const { firma, leggi } = giorniPassati(p);
+    expect(firma).toBe("milano:automatica:2026-12-10,2026-12-09;nasdaq::");
+    expect(p.lette).toHaveLength(0);
+    const storico = leggi();
+    expect(storico.desk.map((d) => [d.id, d.giornate.map((g) => g.giorno)])).toEqual([
+      ["milano", ["2026-12-10", "2026-12-09"]],
+      ["nasdaq", []],
+    ]);
+    const g = storico.desk[0]!.giornate[0]!;
+    expect(g.curva).toHaveLength(2);
+    expect(g.chiuse).toBe(1);
+    expect(JSON.stringify(g)).not.toContain('"prezzo"');
+    // al massimo quanti se ne chiedono
+    expect(giorniPassati(piattaformaFinta({ milano: ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"] }), 2).firma).toBe("milano:automatica:2026-12-10,2026-12-09");
+  });
+
+  test("il file si apre con la chiave dei dati, nella pagina; un'altra chiave non apre niente", async () => {
+    const k = crypto.getRandomValues(new Uint8Array(32));
+    const dati = { desk: [{ id: "milano", giornate: [] }] };
+    const busta = await chiudiStorico(dati, k);
+    expect(JSON.stringify(busta)).not.toContain("milano");
+    expect(await apriStorico(busta, Buffer.from(k).toString("base64"))).toEqual(dati);
+    expect(await apriStorico(busta, Buffer.from(new Uint8Array(32)).toString("base64"))).toBeNull();
+  });
+
+  test("si scrive solo quando arriva un giorno nuovo, ogni volta con una chiave nuova che viaggia nei dati", async () => {
+    let giorni = ["2026-12-10", "2026-12-11"];
+    let giu = false;
+    const b = banco({ giorniPassati: () => giorniPassati(piattaformaFinta({ milano: giorni })), storicoFallisce: () => giu });
+    // senza link aperti non si scrive niente
+    await b.sito.giro();
+    expect(b.storici).toHaveLength(0);
+    await b.sito.comando("/codice");
+    const codice = codiceDalTesto(b.mandati[0]!)!;
+    expect(b.storici).toHaveLength(1);
+    const k1 = (await apri(b.ultima(), codice))!.dati.storico.k;
+    expect((await apriStorico(b.storici[0]!, k1)).desk[0].giornate.map((g: { giorno: string }) => g.giorno)).toEqual(["2026-12-10"]);
+    // gli aggiornamenti di ogni due minuti non lo riscrivono
+    b.avanza(3 * MINUTO);
+    await b.sito.giro();
+    expect(b.pubblicate.length).toBeGreaterThan(1);
+    expect(b.storici).toHaveLength(1);
+    expect((await apri(b.ultima(), codice))!.dati.storico.k).toBe(k1);
+    // un giorno nuovo: chiave nuova, e la vecchia non apre il file nuovo
+    giorni = [...giorni, "2026-12-14"];
+    b.avanza(3 * MINUTO);
+    await b.sito.giro();
+    expect(b.storici).toHaveLength(2);
+    const k2 = (await apri(b.ultima(), codice))!.dati.storico.k;
+    expect(k2).not.toBe(k1);
+    expect(await apriStorico(b.storici[1]!, k1)).toBeNull();
+    expect((await apriStorico(b.storici[1]!, k2)).desk[0].giornate).toHaveLength(2);
+    // se GitHub non prende il file nuovo, resta quello di prima con la sua chiave, e i dati vanno lo stesso
+    giu = true;
+    giorni = [...giorni, "2026-12-15"];
+    b.avanza(3 * MINUTO);
+    const prima = b.pubblicate.length;
+    await b.sito.giro();
+    expect(b.pubblicate.length).toBe(prima + 1);
+    expect((await apri(b.ultima(), codice))!.dati.storico.k).toBe(k2);
+    giu = false;
+    b.avanza(3 * MINUTO);
+    await b.sito.giro();
+    expect(b.storici).toHaveLength(3);
+    expect((await apri(b.ultima(), codice))!.dati.storico.k).not.toBe(k2);
   });
 });
 

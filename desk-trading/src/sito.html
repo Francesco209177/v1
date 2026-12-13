@@ -128,6 +128,21 @@ tr.tutta td { font-weight: 700; border-top: 0; background: var(--carta2); }
 tr.tutta td:first-child { border-radius: 8px 0 0 8px; padding-left: 8px; }
 tr.tutta td:last-child { border-radius: 0 8px 8px 0; padding-right: 8px; }
 tr.tutta small { display: block; font-weight: 400; color: var(--testo3); font-size: 11px; }
+button:disabled { opacity: 0.35; cursor: default; }
+.giorni { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; }
+.giorni select { flex: 1; min-width: 0; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--bordo); background: var(--carta2); color: var(--testo); }
+.freccia { padding: 4px 13px; font-size: 20px; line-height: 1.1; border-color: var(--bordo); color: var(--testo); }
+.avviso button { margin-left: auto; font-size: 12px; padding: 3px 9px; border-color: var(--bordo); color: var(--testo); white-space: nowrap; }
+.piu { display: block; width: 100%; margin-top: 6px; font-size: 13px; padding: 6px 10px; border-color: var(--bordo); color: var(--testo2); }
+tr.tocca { cursor: pointer; }
+tr.tocca td:first-child { text-decoration: underline dotted var(--testo3); text-underline-offset: 3px; }
+tr.scelto td { background: var(--carta2); font-weight: 700; }
+/* Sul PC: i due desk affiancati, come due finestre dell'applicazione. */
+@media (min-width: 980px) {
+  body { max-width: 1240px; padding-left: 20px; padding-right: 20px; }
+  #desk { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .desk { margin-bottom: 0; }
+}
 footer { text-align: center; font-size: 12px; color: var(--testo3); margin-top: 16px; }
 </style>
 </head>
@@ -172,7 +187,9 @@ const giorno = (g) => giorni.format(new Date(g + "T12:00:00Z"));
 const AMBITO = { vivo: "desk dal vivo (simulato)", automatica: "prova automatica" };
 const MOTIVO = { obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa dalla piattaforma" };
 const QUANTE = 10;
-const S = { codice: null, fino: null, e: null, letto: null, copia: false, errori: 0, tentativi: 0, aperto: false, tocco: new Map(), timer: null };
+const S = { codice: null, fino: null, e: null, letto: null, copia: false, errori: 0, tentativi: 0, aperto: false, tocco: new Map(), timer: null,
+  /** i giorni passati, aperti con la chiave arrivata nei dati; quale giorno guarda ogni desk; dove si vedono tutte le operazioni */
+  storico: null, caricoStorico: false, erroreStorico: null, vista: new Map(), tutte: new Set() };
 const $ = (id) => document.getElementById(id);
 
 // apri:inizio
@@ -202,6 +219,16 @@ async function apri(busta, codice) {
   }
   return null;
 }
+/** I giorni passati: una chiave sola, quella che arriva dentro ai dati. */
+async function apriStorico(busta, k) {
+  if (!busta || busta.v !== 1 || !busta.iv || !busta.dati) return null;
+  try {
+    const chiave = await crypto.subtle.importKey("raw", daB64(k), "AES-GCM", false, ["decrypt"]);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: daB64(busta.iv) }, chiave, daB64(busta.dati))));
+  } catch {
+    return null;
+  }
+}
 // apri:fine
 
 /** Il codice da un link intero o da solo: 22 lettere. */
@@ -227,9 +254,9 @@ function el(tag, attr, ...figli) {
  * La busta da GitHub: dalla sua API è sempre l'ultima, ma senza login GitHub ne concede 60 all'ora per rete. Se dice
  * basta, la copia dei file grezzi, che può essere indietro di qualche minuto.
  */
-async function prendiBusta() {
+async function prendiFile(ramo, file) {
   try {
-    const r = await fetch("https://api.github.com/repos/" + REPO + "/contents/dati.json?ref=dati", { cache: "no-cache", headers: { accept: "application/vnd.github.raw+json" } });
+    const r = await fetch("https://api.github.com/repos/" + REPO + "/contents/" + file + "?ref=" + ramo, { cache: "no-cache", headers: { accept: "application/vnd.github.raw+json" } });
     if (r.status === 404) return { busta: null, copia: false };
     if (r.ok) {
       const x = await r.json();
@@ -239,10 +266,33 @@ async function prendiBusta() {
   } catch {
     // proviamo la copia
   }
-  const r = await fetch("https://raw.githubusercontent.com/" + REPO + "/dati/dati.json", { cache: "no-store" });
+  const r = await fetch("https://raw.githubusercontent.com/" + REPO + "/" + ramo + "/" + file, { cache: "no-store" });
   if (r.status === 404) return { busta: null, copia: true };
   if (!r.ok) throw new Error("risposta " + r.status);
   return { busta: await r.json(), copia: true };
+}
+const prendiBusta = () => prendiFile("dati", "dati.json");
+
+/**
+ * I giorni passati: si prendono una volta per chiave. La chiave cambia solo quando si aggiunge un giorno; se il file
+ * non è ancora quello della chiave nuova, si riprova con la lettura dopo.
+ */
+async function caricaStorico() {
+  const k = S.e && S.e.storico && S.e.storico.k;
+  if (!k || (S.storico && S.storico.k === k) || S.caricoStorico) return;
+  S.caricoStorico = true;
+  try {
+    const { busta } = await prendiFile("storico", "storico.json");
+    const dati = busta ? await apriStorico(busta, k) : null;
+    if (dati && S.e && S.e.storico && S.e.storico.k === k) {
+      S.storico = { k, dati };
+      S.erroreStorico = null;
+    } else if (!dati) S.erroreStorico = "i giorni passati arrivano tra poco";
+  } catch {
+    S.erroreStorico = "GitHub non risponde: i giorni passati arrivano appena torna";
+  }
+  S.caricoStorico = false;
+  disegnaDesk();
 }
 
 function programma(ms) {
@@ -280,6 +330,8 @@ function chiudi(perche) {
   S.fino = null;
   S.e = null;
   S.aperto = false;
+  S.storico = null;
+  S.vista.clear();
   clearTimeout(S.timer);
   try { sessionStorage.removeItem(MEMORIA); } catch {}
   $("desk").replaceChildren();
@@ -328,6 +380,7 @@ async function leggi() {
   $("porta").hidden = true;
   disegnaDesk();
   disegnaCollegamento();
+  caricaStorico();
   programma(Math.min(OGNI_MS, Math.max(1000, S.fino - Date.now())));
 }
 
@@ -403,52 +456,127 @@ function operazione(o, v) {
     el("span", { class: "dettaglio" }, (o.entrata != null ? prezzo(o.entrata) + " → " : "uscita a ") + prezzo(o.uscita) + (motivo ? " · " + motivo : "")));
 }
 
-/** Le ultime giornate, una riga ciascuna, e in cima tutta la prova dall'inizio. */
-function giornate(d) {
+/** Le ultime giornate, una riga ciascuna, e in cima tutta la prova dall'inizio. Toccando una giornata la si apre. */
+function giornate(d, mostrato) {
   const v = d.valuta;
   const t = d.tutta;
   if (!t || !t.giornate) return null;
+  const apribili = new Set(giorniDi(d));
+  const riga = (g, ...celle) => {
+    const tr = el("tr", { class: (apribili.has(g.giorno) ? "tocca" : "") + (g.giorno === mostrato ? " scelto" : "") }, ...celle);
+    if (apribili.has(g.giorno)) tr.addEventListener("click", () => { vai(d, g.giorno); tr.closest(".desk").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    return tr;
+  };
   const corpo = el("tbody", {},
     el("tr", { class: "tutta" },
       el("td", {}, "Tutta la prova", el("small", {}, t.giornate + (t.giornate === 1 ? " giornata" : " giornate"))),
       el("td", { class: "n " + classe(t.risultato) }, soldi(t.risultato, v)),
       el("td", { class: "n" }, t.chiuse ? t.vinte + " su " + t.chiuse : "–")),
-    ...d.giornate.map((g) => el("tr", {},
+    ...d.giornate.map((g) => riga(g,
       el("td", {}, giorno(g.giorno)),
       el("td", { class: "n " + classe(g.risultato) }, g.chiuse ? soldi(g.risultato, v) : "–"),
       el("td", { class: "n" }, g.chiuse ? g.vinte + " su " + g.chiuse : "nessuna"))));
   return el("div", {},
-    el("h3", {}, "Le ultime giornate"),
+    el("h3", {}, "Le ultime giornate", apribili.size > 1 ? el("span", { class: "vuoto" }, " · tocca un giorno per aprirlo") : ""),
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "giornata"), el("th", { class: "n" }, "incassato"), el("th", { class: "n" }, "vinte"))), corpo));
+}
+
+/** I giorni che si possono guardare, dal più recente: quello in alto (oggi o l'ultimo) e quelli passati. */
+function giorniDi(d) {
+  const x = S.storico && S.storico.dati.desk.find((q) => q.id === d.id);
+  return [d.giorno, ...(x ? x.giornate.map((g) => g.giorno) : [])].filter(Boolean);
+}
+
+/** Il giorno passato che si sta guardando su quel desk; null se si guarda quello in alto. */
+function passata(d) {
+  const scelto = S.vista.get(d.id);
+  if (!scelto || scelto === d.giorno || !S.storico) return null;
+  const x = S.storico.dati.desk.find((q) => q.id === d.id);
+  return (x && x.giornate.find((g) => g.giorno === scelto)) || null;
+}
+
+function vai(d, g) {
+  if (!g || g === d.giorno) S.vista.delete(d.id);
+  else S.vista.set(d.id, g);
+  S.tocco.delete(d.id);
+  disegnaDesk();
+}
+
+/** Le frecce e l'elenco dei giorni: come sfogliare un'agenda. */
+function navigatore(d, mostrato) {
+  const giorni = giorniDi(d);
+  const passati = new Map(((S.storico && (S.storico.dati.desk.find((q) => q.id === d.id) || {}).giornate) || []).map((g) => [g.giorno, g]));
+  const i = giorni.indexOf(mostrato);
+  const sel = el("select", { "aria-label": "Il giorno da guardare" }, ...giorni.map((g, j) => {
+    const p = passati.get(g);
+    const nome = j === 0 ? (g === d.oggi ? "Oggi" : giorno(g) + " (l'ultima)") : giorno(g);
+    const o = el("option", { value: g }, nome + " · " + soldi(j === 0 ? d.risultato.totale : p.risultato.totale, d.valuta));
+    if (g === mostrato) o.selected = true;
+    return o;
+  }));
+  if (S.e.storico && !S.storico) sel.append(el("option", { disabled: "" }, S.caricoStorico ? "carico i giorni passati…" : S.erroreStorico || "carico i giorni passati…"));
+  else if (giorni.length === 1) sel.append(el("option", { disabled: "" }, "nessun giorno passato, per ora"));
+  sel.addEventListener("change", () => vai(d, sel.value));
+  const prima = el("button", { type: "button", class: "freccia", "aria-label": "Il giorno prima", title: "Il giorno prima" }, "‹");
+  prima.disabled = i < 0 || i >= giorni.length - 1;
+  prima.addEventListener("click", () => vai(d, giorni[i + 1]));
+  const dopo = el("button", { type: "button", class: "freccia", "aria-label": "Il giorno dopo", title: "Il giorno dopo" }, "›");
+  dopo.disabled = i <= 0;
+  dopo.addEventListener("click", () => vai(d, giorni[i - 1]));
+  return el("div", { class: "giorni" }, prima, sel, dopo);
+}
+
+/** Le operazioni chiuse: le prime dieci, e le altre a richiesta. */
+function chiuse(d, x, titolo) {
+  const chiave = d.id + ":" + x.giorno;
+  const tutte = S.tutte.has(chiave);
+  const ops = x.operazioni;
+  const pezzi = [el("h3", {}, titolo)];
+  if (!ops.length) return el("div", {}, ...pezzi, el("p", { class: "vuoto" }, "Nessuna operazione chiusa."));
+  pezzi.push(el("ul", { class: "operazioni" }, ...(tutte ? ops : ops.slice(0, QUANTE)).map((o) => operazione(o, d.valuta))));
+  if (ops.length > QUANTE) {
+    const b = el("button", { type: "button", class: "piu" }, tutte ? "Mostra solo le ultime " + QUANTE : "Mostra tutte (" + ops.length + ")");
+    b.addEventListener("click", () => { if (tutte) S.tutte.delete(chiave); else S.tutte.add(chiave); disegnaDesk(); });
+    pezzi.push(b);
+  }
+  return el("div", {}, ...pezzi);
 }
 
 function carta(d) {
   const v = d.valuta;
-  const r = d.risultato;
-  const quale = !d.giorno || d.giorno === d.oggi ? "Oggi" : "Giornata di " + giorno(d.giorno);
+  const g = passata(d);
+  // un giorno passato ha gli stessi conti di oggi, fermi alla fine di quel giorno
+  const x = g ? Object.assign({}, d, g) : d;
+  const r = x.risultato;
+  const quale = g ? "Giornata di " + giorno(g.giorno) : !d.giorno || d.giorno === d.oggi ? "Oggi" : "Giornata di " + giorno(d.giorno);
   const sulCapitale = d.capitale ? pct((r.totale / d.capitale) * 100) + " sul capitale" : "";
+  let avviso;
+  if (g) {
+    const torna = el("button", { type: "button" }, d.giorno === d.oggi ? "Torna a oggi" : "Torna all'ultima");
+    torna.addEventListener("click", () => vai(d, null));
+    avviso = el("div", { class: "avviso" }, el("i"), el("span", {}, "Giorno passato: i conti come erano a fine giornata."), torna);
+  } else avviso = el("div", { class: "avviso " + d.avviso.tipo }, el("i"), el("span", {}, d.avviso.testo));
   const pezzi = [
     el("div", { class: "riga1" }, el("h2", {}, el("i", { class: "punto" }), d.nome), el("span", { class: "pill" + (d.mercato.aperto ? " aperta" : "") }, d.mercato.aperto ? "Borsa aperta" : "Borsa chiusa")),
     el("p", { class: "mercato" }, d.mercato.perche + (d.ambito ? " · " + (AMBITO[d.ambito] || d.ambito) : "")),
-    el("div", { class: "avviso " + d.avviso.tipo }, el("i"), el("span", {}, d.avviso.testo)),
+    avviso,
   ];
   if (d.giorno) {
     pezzi.push(
+      navigatore(d, x.giorno),
       el("div", { class: "oggi" },
         el("span", { class: "etichetta" }, quale),
         el("div", { class: "grande " + classe(r.totale) }, soldi(r.totale, v)),
-        el("div", { class: "sotto" }, [sulCapitale, "incassato " + soldi(r.incassato, v), d.posizioni.length ? "in corso " + soldi(r.inCorso, v) : ""].filter(Boolean).join(" · "))),
+        el("div", { class: "sotto" }, [sulCapitale, "incassato " + soldi(r.incassato, v), x.posizioni.length ? (g ? "ancora aperte " : "in corso ") + soldi(r.inCorso, v) : ""].filter(Boolean).join(" · "))),
       el("div", { class: "cifre" },
-        el("div", {}, el("span", {}, "Patrimonio"), el("b", {}, tondi(d.patrimonio, v))),
-        el("div", {}, el("span", {}, "Aperte"), el("b", {}, String(d.posizioni.length))),
-        el("div", {}, el("span", {}, "Vinte"), el("b", {}, d.chiuse ? d.vinte + " su " + d.chiuse : "–"))),
-      curva(d),
-      el("h3", {}, "Posizioni aperte"),
-      d.posizioni.length ? el("ul", { class: "posizioni" }, ...d.posizioni.map((p) => posizione(p, v))) : el("p", { class: "vuoto" }, "Nessuna posizione aperta."),
-      el("h3", {}, d.giorno === d.oggi ? "Chiuse oggi" : "Chiuse quel giorno"),
-      d.operazioni.length ? el("ul", { class: "operazioni" }, ...d.operazioni.slice(0, QUANTE).map((o) => operazione(o, v))) : el("p", { class: "vuoto" }, "Nessuna operazione chiusa."),
-      d.operazioni.length > QUANTE ? el("p", { class: "vuoto" }, (d.operazioni.length - QUANTE === 1 ? "e un'altra" : "e altre " + (d.operazioni.length - QUANTE)) + " prima.") : "",
-      giornate(d));
+        el("div", {}, el("span", {}, g ? "Patrimonio a fine giornata" : "Patrimonio"), el("b", {}, tondi(x.patrimonio, v))),
+        el("div", {}, el("span", {}, g ? "Rimaste aperte" : "Aperte"), el("b", {}, String(x.posizioni.length))),
+        el("div", {}, el("span", {}, "Vinte"), el("b", {}, x.chiuse ? x.vinte + " su " + x.chiuse : "–"))),
+      curva(x),
+      el("h3", {}, g ? "Rimaste aperte a fine giornata" : "Posizioni aperte"),
+      x.posizioni.length ? el("ul", { class: "posizioni" }, ...x.posizioni.map((p) => posizione(p, v))) : el("p", { class: "vuoto" }, g ? "Nessuna: a fine giornata era tutto chiuso." : "Nessuna posizione aperta."),
+      chiuse(d, x, !g && d.giorno === d.oggi ? "Chiuse oggi" : "Chiuse quel giorno"),
+      giornate(d, x.giorno));
   }
   return el("section", { class: "desk", style: "--colore: var(--" + (d.id === "nasdaq" ? "nasdaq" : "milano") + ")" }, ...pezzi);
 }

@@ -16,7 +16,16 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { OrologioVero, oraLocale } from "./orologio.ts";
 import { dirProgetto } from "./percorsi.ts";
-import { type EssenzialeDesk, type OperazioneEssenziale, type PanoramicaDesk, Piattaforma, type PosizioneEssenziale } from "./piattaforma.ts";
+import {
+  contiEssenziali,
+  type EssenzialeDesk,
+  type GiornataPiattaforma,
+  type OperazioneEssenziale,
+  type PanoramicaDesk,
+  Piattaforma,
+  type PosizioneEssenziale,
+  riduciCurva,
+} from "./piattaforma.ts";
 import { difettoPasswordApp, ErrorePosta, indirizzoEmail, mandaEmail, type Posta, Postino, passwordApp, serverDi } from "./posta.ts";
 import { chiediNascosto } from "./segreti.ts";
 import { fileUnita, percorsoServizio, type Sistema, sc, sistemaVero, testoServizio, variabiliServizio } from "./servizio.ts";
@@ -38,8 +47,12 @@ export const OGNI_MS = 2 * MINUTO;
 const GIRO_MS = 30_000;
 /** Dopo tante pubblicazioni fallite di fila, il bot te lo dice (una volta). */
 const FALLITE_PER_AVVISARE = 3;
-const QUANTE_OPERAZIONI = 40;
+const QUANTE_OPERAZIONI = 100;
 const QUANTE_GIORNATE = 10;
+/** I giorni passati che si possono riaprire sul sito, dal più recente. */
+export const GIORNI_STORICO = 60;
+/** I punti della linea di un giorno passato: basta per vederne l'andamento. */
+const PUNTI_STORICO = 60;
 
 // ───────────────────────────── i file del sito
 
@@ -232,6 +245,24 @@ export async function chiudiInBusta(dati: unknown, codici: Codice[], pubblicato:
   return { v: 1, pubblicato, chiavi, iv: b64(iv), dati: b64(cifrati) };
 }
 
+/**
+ * I giorni passati non cambiano più: vanno in un file a parte, sul ramo «storico», chiusi con una chiave sola che viaggia
+ * dentro la busta dei dati. Così si scrive di nuovo solo quando si aggiunge un giorno, e ogni volta con una chiave
+ * nuova: chi aveva un link scaduto si tiene la chiave di prima, che non apre niente di quello che si scrive dopo.
+ */
+export interface BustaStorico {
+  v: 1;
+  iv: string;
+  dati: string;
+}
+
+export async function chiudiStorico(dati: unknown, grezza: Uint8Array): Promise<BustaStorico> {
+  const chiave = await crypto.subtle.importKey("raw", grezza, "AES-GCM", false, ["encrypt"]);
+  const iv = aCaso(12);
+  const cifrati = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, chiave, new TextEncoder().encode(JSON.stringify(dati)));
+  return { v: 1, iv: b64(iv), dati: b64(cifrati) };
+}
+
 // ───────────────────────────── il riassunto
 
 export interface GiornoSito {
@@ -254,6 +285,8 @@ export interface DeskSito extends Omit<EssenzialeDesk, "chiusura" | "posizioni" 
 export interface RiassuntoSito {
   ora: number;
   desk: DeskSito[];
+  /** la chiave del file dei giorni passati, se è già sul sito */
+  storico?: { k: string } | null;
 }
 
 const cent = (x: number) => Math.round(x * 100) / 100;
@@ -287,6 +320,65 @@ export function riassuntoDa(essenziale: { ora: number; desk: EssenzialeDesk[] },
   };
 }
 
+/** Un giorno passato come lo mostra il sito: gli stessi conti di oggi, fermi alla fine di quel giorno. */
+export interface GiornataSito {
+  giorno: string;
+  risultato: { totale: number; incassato: number; inCorso: number };
+  chiuse: number;
+  vinte: number;
+  patrimonio: number | null;
+  /** le posizioni rimaste aperte a fine giornata, ai suoi ultimi prezzi */
+  posizioni: PosizioneSito[];
+  /** tutte le operazioni chiuse quel giorno, dalla più recente */
+  operazioni: OperazioneEssenziale[];
+  curva: [number, number][];
+}
+
+export interface StoricoSito {
+  desk: { id: string; giornate: GiornataSito[] }[];
+}
+
+/** I conti di un giorno passato, dal registro di quel giorno. */
+export function giornataSito(g: GiornataPiattaforma): GiornataSito {
+  const c = contiEssenziali(g);
+  return {
+    giorno: g.giorno,
+    risultato: { totale: cent(c.risultato.totale), incassato: cent(c.risultato.incassato), inCorso: cent(c.risultato.inCorso) },
+    chiuse: c.chiuse,
+    vinte: c.vinte,
+    patrimonio: c.patrimonio === null ? null : cent(c.patrimonio),
+    posizioni: c.posizioni.map(({ prezzo: _p, t: _t, ...p }) => p),
+    operazioni: c.operazioni,
+    curva: riduciCurva(g.curva, PUNTI_STORICO),
+  };
+}
+
+export type FonteStorico = {
+  panoramica(): { desk: Pick<PanoramicaDesk, "id" | "ambiti" | "diretta">[] };
+  giornata(desk: string, ambito: string, giorno: string, da?: number, titolo?: string, ultimi?: boolean): GiornataPiattaforma | null;
+};
+
+/**
+ * Quali giorni passati ci sono (la firma: se non cambia, non c'è niente di nuovo da scrivere) e, solo se serve, i loro
+ * conti. Sono i giorni della stessa prova che si vede adesso, tranne quello mostrato in alto, che si aggiorna ancora.
+ */
+export function giorniPassati(p: FonteStorico, quanti = GIORNI_STORICO): { firma: string; leggi: () => StoricoSito } {
+  const elenco = p.panoramica().desk.map((d) => {
+    const diretta = d.diretta;
+    const giorni = diretta ? (d.ambiti.find((a) => a.id === diretta.ambito)?.giorni ?? []).filter((g) => g !== diretta.giorno) : [];
+    return { id: d.id, ambito: diretta?.ambito ?? "", giorni: giorni.slice(-quanti).reverse() };
+  });
+  return {
+    firma: elenco.map((e) => `${e.id}:${e.ambito}:${e.giorni.join(",")}`).join(";"),
+    leggi: () => ({
+      desk: elenco.map((e) => ({
+        id: e.id,
+        giornate: e.giorni.map((g) => p.giornata(e.id, e.ambito, g, 0, "", true)).filter((g): g is GiornataPiattaforma => g !== null).map(giornataSito),
+      })),
+    }),
+  };
+}
+
 // ───────────────────────────── GitHub
 
 export class ErroreGitHub extends Error {
@@ -312,6 +404,8 @@ function spiega(stato: number, messaggio: string, repo: string): string {
 export interface PortaSito {
   /** Mette la busta sul ramo «dati», al posto di quella di prima: il ramo resta di un passo solo. */
   pubblica(contenuto: string): Promise<void>;
+  /** Lo stesso per i giorni passati, sul ramo «storico». */
+  pubblicaStorico?(contenuto: string): Promise<void>;
 }
 
 export interface GitHub extends PortaSito {
@@ -338,18 +432,20 @@ export function gitHub(repo: string, token: string, chiama: Chiamata = fetch): G
     if (!r.ok) throw new ErroreGitHub(spiega(r.status, String(x?.message ?? ""), repo), r.status);
     return x;
   };
+  /** Un file solo su un ramo di un passo solo: senza genitori, ogni pubblicazione prende il posto della precedente. */
+  const suRamo = async (ramo: string, file: string, messaggio: string, contenuto: string) => {
+    const albero = await api("POST", "/git/trees", { tree: [{ path: file, mode: "100644", type: "blob", content: contenuto }] });
+    const passo = await api("POST", "/git/commits", { message: messaggio, tree: albero.sha, parents: [] });
+    try {
+      await api("PATCH", `/git/refs/heads/${ramo}`, { sha: passo.sha, force: true });
+    } catch (e) {
+      if (!(e instanceof ErroreGitHub) || e.stato !== 422) throw e;
+      await api("POST", "/git/refs", { ref: `refs/heads/${ramo}`, sha: passo.sha });
+    }
+  };
   return {
-    async pubblica(contenuto) {
-      const albero = await api("POST", "/git/trees", { tree: [{ path: "dati.json", mode: "100644", type: "blob", content: contenuto }] });
-      // Senza genitori: ogni pubblicazione prende il posto della precedente, la storia non si allunga.
-      const passo = await api("POST", "/git/commits", { message: "Il riassunto, cifrato", tree: albero.sha, parents: [] });
-      try {
-        await api("PATCH", "/git/refs/heads/dati", { sha: passo.sha, force: true });
-      } catch (e) {
-        if (!(e instanceof ErroreGitHub) || e.stato !== 422) throw e;
-        await api("POST", "/git/refs", { ref: "refs/heads/dati", sha: passo.sha });
-      }
-    },
+    pubblica: (contenuto) => suRamo("dati", "dati.json", "Il riassunto, cifrato", contenuto),
+    pubblicaStorico: (contenuto) => suRamo("storico", "storico.json", "I giorni passati, cifrati", contenuto),
     async repository() {
       const x = await api("GET", "");
       return { privato: Boolean(x?.private) };
@@ -428,6 +524,8 @@ export interface OpzioniSito {
   telegram: Telegram;
   porta: PortaSito;
   riassunto: () => RiassuntoSito;
+  /** i giorni passati: se non c'è, il sito mostra solo la giornata di adesso */
+  giorniPassati?: () => { firma: string; leggi: () => StoricoSito };
   fileCodici: string;
   indirizzo: string;
   adesso: () => number;
@@ -451,6 +549,9 @@ export class Sito {
   private avvisato = false;
   /** l'email del link non parte: detto una volta su Telegram, e detto quando riparte */
   private emailGiu = false;
+  /** il file dei giorni passati già sul sito: quali giorni ha, e la chiave che lo apre */
+  private storico: { firma: string; k: string } | null = null;
+  private storicoGiu = false;
   private coda: Promise<unknown> = Promise.resolve();
 
   constructor(private o: OpzioniSito) {}
@@ -469,9 +570,11 @@ export class Sito {
     const adesso = this.o.adesso();
     const codici = codiciValidi(adesso, this.o.fileCodici);
     const firma = codici.map((c) => c.codice).join(",");
+    // I giorni passati solo se qualcuno può leggerli, e solo se ne è arrivato uno nuovo.
+    if (codici.length) await this.aggiornaStorico();
     try {
       // Senza codici aperti sul sito non resta niente da leggere: solo la busta vuota.
-      const busta = await chiudiInBusta(codici.length ? this.o.riassunto() : null, codici, adesso);
+      const busta = await chiudiInBusta(codici.length ? { ...this.o.riassunto(), storico: this.storico ? { k: this.storico.k } : null } : null, codici, adesso);
       await this.o.porta.pubblica(JSON.stringify(busta));
     } catch (e) {
       this.fallite++;
@@ -489,6 +592,26 @@ export class Sito {
     this.firma = firma;
     this.ultima = adesso;
     return true;
+  }
+
+  /**
+   * Il file dei giorni passati, se ne è arrivato uno nuovo (o se non c'è ancora): con una chiave nuova ogni volta. Se
+   * GitHub non lo prende resta quello di prima con la sua chiave, e il resto del sito va avanti lo stesso.
+   */
+  private async aggiornaStorico(): Promise<void> {
+    if (!this.o.giorniPassati || !this.o.porta.pubblicaStorico) return;
+    try {
+      const { firma, leggi } = this.o.giorniPassati();
+      if (this.storico?.firma === firma) return;
+      const grezza = aCaso(32);
+      await this.o.porta.pubblicaStorico(JSON.stringify(await chiudiStorico(leggi(), grezza)));
+      this.storico = { firma, k: b64(grezza) };
+      if (this.storicoGiu) this.di("I giorni passati sono di nuovo sul sito.");
+      this.storicoGiu = false;
+    } catch (e) {
+      if (!this.storicoGiu) this.di(`I giorni passati non vanno sul sito: ${e instanceof Error ? e.message : "errore imprevisto"}`);
+      this.storicoGiu = true;
+    }
   }
 
   /**
@@ -938,6 +1061,7 @@ async function avvia(): Promise<void> {
     telegram,
     porta: g,
     riassunto: () => riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica()),
+    giorniPassati: () => giorniPassati(piattaforma),
     fileCodici: fileCodici(),
     fileOgni15: fileOgni15(),
     messaggi,
