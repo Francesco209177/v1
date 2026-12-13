@@ -8,6 +8,8 @@ Uso:
     python3 xmas_tree.py canzone.mp3     # usa un tuo file audio (mp3/ogg/wav/...)
     python3 xmas_tree.py "https://youtu.be/ID"   # streaming online (richiede mpv + yt-dlp)
     python3 xmas_tree.py "URL" --from=1:05 --to=1:40   # in loop solo quel tratto (mpv/ffplay)
+        Con un URL le parole escono A TEMPO con la canzone: lo script scarica con yt-dlp i
+        sottotitoli del video (se ne ha) e segue la posizione reale di mpv.  --no-subs = no.
     python3 xmas_tree.py --lyrics=parole.lrc   # tue parole: .lrc sincronizzato o testo semplice
                          [--lyrics-offset=-2] [--duration=4:00]
     python3 xmas_tree.py --no-sound      # solo animazione
@@ -25,12 +27,15 @@ dominio), sintetizzati in stereo con wave/struct/math in un processo separato e 
 in loop dal player di sistema (paplay / pw-play / aplay / ffplay / mpv / afplay / winsound).
 """
 import atexit
+import html
+import json
 import math
 import os
 import random
 import re
 import shutil
 import signal
+import socket
 import struct
 import subprocess
 import sys
@@ -393,6 +398,42 @@ def audio_test(custom=None):
     return 0 if cands else 1
 
 
+def parse_vtt(path):
+    """Legge i sottotitoli .vtt scaricati da yt-dlp e li trasforma in (inizio, fine, testo)."""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        data = f.read().replace("\r", "")
+    def secs(x):
+        p = x.replace(",", ".").split(":")
+        v = 0.0
+        for q in p:
+            v = v * 60 + float(q)
+        return v
+    cues = []
+    for blk in re.split(r"\n\s*\n", data):
+        lines = blk.strip().split("\n")
+        for i, ln in enumerate(lines):
+            m = re.match(r"\s*([\d:.,]+)\s*-->\s*([\d:.,]+)", ln)
+            if m:
+                txt = [html.unescape(re.sub(r"<[^>]*>", "", x)).strip() for x in lines[i + 1:]]
+                txt = [x for x in txt if x]
+                if txt:
+                    cues.append((secs(m.group(1)), secs(m.group(2)), txt[-1]))
+                break
+    items, last = [], None
+    for a, b, txt in cues:
+        txt = re.sub(r"\s+", " ", txt.replace("\u266a", "").replace("#", "")).strip(" -")
+        if not txt or re.fullmatch(r"[\[(].*[\])]", txt) or txt == last:
+            continue
+        if b - a < 0.05 and items:          # righe "fantasma" degli auto-sottotitoli
+            continue
+        last = txt
+        items.append([a, b, txt])
+    for i in range(len(items)):
+        nxt = items[i + 1][0] if i + 1 < len(items) else items[i][0] + 5.0
+        items[i][1] = max(items[i][0] + 1.2, min(nxt, items[i][0] + 8.0))
+    return [tuple(x) for x in items]
+
+
 class Music:
     def __init__(self, custom=None, enabled=True, start=None, end=None):
         self.custom, self.enabled = custom, enabled
@@ -405,6 +446,11 @@ class Music:
         self.paused = False
         self.last_err = ""
         self.th = None
+        self.sub_items, self.subs_note = None, ""
+        self.subs_on = True
+        self.ipc = None
+        self.pos, self.pos_at, self.play_t0 = None, 0.0, None
+        self.subdir = None
         self.name = ("stream online (mpv)" if is_url(custom) else os.path.basename(custom)) if custom \
             else "Jingle Bells / We Wish You / Silent Night"
 
@@ -412,6 +458,98 @@ class Music:
         if self.enabled:
             self.th = threading.Thread(target=self._run, daemon=True)
             self.th.start()
+            if is_url(self.custom) and self.subs_on:
+                threading.Thread(target=self._fetch_subs, daemon=True).start()
+
+    # ---- testi sincronizzati: sottotitoli del video + posizione reale da mpv ----
+    def _fetch_subs(self):
+        exe = shutil.which("yt-dlp") or shutil.which("youtube-dl")
+        if not exe:
+            self.subs_note = "testi: serve yt-dlp"
+            return
+        self.subs_note = "testi: scarico i sottotitoli..."
+        try:
+            self.subdir = tempfile.mkdtemp(prefix="xmas_subs_")
+            p = subprocess.Popen(
+                [exe, "--skip-download", "--write-subs", "--write-auto-subs",
+                 "--sub-langs", "en.*,en,it.*,it", "--sub-format", "vtt",
+                 "--no-playlist", "-q", "--no-warnings",
+                 "-o", os.path.join(self.subdir, "subs.%(ext)s"), self.custom],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                start_new_session=(os.name != "nt"))
+            t0 = time.time()
+            while p.poll() is None:
+                if self.stop_ev.is_set() or time.time() - t0 > 90:
+                    p.kill()
+                    p.wait()
+                    return
+                time.sleep(0.1)
+            files = [f for f in os.listdir(self.subdir) if f.endswith(".vtt")]
+            def rank(f):
+                lang = f[len("subs."):-len(".vtt")]
+                order = ["en", "en-US", "en-GB", "en-orig", "it"]
+                return (order.index(lang) if lang in order
+                        else (5 if lang.startswith("en") else 6 if lang.startswith("it") else 7))
+            for f in sorted(files, key=rank):
+                items = parse_vtt(os.path.join(self.subdir, f))
+                if len(items) >= 3:
+                    self.sub_items = items
+                    self.subs_note = "testi: %s (%d righe)" % (f[5:-4], len(items))
+                    return
+            self.subs_note = "testi: il video non ha sottotitoli (usa --lyrics=FILE.lrc)"
+        except Exception as e:
+            self.subs_note = "testi: errore (%s)" % type(e).__name__
+
+    def _ipc_poll(self, path, proc):
+        sk, buf = None, b""
+        while not self.stop_ev.is_set() and proc.poll() is None:
+            try:
+                if sk is None:
+                    sk = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    sk.settimeout(0.5)
+                    sk.connect(path)
+                sk.sendall(b'{"command":["get_property","time-pos"],"request_id":7}\n')
+                deadline = time.time() + 0.5
+                while time.time() < deadline:
+                    buf += sk.recv(4096)
+                    got = False
+                    while b"\n" in buf:
+                        ln, buf = buf.split(b"\n", 1)
+                        try:
+                            msg = json.loads(ln.decode("utf-8", "ignore"))
+                        except ValueError:
+                            continue
+                        if msg.get("request_id") == 7:
+                            got = True
+                            if isinstance(msg.get("data"), (int, float)):
+                                self.pos, self.pos_at = float(msg["data"]), time.time()
+                                if self.status.startswith("connessione"):
+                                    self.status = "mpv (a tempo)"
+                    if got:
+                        break
+            except (OSError, ValueError):
+                if sk is not None:
+                    try:
+                        sk.close()
+                    except OSError:
+                        pass
+                sk, buf = None, b""
+            self.stop_ev.wait(0.2)
+        if sk is not None:
+            try:
+                sk.close()
+            except OSError:
+                pass
+
+    def song_pos(self):
+        """Secondo della canzone che si sta sentendo adesso (None se non sta suonando)."""
+        if not self.enabled or self.play_t0 is None:
+            return None
+        if self.pos is not None and time.time() - self.pos_at < 3.0:
+            return self.pos + (0.0 if self.paused else time.time() - self.pos_at)
+        if self.ipc:          # mpv con IPC ma ancora senza risposta: sta caricando
+            return None
+        return (time.time() - self.play_t0) + (self.t_start or 0.0)
 
     def toggle_pause(self):
         p = self.proc
@@ -426,9 +564,16 @@ class Music:
     def _loop(self, cmd):
         first, fails = True, 0
         url = is_url(cmd[-1])
+        if os.path.basename(cmd[0]) == "mpv" and hasattr(socket, "AF_UNIX") and os.name != "nt":
+            self.ipc = os.path.join(tempfile.gettempdir(), "xmas_mpv_%d.sock" % os.getpid())
+            cmd = cmd[:1] + ["--input-ipc-server=" + self.ipc] + cmd[1:]
+        else:
+            self.ipc = None
         while not self.stop_ev.is_set():
             t0 = time.time()
+            self.pos = None
             try:
+                self.play_t0 = time.time()
                 self.proc = subprocess.Popen(
                     cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                     stderr=subprocess.PIPE if url else subprocess.DEVNULL,
@@ -436,6 +581,9 @@ class Music:
             except OSError:
                 return False
             self.status = ("connessione a %s..." if url else "%s (loop)") % cmd[0]
+            if self.ipc:
+                threading.Thread(target=self._ipc_poll, args=(self.ipc, self.proc),
+                                 daemon=True).start()
             while self.proc.poll() is None and not self.stop_ev.is_set():
                 if url and self.status.startswith("connessione") and time.time() - t0 > 6:
                     self.status = "%s (loop)" % cmd[0]
@@ -513,11 +661,14 @@ class Music:
                 self._cleanup()
 
     def _cleanup(self):
-        if self.tmp and os.path.exists(self.tmp):
-            try:
-                os.remove(self.tmp)
-            except OSError:
-                pass
+        for f in (self.tmp, self.ipc):
+            if f and os.path.exists(f):
+                try:
+                    os.remove(f)
+                except OSError:
+                    pass
+        if self.subdir and os.path.isdir(self.subdir):
+            shutil.rmtree(self.subdir, ignore_errors=True)
 
     def stop(self):
         self.stop_ev.set()
@@ -865,21 +1016,33 @@ def draw_caption(cv, text, idx, cols, zy0, zy1, tl, dur, t):
 
 
 def draw_ribbon(cv, text, cols, cx, y, tl, dur, t):
+    """Nastro di parole: ogni lettera cade e rimbalza al suo posto, con una scintilla
+    sull'ultima arrivata; poi brilla a onda e si dissolve."""
     text = text[:max(4, cols - 12)]
     s = "* " + text + " *"
     x0 = cx - len(s) // 2
     for x in range(x0 - 3, x0 + len(s) + 3):
         setc(cv, y, x, " ", WHITE, BLACK)
-    rev = clamp(tl / max(0.5, min(1.4, dur * 0.3)))
+    step = min(0.045, max(0.012, dur * 0.25 / max(1, len(s))))
     fade = clamp((dur - tl) / 0.5)
+    newest = -1
     for k, ch in enumerate(s):
-        if k >= rev * len(s):
+        ak = tl - k * step
+        if ak < 0:
             break
+        newest = k
         if ch == " ":
             continue
+        u = clamp(ak / 0.4)
+        yoff = -int(round((1.0 - bounce(u)) * 2))
         col = GOLD if (k < 2 or k >= len(s) - 2) else CAP_COLS[k % 4]
         col = mix(col, WHITE, 0.35 * max(0.0, math.sin(t * 5 - k * 0.5)))
-        setc(cv, y, x0 + k, ch, scale(col, fade), BLACK)
+        if u < 1.0:
+            col = mix(col, WHITE, 0.5 * (1.0 - u))
+        setc(cv, y + yoff, x0 + k, ch, scale(col, fade), BLACK)
+    if 0 <= newest < len(s) - 1 and fade > 0.5:
+        sp = "*+"[int(t * 12) % 2]
+        setc(cv, y - 1, x0 + newest + 1, sp, scale(mix(GOLD, WHITE, 0.5), fade), BLACK)
 
 
 def load_lyrics(path, offset, D):
@@ -896,7 +1059,7 @@ def load_lyrics(path, offset, D):
                 timed.append((int(m) * 60 + float(s.replace(",", ".")) + offset, text))
         elif text:
             plain.append(text)
-    items = []
+    items, synced = [], bool(timed)
     if timed:
         timed.sort()
         for i, (a, txt) in enumerate(timed):
@@ -908,24 +1071,31 @@ def load_lyrics(path, offset, D):
         for i, txt in enumerate(plain):
             a = 3.0 + i * slot
             items.append((a, a + slot * 0.94, txt))
-    return items
+    return items, synced
 
 
 class Captions:
     def __init__(self, D):
-        self.items = []
+        self.items, self.synced, self.source = [], False, "greetings"
         ly = CONFIG["lyrics"]
         if ly:
             try:
-                self.items = load_lyrics(ly, CONFIG["offset"], D)
+                self.items, self.synced = load_lyrics(ly, CONFIG["offset"], D)
+                self.source = "file"
             except OSError:
                 self.items = []
         if not self.items:
+            self.synced, self.source = False, "greetings"
             t, i = END + 0.5, 0
             while t + 3 < D:
                 self.items.append((t, t + 6.0, GREETINGS[i % len(GREETINGS)]))
                 t += 6.0
                 i += 1
+
+    def set_items(self, items, synced, source):
+        off = CONFIG["offset"]
+        self.items = [(a + off, b + off, x) for a, b, x in items]
+        self.synced, self.source = synced, source
 
     def at(self, t):
         for i, (a, b, txt) in enumerate(self.items):
@@ -1564,7 +1734,15 @@ class World:
     # ---------------------------------------------------------------------- #
     def compose(self, t, info):
         name, ts, dur, fade, si = self.tl.at(t)
-        cap = self.caps.at(t)
+        m = info.get("music")
+        if (m is not None and m.sub_items and self.caps.source == "greetings"):
+            self.caps.set_items(m.sub_items, True, "subs")   # testi del video, a tempo
+        ct = t
+        if self.caps.synced:   # le parole seguono la canzone che si sente, non l'orologio
+            if m is not None and m.enabled and m.custom:
+                sp = m.song_pos()
+                ct = sp if sp is not None else -1.0
+        cap = self.caps.at(ct)
         cols, rows, avail = self.cols, self.rows, self.avail
         info = dict(info)
         info["scene"] = (name, si, len(self.tl.segs))
@@ -1573,7 +1751,7 @@ class World:
                 self.n_letters, self.n_letters)
         if name in ("build", "tree", "finale"):
             te = t if name == "build" else END + 6.0 + ts
-            capr = (cap[3], t - cap[1], cap[2] - cap[1]) if cap else None
+            capr = (cap[3], ct - cap[1], cap[2] - cap[1]) if cap else None
             cv, counts = self.compose_tree(te, info, capr, fw=(ts if name == "finale" else None))
         else:
             cv = [[BLANK] * cols for _ in range(rows)]
@@ -1581,7 +1759,7 @@ class World:
             self.draw_sky(cv, t)
             getattr(self, "scene_" + name)(cv, ts, dur)
             if cap:
-                tl, cdur = t - cap[1], cap[2] - cap[1]
+                tl, cdur = ct - cap[1], cap[2] - cap[1]
                 if name == "wreath":
                     self.caption_in_wreath(cv, cap[3], tl, cdur, t)
                 else:
@@ -1931,6 +2109,8 @@ class World:
 
         m = info["music"]
         st = m.status + (" [in pausa]" if m.paused else "")
+        if m.subs_note:
+            st += " | " + m.subs_note
         left = " %s %s - %s " % (CH.note, m.name, st)
         keys = " q esci  r riavvia  p pausa  m musica " + ("[PAUSA ANIM.] " if info["paused"] else "")
         left = left[:max(0, cols - 4)]
@@ -2103,7 +2283,7 @@ def snapshot(sec, cols, rows):
 
 def main(argv):
     global CH, PAL
-    custom, sound, snap = None, True, None
+    custom, sound, snap, subs_on = None, True, None, True
     t_from = t_to = None
     cols_rows = (100, 40)
     uni = "utf" in (getattr(sys.stdout, "encoding", "") or "").lower()
@@ -2123,6 +2303,8 @@ def main(argv):
             t_to = parse_time(a.split("=", 1)[1])
         elif a in ("--no-sound", "--mute"):
             sound = False
+        elif a == "--no-subs":
+            subs_on = False
         elif a == "--ascii":
             uni = False
         elif a == "--256":
@@ -2156,6 +2338,7 @@ def main(argv):
     if os.name == "nt":
         os.system("")
     music = Music(custom, sound, t_from, t_to)
+    music.subs_on = subs_on and not CONFIG["lyrics"]
     atexit.register(music.stop)
     for sig in (getattr(signal, "SIGTERM", None), getattr(signal, "SIGHUP", None)):
         if sig is not None:
