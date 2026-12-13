@@ -3,6 +3,17 @@
 """
 xmas_tree.py - Albero di Natale ASCII animato, truecolor ANSI, con musica sintetizzata.
 
+PER LA PRESENTAZIONE (consigliato, funziona anche SENZA internet):
+    1) a casa, con internet, scarica canzone + parole una volta sola:
+         python3 xmas_tree.py --prepara "https://youtu.be/E8gmARGvPlI"      (salva in ~/natale)
+    2) a scuola:
+         python3 xmas_tree.py --schermo-intero ~/natale/canzone.webm   (il nome esatto lo stampa il punto 1)
+
+    Sigla con l'atomo e il nome della scuola, conto alla rovescia 3-2-1, poi parte la musica.
+    Alla fine: gran finale, stella cometa, fuochi e titoli di coda.
+    --scuola="ITSOS Marie Curie"   --crediti="Classe 4A|Mario Rossi, Anna Bianchi"  (| = a capo)
+    --titolo-musica="Last Christmas - Wham!"   --senza-intro
+
 Uso:
     python3 xmas_tree.py                 # musica natalizia sintetizzata in Python
     python3 xmas_tree.py canzone.mp3     # usa un tuo file audio (mp3/ogg/wav/...)
@@ -16,8 +27,9 @@ Uso:
     python3 xmas_tree.py --ascii         # solo caratteri ASCII (font/terminali spartani)
     python3 xmas_tree.py --256           # palette a 256 colori (console Linux, vecchi terminali)
 
-Tasti:   q / Esc / Ctrl+C = esci   r = ricomincia la costruzione
+Tasti:   q / Esc / Ctrl+C = esci   r = ricomincia da capo (sigla e musica)
          p = pausa animazione      m = pausa/riprendi musica
+         dal vivo:  f = fuochi d'artificio   s = passa Babbo Natale   n = bufera di neve
 
 Solo libreria standard. Consigliato: terminale truecolor (kitty, alacritty, foot, wezterm,
 gnome-terminal, konsole...) almeno 80x34, font monospace con box-drawing.
@@ -357,8 +369,13 @@ def player_candidates(path, start=None, end=None):
         c.append(["afplay", path])
     if wav:
         c += [["paplay", path], ["pw-play", path], ["aplay", "-q", path]]
-    c += [["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", path],
-          ["mpv", "--no-video", "--really-quiet", path],
+    mpv = ["mpv", "--no-video", "--really-quiet", path]
+    if not wav:
+        c.append(mpv)
+    c += [["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", path]]
+    if wav:
+        c.append(mpv)
+    c += [
           ["mpg123", "-q", path],
           ["cvlc", "--play-and-exit", "-q", path],
           ["play", "-q", path]]
@@ -451,15 +468,38 @@ class Music:
         self.ipc = None
         self.pos, self.pos_at, self.play_t0 = None, 0.0, None
         self.subdir = None
+        self.title = None
+        if custom and not is_url(custom):                  # titolo salvato da --prepara
+            tf = os.path.splitext(custom)[0] + ".titolo.txt"
+            if os.path.isfile(tf):
+                try:
+                    with open(tf, encoding="utf-8", errors="replace") as f:
+                        self.title = f.read().strip().splitlines()[0][:80] or None
+                except (OSError, IndexError):
+                    pass
         self.name = ("stream online (mpv)" if is_url(custom) else os.path.basename(custom)) if custom \
             else "Jingle Bells / We Wish You / Silent Night"
+
+    def clone(self):
+        """Nuova istanza per ricominciare da capo (tasto r), tenendo i testi gia' scaricati."""
+        m = Music(self.custom, self.enabled, self.t_start, self.t_end)
+        m.sub_items, m.subs_note, m.title = self.sub_items, self.subs_note, self.title
+        m.subs_on = self.subs_on and not self.sub_items
+        if not self.enabled:
+            m.status = self.status
+        return m
 
     def start(self):
         if self.enabled:
             self.th = threading.Thread(target=self._run, daemon=True)
             self.th.start()
-            if is_url(self.custom) and self.subs_on:
-                threading.Thread(target=self._fetch_subs, daemon=True).start()
+            self.prefetch()
+
+    def prefetch(self):
+        """Scarica i sottotitoli subito, mentre scorre la sigla iniziale."""
+        if is_url(self.custom) and self.subs_on and not getattr(self, "_subs_started", False):
+            self._subs_started = True
+            threading.Thread(target=self._fetch_subs, daemon=True).start()
 
     # ---- testi sincronizzati: sottotitoli del video + posizione reale da mpv ----
     def _fetch_subs(self):
@@ -509,6 +549,8 @@ class Music:
                     sk.settimeout(0.5)
                     sk.connect(path)
                 sk.sendall(b'{"command":["get_property","time-pos"],"request_id":7}\n')
+                if self.title is None:
+                    sk.sendall(b'{"command":["get_property","media-title"],"request_id":8}\n')
                 deadline = time.time() + 0.5
                 while time.time() < deadline:
                     buf += sk.recv(4096)
@@ -519,11 +561,15 @@ class Music:
                             msg = json.loads(ln.decode("utf-8", "ignore"))
                         except ValueError:
                             continue
+                        if msg.get("request_id") == 8 and isinstance(msg.get("data"), str):
+                            tt = msg["data"].strip()
+                            if tt and not is_url(tt) and "watch?" not in tt:
+                                self.title = tt[:80]
                         if msg.get("request_id") == 7:
                             got = True
                             if isinstance(msg.get("data"), (int, float)):
                                 self.pos, self.pos_at = float(msg["data"]), time.time()
-                                if self.status.startswith("connessione"):
+                                if self.status.startswith(("connessione", "mpv (loop)")):
                                     self.status = "mpv (a tempo)"
                     if got:
                         break
@@ -730,7 +776,10 @@ def pop(t, ti, col, dur=0.5):
 # --------------------------------------------------------------------------- #
 #  Spettacolo da 4 minuti: scene, didascalie e scritte a forma di Natale
 # --------------------------------------------------------------------------- #
-CONFIG = {"duration": 240.0, "lyrics": None, "offset": 0.0}
+CONFIG = {"duration": 240.0, "lyrics": None, "offset": 0.0, "school": "ITSOS Marie Curie",
+          "credits": "gli studenti dell'ITSOS Marie Curie", "music_credit": None}
+INTRO = 10.0         # secondi di sigla iniziale (atomo, nome della scuola, 3-2-1)
+GALA = 30.0          # durata del gran finale prima dei titoli di coda
 
 SCENES = [  # (nome, durata base in secondi, commento per il log)
     ("tree", 20, "// tree: the finished tree twinkles, a light sweep runs across it"),
@@ -745,6 +794,8 @@ TREE_SCENES = ("build", "tree", "finale")
 BPM = 107.0          # tempo approssimativo di "Last Christmas": luci e stelle vanno a ritmo
 SCENE_COMMENT["build"] = "// building the tree"
 SCENE_COMMENT["finale"] = "// finale: the tree under a sky full of fireworks"
+SCENE_COMMENT["gala"] = "// gran finale: the stars become a comet, fireworks and credits"
+SCENE_COMMENT["intro"] = "// intro: the atom spins, the school name, countdown 3-2-1"
 
 CAP_COLS = [(255, 215, 70), (255, 255, 255), (255, 95, 95), (140, 255, 165)]
 FW_COLS = [(255, 80, 80), (255, 210, 60), (90, 200, 255), (255, 120, 230),
@@ -890,17 +941,22 @@ def lyric_layout(text, maxw, maxh):
     key = (text, maxw, maxh, CH.uni)
     if key in _LY_CACHE:
         return _LY_CACHE[key]
-    big = "".join(c if c in FONT else " " for c in strip_accents(text).upper()).split()
+    paras = text.split("\n")
     tiers = [("big", 5, 4)] + ([("half", 3, 6)] if CH.uni else []) + [("small", 1, 8)]
     res = None
     for tier, gh, maxl in tiers:
-        if tier == "small":
-            words = [w[:max(1, (maxw + 1) // 2)] for w in text.split()]
-            lines = _wrap_w(words, maxw, lambda s: 2 * len(s) - 1)
-        else:
-            if not big:
-                continue
-            lines = _wrap_w(big, maxw, big_width)
+        lines = []
+        for para in paras:
+            if tier == "small":
+                words = [w[:max(1, (maxw + 1) // 2)] for w in para.split()]
+                part = _wrap_w(words, maxw, lambda s: 2 * len(s) - 1)
+            else:
+                words = "".join(c if c in FONT else " " for c in strip_accents(para).upper()).split()
+                part = _wrap_w(words, maxw, big_width) if words else []
+            if part is None:
+                lines = None
+                break
+            lines += part
         if not lines or len(lines) > maxl:
             continue
         gap = 0 if tier == "small" else 1
@@ -1076,6 +1132,8 @@ def draw_lyric(cv, text, idx, cx, y0, y1, maxw, tl, dur, t):
 def load_lyrics(path, offset, D):
     """Legge un file .lrc ([mm:ss.xx]testo) oppure un testo semplice (una riga per frase).
     I testi li fornisce l'utente: il programma non contiene testi di canzoni."""
+    if path.lower().endswith(".vtt"):                 # sottotitoli scaricati (--prepara)
+        return [(a + offset, b + offset, x) for a, b, x in parse_vtt(path)], True
     with open(path, encoding="utf-8", errors="replace") as f:
         lines = f.read().splitlines()
     timed, plain = [], []
@@ -1136,7 +1194,7 @@ class Timeline:
     def __init__(self, D):
         self.D = D
         total = float(sum(d for _, d, _ in SCENES))
-        room = max(0.0, D - END - 25.0)
+        room = max(0.0, D - END - 25.0 - GALA)
         k = clamp(room / total, 0.0, 2.0)
         t = END
         self.segs = [("build", 0.0, END)]
@@ -1145,7 +1203,9 @@ class Timeline:
             if dd >= 4.0:
                 self.segs.append((n, t, t + dd))
                 t += dd
-        self.segs.append(("finale", t, 1e9))
+        gala = max(t + 8.0, D - GALA)
+        self.segs.append(("finale", t, gala))
+        self.segs.append(("gala", gala, 1e9))
 
     def index(self, t):
         for i, (n, a, b) in enumerate(self.segs):
@@ -1158,7 +1218,7 @@ class Timeline:
         for i, (n, a, b) in enumerate(self.segs):
             if t < b or i == last:
                 ts = t - a
-                dur = (b - a) if i < last else max(1.0, self.D - a)
+                dur = (b - a) if i < last else max(1.0, GALA)
                 f = 1.0
                 if i > 0:
                     f = min(f, clamp(ts / 0.7))
@@ -1284,6 +1344,26 @@ def draw_mascot(cv, cols, avail, t, k_over=None):
             for i, ch in enumerate(msg):
                 setc(cv, by + 1, bx + 1 + i, ch, (255, 235, 150), bgc)
             setc(cv, by + 3, int(clamp(x + 14, 1, cols - 2)), "v", fr)
+
+
+def school_lines():
+    """'ITSOS Marie Curie' -> sigla sulla prima riga, nome sulla seconda."""
+    w = CONFIG["school"].split()
+    if len(w) > 1 and w[0].isupper():
+        return w[0] + "\n" + " ".join(w[1:])
+    return CONFIG["school"]
+
+
+def music_credit(m):
+    if m is None or not m.enabled:
+        return "brani natalizi di pubblico dominio"
+    if m.title:
+        return m.title
+    if not m.custom:
+        return "Jingle Bells, We Wish You a Merry Christmas, Silent Night"
+    if is_url(m.custom):
+        return "dal video scelto dagli studenti"
+    return os.path.splitext(os.path.basename(m.custom))[0]
 
 
 def make_present(x0, ybot, w, h, body, ribbon):
@@ -1595,28 +1675,10 @@ class World:
         self.fw = []
         tt = 1.0
         while tt < 400:
-            kind = frng.choice(["ring", "peony", "willow", "star", "heart", "ring"])
-            col, col2 = frng.choice(FW_COLS), frng.choice(FW_COLS)
-            pts = []
-            if kind in ("ring", "peony", "willow"):
-                for i in range(40 if kind != "ring" else 36):
-                    a = 2 * math.pi * i / (40 if kind != "ring" else 36)
-                    k = frng.uniform(0.85, 1.0)
-                    c = (255, 200, 80) if kind == "willow" else col
-                    pts.append((math.cos(a) * k, math.sin(a) * k, c))
-                if kind == "peony":
-                    for i in range(24):
-                        a = 2 * math.pi * i / 24
-                        pts.append((math.cos(a) * 0.55, math.sin(a) * 0.55, col2))
-            elif kind == "star":
-                pts = [(x, y, col) for x, y in STAR_PTS]
-            else:
-                pts = [(x, y, (255, 90, 120)) for x, y in HEART_PTS]
-            self.fw.append({"t0": tt, "x": frng.uniform(cols * 0.12, cols * 0.88),
-                            "y": frng.uniform(2, max(4.0, avail * 0.42)), "lx": 0.0,
-                            "kind": kind, "sz": frng.uniform(0.85, 1.2), "pts": pts})
-            self.fw[-1]["lx"] = self.fw[-1]["x"] + frng.uniform(-6, 6)
+            self.fw.append(self.make_fw(frng, tt))
             tt += frng.uniform(0.45, 1.3)
+        self.fx, self.fx_cache = [], {}
+        self.show_t = 0.0
 
         self.tl = Timeline(CONFIG["duration"])
         self.caps = Captions(CONFIG["duration"])
@@ -1811,7 +1873,7 @@ class World:
     def render_seg(self, i, t, info):
         segs = self.tl.segs
         name, a, b = segs[i]
-        dur = (b - a) if i < len(segs) - 1 else max(1.0, self.tl.D - a)
+        dur = (b - a) if i < len(segs) - 1 else GALA
         ts = max(0.0, t - a)
         if name in TREE_SCENES:
             te = t if name == "build" else END + 6.0 + ts
@@ -1903,6 +1965,11 @@ class World:
         return A
 
     def compose(self, t, info):
+        if t < INTRO:
+            return self.compose_intro(t, info)
+        T = t
+        t -= INTRO
+        self.show_t = t
         segs = self.tl.segs
         si = self.tl.index(t)
         m = info.get("music")
@@ -1941,6 +2008,11 @@ class World:
         info = dict(info)
         info["scene"] = (name, shown, len(segs))
         info["cap"] = (cap[0] + 1, len(self.caps.items)) if cap else (0, len(self.caps.items))
+        self.draw_fx(cv, T)
+        if name == "gala":
+            self.zone = zone
+            self.draw_gala_text(cv, t - segs[shown][1], t, m)
+            cap = None
         if cap:
             zy0, zy1 = zone
             maxw = cols - 6
@@ -1988,13 +2060,42 @@ class World:
         self.draw_village_life(cv, t)
         self.draw_train(cv, t, self.avail - 1)
 
+    def make_fw(self, frng, tt):
+        cols, avail = self.cols, self.avail
+        kind = frng.choice(["ring", "peony", "willow", "star", "heart", "ring"])
+        col, col2 = frng.choice(FW_COLS), frng.choice(FW_COLS)
+        pts = []
+        if kind in ("ring", "peony", "willow"):
+            for i in range(40 if kind != "ring" else 36):
+                a = 2 * math.pi * i / (40 if kind != "ring" else 36)
+                k = frng.uniform(0.85, 1.0)
+                c = (255, 200, 80) if kind == "willow" else col
+                pts.append((math.cos(a) * k, math.sin(a) * k, c))
+            if kind == "peony":
+                for i in range(24):
+                    a = 2 * math.pi * i / 24
+                    pts.append((math.cos(a) * 0.55, math.sin(a) * 0.55, col2))
+        elif kind == "star":
+            pts = [(x, y, col) for x, y in STAR_PTS]
+        else:
+            pts = [(x, y, (255, 90, 120)) for x, y in HEART_PTS]
+        x = frng.uniform(cols * 0.12, cols * 0.88)
+        return {"t0": tt, "x": x, "y": frng.uniform(2, max(4.0, avail * 0.42)),
+                "lx": x + frng.uniform(-6, 6), "kind": kind, "sz": frng.uniform(0.85, 1.2), "pts": pts}
+
     def draw_fireworks(self, cv, ts):
-        S = min(1.2, max(0.5, self.avail / 28.0))
-        gy = self.avail - 1 - self.lh
         for b in self.fw:
             a = ts - b["t0"]
             if a < -0.95 or a > 3.0:
                 continue
+            self._fw_one(cv, b, a)
+
+    def _fw_one(self, cv, b, a):
+        S = min(1.2, max(0.5, self.avail / 28.0))
+        gy = self.avail - 1 - self.lh
+        if True:
+            if a < -0.95 or a > 3.0:
+                return
             bx, by = b["x"], b["y"]
             if a < 0:                                   # razzo in salita
                 u = (a + 0.95) / 0.95
@@ -2003,11 +2104,11 @@ class World:
                 for k in range(4):
                     setc(cv, int(round(yy + k)), int(round(xx)), "|" if k == 0 else ".",
                          scale((255, 230, 160), 1 - k * 0.22))
-                continue
+                return
             willow = b["kind"] == "willow"
             life = 2.8 if willow else 2.2
             if a > life:
-                continue
+                return
             f = 1 - a / life
             R = 26 * S * b["sz"]
             grav = 7.0 if willow else 3.4
@@ -2082,6 +2183,10 @@ class World:
         span = cols + 70
         x0 = cols + 6 - (ts / cross) * span
         y0 = int(my + 1 + 2 * math.sin(ts * 1.1))
+        self.draw_sleigh_at(cv, x0, y0, ts)
+        self.zone = (my + int(mr) + 3, self.avail - self.lh - 1)
+
+    def draw_sleigh_at(self, cv, x0, y0, ts):
         gait = int(ts * 6) % 2
         rein = [[" \\|/       ", "<(o)======~", "  /\\  /\\   "],
                 [" \\|/       ", "<(o)======~", "  ||  ||   "]][gait]
@@ -2108,7 +2213,6 @@ class World:
             py = y0 + 2 + math.sin(k * 0.6 + ts * 4) * 1.3
             col = mix(GOLD, WHITE, (k % 2) * 0.6)
             setc(cv, int(round(py)), int(round(px)), "*" if k % 3 == 0 else ".", scale(col, 1 - k / 30.0))
-        self.zone = (my + int(mr) + 3, self.avail - self.lh - 1)
 
     def scene_fireplace(self, cv, ts, dur):
         cols, avail, sin = self.cols, self.avail, math.sin
@@ -2398,11 +2502,271 @@ class World:
             for xx in range(hx - 1, hx + w + 1):
                 c = bulbs[(xx + self.beatn) % 4]
                 setc(cv, base - 3, xx, "o" if xx % 2 == 0 else CH.dot, scale(c, 0.55 + 0.45 * self.pulse))
+        g = clamp(self.show_t / max(1.0, CONFIG["duration"]))      # la neve si accumula
+        if g > 0.02:
+            snow_c = (228, 234, 246)
+            for y, x in self.surface:
+                d = g * (1.5 + 0.7 * math.sin(x * 0.09) + 0.4 * math.sin(x * 0.23 + 1.0))
+                full = int(d)
+                for kk in range(full):
+                    setc(cv, y - 1 - kk, x, " ", WHITE, scale(snow_c, 0.92 - 0.05 * kk))
+                if d - full > 0.45:
+                    setc(cv, y - 1 - full, x, "\u2584" if CH.uni else "_", snow_c)
         tick = int(t * 5)
         for y, x in self.surface:
             r = h01(x, tick)
             if r > 0.93:
                 setc(cv, y, x, "*" if r > 0.97 else "+", mix((200, 220, 255), WHITE, (r - 0.93) * 14))
+
+    # ---------------------------------------------------------------------- #
+    #  Sigla iniziale, gran finale, effetti dal vivo
+    # ---------------------------------------------------------------------- #
+    def draw_atom(self, cv, cx, cy, R, t, u=1.0):
+        """Atomo che gira: omaggio a Marie Curie."""
+        if u < 1.0:
+            R *= max(0.0, ease_back(clamp(u)))
+        if R < 0.8:
+            return
+        sx, b = 2.0, R * 0.36
+        for oi, th in enumerate((0.0, 1.0472, 2.0944)):
+            ct, st = math.cos(th), math.sin(th)
+            N = int(R * 10) + 12
+            for k in range(N):
+                a = 2 * math.pi * k / N
+                ex, ey = R * math.cos(a), b * math.sin(a)
+                setc(cv, int(round(cy + ex * st + ey * ct)), int(round(cx + (ex * ct - ey * st) * sx)),
+                     CH.dot if k % 2 else "*", (95, 160, 240) if k % 2 else (150, 205, 255))
+            for j in range(8):                              # elettrone con scia
+                a = t * 2.4 + oi * 2.1 - j * 0.09
+                ex, ey = R * math.cos(a), b * math.sin(a)
+                col = mix((150, 230, 255), WHITE, 0.6) if j == 0 else scale((90, 180, 255), 1 - j / 9.0)
+                setc(cv, int(round(cy + ex * st + ey * ct)), int(round(cx + (ex * ct - ey * st) * sx)),
+                     "@" if j == 0 else ("o" if j < 3 else CH.dot), col)
+        pul = 0.5 + 0.5 * math.sin(t * 5)
+        for dy in (-1, 0, 1):
+            for dx in range(-2, 3):
+                if abs(dx) == 2 and dy != 0:
+                    continue
+                col = mix((230, 60, 40), (255, 200, 60), ((dx + dy) % 2) * 0.8)
+                setc(cv, cy + dy, cx + dx, "@", mix(col, WHITE, 0.35 * pul), scale(col, 0.4))
+
+    def draw_huge(self, cv, ch, u, t):
+        """Cifra enorme del conto alla rovescia: arriva, pulsa, si rimpicciolisce."""
+        rows = FONT.get(ch)
+        if rows is None:
+            return
+        cols, avail = self.cols, self.avail
+        w = len(rows[0])
+        kmax = max(1.0, min((avail - 4) / 5.0, (cols - 4) / (2.0 * w)))
+        k = kmax * (1.0 + 0.7 * (1.0 - clamp(u / 0.22)) ** 2)
+        fade = 1.0
+        if u > 0.72:
+            g = (u - 0.72) / 0.28
+            k *= 1.0 - 0.6 * g
+            fade = 1.0 - g
+        cx, cy = cols / 2.0, avail / 2.0
+        left, top = cx - w * k, cy - 2.5 * k
+        for r, line in enumerate(rows):
+            for c, px in enumerate(line):
+                if px != "#":
+                    continue
+                for y in range(int(top + r * k), int(top + (r + 1) * k)):
+                    for x in range(int(left + c * 2 * k), int(left + (c + 1) * 2 * k)):
+                        base = mix((235, 45, 60), (255, 205, 60), (y - top) / (5.0 * k))
+                        base = mix(base, WHITE, 0.6 * (1 - clamp(u / 0.2)))
+                        setc(cv, y, x, " ", WHITE, scale(base, fade))
+        R = 6 + u * max(cols, avail * 2) * 0.45                  # anello di scintille
+        for j in range(48):
+            a = j * 2 * math.pi / 48 + t
+            setc(cv, int(cy + math.sin(a) * R * 0.5), int(cx + math.cos(a) * R),
+                 "*" if j % 2 else "+", scale(mix(GOLD, WHITE, 0.5), 1 - u))
+
+    def compose_intro(self, t, info):
+        cols, avail = self.cols, self.avail
+        cv = [[BLANK] * cols for _ in range(self.rows)]
+        bb = t * BPM / 60.0
+        self.bt, self.beatn, self.pulse = t, int(bb), (1.0 - bb % 1.0) ** 3
+        self.draw_sky(cv, t)
+        R = max(3.0, min(avail * 0.2, cols * 0.11))
+        acy = int(R * 0.95) + 2
+        if t < 6.8:
+            self.draw_atom(cv, cols // 2, acy, R, t, u=t / 1.3)
+            y1 = int(avail * 0.84)
+            draw_lyric(cv, school_lines(), 2, cols // 2, int(acy + R) + 1, y1, cols - 6, t - 1.0, 5.8, t)
+            sub = "presenta  *  Progetto di Natale 2026"
+            n = int(clamp((t - 3.0) / 1.4) * len(sub))
+            fade = clamp((6.6 - t) / 0.5)
+            for i, ch in enumerate(sub[:n]):
+                col = mix(grad(i * 0.03 + t * 0.2), WHITE, 0.4)
+                setc(cv, y1 + 1, cols // 2 - len(sub) // 2 + i, ch, scale(col, fade))
+            if (cols < 100 or self.rows < 36) and t > 1.0:
+                tip = "consiglio: terminale a schermo intero (--schermo-intero) per vederlo al meglio"
+                tip = tip[:cols - 2]
+                for i, ch in enumerate(tip):
+                    setc(cv, avail - 1, cols // 2 - len(tip) // 2 + i, ch, (120, 130, 150))
+        else:
+            n = int(t - 6.8)
+            if n < 3:
+                self.draw_huge(cv, "321"[n], (t - 6.8) - n, t)
+        if t > 9.75:                                           # lampo: parte la musica
+            g = clamp((t - 9.75) / 0.25)
+            for y in range(avail):
+                row = cv[y]
+                for x in range(cols):
+                    c = row[x]
+                    row[x] = (c[0], mix(c[1], WHITE, g), mix(c[2], (255, 250, 235), g * 0.85))
+        self.draw_fx(cv, t)
+        info = dict(info)
+        info["scene"] = ("intro", 0, len(self.tl.segs) + 1)
+        info["cap"] = (0, len(self.caps.items))
+        info["comment"] = SCENE_COMMENT["intro"]
+        self.draw_panel(cv, 0.0, info, (0, len(self.lights), 0, len(self.baubles), 0, self.n_letters))
+        return cv
+
+    def scene_gala(self, cv, ts, dur):
+        """Gran finale: le stelle si uniscono in una cometa, fuochi a raffica."""
+        cols, avail, sin = self.cols, self.avail, math.sin
+        self.draw_fireworks(cv, 3.0 + (ts * 1.3) % 300)
+        self.draw_fireworks(cv, 150.0 + (ts * 1.1) % 200)
+        self.draw_landscape(cv, ts)
+        R = max(3.0, min(avail * 0.21, cols * 0.11))
+        scx, scy = cols // 2, max(4, int(R) + 3)
+        u = clamp(ts / 4.5)
+        e = u * u * (3 - 2 * u)
+        g = clamp((ts - 4.5) / 1.5)
+        if g > 0:
+            for k in range(90):                               # coda della cometa
+                r1, r2 = h01(k, 1), h01(k, 2)
+                a = (ts * 0.45 + r1) % 1.0
+                d = a * cols * 0.5
+                x = scx - R * 2.2 - d
+                y = scy + R * 0.25 + d * 0.22 + (r2 - 0.5) * (1 + a * 7)
+                setc(cv, int(round(y)), int(round(x)), "*" if a < 0.2 else ("+" if a < 0.5 else CH.dot),
+                     scale(mix(WHITE, GOLD, a), g * (1 - a)))
+            for j in range(8):                                # raggi che girano
+                a = ts * 0.6 + j * math.pi / 4
+                for d in range(int(R * 1.2), int(R * 2.3)):
+                    f = 1 - (d - R * 1.2) / (R * 1.1)
+                    setc(cv, int(round(scy + sin(a) * d)), int(round(scx + math.cos(a) * d * 2)),
+                         CH.dot if d % 2 else "+", scale(GOLD, g * f * (0.6 + 0.4 * self.pulse)))
+            for scl, ch in ((0.7, "+"), (0.42, "*"), (0.18, "@")):
+                for (px, py) in STAR_PTS[::2]:
+                    setc(cv, int(round(scy + py * R * scl)), int(round(scx + px * R * 2 * scl)), ch,
+                         scale(mix(GOLD, WHITE, 0.55), g))
+        for i, (px, py) in enumerate(STAR_PTS):               # le stelle del cielo si radunano
+            ox, oy = (self.stars[i][0], self.stars[i][1]) if i < len(self.stars) else (px, py)
+            tx, ty = scx + px * R * 2, scy + py * R
+            col = mix((200, 210, 255), GOLD, e)
+            if u >= 1:
+                col = mix(GOLD, WHITE, 0.5 + 0.5 * sin(ts * 6 + i * 0.4))
+            setc(cv, int(round(oy + (ty - oy) * e)), int(round(ox + (tx - ox) * e)), "*", col)
+        self.zone = (scy + int(R) + 2, avail - self.lh - 1)
+
+    def credit_lines(self, music):
+        name = CONFIG["school"]
+        mc = CONFIG["music_credit"] or music_credit(music)
+        L = [("h", "*  %s  *" % name.upper()), ("n", "Progetto di Natale 2026"), ("", "")]
+        L.append(("s", "Ideato e realizzato da"))
+        for part in CONFIG["credits"].split("|"):
+            for ln in wrap_text(part.strip(), max(10, self.cols - 10)):
+                L.append(("n", ln))
+        L += [("", ""), ("s", "Musica"), ("n", mc), ("", ""),
+              ("s", "Animazione"), ("n", "Python nel terminale: solo caratteri e colori"), ("", ""),
+              ("s", "Un augurio speciale"), ("n", "a tutti gli studenti, ai docenti"),
+              ("n", "e a tutto il personale della scuola"), ("", ""),
+              ("h", "BUON NATALE E FELICE 2027!")]
+        return L
+
+    def draw_gala_text(self, cv, ts, T, music):
+        cols, avail = self.cols, self.avail
+        z0, z1 = self.zone
+        cx = cols // 2
+        if 6.0 <= ts < 12.5:
+            draw_lyric(cv, "BUON NATALE!", 1, cx, z0, z1, cols - 6, ts - 6.0, 6.5, T)
+            return
+        if 12.5 <= ts < 19.5:
+            draw_lyric(cv, school_lines(), 2, cx, z0, z1, cols - 6, ts - 12.5, 7.0, T)
+            return
+        if ts < 19.5:
+            return
+        lines = self.credit_lines(music)
+        tc, speed = ts - 19.5, 2.2
+        total = (avail + len(lines) * 2) / speed
+        if tc < total:                                         # titoli di coda che scorrono
+            yf = avail - tc * speed
+            for i, (kind, txt) in enumerate(lines):
+                y = int(yf + i * 2)
+                if not 0 <= y < avail or not txt:
+                    continue
+                f = clamp(y / 4.0) * clamp((avail - 1 - y) / 2.0 + 0.5)
+                txt = txt[:cols - 2]
+                x0 = cx - len(txt) // 2
+                for k in range(-2, len(txt) + 2):
+                    setc(cv, y, x0 + k, " ", WHITE, (6, 8, 18))
+                for k, ch in enumerate(txt):
+                    if kind == "h":
+                        col = mix(grad(k * 0.04 + T * 0.3), WHITE, 0.25)
+                    elif kind == "s":
+                        col = (140, 200, 255)
+                    else:
+                        col = mix((255, 235, 170), WHITE, 0.3 * max(0.0, math.sin(T * 4 - k * 0.3)))
+                    setc(cv, y, x0 + k, ch, scale(col, f))
+            return
+        loop = ["BUON NATALE 2026!", "BUONE FESTE!", school_lines()]
+        k = int((tc - total) // 6.5)
+        draw_lyric(cv, loop[k % 3], 3 + k, cx, z0, z1, cols - 6, (tc - total) % 6.5, 6.5, T)
+
+    def trigger(self, kind, T):
+        self.fx = [f for f in self.fx if T - f[1] < 10.0][-12:]
+        self.fx.append((kind, T, random.random()))
+
+    def draw_fx(self, cv, T):
+        for kind, t0, seed in self.fx:
+            a = T - t0
+            if kind == "fw" and a < 4.5:
+                for j in range(3):
+                    key = (t0, j)
+                    if key not in self.fx_cache:
+                        self.fx_cache[key] = self.make_fw(random.Random(seed * 1e6 + j), 0.0)
+                    self._fw_one(cv, self.fx_cache[key], a - 0.95 - j * 0.4)
+            elif kind == "santa" and a < 9.0:
+                self.draw_santa(cv, a)
+            elif kind == "snow" and a < 9.0:
+                self.draw_blizzard(cv, a, seed)
+        if len(self.fx_cache) > 60:
+            self.fx_cache.clear()
+
+    def draw_santa(self, cv, a):
+        cols, avail = self.cols, self.avail
+        sp = (cols + 80) / 9.0
+
+        def pos(tt):
+            return cols + 6 - tt * sp, int(avail * 0.18 + 2 * math.sin(tt * 1.2))
+        for j in range(int(a / 0.7) + 1):                       # regali che cadono
+            tj = j * 0.7
+            age = a - tj
+            if age < 0 or age > 3.5:
+                continue
+            x0, y0 = pos(tj)
+            px = int(x0 + 46 - age * 3)
+            py = int(y0 + 2 + age * age * 4)
+            col = FW_COLS[j % len(FW_COLS)]
+            setc(cv, py, px, "+", GOLD, col)
+            setc(cv, py, px + 1, " ", WHITE, scale(col, 0.7))
+        x0, y0 = pos(a)
+        self.draw_sleigh_at(cv, x0, y0, a)
+        if 1.5 < a < 6.0:
+            for i, ch in enumerate("Ho ho ho! Buon Natale!"):
+                setc(cv, y0 - 3, int(x0 + 40 + i), ch, (255, 240, 180))
+
+    def draw_blizzard(self, cv, a, seed):
+        env = math.sin(math.pi * clamp(a / 9.0))
+        n = int(self.cols * self.avail * 0.10 * env)
+        for k in range(n):
+            r1, r2, r3 = h01(k, seed * 97, 1), h01(k, 2, seed * 31), h01(3, k, seed * 17)
+            x = (r1 * self.cols + a * (18 + 28 * r3)) % self.cols
+            y = (r2 * self.avail + a * (6 + 9 * r3)) % self.avail
+            setc(cv, int(y), int(x), CH.snow[int(r3 * 3) % 3], scale((240, 245, 255), 0.45 + 0.55 * r3))
 
     def draw_panel(self, cv, t, info, counts):
         cols = self.cols
@@ -2415,10 +2779,11 @@ class World:
         sc = info["scene"]
         if t >= END:
             comment = SCENE_COMMENT[sc[0]]
+        comment = info.get("comment", comment)
         tot = clamp(t / CONFIG["duration"])
         frame_c, dim, grn, cyn = (60, 120, 80), (110, 115, 120), (110, 220, 130), (110, 200, 235)
 
-        title, right = " thinkinggods.ascii ", " xmas_tree.js "
+        title, right = " thinkinggods.ascii ", " %s - xmas_tree.js " % CONFIG["school"]
         fill = max(0, cols - 4 - len(title) - len(right))
         puts(cv, y0, 0, CH.tl + CH.h, frame_c)
         puts(cv, y0, 2, title, (140, 200, 150))
@@ -2452,8 +2817,13 @@ class World:
         if m.subs_note:
             st += " | " + m.subs_note
         left = " %s %s - %s " % (CH.note, m.name, st)
-        keys = " q esci  r riavvia  p pausa  m musica " + ("[PAUSA ANIM.] " if info["paused"] else "")
+        keys = (" q esci  r riavvia  p pausa  m musica  f fuochi  s babbo  n neve "
+                + ("[PAUSA ANIM.] " if info["paused"] else ""))
         left = left[:max(0, cols - 4)]
+        if len(left) + len(keys) + 4 > cols:
+            keys = " q esci  f fuochi  s babbo  n neve "
+        if len(left) + len(keys) + 4 > cols:
+            left = left[:max(0, cols - len(keys) - 4)]
         if len(left) + len(keys) + 4 > cols:
             keys = ""
         fill = max(0, cols - 2 - len(left) - len(keys))
@@ -2549,8 +2919,9 @@ def clear_seq():
     return "\x1b[0m" + PAL.bg(BLACK) + "\x1b[2J"
 
 
-def run(music):
+def run(music, holder=None):
     out = sys.stdout
+    started = False
     keys = Keys()
     out.write(ENTER + clear_seq())
     out.flush()
@@ -2567,12 +2938,22 @@ def run(music):
             for k in keys.poll():
                 if k in ("q", "Q", "\x1b"):
                     raise KeyboardInterrupt
-                if k in ("r", "R"):
+                if k in ("r", "R"):                     # ricomincia tutto, musica compresa
                     clock = 0.0
+                    if started:
+                        music.stop()
+                        music = music.clone()
+                        if holder is not None:
+                            holder[0] = music
+                        started = False
+                    if world is not None:
+                        world.fx = []
                 elif k in ("p", "P", " "):
                     paused = not paused
                 elif k in ("m", "M"):
                     music.toggle_pause()
+                elif world is not None and k in ("f", "F", "s", "S", "n", "N"):
+                    world.trigger({"f": "fw", "s": "santa", "n": "snow"}[k.lower()], clock)
             sz = shutil.get_terminal_size((100, 36))
             if sz != size:
                 size, prev = sz, None
@@ -2587,6 +2968,9 @@ def run(music):
             if not paused:
                 clock += dt
                 world.step(dt, clock)
+            if not started and clock >= INTRO - 0.05:      # la musica parte al "via"
+                music.start()
+                started = True
             cv = world.compose(clock, {"frame": frame, "fps": min(fps, FPS), "music": music,
                                        "paused": paused})
             rows = [row_str(r) for r in cv]
@@ -2607,6 +2991,8 @@ def run(music):
     finally:
         keys.close()
         music.stop()
+        if holder is not None:
+            holder[0] = music
         out.write(LEAVE)
         out.write("Buon Natale! Musica fermata, terminale ripristinato.\n")
         out.flush()
@@ -2619,6 +3005,75 @@ def snapshot(sec, cols, rows):
         w.step(0.05, sec)
     cv = w.compose(sec, {"frame": int(sec * FPS), "fps": 30.0, "music": music, "paused": False})
     sys.stdout.write("\n".join(row_str(r) + RESET for r in cv) + "\n")
+
+
+def prepare(url, folder):
+    """Scarica PRIMA (a casa) canzone + sottotitoli: poi lo spettacolo va senza internet."""
+    exe = shutil.which("yt-dlp") or shutil.which("youtube-dl")
+    if not exe:
+        print("Serve yt-dlp:  sudo apt install yt-dlp   (oppure: pipx install yt-dlp)")
+        return 1
+    folder = os.path.abspath(os.path.expanduser(folder))
+    os.makedirs(folder, exist_ok=True)
+    out = os.path.join(folder, "canzone.%(ext)s")
+    print("1/2  scarico l'audio in %s ..." % folder)
+    r = subprocess.call([exe, "-f", "bestaudio", "--no-playlist", "--no-part", "--force-overwrites",
+                         "-o", out, url])
+    try:                                               # titolo per i titoli di coda
+        tt = subprocess.run([exe, "--skip-download", "--no-playlist", "--no-warnings", "--print", "title", url],
+                            capture_output=True, text=True, timeout=60).stdout.strip()
+        if tt:
+            with open(os.path.join(folder, "canzone.titolo.txt"), "w", encoding="utf-8") as f:
+                f.write(tt.splitlines()[0] + "\n")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    print("2/2  scarico i sottotitoli (le parole a tempo) ...")
+    subprocess.call([exe, "--skip-download", "--write-subs", "--write-auto-subs",
+                     "--sub-langs", "en.*,en,it.*,it", "--sub-format", "vtt", "--no-playlist",
+                     "-o", out, url])
+    files = os.listdir(folder)
+    audio = [f for f in files if f.startswith("canzone.") and not f.endswith((".vtt", ".txt", ".part", ".lrc"))]
+    vtts = [f for f in files if f.startswith("canzone.") and f.endswith(".vtt") and f != "canzone.vtt"]
+    order = ["en", "en-US", "en-GB", "en-orig", "it"]
+
+    def rank(f):
+        lang = f[len("canzone."):-len(".vtt")]
+        return order.index(lang) if lang in order else (5 if lang.startswith("en") else 6)
+    best = None
+    for f in sorted(vtts, key=rank):
+        if len(parse_vtt(os.path.join(folder, f))) >= 3:
+            best = f
+            break
+    if best:
+        shutil.copyfile(os.path.join(folder, best), os.path.join(folder, "canzone.vtt"))
+    if r != 0 or not audio:
+        print("\nDownload dell'audio non riuscito. Aggiorna yt-dlp e riprova:")
+        print("  sudo wget -O /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp")
+        print("  sudo chmod a+rx /usr/local/bin/yt-dlp")
+        return 1
+    song = os.path.join(folder, audio[0])
+    print("\nFatto!  audio: %s" % song)
+    print("        parole: %s" % (os.path.join(folder, "canzone.vtt") if best else "nessun sottotitolo trovato"))
+    print("\nPer lo spettacolo (anche senza internet):")
+    print('  python3 %s --schermo-intero "%s"' % (os.path.abspath(__file__), song))
+    return 0
+
+
+def fullscreen(argv):
+    """Riapre lo spettacolo in un terminale a schermo intero, caratteri grandi."""
+    me = [sys.executable, os.path.abspath(__file__)] + [a for a in argv[1:] if a != "--schermo-intero"]
+    opts = [("gnome-terminal", ["gnome-terminal", "--full-screen", "--zoom=1.3", "--"] + me),
+            ("konsole", ["konsole", "--fullscreen", "-e"] + me),
+            ("xfce4-terminal", ["xfce4-terminal", "--fullscreen", "-x"] + me),
+            ("kitty", ["kitty", "--start-as=fullscreen"] + me),
+            ("xterm", ["xterm", "-fullscreen", "-fa", "Monospace", "-fs", "15", "-bg", "black", "-e"] + me)]
+    for exe, cmd in opts:
+        if shutil.which(exe):
+            subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            print("Aperto in %s a schermo intero. (Esci con q; F11 per uscire dal fullscreen)" % exe)
+            return 0
+    return None
 
 
 def main(argv):
@@ -2635,6 +3090,17 @@ def main(argv):
         if a.startswith("--synth="):               # uso interno: genera il .wav e termina
             write_wav(a.split("=", 1)[1])
             return 0
+        if a == "--prepara":
+            rest = [x for x in argv[argv.index(a) + 1:] if not x.startswith("--")]
+            if not rest:
+                print('Uso: python3 xmas_tree.py --prepara "URL" [cartella]   (default ~/natale)')
+                return 2
+            return prepare(rest[0], rest[1] if len(rest) > 1 else "~/natale")
+        if a == "--schermo-intero" and sys.stdout.isatty() and not os.environ.get("XMAS_FS"):
+            os.environ["XMAS_FS"] = "1"
+            r = fullscreen(argv)
+            if r is not None:
+                return r
         if a == "--audio-test":
             return audio_test(next((x for x in argv[1:] if not x.startswith("--")), None))
         if a.startswith("--from="):
@@ -2643,6 +3109,17 @@ def main(argv):
             t_to = parse_time(a.split("=", 1)[1])
         elif a in ("--no-sound", "--mute"):
             sound = False
+        elif a == "--schermo-intero":
+            pass
+        elif a.startswith("--scuola="):
+            CONFIG["school"] = a.split("=", 1)[1].strip() or CONFIG["school"]
+            CONFIG["credits"] = "gli studenti dell'" + CONFIG["school"]
+        elif a.startswith("--crediti="):
+            CONFIG["credits"] = a.split("=", 1)[1]
+        elif a.startswith("--titolo-musica="):
+            CONFIG["music_credit"] = a.split("=", 1)[1]
+        elif a == "--senza-intro":
+            globals()["INTRO"] = 0.0
         elif a == "--no-subs":
             subs_on = False
         elif a == "--ascii":
@@ -2669,6 +3146,12 @@ def main(argv):
     if custom and not is_url(custom) and not os.path.isfile(custom):
         print("File audio non trovato: %s" % custom, file=sys.stderr)
         return 2
+    if custom and not is_url(custom) and not CONFIG["lyrics"]:   # parole accanto alla canzone
+        stem = os.path.splitext(custom)[0]
+        for cand in (stem + ".lrc", stem + ".vtt"):
+            if os.path.isfile(cand):
+                CONFIG["lyrics"] = cand
+                break
     if snap is not None:
         snapshot(snap, *cols_rows)
         return 0
@@ -2679,12 +3162,14 @@ def main(argv):
         os.system("")
     music = Music(custom, sound, t_from, t_to)
     music.subs_on = subs_on and not CONFIG["lyrics"]
-    atexit.register(music.stop)
+    holder = [music]
+    atexit.register(lambda: holder[0].stop())
     for sig in (getattr(signal, "SIGTERM", None), getattr(signal, "SIGHUP", None)):
         if sig is not None:
             signal.signal(sig, lambda *_: sys.exit(0))
-    music.start()
-    run(music)
+    if music.enabled:
+        music.prefetch()
+    run(music, holder)
     return 0
 
 
