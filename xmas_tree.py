@@ -742,6 +742,7 @@ SCENES = [  # (nome, durata base in secondi, commento per il log)
 ]
 SCENE_COMMENT = {n: c for n, _, c in SCENES}
 TREE_SCENES = ("build", "tree", "finale")
+BPM = 107.0          # tempo approssimativo di "Last Christmas": luci e stelle vanno a ritmo
 SCENE_COMMENT["build"] = "// building the tree"
 SCENE_COMMENT["finale"] = "// finale: the tree under a sky full of fireworks"
 
@@ -1566,7 +1567,9 @@ class World:
                     land[(base - ph + r, x + c)] = cell
             land[(base, x)] = ("|", (110, 70, 35), (30, 18, 8), None)
             x += lrng.randint(6, 13)
-        self.chimneys = []
+        self.chimneys, self.houses = [], []
+        self.surface = [(gy - hill[x] + 1, x) for x in range(cols)]
+        self.bt, self.beatn, self.pulse = 0.0, 0, 0.0
         if cols >= 60:
             for hx in (int(cols * 0.12), int(cols * 0.80)):
                 w = 9
@@ -1580,6 +1583,7 @@ class World:
                     land[(base - 4, xx)] = ("=", (240, 245, 255), (90, 105, 150), None)
                 land[(base - 6, hx + w - 3)] = ("#", (150, 80, 55), (70, 32, 22), None)
                 self.chimneys.append((hx + w - 3, base - 7))
+                self.houses.append((hx, w, base))
                 for wx in (hx + 2, hx + w - 3):
                     land[(base - 2, wx)] = ("#", (255, 225, 120), (160, 115, 30), "win")
                 land[(base - 1, hx + 4)] = ("|", (120, 75, 40), (45, 25, 12), None)
@@ -1646,9 +1650,9 @@ class World:
 
         # cielo: stelle, neve, stella cadente
         for x, y, ch, ph, sp in self.stars:
-            b = 0.5 + 0.5 * sin(t * sp + ph)
+            b = 0.5 + 0.5 * sin(t * sp + ph) + 0.45 * self.pulse * ((x + y) % 3 == 0)
             if b > 0.35:
-                v = int(80 + 175 * b)
+                v = int(min(255, 80 + 175 * b))
                 cv[y][x] = (ch, (v, v, min(255, v + 15)), BLACK)
         snow_cols = ((95, 100, 115), (165, 170, 185), (245, 248, 255))
         h = self.avail
@@ -1715,6 +1719,8 @@ class World:
         for idx in range(n_on(pb, N)):
             y, x, col, ph = self.baubles[idx]
             c = pop(t, bs + bd * idx / N, scale(col, 0.85 + 0.15 * sin(t * 2 + ph)), 0.5)
+            if t >= END and (idx + self.beatn) % 5 == 0:
+                c = mix(c, WHITE, 0.6 * self.pulse)
             cv[y][x] = ("O", c, scale(col, 0.32))
 
         # lucine + alone sul fogliame vicino
@@ -1726,6 +1732,17 @@ class World:
             y, x, col, ph, ch = self.lights[idx]
             ti = ls + ld * idx / N
             inten = 0.40 + 0.60 * (0.5 + 0.5 * sin(t * 3.2 + ph))
+            if t >= END:                                    # spettacolo di luci a tempo
+                mode = (self.beatn // 8) % 4
+                if mode == 0:
+                    inten = 0.25 + 0.75 * self.pulse
+                elif mode == 1:
+                    inten = 0.2 + 0.8 * max(0.0, sin(y * 0.6 - self.bt * 7.0))
+                elif mode == 2:
+                    col = grad(idx * 0.07 + self.bt * 0.35)
+                    inten = 1.0
+                else:
+                    inten = 1.0 if (idx + self.beatn) % 3 == 0 else 0.25
             c = pop(t, ti, scale(col, inten), 0.45)
             cv[y][x] = (ch, c, scale(col, 0.22))
             a = clamp((t - ti) / 0.6) * inten
@@ -1751,6 +1768,9 @@ class World:
             if u <= 0:
                 continue
             off = -int(round((1 - bounce(u)) * 12))
+            if t >= END and u >= 1 and self.pulse > 0.55 and \
+                    (self.beatn % 2 == (0 if cells is self.present_l else 1)):
+                off = -1                                    # i regali saltellano a tempo
             for y, x, ch, fg, bg in cells:
                 yy = y + off
                 if 0 <= yy < rows and 0 <= x < cols:
@@ -1798,6 +1818,7 @@ class World:
             cv, counts = self.compose_tree(te, info, None, fw=(ts if name == "finale" else None))
             if t >= END:
                 self.shine(cv, t)
+                self.draw_train(cv, ts + 2.0, min(self.avail - 1, self.base_y + 2))
             zone = (1, max(7, int(self.avail * 0.58)))
         else:
             cv = [[BLANK] * self.cols for _ in range(self.rows)]
@@ -1805,6 +1826,13 @@ class World:
                       self.n_letters, self.n_letters)
             self.draw_sky(cv, t)
             getattr(self, "scene_" + name)(cv, ts, dur)
+            if name in ("fireplace", "wreath"):
+                self.draw_train(cv, ts + 1.0, self.avail - 1)
+            if name != "fireplace":
+                self.draw_gust(cv, t)
+            if name not in ("sleigh", "fireplace"):
+                self.draw_far_sleigh(cv, t)
+            self.draw_top_garland(cv, t)
             zone = self.zone
         return cv, counts, zone
 
@@ -1887,6 +1915,10 @@ class World:
                 ct = sp if sp is not None else -1.0
         cap = self.caps.at(ct)
         cols, avail = self.cols, self.avail
+        bt = ct if (self.caps.synced and ct >= 0) else t      # battito: segue la canzone
+        bb = bt * BPM / 60.0
+        self.bt, self.beatn = bt, int(bb)
+        self.pulse = (1.0 - (bb % 1.0)) ** 3
         TW = 0.9
         tr = None
         if si + 1 < len(segs) and segs[si][2] - t < TW:
@@ -1924,9 +1956,9 @@ class World:
     def draw_sky(self, cv, t):
         cols, sin = self.cols, math.sin
         for x, y, ch, ph, sp in self.stars:
-            b = 0.5 + 0.5 * sin(t * sp + ph)
+            b = 0.5 + 0.5 * sin(t * sp + ph) + 0.45 * self.pulse * ((x + y) % 3 == 0)
             if b > 0.35:
-                v = int(80 + 175 * b)
+                v = int(min(255, 80 + 175 * b))
                 cv[y][x] = (ch, (v, v, min(255, v + 15)), BLACK)
         snow_cols = ((95, 100, 115), (165, 170, 185), (245, 248, 255))
         for x, y, sp, layer, ph in self.snow:
@@ -1953,6 +1985,8 @@ class World:
                 ph = (t * 0.7 + k * 0.2) % 1.0
                 setc(cv, int(hy - ph * 6), int(hx + 1.6 * math.sin(ph * 5 + k)),
                      "o" if ph < 0.5 else ".", scale((205, 210, 225), 1 - ph))
+        self.draw_village_life(cv, t)
+        self.draw_train(cv, t, self.avail - 1)
 
     def draw_fireworks(self, cv, ts):
         S = min(1.2, max(0.5, self.avail / 28.0))
@@ -2127,7 +2161,8 @@ class World:
 
             def sc(ch, body=body):
                 return (245, 245, 250) if ch == "=" else body
-            self._blit(cv, sock[0], sx, ytop + 3, sc)
+            sw = int(round(math.sin(ts * 2.6 + k * 1.7) * 1.0))
+            self._blit(cv, sock[0], sx + sw, ytop + 3, sc)
         # candele + ghirlanda sulla mensola
         for cxp in (x0 - 1, x0 + FW):
             for r in range(1, 4):
@@ -2190,6 +2225,184 @@ class World:
                 x, y = cx + (rx + 2.4) * cos(a), cy + (ry + 1.2) * sin(a)
                 setc(cv, int(round(y)), int(round(x)), "*" if k == 0 else ".",
                      scale(mix(GOLD, WHITE, 0.6), 1 - k / 9.0))
+
+    # ---------------------------------------------------------------------- #
+    #  Vita sullo sfondo: trenino, luci a tempo, raffiche di neve, slitta lontana
+    # ---------------------------------------------------------------------- #
+    TRAIN_LEN = 13 + 4 * 11 + 9
+
+    def draw_train(self, cv, t, ybot, speed=12.0):
+        cols = self.cols
+        L = self.TRAIN_LEN
+        period = (cols + L + 16) / speed + 3.0
+        k = int(t // period)
+        xf = -6 + (t % period) * speed                   # punta della locomotiva
+        if xf - L > cols + 2:
+            return
+        beatn, pulse = self.beatn, self.pulse
+
+        def put(y, x, ch, fg, bg=None):
+            x = int(x)
+            if 0 <= y < self.avail and 0 <= x < cols:
+                c = cv[y][x]
+                cv[y][x] = (ch, fg, c[2] if bg is None else bg)
+
+        def wheels(x0, lxs):
+            sp = "|/-\\"[int(xf * 0.9) % 4]
+            for lx in lxs:
+                put(ybot, x0 + lx, "(", (200, 160, 60), BLACK)
+                put(ybot, x0 + lx + 1, sp, (255, 230, 140), BLACK)
+                put(ybot, x0 + lx + 2, ")", (200, 160, 60), BLACK)
+
+        # fumo che sale dal camino e resta indietro
+        ex = xf - 13
+        for j in range(12):
+            a = (t * 1.2 + j / 12.0) % 1.0
+            px = ex + 9.5 - a * 16 + math.sin(a * 7 + j) * 1.2
+            py = ybot - 4 - a * 7
+            ch = "@" if a < 0.15 else ("O" if a < 0.4 else ("o" if a < 0.7 else CH.dot))
+            put(int(round(py)), px, ch, scale((215, 220, 235), 1.0 - a * 0.85))
+        # faro: cono di luce davanti
+        for d in range(1, 14):
+            for yy, wgt in ((ybot - 2, 1.0), (ybot - 1, 0.8), (ybot - 3, 0.45), (ybot, 0.35)):
+                x = int(xf + d)
+                if 0 <= yy < self.avail and 0 <= x < cols:
+                    c = cv[yy][x]
+                    w = 0.45 * wgt * (1 - d / 14.0)
+                    cv[yy][x] = (c[0], mix(c[1], (255, 245, 200), w), mix(c[2], (120, 105, 60), w))
+        # locomotiva
+        red, green, gold, dark = (205, 35, 45), (25, 110, 60), (255, 200, 60), (30, 30, 38)
+        for lx in range(0, 5):
+            put(ybot - 3, ex + lx, "=", gold, scale(red, 0.7))
+            put(ybot - 2, ex + lx, " ", WHITE, red)
+        for lx in (2, 3):
+            put(ybot - 2, ex + lx, " ", WHITE, mix((255, 215, 110), WHITE, 0.3 * pulse))
+        for lx in (9, 10):
+            put(ybot - 3, ex + lx, " ", WHITE, dark)
+            put(ybot - 4, ex + lx, "_", gold, BLACK)
+        for lx in range(5, 12):
+            put(ybot - 2, ex + lx, "o" if lx % 2 else " ", gold, green)
+        put(ybot - 3, ex + 7, "n", gold, BLACK)
+        put(ybot - 2, ex + 12, "@", (255, 255, 220), BLACK)
+        for lx in range(0, 12):
+            put(ybot - 1, ex + lx, "=", gold, dark)
+        put(ybot - 1, ex + 12, ">", gold, BLACK)
+        wheels(ex, (0, 4, 8))
+        if (t % period) * speed > cols * 0.45 and (t % period) * speed < cols * 0.45 + 14:
+            for i, ch in enumerate("tuu tuu!"):
+                put(ybot - 6, ex + 6 + i, ch, (255, 240, 180))
+        # vagoni
+        wcol = [(40, 95, 210), (200, 40, 60), (35, 140, 80), (160, 60, 190)]
+        bulbs = [(255, 60, 60), (255, 210, 60), (80, 220, 110), (100, 180, 255)]
+        x0 = ex
+        for w in range(4):
+            x0 -= 11
+            C = wcol[(w + k) % 4]
+            put(ybot - 1, x0 + 10, "=", (150, 150, 160))
+            for lx in range(0, 10):
+                on = (lx + beatn + w) % 4
+                put(ybot - 2, x0 + lx, "o" if lx % 2 == 0 else " ",
+                    scale(bulbs[on], 0.6 + 0.4 * pulse), C)
+                put(ybot - 1, x0 + lx, " ", WHITE, scale(C, 0.6))
+            kind = (w + k) % 4
+            if kind == 0:                                   # pacchi regalo
+                for bx, bc in ((1, (220, 40, 50)), (4, (255, 200, 60)), (7, (60, 170, 240))):
+                    for d in (0, 1):
+                        put(ybot - 3, x0 + bx + d, "+" if d == 0 else " ", WHITE, bc)
+            elif kind == 1:                                 # alberello
+                put(ybot - 5, x0 + 4, "*", mix(GOLD, WHITE, pulse))
+                put(ybot - 4, x0 + 3, "/", (60, 190, 90))
+                put(ybot - 4, x0 + 4, "\\", (60, 190, 90))
+                for lx in range(2, 6):
+                    put(ybot - 3, x0 + lx, "^", (60, 190, 90), (10, 50, 20))
+            elif kind == 2:                                 # pupazzo di neve
+                put(ybot - 5, x0 + 4, "_", (40, 40, 50))
+                put(ybot - 4, x0 + 4, "o", (245, 248, 255))
+                for lx in (3, 4, 5):
+                    put(ybot - 3, x0 + lx, "O" if lx == 4 else " ", (245, 248, 255), (225, 230, 240))
+            else:                                           # bastoncini di zucchero
+                for lx in (2, 5, 8):
+                    put(ybot - 4, x0 + lx, "?", (245, 245, 250))
+                    put(ybot - 3, x0 + lx, "|", (230, 40, 50))
+            wheels(x0, (1, 6))
+        # carrozza di coda
+        x0 -= 9
+        put(ybot - 1, x0 + 8, "=", (150, 150, 160))
+        for lx in range(0, 8):
+            put(ybot - 3, x0 + lx, "_", (255, 200, 60), BLACK)
+            put(ybot - 2, x0 + lx, " ", WHITE, (170, 30, 40))
+            put(ybot - 1, x0 + lx, " ", WHITE, (110, 20, 28))
+        put(ybot - 2, x0 + 3, " ", WHITE, (255, 215, 110))
+        put(ybot - 2, x0 + 0, "*", (255, 60, 60) if beatn % 2 else (120, 20, 20), (170, 30, 40))
+        wheels(x0, (0, 5))
+
+    def draw_gust(self, cv, t):
+        """Raffica di vento: una scia di neve che attraversa lo schermo."""
+        P = 8.0
+        g, k0 = (t % P) / P, int(t // P)
+        if g > 0.45:
+            return
+        u = g / 0.45
+        y0 = 2 + h01(k0, 5) * max(2, self.avail * 0.55)
+        dirr = 1 if k0 % 2 == 0 else -1
+        for k in range(60):
+            r1, r2 = h01(k0, k, 1), h01(k0, k, 2)
+            x = -35 + u * (self.cols + 70) + (r1 - 0.5) * 50
+            if dirr < 0:
+                x = self.cols - x
+            y = y0 + (r2 - 0.5) * 9 + math.sin(x * 0.12 + k) * 1.8
+            ch = "~" if r1 > 0.65 else ("-" if r1 > 0.35 else "*")
+            setc(cv, int(y), int(x), ch, scale((235, 242, 255), 0.45 + 0.55 * r2))
+
+    def draw_far_sleigh(self, cv, t):
+        """Ogni tanto Babbo Natale passa lontano nel cielo."""
+        P = 34.0
+        g, k0 = (t % P), int(t // P)
+        if g > 9.0:
+            return
+        u = g / 9.0
+        cols = self.cols
+        x = int(cols + 6 - u * (cols + 30))
+        y = int(2 + h01(k0, 9) * 4 + 1.5 * math.sin(u * 9))
+        s = "~>~>~>=[_]"
+        for i, ch in enumerate(s):
+            col = (255, 205, 70) if ch in "[]_=" else (190, 140, 90)
+            setc(cv, y + (1 if i % 2 and ch == ">" else 0), x + i, ch, col)
+        for j in range(16):
+            a = j / 16.0
+            setc(cv, y + 1 + int(math.sin(t * 5 + j) * 0.8), x + len(s) + j,
+                 "*" if j % 3 == 0 else CH.dot, scale(mix(GOLD, WHITE, 0.5), 1 - a))
+
+    def draw_top_garland(self, cv, t):
+        """Festoni di lucine appesi in alto, che si accendono a tempo e ondeggiano."""
+        cols = self.cols
+        bulbs = [(255, 60, 60), (255, 210, 60), (80, 220, 110), (100, 180, 255), (255, 120, 220)]
+        span = 22
+        sway = math.sin(t * 1.3) * 0.35
+        for x in range(cols):
+            f = (x % span) / float(span)
+            y = int(round(2.6 * math.sin(math.pi * f) * (1 + sway * math.sin(x * 0.2))))
+            if x % 3 == 1:
+                on = (x // 3 + self.beatn) % 5
+                c = bulbs[on]
+                setc(cv, y + 1, x, "o", scale(c, 0.55 + 0.45 * self.pulse))
+                if self.pulse > 0.5:
+                    setc(cv, y + 2, x, CH.dot, scale(c, 0.4 * self.pulse))
+            else:
+                setc(cv, y, x, "~" if x % span else "Y", (40, 110, 60))
+
+    def draw_village_life(self, cv, t):
+        """Lucine a tempo sulle casette e neve che luccica sulle colline."""
+        bulbs = [(255, 60, 60), (255, 210, 60), (80, 220, 110), (100, 180, 255)]
+        for hx, w, base in self.houses:
+            for xx in range(hx - 1, hx + w + 1):
+                c = bulbs[(xx + self.beatn) % 4]
+                setc(cv, base - 3, xx, "o" if xx % 2 == 0 else CH.dot, scale(c, 0.55 + 0.45 * self.pulse))
+        tick = int(t * 5)
+        for y, x in self.surface:
+            r = h01(x, tick)
+            if r > 0.93:
+                setc(cv, y, x, "*" if r > 0.97 else "+", mix((200, 220, 255), WHITE, (r - 0.93) * 14))
 
     def draw_panel(self, cv, t, info, counts):
         cols = self.cols
