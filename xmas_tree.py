@@ -6,6 +6,7 @@ xmas_tree.py - Albero di Natale ASCII animato, truecolor ANSI, con musica sintet
 Uso:
     python3 xmas_tree.py                 # musica natalizia sintetizzata in Python
     python3 xmas_tree.py canzone.mp3     # usa un tuo file audio (mp3/ogg/wav/...)
+    python3 xmas_tree.py "https://youtu.be/ID"   # streaming online (richiede mpv + yt-dlp)
     python3 xmas_tree.py --no-sound      # solo animazione
     python3 xmas_tree.py --ascii         # solo caratteri ASCII (font/terminali spartani)
     python3 xmas_tree.py --256           # palette a 256 colori (console Linux, vecchi terminali)
@@ -306,7 +307,14 @@ def write_wav(path):
             wf.writeframes(struct.pack("<%dh" % len(out), *out))
 
 
+def is_url(s):
+    return bool(s) and s.lower().startswith(("http://", "https://"))
+
+
 def player_candidates(path):
+    if is_url(path):   # streaming: mpv + yt-dlp (nessun download manuale)
+        return [x for x in [["mpv", "--no-video", "--really-quiet", "--ytdl-format=bestaudio", path]]
+                if shutil.which(x[0])]
     wav = path.lower().endswith((".wav", ".wave"))
     c = []
     if sys.platform == "darwin":
@@ -331,7 +339,8 @@ class Music:
         self.win = False
         self.paused = False
         self.th = None
-        self.name = os.path.basename(custom) if custom else "Jingle Bells / We Wish You / Silent Night"
+        self.name = ("stream online (mpv)" if is_url(custom) else os.path.basename(custom)) if custom \
+            else "Jingle Bells / We Wish You / Silent Night"
 
     def start(self):
         if self.enabled:
@@ -406,13 +415,15 @@ class Music:
                 return
             cands = player_candidates(path)
             if not cands:
-                self.status = "nessun player (paplay/aplay/ffplay/mpv)"
+                self.status = ("per gli URL servono mpv + yt-dlp" if is_url(path)
+                               else "nessun player (paplay/aplay/ffplay/mpv)")
                 return
             for cmd in cands:
                 if self._loop(cmd) and self.stop_ev.is_set():
                     return
             if not self.stop_ev.is_set():
-                self.status = "riproduzione fallita"
+                self.status = ("streaming fallito: serve yt-dlp aggiornato?" if is_url(path)
+                               else "riproduzione fallita")
         except Exception as e:
             self.status = "errore audio (%s)" % type(e).__name__
         finally:
@@ -1137,7 +1148,7 @@ def main(argv):
             custom = a
     CH = Charset(uni)
     PAL = Palette(truecolor)
-    if custom and not os.path.isfile(custom):
+    if custom and not is_url(custom) and not os.path.isfile(custom):
         print("File audio non trovato: %s" % custom, file=sys.stderr)
         return 2
     if snap is not None:
