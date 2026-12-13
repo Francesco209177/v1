@@ -666,6 +666,17 @@ export function difettoTokenGitHub(incollato: string): string | null {
   return `Quello che è arrivato (${token.length} caratteri) non è un token di GitHub: il token comincia con «github_pat_» ed è lungo più di 80 caratteri. Copialo col tasto per copiare accanto al token, appena creato. ${INCOLLA}`;
 }
 
+/** Come difettoTokenGitHub, per il token del bot: dice cosa è arrivato al posto del token, senza mostrarlo. */
+export function difettoTokenBot(incollato: string): string | null {
+  const token = incollato.replace(/\x1b\[20[01]~/g, "").trim();
+  if (/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) return null;
+  if (!token) return `Non è arrivato niente: forse la copia da Telegram non è riuscita. ${INCOLLA} Poi premi Invio una volta.`;
+  if (/[\x00-\x1f\x7f]/.test(token)) return `Non è arrivato il token ma un tasto: di solito è Ctrl+V. ${INCOLLA}`;
+  if (/^(github_pat_|gh[pousr]_)/.test(token)) return "È arrivato il token di GitHub, non quello del bot: la copia da Telegram non è riuscita e negli appunti c'era ancora quello di prima.";
+  if (/\s/.test(token)) return "È arrivato più del token (c'è uno spazio in mezzo): copia solo la riga del token.";
+  return `Quello che è arrivato (${token.length} caratteri) non è un token di BotFather: il token è un numero, i due punti e poi circa 35 lettere e cifre, tutto attaccato (tipo 123456789:AAF…). ${INCOLLA}`;
+}
+
 async function preparaGitHub(argomento: string | undefined): Promise<void> {
   const repo = repoDa(argomento ?? "");
   if (!repo) throw new Error("Scrivi anche il repository del sito, così: «bun run sito github nome-utente/nome-repository».");
@@ -694,10 +705,8 @@ async function preparaBot(): Promise<void> {
   const incollato = await chiediNascosto("Incolla qui il token del bot del sito, quello di BotFather, e premi Invio (non compare niente): ");
   if (incollato === null) throw new Error(`Questo terminale non mi lascia nascondere quello che scrivi: metti il token a mano in ${fileSegretiSito()}, nel campo telegram_token.`);
   const token = incollato.replace(/\x1b\[20[01]~/g, "").trim();
-  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) {
-    const tasto = /[\x00-\x1f\x7f]/.test(token) ? ` ${INCOLLA}` : "";
-    throw new Error(`Non ho salvato niente: non ha la forma di un token di BotFather (un numero, i due punti, poi lettere e cifre attaccate).${tasto}`);
-  }
+  const difetto = difettoTokenBot(incollato);
+  if (difetto) throw new Error(`Non ho salvato niente. ${difetto}`);
   const chiama = trasportoVero(token);
   let bot: string;
   try {

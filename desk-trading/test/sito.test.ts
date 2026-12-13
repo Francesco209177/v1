@@ -14,6 +14,7 @@ import {
   ErroreGitHub,
   gitHub,
   type GitHub,
+  difettoTokenBot,
   difettoTokenGitHub,
   improntaGit,
   indirizzoDi,
@@ -441,6 +442,21 @@ describe("Il token di GitHub incollato", () => {
     const nome = difettoTokenGitHub("risultati")!;
     expect(nome).toContain("9 caratteri");
     expect(nome).not.toContain("risultati");
+  });
+});
+
+describe("Il token del bot incollato", () => {
+  test("dice cosa è arrivato al posto del token, senza mostrarlo", () => {
+    const vero = `123456789:AAF${"x".repeat(32)}`;
+    expect(difettoTokenBot(vero)).toBeNull();
+    expect(difettoTokenBot(`\x1b[200~${vero}\x1b[201~`)).toBeNull();
+    expect(difettoTokenBot("")).toContain("Non è arrivato niente");
+    expect(difettoTokenBot("\x16")).toContain("Ctrl+Maiusc+V");
+    expect(difettoTokenBot(`github_pat_${"a".repeat(80)}`)).toContain("token di GitHub");
+    expect(difettoTokenBot(`Use this token: ${vero}`)).toContain("più del token");
+    const strano = difettoTokenBot("risultati_desk_bot")!;
+    expect(strano).toContain("18 caratteri");
+    expect(strano).not.toContain("risultati_desk_bot");
   });
 });
 
