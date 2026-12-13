@@ -248,19 +248,25 @@ export class Postino {
   }
 }
 
-/** Cosa non va in quello che è arrivato come password per le app, detto senza mostrarlo. null se ha la forma giusta. */
+/**
+ * Cosa non va in quello che è arrivato come password per le app, detto senza mostrarlo. null se va bene.
+ * Contano solo le lettere: spazi, trattini, virgolette e segni invisibili che a volte arrivano con la copia si buttano.
+ */
 export function difettoPasswordApp(incollato: string, comeIncollare: string): string | null {
-  const pulita = passwordApp(incollato);
-  if (/^[a-z]{16}$/.test(pulita)) return null;
-  if (!pulita) return `Non è arrivato niente. ${comeIncollare} Poi premi Invio una volta.`;
-  if (/[\x00-\x1f\x7f]/.test(pulita)) return `Non è arrivata la password ma un tasto: di solito è Ctrl+V. ${comeIncollare}`;
-  return `Quella che è arrivata (${pulita.length} caratteri) non è una password per le app: Google la mostra come 16 lettere a gruppi di quattro, tipo «abcd efgh ijkl mnop». La password normale del tuo account qui non va, e non serve. ${comeIncollare}`;
+  const grezza = incollato.replace(/\x1b\[20[01]~/g, "").trim();
+  if (!grezza) return `Non è arrivato niente. ${comeIncollare} Poi premi Invio una volta.`;
+  if (/[\x00-\x08\x0e-\x1f\x7f]/.test(grezza)) return `Non è arrivata la password ma un tasto: di solito è Ctrl+V. ${comeIncollare}`;
+  if (/\d/.test(grezza)) return "Quella che è arrivata ha dei numeri, quindi non è la password per le app (sono solo lettere): forse è la password normale dell'account, che qui non va e non serve. Prendi le 16 lettere che Google mostra dopo «Crea».";
+  const lettere = grezza.replace(/[^A-Za-z]/g, "").length;
+  if (lettere === 16) return null;
+  const quante = lettere === 0 ? "nessuna lettera" : lettere === 1 ? "una lettera sola" : `${lettere} lettere`;
+  return `Sono arrivate ${quante} invece di 16. ${lettere < 16 ? "La copia ha preso solo un pezzo (col doppio clic se ne prende un gruppo solo): seleziona tutti e quattro i gruppi trascinando il mouse, oppure scrivile a mano, con o senza spazi: le vedi sulla pagina di Google." : "Insieme alla password è arrivato dell'altro testo: copia solo le 16 lettere del riquadro, oppure scrivile a mano."} ${comeIncollare}`;
 }
 
-/** La password per le app come la vuole Google: le 16 lettere attaccate (gli spazi dei gruppi non contano). */
+/** La password per le app come la vuole Google: le 16 lettere attaccate, minuscole; il resto non conta. */
 export function passwordApp(incollato: string): string {
   return incollato
     .replace(/\x1b\[20[01]~/g, "")
-    .replace(/[\s ]/g, "")
+    .replace(/[^A-Za-z]/g, "")
     .toLowerCase();
 }

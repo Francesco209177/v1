@@ -874,7 +874,7 @@ async function preparaEmail(argomenti: string[]): Promise<void> {
   const difetto = difettoPasswordApp(incollato, INCOLLA);
   if (difetto) throw new Error(`Non ho salvato niente. ${difetto}`);
   const posta: Posta = { ...server, da, a, password: passwordApp(incollato) };
-  console.log("Mando un'email di prova…");
+  console.log("Arrivate 16 lettere (•••• •••• •••• ••••). Mando un'email di prova…");
   try {
     await mandaEmail(posta, {
       oggetto: "Prova dal sito dei risultati",

@@ -179,17 +179,27 @@ describe("La consegna", () => {
 });
 
 describe("La password per le app", () => {
-  test("16 lettere, anche coi gruppi da quattro; dice cosa è arrivato al posto suo senza mostrarlo", () => {
+  test("contano le 16 lettere: spazi, trattini, virgolette e segni invisibili della copia si buttano", () => {
     const incolla = "(come si incolla)";
-    expect(difettoPasswordApp("abcd efgh ijkl mnop", incolla)).toBeNull();
-    expect(difettoPasswordApp(" ABCD EFGH IJKL MNOP \n", incolla)).toBeNull();
-    expect(passwordApp("abcd efgh ijkl mnop")).toBe(PASSWORD);
-    expect(passwordApp("\x1b[200~abcd efgh ijkl mnop\x1b[201~")).toBe(PASSWORD);
+    for (const buona of ["abcd efgh ijkl mnop", " ABCD EFGH IJKL MNOP \n", "abcd\u00a0efgh\u00a0ijkl\u00a0mnop", "abcd\u200befgh\u200bijkl\u200bmnop", "«abcd-efgh-ijkl-mnop».", "\x1b[200~abcd efgh ijkl mnop\x1b[201~", "abcdefghijklmnop"]) {
+      expect(difettoPasswordApp(buona, incolla)).toBeNull();
+      expect(passwordApp(buona)).toBe(PASSWORD);
+    }
+  });
+
+  test("dice cosa è arrivato al posto suo, senza mostrarlo", () => {
+    const incolla = "(come si incolla)";
     expect(difettoPasswordApp("", incolla)).toContain("Non è arrivato niente");
     expect(difettoPasswordApp("\x16", incolla)).toContain("Ctrl+V");
-    const normale = difettoPasswordApp("MiaPassword2026!", incolla)!;
-    expect(normale).toContain("(16 caratteri)");
+    const normale = difettoPasswordApp("MiaPassword2026!x", incolla)!;
+    expect(normale).toContain("ha dei numeri");
     expect(normale).toContain("password normale");
     expect(normale).not.toContain("MiaPassword");
+    const pezzo = difettoPasswordApp("abcd", incolla)!;
+    expect(pezzo).toContain("Sono arrivate 4 lettere invece di 16");
+    expect(pezzo).toContain("trascinando il mouse");
+    expect(pezzo).not.toContain("abcd");
+    expect(difettoPasswordApp("Password per le app: abcd efgh ijkl mnop", incolla)).toContain("dell'altro testo");
+    expect(difettoPasswordApp("!!!", incolla)).toContain("nessuna lettera");
   });
 });
