@@ -3,7 +3,7 @@
 // codice è nuovo, vale per poco e poi muore.
 //
 //   bun run sito github <utente/repository>   il repository del sito e il token per scriverci (una volta sola)
-//   bun run sito bot                          il bot di Telegram del sito (una volta sola)
+//   bun run sito bot                          il bot di Telegram del sito (una volta sola); «sito chat» rifà solo la chat
 //   bun run sito                              acceso in questo terminale (Ctrl-C per spegnere)
 //   bun run sito accendi | spegni | stato | riavvia    come servizio, parte da solo a ogni avvio del PC
 //   bun run sito basta                        chiude subito tutti i link aperti e ferma quelli ogni 15 minuti
@@ -708,31 +708,54 @@ async function preparaBot(): Promise<void> {
   const difetto = difettoTokenBot(incollato);
   if (difetto) throw new Error(`Non ho salvato niente. ${difetto}`);
   const chiama = trasportoVero(token);
-  let bot: string;
-  try {
-    bot = String(((await chiama("getMe", {})) as { username?: string }).username ?? "");
-  } catch (e) {
-    if (e instanceof ErroreTelegram && (e.stato === TOKEN_RIFIUTATO || e.stato === 404)) throw new Error("Telegram non riconosce quel token: copialo di nuovo da BotFather (/token) e rilancia.");
-    throw new Error("Telegram non è raggiungibile: rilancia quando la rete torna.");
-  }
+  const bot = await nomeDelBot(chiama);
   if (existsSync(fileSegretiSito()) && leggiFile(fileSegretiSito()).telegram_token === token) {
     console.log(`È lo stesso bot di prima, @${bot}.`);
   } else {
     salvaNeiSegreti({ telegram_token: token, telegram_chat_id: "" });
     console.log(`Token salvato: è quello di @${bot} (non lo mostro).`);
   }
-  console.log(`Adesso apri @${bot} su Telegram e scrivigli /start: aspetto un minuto…`);
-  const chat = await aspettaChat(chiama, 55);
-  if (!chat) throw new Error("Non è arrivato niente. Scrivi proprio al bot del sito (in chat privata) e rilancia «bun run sito bot».");
-  salvaNeiSegreti({ telegram_chat_id: chat });
-  await chiama("sendMessage", { chat_id: chat, text: `Fatto: questo bot risponde solo a te. ${AIUTO}` }).catch(() => undefined);
-  console.log("Chat salvata (non la mostro). Ora accendi il sito: «bun run sito accendi».");
+  await collegaChat(chiama, bot);
 }
 
-/** La chat dell'ultimo messaggio arrivato al bot, aspettando fino a «sec» secondi. */
+async function nomeDelBot(chiama: Trasporto): Promise<string> {
+  try {
+    return String(((await chiama("getMe", {})) as { username?: string }).username ?? "");
+  } catch (e) {
+    if (e instanceof ErroreTelegram && (e.stato === TOKEN_RIFIUTATO || e.stato === 404)) throw new Error("Telegram non riconosce il token del bot: prendine uno nuovo da BotFather (/token) e salvalo con «bun run sito bot».");
+    throw new Error("Telegram non è raggiungibile: rilancia quando la rete torna.");
+  }
+}
+
+/** Aspetta che tu scriva al bot, poi salva la tua chat: da lì in poi il bot risponde solo a te. */
+async function collegaChat(chiama: Trasporto, bot: string): Promise<void> {
+  console.log(`Adesso apri @${bot} su Telegram e scrivigli /start (o tocca «Avvia»): aspetto due minuti…`);
+  let chat: string | null = null;
+  for (let giro = 0; giro < 2 && !chat; giro++) chat = await aspettaChat(chiama, 55);
+  if (!chat) throw new Error(`In due minuti non è arrivato niente. Scrivi /start proprio a @${bot}, in chat privata, poi lancia «bun run sito chat»: il token è già salvato, non serve rincollarlo.`);
+  salvaNeiSegreti({ telegram_chat_id: chat });
+  await chiama("sendMessage", { chat_id: chat, text: `Fatto: questo bot risponde solo a te. ${AIUTO}` }).catch(() => undefined);
+  console.log("Chat salvata (non la mostro), e il bot ti ha scritto. Ora accendi il sito: «bun run sito accendi».");
+}
+
+/** Solo la chat, col token già salvato: se il tuo /start era arrivato tardi, lo trova adesso. */
+async function soloChat(): Promise<void> {
+  const token = String(leggiFile(fileSegretiSito()).telegram_token ?? "").trim();
+  if (!token) throw new Error("Manca il token del bot: «bun run sito bot».");
+  const chiama = trasportoVero(token);
+  await collegaChat(chiama, await nomeDelBot(chiama));
+}
+
+/** La chat dell'ultimo messaggio privato arrivato al bot, aspettando fino a «sec» secondi. */
 export async function aspettaChat(chiama: Trasporto, sec: number): Promise<string | null> {
-  const lista = (await chiama("getUpdates", { timeout: sec, allowed_updates: ["message"] }).catch(() => [])) as { update_id: number; message?: { chat?: { id?: number; type?: string } } }[];
-  const ultimo = [...(Array.isArray(lista) ? lista : [])].reverse().find((u) => u.message?.chat?.type === "private" && u.message.chat.id !== undefined);
+  let lista: unknown;
+  try {
+    lista = await chiama("getUpdates", { timeout: sec, allowed_updates: ["message"] });
+  } catch (e) {
+    if (e instanceof ErroreTelegram && e.stato === 409) throw new Error("Un altro programma sta già leggendo i messaggi di questo bot (forse il sito è acceso): «bun run sito spegni», poi rilancia.");
+    throw new Error(`Telegram non risponde (${e instanceof ErroreTelegram ? e.message : "errore di rete"}): rilancia tra poco.`);
+  }
+  const ultimo = [...((Array.isArray(lista) ? lista : []) as { update_id: number; message?: { chat?: { id?: number; type?: string } } }[])].reverse().find((u) => u.message?.chat?.type === "private" && u.message.chat.id !== undefined);
   if (!ultimo) return null;
   // Segna come letti i messaggi visti, così il sito acceso non li ritrova.
   await chiama("getUpdates", { offset: ultimo.update_id + 1, timeout: 0 }).catch(() => undefined);
@@ -828,13 +851,14 @@ if (import.meta.main) {
     if (!azione || azione === "avvia") await avvia();
     else if (azione === "github") await preparaGitHub(argomento);
     else if (azione === "bot") await preparaBot();
+    else if (azione === "chat") await soloChat();
     else if (azione === "basta") basta();
     else if (azione === "accendi") process.exit(accendiSito() ? 0 : 1);
     else if (azione === "spegni") process.exit(spegniSito() ? 0 : 1);
     else if (azione === "stato") process.exit(statoSito() ? 0 : 1);
     else if (azione === "riavvia") process.exit(riavviaSito() ? 0 : 1);
     else {
-      console.error("Uso: bun run sito [github utente/repository | bot | accendi | spegni | stato | riavvia | basta]");
+      console.error("Uso: bun run sito [github utente/repository | bot | chat | accendi | spegni | stato | riavvia | basta]");
       process.exit(1);
     }
   } catch (e) {

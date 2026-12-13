@@ -350,6 +350,10 @@ describe("Il bot del sito", () => {
     expect(await aspettaChat(chiama, 1)).toBe("111");
     expect(chiamate.at(-1)).toEqual(["getUpdates", { offset: 8, timeout: 0 }]);
     expect(await aspettaChat(async () => [], 1)).toBeNull();
+    // un guasto non si spaccia per «non è arrivato niente»
+    const { ErroreTelegram } = await import("../src/telegram.ts");
+    await expect(aspettaChat(async () => { throw new ErroreTelegram("Conflict: terminated by other getUpdates request", 0, 409); }, 1)).rejects.toThrow("bun run sito spegni");
+    await expect(aspettaChat(async () => { throw new ErroreTelegram("Telegram non è raggiungibile"); }, 1)).rejects.toThrow("Telegram non risponde");
   });
 });
 
