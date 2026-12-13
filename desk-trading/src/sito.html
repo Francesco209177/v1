@@ -170,7 +170,7 @@ footer { text-align: center; font-size: 12px; color: var(--testo3); margin-top: 
 </header>
 <section class="porta" id="porta" hidden>
   <h1>Risultati del desk</h1>
-  <p id="portaPerche">Per vedere i risultati serve un link col codice: chiedilo al bot del sito su Telegram con /codice, poi tocca il link che ti manda.</p>
+  <p id="portaPerche">Per vedere i risultati serve un link col codice: chiedilo al bot del sito su Telegram con /codice (o con /email, se lo vuoi per email), poi tocca il link. Ogni link vale due ore.</p>
   <form id="portaForm">
     <label for="portaCodice">Oppure incolla qui il link (o solo il codice)</label>
     <div class="campo"><input id="portaCodice" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit">Apri</button></div>
@@ -389,7 +389,7 @@ function usa(codice) {
 
 async function leggi() {
   if (!S.codice) return;
-  if (S.fino && Date.now() >= S.fino) return chiudi("Il link è scaduto alle " + ora(S.fino) + ". Chiedine uno nuovo al bot del sito con /codice.");
+  if (S.fino && Date.now() >= S.fino) return chiudi("Il link è scaduto alle " + ora(S.fino) + ". Chiedine uno nuovo al bot del sito con /codice o /email.");
   let preso;
   try {
     preso = await prendiBusta();
@@ -408,7 +408,7 @@ async function leggi() {
       return programma(RIPROVA_MS);
     }
     const nessuno = preso.busta && Array.isArray(preso.busta.chiavi) && preso.busta.chiavi.length === 0;
-    return chiudi((nessuno ? "Adesso non c'è nessun link aperto" : "Questo link non vale più: è scaduto o è stato chiuso con /basta") + ". Chiedine uno nuovo al bot del sito con /codice.");
+    return chiudi((nessuno ? "Adesso non c'è nessun link aperto" : "Questo link non vale più: è scaduto o è stato chiuso con /basta") + ". Chiedine uno nuovo al bot del sito con /codice o /email.");
   }
   S.aperto = true;
   S.tentativi = 0;

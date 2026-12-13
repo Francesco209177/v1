@@ -79,9 +79,9 @@ bun run stato                             # acceso o spento, e le ultime righe c
 bun run prove accendi                     # le due prove automatiche (Milano e Nasdaq) come servizi: partono ora e a ogni
                                           #   avvio del PC, e da sole ogni giorno di borsa. Anche: spegni, stato, riavvia
 bun run sito accendi                      # il sito dei risultati, da guardare fuori casa: si apre col link che manda
-                                          #   il bot del sito (/codice); i suoi tasti chiudono posizioni e cambiano
-                                          #   strategia passando dal tuo Telegram. Prima, una volta: sito github, sito bot
-                                          #   (facoltativo: sito email, e con /ogni15 il link arriva anche per email)
+                                          #   il bot del sito (/codice su Telegram, /email per email; vale due ore); i suoi
+                                          #   tasti chiudono posizioni e cambiano strategia passando dal tuo Telegram.
+                                          #   Prima, una volta: sito github, sito bot (facoltativo: sito email)
 bun run tokyo <comando>                   # lo stesso comando (regole, fonte, scarica, replay, addestramento, web, desk)
                                           #   sui file del desk di Tokyo, separati da quelli del desk di sempre
 bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Telegram suo: token, chat, prova, regole,
@@ -276,13 +276,12 @@ ogni due minuti; sopra ci sono solo i conti (risultato, posizioni aperte, operaz
 passati da sfogliare) e le regole delle prove, **cifrati**: le candele e i prezzi della fonte restano sul PC. Sul
 telefono i desk stanno uno sotto l'altro, sul PC affiancati. Nessun conto vero: solo i portafogli di prova.
 
-**Come si entra.** Niente password fissa: scrivi `/codice` al bot del sito su Telegram e lui ti manda un link nuovo,
-che vale un quarto d'ora (`/codice 60` un'ora, al massimo 24 ore). Con `/ogni15` il bot te ne manda uno nuovo da solo
-ogni 15 minuti, senza suono, e cancella quello di prima (che resta buono altri due minuti, così chi guarda non resta al
-buio). Il codice è di 22 caratteri a caso, ogni volta diverso: indovinarlo non si può. Sta nel link dopo il `#`, una
-parte che il browser non manda mai a GitHub. Dopo l'ora scritta il link muore: chi l'aveva non legge più niente di
-quello che si pubblica dopo. `/basta` chiude subito tutti i link e ferma quelli ogni 15 minuti; `/stato` dice cosa è
-aperto. Il bot risponde solo alla tua chat.
+**Come si entra.** Niente password fissa: chiedi un link nuovo al bot del sito su Telegram. Con `/codice` te lo manda
+lì, in chat; con `/email` lo manda all'indirizzo che hai preparato (vedi sotto), e su Telegram arriva solo la conferma.
+Ogni link vale **due ore**, non di più (anche quelli chiesti prima di questa versione). Il codice è di 22 caratteri a
+caso, ogni volta diverso: indovinarlo non si può. Sta nel link dopo il `#`, una parte che il browser non manda mai a
+GitHub. Dopo l'ora scritta il link muore: chi l'aveva non legge più niente di quello che si pubblica dopo. `/basta`
+chiude subito tutti i link; `/stato` dice cosa è aperto. Il bot risponde solo alla tua chat.
 
 **I tasti: chiudere e cambiare strategia.** Il sito da sé non manda niente a nessuno. I suoi tasti aprono il **tuo**
 Telegram sul bot del sito; tocchi «Avvia» e la richiesta arriva al bot, che accetta solo la tua chat (a chi apre un
@@ -320,9 +319,9 @@ a qualcuno vale anche per lui, fino alla sua ora. E il PC dev'essere acceso: è 
    le prove; `bun run sito basta` chiude tutti i link dal PC. Dopo un `git pull`: `bun run sito riavvia`, e se la pagina
    è cambiata la rimette su GitHub da solo.
 
-**Il link anche per email (facoltativo).** Con `/ogni15` acceso, ogni link nuovo arriva anche per email, da un account
+**Il link per email (facoltativo).** Scrivi `/email` al bot del sito e il link nuovo arriva per email, da un account
 Gmail. Le email di un giorno stanno in una conversazione sola; quelle vecchie non si cancellano, ma i loro link sono già
-morti. Se l'email non parte il link arriva lo stesso su Telegram, e il bot te lo dice una volta.
+morti. Se l'email non parte il bot te lo dice e chiude subito quel link: riprovi, o usi `/codice`.
 
 1. Sull'account Gmail che manda serve la verifica in due passaggi accesa. Poi su
    `https://myaccount.google.com/apppasswords` crei una «password per le app» (nome: `desk`): sono 16 lettere.
@@ -335,7 +334,7 @@ morti. Se l'email non parte il link arriva lo stesso su Telegram, e il bot te lo
 Attenzione: la password per le app apre tutta la casella di quell'account. Sta solo nel file dei segreti del sito,
 leggibile solo da te; più tranquillo ancora è un account Gmail nuovo, solo per mandare, che scrive alla tua casella di
 sempre. Se il PC finisce in mani sbagliate la revochi da Google in un clic (Password per le app → cestino). E come per
-Telegram, chi gestisce la posta può leggere il link: dura un quarto d'ora.
+Telegram, chi gestisce la posta può leggere il link: dura due ore.
 
 ### La sala operativa
 
