@@ -329,6 +329,39 @@ def player_candidates(path):
     return [x for x in c if shutil.which(x[0])]
 
 
+def audio_test(custom=None):
+    """--audio-test: prova i player uno per uno e stampa gli errori veri."""
+    path, tmp = custom, None
+    if not path:
+        fd, tmp = tempfile.mkstemp(prefix="xmas_", suffix=".wav")
+        os.close(fd)
+        print("1) Sintetizzo il wav di prova...")
+        t0 = time.time()
+        write_wav(tmp)
+        print("   ok: %d byte in %.1fs" % (os.path.getsize(tmp), time.time() - t0))
+        path = tmp
+    cands = player_candidates(path)
+    if not cands:
+        print("2) NESSUN player trovato. Installane uno, ad esempio:\n"
+              "   sudo apt install pulseaudio-utils   (paplay)\n"
+              "   sudo apt install alsa-utils         (aplay)\n"
+              "   sudo apt install mpv")
+    else:
+        print("2) Player trovati: " + ", ".join(c[0] for c in cands))
+        for cmd in cands[:3]:
+            print("3) Provo (max 5 s): " + " ".join(cmd))
+            try:
+                r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.PIPE, timeout=5)
+                err = r.stderr.decode("utf-8", "ignore").strip()[-400:]
+                print("   terminato con codice %d %s" % (r.returncode, ("- " + err) if err else ""))
+            except subprocess.TimeoutExpired:
+                print("   sta suonando (fermato dopo 5 s): se hai sentito la musica, questo player funziona")
+    if tmp and os.path.exists(tmp):
+        os.remove(tmp)
+    return 0 if cands else 1
+
+
 class Music:
     def __init__(self, custom=None, enabled=True):
         self.custom, self.enabled = custom, enabled
@@ -1151,6 +1184,8 @@ def main(argv):
         if a.startswith("--synth="):               # uso interno: genera il .wav e termina
             write_wav(a.split("=", 1)[1])
             return 0
+        if a == "--audio-test":
+            return audio_test(next((x for x in argv[1:] if not x.startswith("--")), None))
         if a in ("--no-sound", "--mute"):
             sound = False
         elif a == "--ascii":
