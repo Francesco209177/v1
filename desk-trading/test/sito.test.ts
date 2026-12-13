@@ -14,6 +14,7 @@ import {
   ErroreGitHub,
   gitHub,
   type GitHub,
+  difettoTokenGitHub,
   improntaGit,
   indirizzoDi,
   leggiComando,
@@ -358,6 +359,24 @@ describe("GitHub", () => {
       ["index.html", "vecchia"],
       ["index.html", null],
     ]);
+  });
+});
+
+describe("Il token di GitHub incollato", () => {
+  test("un incolla andato male si riconosce prima di chiedere a GitHub, senza mostrare niente", () => {
+    const vero = `github_pat_${"A1b2".repeat(6)}_${"x".repeat(59)}`;
+    expect(difettoTokenGitHub(vero)).toBeNull();
+    expect(difettoTokenGitHub(`\x1b[200~${vero}\x1b[201~\n`)).toBeNull();
+    expect(difettoTokenGitHub(`ghp_${"a".repeat(36)}`)).toBeNull();
+    expect(difettoTokenGitHub("")).toContain("Non è arrivato niente");
+    // Ctrl+V nel terminale di Linux non incolla: scrive un carattere invisibile
+    expect(difettoTokenGitHub("\x16")).toContain("Ctrl+Maiusc+V");
+    expect(difettoTokenGitHub("github_pat_ abc")).toContain("spazio");
+    const corto = difettoTokenGitHub("sito desk")!;
+    expect(corto).toContain("spazio");
+    const nome = difettoTokenGitHub("risultati")!;
+    expect(nome).toContain("9 caratteri");
+    expect(nome).not.toContain("risultati");
   });
 });
 

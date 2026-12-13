@@ -578,13 +578,29 @@ export function riavviaSito(s: Sistema = sistemaVero()): boolean {
 
 // ───────────────────────────── i comandi
 
+const INCOLLA = "Nel terminale si incolla con Ctrl+Maiusc+V, oppure col tasto destro del mouse → Incolla: Ctrl+V da solo non incolla.";
+
+/**
+ * Cosa non va in quello che è arrivato come token di GitHub, detto senza mostrarlo. null se ha la forma giusta.
+ * Così un incolla andato male non diventa un «GitHub non riconosce il token» che non spiega niente.
+ */
+export function difettoTokenGitHub(incollato: string): string | null {
+  const token = incollato.replace(/\x1b\[20[01]~/g, "").trim();
+  if (!token) return `Non è arrivato niente. ${INCOLLA} Poi premi Invio una volta.`;
+  if (/[\x00-\x1f\x7f]/.test(token)) return `Non è arrivato il token ma un tasto: di solito è Ctrl+V. ${INCOLLA}`;
+  if (/\s/.test(token)) return "Il token ha uno spazio in mezzo: copialo di nuovo col tasto per copiare accanto al token, su GitHub.";
+  if (/^(github_pat_[A-Za-z0-9_]{30,}|gh[pousr]_[A-Za-z0-9]{30,})$/.test(token)) return null;
+  return `Quello che è arrivato (${token.length} caratteri) non è un token di GitHub: il token comincia con «github_pat_» ed è lungo più di 80 caratteri. Copialo col tasto per copiare accanto al token, appena creato. ${INCOLLA}`;
+}
+
 async function preparaGitHub(argomento: string | undefined): Promise<void> {
   const repo = repoDa(argomento ?? "");
   if (!repo) throw new Error("Scrivi anche il repository del sito, così: «bun run sito github nome-utente/nome-repository».");
   const incollato = await chiediNascosto("Incolla qui il token di GitHub e premi Invio (mentre incolli non compare niente): ");
   if (incollato === null) throw new Error(`Questo terminale non mi lascia nascondere quello che scrivi: metti il token a mano in ${fileSegretiSito()}, nel campo github_token.`);
+  const difetto = difettoTokenGitHub(incollato);
+  if (difetto) throw new Error(`Non ho salvato niente. ${difetto}`);
   const token = incollato.replace(/\x1b\[20[01]~/g, "").trim();
-  if (!token || /\s/.test(token)) throw new Error("Non ho salvato niente: il token è vuoto o ha uno spazio in mezzo. Copialo di nuovo da GitHub e rilancia.");
   const g = gitHub(repo, token);
   const { privato } = await g.repository();
   salvaNeiSegreti({ repo, github_token: token });
@@ -605,7 +621,10 @@ async function preparaBot(): Promise<void> {
   const incollato = await chiediNascosto("Incolla qui il token del bot del sito, quello di BotFather, e premi Invio (non compare niente): ");
   if (incollato === null) throw new Error(`Questo terminale non mi lascia nascondere quello che scrivi: metti il token a mano in ${fileSegretiSito()}, nel campo telegram_token.`);
   const token = incollato.replace(/\x1b\[20[01]~/g, "").trim();
-  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) throw new Error("Non ho salvato niente: non ha la forma di un token di BotFather (un numero, i due punti, poi lettere e cifre attaccate).");
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) {
+    const tasto = /[\x00-\x1f\x7f]/.test(token) ? ` ${INCOLLA}` : "";
+    throw new Error(`Non ho salvato niente: non ha la forma di un token di BotFather (un numero, i due punti, poi lettere e cifre attaccate).${tasto}`);
+  }
   const chiama = trasportoVero(token);
   let bot: string;
   try {
