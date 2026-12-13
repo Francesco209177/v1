@@ -24,6 +24,7 @@
     "accendi": "bun run src/servizio.ts accendi",
     "spegni": "bun run src/servizio.ts spegni",
     "stato": "bun run src/servizio.ts stato",
-    "prove": "bun run src/prove.ts"
+    "prove": "bun run src/prove.ts",
+    "sito": "bun run src/sito.ts"
   }
 }

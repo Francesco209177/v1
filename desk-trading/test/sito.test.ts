@@ -1,0 +1,395 @@
+// Il sito dei risultati: i dati vanno su GitHub chiusi a chiave e si aprono solo con un codice vivo, chiesto al bot.
+import { describe, expect, test } from "bun:test";
+import { chmodSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { OrologioFinto } from "../src/orologio.ts";
+import type { EssenzialeDesk, StatisticheGiorno } from "../src/piattaforma.ts";
+import {
+  aggiornaPagina,
+  aspettaChat,
+  type Busta,
+  chiudiInBusta,
+  type Codice,
+  codiciValidi,
+  ErroreGitHub,
+  gitHub,
+  type GitHub,
+  improntaGit,
+  indirizzoDi,
+  leggiComando,
+  leggiSegretiSito,
+  LINK_AL_MASSIMO,
+  riassuntoDa,
+  repoDa,
+  salvaCodici,
+  salvaNeiSegreti,
+  Sito,
+  testoPagina,
+  testoUnitaSito,
+} from "../src/sito.ts";
+import { Telegram } from "../src/telegram.ts";
+import { cartellaNuova } from "./aiuti.ts";
+
+const MINUTO = 60_000;
+const INIZIO = Date.UTC(2026, 11, 14, 14, 0);
+const PAGINA = readFileSync(join(import.meta.dir, "..", "src", "sito.html"), "utf8");
+
+/** La funzione con cui la pagina apre la busta, presa dalla pagina stessa: si prova quella che girerà nel browser. */
+const apri = new Function(`${PAGINA.split("// apri:inizio")[1]!.split("// apri:fine")[0]}; return apri;`)() as (busta: Busta, codice: string) => Promise<{ dati: any; fino: number } | null>;
+
+const codiceDalTesto = (testo: string) => /#([A-Za-z0-9_-]{22})/.exec(testo)?.[1] ?? null;
+
+function essenziale(id: string, oltre: Partial<EssenzialeDesk> = {}): EssenzialeDesk {
+  return {
+    id,
+    nome: id === "nasdaq" ? "Nasdaq" : "Milano",
+    valuta: id === "nasdaq" ? "$" : "€",
+    mercato: { aperto: true, perche: "chiude alle 17:30" },
+    oggi: "2026-12-14",
+    giorno: "2026-12-14",
+    ambito: "automatica",
+    avviso: { tipo: "vivo", testo: "Al lavoro" },
+    ultimoPrezzo: INIZIO,
+    capitale: 1000,
+    patrimonio: 1003.5,
+    risultato: { totale: 3.5, incassato: 2, inCorso: 1.5 },
+    chiuse: 2,
+    vinte: 1,
+    posizioni: [{ titolo: "ENI.MI", verso: "long", quantita: 10, carico: 14.2, prezzo: 14.35, t: INIZIO, risultato: 1.5, percento: 1.06, stop: 13.9, obiettivo: null, dalle: INIZIO - 30 * MINUTO }],
+    operazioni: [{ titolo: "ISP.MI", verso: "short", quantita: 100, entrata: 5.1, dalle: INIZIO - 90 * MINUTO, uscita: 5.08, alle: INIZIO - 20 * MINUTO, risultato: 2, motivo: "stop" }],
+    curva: [
+      [INIZIO - 60 * MINUTO, 0],
+      [INIZIO, 3.5],
+    ],
+    chiusura: { acceso: true, chiesta: null },
+    ...oltre,
+  };
+}
+
+const giornata = (giorno: string, risultato: number, chiuse: number, vinte: number) => ({ giorno, risultato, chiuse, vinte }) as StatisticheGiorno;
+
+function riassuntoFinto() {
+  return riassuntoDa({ ora: INIZIO, desk: [essenziale("milano"), essenziale("nasdaq")] }, { desk: [{ id: "milano", giornate: [giornata("2026-12-11", -1.25, 3, 1), giornata("2026-12-14", 2, 2, 1)] }, { id: "nasdaq", giornate: [] }] });
+}
+
+/** Un banco: il bot finto, GitHub finto, i file in una cartella nuova e un orologio che si sposta a mano. */
+function banco(oltre: { fallisce?: () => boolean } = {}) {
+  const cartella = cartellaNuova();
+  const fileCodici = join(cartella, "codici.json");
+  const mandati: string[] = [];
+  const pubblicate: Busta[] = [];
+  let adesso = INIZIO;
+  let byte = 0;
+  const telegram = new Telegram(
+    async (metodo, p) => {
+      if (metodo === "sendMessage") mandati.push(String(p.text));
+      return { message_id: mandati.length };
+    },
+    "42",
+    new OrologioFinto(INIZIO),
+  );
+  const sito = new Sito({
+    telegram,
+    porta: {
+      async pubblica(contenuto) {
+        if (oltre.fallisce?.()) throw new ErroreGitHub("GitHub non è raggiungibile");
+        pubblicate.push(JSON.parse(contenuto));
+      },
+    },
+    riassunto: riassuntoFinto,
+    fileCodici,
+    indirizzo: "https://utente.github.io/risultati/",
+    adesso: () => adesso,
+    fuso: "Europe/Rome",
+    // codici diversi a ogni richiesta, ma ripetibili
+    casuale: (n) => new Uint8Array(n).fill(++byte),
+  });
+  return { sito, mandati, pubblicate, fileCodici, cartella, avanza: (ms: number) => (adesso += ms), ultima: () => pubblicate.at(-1)! };
+}
+
+describe("La busta", () => {
+  test("si apre solo col codice giusto, e dentro c'è il riassunto e la sua scadenza", async () => {
+    const dati = riassuntoFinto();
+    const codici: Codice[] = [
+      { codice: "A".repeat(22), fino: INIZIO + 30 * MINUTO, creato: INIZIO },
+      { codice: "b".repeat(22), fino: INIZIO + 60 * MINUTO, creato: INIZIO },
+    ];
+    const busta = await chiudiInBusta(dati, codici, INIZIO);
+    expect(JSON.stringify(busta)).not.toContain("ENI.MI");
+    expect(await apri(busta, "A".repeat(22))).toEqual({ dati, fino: INIZIO + 30 * MINUTO });
+    expect((await apri(busta, "b".repeat(22)))?.fino).toBe(INIZIO + 60 * MINUTO);
+    expect(await apri(busta, "C".repeat(22))).toBeNull();
+    // ogni volta una chiave nuova: la stessa busta rifatta non somiglia alla prima
+    const di_nuovo = await chiudiInBusta(dati, codici, INIZIO);
+    expect(di_nuovo.dati).not.toBe(busta.dati);
+  });
+
+  test("senza codici aperti non porta dati: è vuota", async () => {
+    const busta = await chiudiInBusta(riassuntoFinto(), [], INIZIO);
+    expect(busta).toEqual({ v: 1, pubblicato: INIZIO, chiavi: [], iv: null, dati: null });
+    expect(await apri(busta, "A".repeat(22))).toBeNull();
+  });
+});
+
+describe("Il riassunto", () => {
+  test("i conti ci sono; il tasto per chiudere e gli ultimi prezzi della fonte no", () => {
+    const r = riassuntoFinto();
+    const m = r.desk[0]!;
+    expect(m.risultato).toEqual({ totale: 3.5, incassato: 2, inCorso: 1.5 });
+    expect(m.posizioni[0]).toMatchObject({ titolo: "ENI.MI", carico: 14.2, risultato: 1.5, percento: 1.06 });
+    expect("prezzo" in m.posizioni[0]!).toBe(false);
+    expect("t" in m.posizioni[0]!).toBe(false);
+    expect("chiusura" in m).toBe(false);
+    expect("ultimoPrezzo" in m).toBe(false);
+    expect(JSON.stringify(r)).not.toContain("14.35");
+    // le giornate dalla più recente; tutta la prova: l'incassato di ogni giornata più quello che fanno le aperte
+    expect(m.giornate.map((g) => g.giorno)).toEqual(["2026-12-14", "2026-12-11"]);
+    expect(m.tutta).toEqual({ giornate: 2, risultato: 2.25, chiuse: 5, vinte: 2 });
+    expect(r.desk[1]!.tutta).toEqual({ giornate: 0, risultato: 1.5, chiuse: 0, vinte: 0 });
+  });
+});
+
+describe("Il bot del sito", () => {
+  test("capisce i comandi, anche scritti alla buona", () => {
+    expect(leggiComando("/codice")).toEqual({ tipo: "codice", minuti: 30 });
+    expect(leggiComando("codice")).toEqual({ tipo: "codice", minuti: 30 });
+    expect(leggiComando("/codice 60")).toEqual({ tipo: "codice", minuti: 60 });
+    expect(leggiComando("/codice@IlMioBot 5")).toEqual({ tipo: "codice", minuti: 5 });
+    expect(leggiComando("/codice 2h")).toEqual({ tipo: "codice", minuti: 120 });
+    expect(leggiComando("/codice 99999")).toEqual({ tipo: "codice", minuti: 24 * 60 });
+    expect(leggiComando("/basta")).toEqual({ tipo: "basta" });
+    expect(leggiComando("/stato")).toEqual({ tipo: "stato" });
+    expect(leggiComando("/start")).toEqual({ tipo: "aiuto", capito: true });
+    expect(leggiComando("ciao")).toEqual({ tipo: "aiuto", capito: false });
+  });
+
+  test("/codice: un link nuovo che apre il sito, con l'ora in cui muore", async () => {
+    const b = banco();
+    await b.sito.comando("/codice");
+    expect(b.mandati).toHaveLength(1);
+    expect(b.mandati[0]).toContain("vale fino alle 15:30 (30 minuti)");
+    expect(b.mandati[0]).toContain("https://utente.github.io/risultati/#");
+    const codice = codiceDalTesto(b.mandati[0]!)!;
+    const aperta = await apri(b.ultima(), codice);
+    expect(aperta?.fino).toBe(INIZIO + 30 * MINUTO);
+    expect(aperta?.dati.desk[0].nome).toBe("Milano");
+    // il codice sta in un file leggibile solo da me
+    expect(statSync(b.fileCodici).mode & 0o777).toBe(0o600);
+
+    await b.sito.comando("/codice 2h");
+    const secondo = codiceDalTesto(b.mandati[1]!)!;
+    expect(secondo).not.toBe(codice);
+    expect(b.mandati[1]).toContain("(2 ore)");
+    // tutti e due aprono la busta nuova
+    expect(await apri(b.ultima(), codice)).not.toBeNull();
+    expect(await apri(b.ultima(), secondo)).not.toBeNull();
+  });
+
+  test("un link scaduto non apre quello che si pubblica dopo; quando muore l'ultimo resta la busta vuota", async () => {
+    const b = banco();
+    await b.sito.comando("/codice 5");
+    const codice = codiceDalTesto(b.mandati[0]!)!;
+    const quante = b.pubblicate.length;
+    b.avanza(MINUTO);
+    await b.sito.giro();
+    expect(b.pubblicate).toHaveLength(quante); // niente di nuovo prima dei due minuti
+    b.avanza(MINUTO);
+    await b.sito.giro();
+    expect(b.pubblicate).toHaveLength(quante + 1);
+    expect(await apri(b.ultima(), codice)).not.toBeNull();
+    b.avanza(3 * MINUTO);
+    await b.sito.giro();
+    expect(b.ultima().chiavi).toEqual([]);
+    expect(b.ultima().dati).toBeNull();
+    expect(await apri(b.ultima(), codice)).toBeNull();
+    // senza link aperti non si pubblica più niente
+    const dopo = b.pubblicate.length;
+    b.avanza(10 * MINUTO);
+    await b.sito.giro();
+    expect(b.pubblicate).toHaveLength(dopo);
+  });
+
+  test("/basta chiude subito tutti i link", async () => {
+    const b = banco();
+    await b.sito.comando("/codice");
+    await b.sito.comando("/codice 60");
+    await b.sito.comando("/basta");
+    expect(b.mandati.at(-1)).toContain("Chiusi 2 link");
+    expect(b.ultima().chiavi).toEqual([]);
+    expect(codiciValidi(INIZIO, b.fileCodici)).toEqual([]);
+    await b.sito.comando("/stato");
+    expect(b.mandati.at(-1)).toContain("Nessun link aperto");
+  });
+
+  test("i link chiusi dal PC («bun run sito basta») spariscono al giro dopo", async () => {
+    const b = banco();
+    await b.sito.comando("/codice");
+    salvaCodici([], b.fileCodici);
+    await b.sito.giro();
+    expect(b.ultima().chiavi).toEqual([]);
+  });
+
+  test("oltre dieci link aperti non ne apre altri", async () => {
+    const b = banco();
+    for (let i = 0; i < LINK_AL_MASSIMO; i++) await b.sito.comando("/codice");
+    await b.sito.comando("/codice");
+    expect(b.mandati.at(-1)).toContain(`Ci sono già ${LINK_AL_MASSIMO} link aperti`);
+    expect(codiciValidi(INIZIO, b.fileCodici)).toHaveLength(LINK_AL_MASSIMO);
+  });
+
+  test("se GitHub non risponde lo dice una volta sola, e quando torna lo dice", async () => {
+    let giu = true;
+    const b = banco({ fallisce: () => giu });
+    await b.sito.comando("/codice");
+    expect(b.mandati[0]).toContain("GitHub adesso non risponde");
+    for (let i = 0; i < 4; i++) {
+      b.avanza(30_000);
+      await b.sito.giro();
+    }
+    const avvisi = b.mandati.filter((m) => m.startsWith("⚠️ Il sito non si aggiorna"));
+    expect(avvisi).toEqual(["⚠️ Il sito non si aggiorna: GitHub non è raggiungibile. Riprovo da solo ogni 30 secondi."]);
+    giu = false;
+    b.avanza(30_000);
+    await b.sito.giro();
+    expect(b.mandati.at(-1)).toBe("✅ Il sito si aggiorna di nuovo.");
+    expect(await apri(b.ultima(), codiceDalTesto(b.mandati[0]!)!)).not.toBeNull();
+  });
+
+  test("appena acceso pubblica la busta vuota una volta: un link di prima di spegnerlo che è scaduto non resta aperto", async () => {
+    const b = banco();
+    salvaCodici([{ codice: "A".repeat(22), fino: INIZIO - MINUTO, creato: INIZIO - 31 * MINUTO }], b.fileCodici);
+    await b.sito.giro();
+    expect(b.pubblicate).toHaveLength(1);
+    expect(b.ultima().chiavi).toEqual([]);
+    await b.sito.giro();
+    expect(b.pubblicate).toHaveLength(1);
+  });
+
+  test("dei codici salvati conta solo quello che ha la forma giusta ed è vivo", () => {
+    const cartella = cartellaNuova();
+    const file = join(cartella, "codici.json");
+    writeFileSync(file, JSON.stringify([{ codice: "corto", fino: INIZIO + MINUTO, creato: INIZIO }, { codice: "A".repeat(22), fino: INIZIO + MINUTO, creato: INIZIO }, { codice: "B".repeat(22), fino: INIZIO - 1, creato: INIZIO }, null]));
+    expect(codiciValidi(INIZIO, file).map((c) => c.codice)).toEqual(["A".repeat(22)]);
+    writeFileSync(file, "rovinato");
+    expect(codiciValidi(INIZIO, file)).toEqual([]);
+    expect(codiciValidi(INIZIO, join(cartella, "manca.json"))).toEqual([]);
+  });
+
+  test("la chat: prende l'ultima chat privata e segna i messaggi come letti", async () => {
+    const chiamate: [string, Record<string, unknown>][] = [];
+    const chiama = async (metodo: string, p: Record<string, unknown>) => {
+      chiamate.push([metodo, p]);
+      return p.offset ? [] : [{ update_id: 7, message: { chat: { id: 111, type: "private" } } }, { update_id: 8, message: { chat: { id: -5, type: "group" } } }];
+    };
+    expect(await aspettaChat(chiama, 1)).toBe("111");
+    expect(chiamate.at(-1)).toEqual(["getUpdates", { offset: 8, timeout: 0 }]);
+    expect(await aspettaChat(async () => [], 1)).toBeNull();
+  });
+});
+
+describe("GitHub", () => {
+  function finto(risposte: Record<string, { stato: number; corpo?: unknown }> = {}) {
+    const chiamate: { metodo: string; indirizzo: string; corpo: any; token: string }[] = [];
+    const chiama = async (indirizzo: string, init: RequestInit) => {
+      const metodo = String(init.method);
+      chiamate.push({ metodo, indirizzo, corpo: init.body ? JSON.parse(String(init.body)) : null, token: String((init.headers as Record<string, string>).authorization) });
+      const chiave = `${metodo} ${indirizzo.replace("https://api.github.com/repos/utente/risultati", "")}`;
+      const r = risposte[chiave] ?? { stato: 200, corpo: { sha: `sha-${chiamate.length}` } };
+      return new Response(JSON.stringify(r.corpo ?? {}), { status: r.stato });
+    };
+    return { chiamate, g: gitHub("utente/risultati", "il-token-segreto", chiama) };
+  }
+
+  test("pubblica: un passo senza genitori che prende il posto del ramo «dati»", async () => {
+    const { chiamate, g } = finto();
+    await g.pubblica('{"v":1}');
+    expect(chiamate.map((c) => `${c.metodo} ${c.indirizzo.split("/risultati")[1]}`)).toEqual(["POST /git/trees", "POST /git/commits", "PATCH /git/refs/heads/dati"]);
+    expect(chiamate[0]!.corpo.tree).toEqual([{ path: "dati.json", mode: "100644", type: "blob", content: '{"v":1}' }]);
+    expect(chiamate[1]!.corpo).toMatchObject({ tree: "sha-1", parents: [] });
+    expect(chiamate[2]!.corpo).toEqual({ sha: "sha-2", force: true });
+    expect(chiamate[0]!.token).toBe("Bearer il-token-segreto");
+  });
+
+  test("la prima volta il ramo «dati» non c'è: lo crea", async () => {
+    const { chiamate, g } = finto({ "PATCH /git/refs/heads/dati": { stato: 422, corpo: { message: "Reference does not exist" } } });
+    await g.pubblica("{}");
+    expect(chiamate.at(-1)).toMatchObject({ metodo: "POST", corpo: { ref: "refs/heads/dati", sha: "sha-2" } });
+  });
+
+  test("gli errori si spiegano in parole, e il token non compare mai", async () => {
+    for (const [stato, attesa] of [
+      [401, "GitHub non riconosce il token"],
+      [404, "Contents: Read and write"],
+      [409, "è vuoto"],
+    ] as const) {
+      const { g } = finto({ "POST /git/trees": { stato, corpo: { message: "x" } } });
+      const errore = await g.pubblica("{}").catch((e) => e as ErroreGitHub);
+      expect(errore).toBeInstanceOf(ErroreGitHub);
+      expect((errore as ErroreGitHub).message).toContain(attesa);
+      expect((errore as ErroreGitHub).message).not.toContain("il-token-segreto");
+    }
+    const giu = gitHub("utente/risultati", "il-token-segreto", async () => {
+      throw new Error("https://api.github.com con il-token-segreto");
+    });
+    expect((await giu.pubblica("{}").catch((e) => e as Error)).message).toBe("GitHub non è raggiungibile");
+  });
+
+  test("la pagina: col nome del repository dentro, e riscritta solo se è cambiata", async () => {
+    const pagina = testoPagina("utente/risultati");
+    expect(pagina).toContain('const REPO = "utente/risultati";');
+    expect(pagina).not.toContain("__REPO__");
+    expect(() => testoPagina('x/y"; alert(1); "')).toThrow();
+    // la stessa impronta di «git hash-object»
+    expect(improntaGit("hello\n")).toBe("ce013625030ba8dba906f756967f9e9ca394464a");
+
+    const scritte: [string, string, string | null][] = [];
+    const g = (impronta: string | null): GitHub => ({
+      pubblica: async () => {},
+      repository: async () => ({ privato: false }),
+      impronta: async () => impronta,
+      scrivi: async (percorso, contenuto, sha) => {
+        scritte.push([percorso, contenuto, sha]);
+      },
+    });
+    expect(await aggiornaPagina(g(improntaGit(pagina)), "utente/risultati")).toBe(false);
+    expect(await aggiornaPagina(g("vecchia"), "utente/risultati")).toBe(true);
+    expect(await aggiornaPagina(g(null), "utente/risultati")).toBe(true);
+    expect(scritte.map(([p, , sha]) => [p, sha])).toEqual([
+      ["index.html", "vecchia"],
+      ["index.html", null],
+    ]);
+  });
+});
+
+describe("Il repository, i segreti e il servizio", () => {
+  test("il repository si scrive come si vuole; l'indirizzo è quello di GitHub Pages", () => {
+    expect(repoDa("utente/risultati")).toBe("utente/risultati");
+    expect(repoDa("https://github.com/Utente/risultati.git")).toBe("Utente/risultati");
+    expect(repoDa("solo-un-nome")).toBeNull();
+    expect(repoDa("a/b c")).toBeNull();
+    expect(indirizzoDi("Utente/risultati")).toBe("https://utente.github.io/risultati/");
+    expect(indirizzoDi("Utente/utente.github.io")).toBe("https://utente.github.io/");
+  });
+
+  test("i segreti: un campo alla volta, leggibili solo da me; se manca qualcosa dice quale comando lo mette", () => {
+    const file = join(cartellaNuova(), "sito", "segreti.json");
+    expect(() => leggiSegretiSito(file)).toThrow("bun run sito github");
+    salvaNeiSegreti({ repo: "utente/risultati", github_token: "gh" }, file);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(() => leggiSegretiSito(file)).toThrow("bun run sito bot");
+    salvaNeiSegreti({ telegram_token: "1:abc" }, file);
+    expect(() => leggiSegretiSito(file)).toThrow("scrivigli una parola");
+    salvaNeiSegreti({ telegram_chat_id: "42" }, file);
+    expect(leggiSegretiSito(file)).toEqual({ telegram: "1:abc", chat: "42", github: "gh", repo: "utente/risultati", indirizzo: "https://utente.github.io/risultati/" });
+    chmodSync(file, 0o644);
+    expect(() => leggiSegretiSito(file)).toThrow("chmod 600");
+  });
+
+  test("il servizio lancia il sito, riprova per sempre e non porta segreti", () => {
+    const testo = testoUnitaSito({ bun: "/home/io/.bun/bin/bun", progetto: "/home/io/desk-trading", dove: () => null, ambiente: { DESK_SITO_HOME: "/altrove", HOME: "/home/io" } });
+    expect(testo).toContain('ExecStart="/home/io/.bun/bin/bun" run src/sito.ts\n');
+    expect(testo).toContain("StartLimitIntervalSec=0\n");
+    expect(testo).toContain('Environment="DESK_SITO_HOME=/altrove"');
+    expect(testo.toLowerCase()).not.toContain("token");
+  });
+});

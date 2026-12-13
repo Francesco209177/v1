@@ -1,0 +1,728 @@
+// Il sito dei risultati: il PC pubblica su GitHub un riassunto delle due prove, chiuso a chiave. Si apre solo con un
+// codice che chiedi al bot del sito su Telegram: ogni richiesta ne fa uno nuovo, che vale per poco e poi muore.
+//
+//   bun run sito github <utente/repository>   il repository del sito e il token per scriverci (una volta sola)
+//   bun run sito bot                          il bot di Telegram del sito (una volta sola)
+//   bun run sito                              acceso in questo terminale (Ctrl-C per spegnere)
+//   bun run sito accendi | spegni | stato | riavvia    come servizio, parte da solo a ogni avvio del PC
+//   bun run sito basta                        chiude subito tutti i link aperti
+//
+// Il sito legge e basta: niente ordini, niente conti. Sopra ci sono solo i conti delle prove (risultato, posizioni,
+// operazioni), cifrati: le candele e i prezzi della fonte restano sul PC.
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { OrologioVero, oraLocale } from "./orologio.ts";
+import { dirProgetto } from "./percorsi.ts";
+import { type EssenzialeDesk, type OperazioneEssenziale, type PanoramicaDesk, Piattaforma, type PosizioneEssenziale } from "./piattaforma.ts";
+import { chiediNascosto } from "./segreti.ts";
+import { fileUnita, percorsoServizio, type Sistema, sc, sistemaVero, testoServizio, variabiliServizio } from "./servizio.ts";
+import { ErroreTelegram, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
+import { prendiLucchetto } from "./vivo.ts";
+
+const MINUTO = 60_000;
+/** Un link vale mezz'ora, se non dici altro: «/codice 60» lo fa valere un'ora. */
+export const MINUTI_DI_SOLITO = 30;
+export const MINUTI_AL_MASSIMO = 24 * 60;
+/** Oltre, il bot non ne apre altri: prima si chiudono con /basta. */
+export const LINK_AL_MASSIMO = 10;
+/** Con un link aperto il sito si aggiorna ogni due minuti; la pagina guarda con lo stesso passo. */
+export const OGNI_MS = 2 * MINUTO;
+/** Il giro che controlla scadenze e aggiornamenti. */
+const GIRO_MS = 30_000;
+/** Dopo tante pubblicazioni fallite di fila, il bot te lo dice (una volta). */
+const FALLITE_PER_AVVISARE = 3;
+const QUANTE_OPERAZIONI = 40;
+const QUANTE_GIORNATE = 10;
+
+// ───────────────────────────── i file del sito
+
+export const casaSito = (ambiente: Record<string, string | undefined> = process.env) => ambiente.DESK_SITO_HOME || join(ambiente.HOME || homedir(), ".desk-trading-sito");
+export const fileSegretiSito = (casa = casaSito()) => join(casa, "segreti.json");
+export const fileCodici = (casa = casaSito()) => join(casa, "codici.json");
+export const fileLucchettoSito = (casa = casaSito()) => join(casa, "sito.lock");
+
+interface FileSegretiSito {
+  telegram_token?: string;
+  telegram_chat_id?: string;
+  github_token?: string;
+  /** utente/repository */
+  repo?: string;
+  /** solo se il sito sta a un indirizzo diverso da quello solito di GitHub Pages */
+  indirizzo?: string;
+}
+
+export interface SegretiSito {
+  telegram: string;
+  chat: string;
+  github: string;
+  repo: string;
+  indirizzo: string;
+}
+
+function scriviPrivato(file: string, testo: string): void {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, testo, { mode: 0o600 });
+  chmodSync(file, 0o600);
+}
+
+function leggiFile(file: string): FileSegretiSito {
+  if (!existsSync(file)) return {};
+  if (statSync(file).mode & 0o077) throw new Error(`${file} è leggibile da altri: sistemalo con «chmod 600 ${file}».`);
+  try {
+    const x: unknown = JSON.parse(readFileSync(file, "utf8"));
+    return x && typeof x === "object" ? (x as FileSegretiSito) : {};
+  } catch {
+    throw new Error(`${file} si è rovinato: non è più un JSON valido. Cancellalo e rifai «bun run sito github …» e «bun run sito bot».`);
+  }
+}
+
+/** Aggiunge o cambia dei campi senza toccare gli altri. Il file resta leggibile solo da te. */
+export function salvaNeiSegreti(campi: FileSegretiSito, file = fileSegretiSito()): void {
+  scriviPrivato(file, `${JSON.stringify({ ...leggiFile(file), ...campi }, null, 2)}\n`);
+}
+
+const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+
+/** «utente/repository», anche se incolli l'indirizzo intero. null se non ha quella forma. */
+export function repoDa(testo: string): string | null {
+  const pulito = testo
+    .trim()
+    .replace(/^https?:\/\/(www\.)?github\.com\//i, "")
+    .replace(/\.git$/i, "")
+    .replace(/\/+$/, "");
+  return REPO.test(pulito) ? pulito : null;
+}
+
+/** L'indirizzo di GitHub Pages di quel repository. */
+export function indirizzoDi(repo: string): string {
+  const [utente, nome] = repo.split("/") as [string, string];
+  const dominio = `${utente.toLowerCase()}.github.io`;
+  return nome.toLowerCase() === dominio ? `https://${dominio}/` : `https://${dominio}/${nome}/`;
+}
+
+/** Quello che serve per accendere il sito. Se manca qualcosa dice quale comando lo mette, senza mostrare niente. */
+export function leggiSegretiSito(file = fileSegretiSito()): SegretiSito {
+  if (!existsSync(file)) throw new Error("Il sito non è ancora preparato: prima «bun run sito github utente/repository», poi «bun run sito bot».");
+  const s = leggiFile(file);
+  const repo = repoDa(String(s.repo ?? ""));
+  const github = String(s.github_token ?? "").trim();
+  if (!repo || !github) throw new Error("Manca il repository del sito o il suo token: «bun run sito github utente/repository».");
+  const telegram = String(s.telegram_token ?? "").trim();
+  if (!telegram) throw new Error("Manca il bot del sito: «bun run sito bot».");
+  const chat = String(s.telegram_chat_id ?? "").trim();
+  if (!chat) throw new Error("Il bot del sito non sa ancora qual è la tua chat: «bun run sito bot», e scrivigli una parola mentre aspetta.");
+  const indirizzo = String(s.indirizzo ?? "").trim() || indirizzoDi(repo);
+  return { telegram, chat, github, repo, indirizzo: indirizzo.endsWith("/") ? indirizzo : `${indirizzo}/` };
+}
+
+// ───────────────────────────── i codici
+
+export interface Codice {
+  codice: string;
+  /** fino a quando vale, in millisecondi */
+  fino: number;
+  creato: number;
+}
+
+/** 16 byte a caso: 22 lettere. Nessuno li indovina, neanche provando per anni. */
+export const CODICE = /^[A-Za-z0-9_-]{22}$/;
+
+export function nuovoCodice(casuale: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
+  return Buffer.from(casuale(16)).toString("base64url");
+}
+
+/** I codici salvati; quelli rovinati o scaduti non contano. */
+export function codiciValidi(adesso: number, file = fileCodici()): Codice[] {
+  let lista: unknown = [];
+  try {
+    lista = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(lista)) return [];
+  return lista.filter((c): c is Codice => c && typeof c.codice === "string" && CODICE.test(c.codice) && Number.isFinite(c.fino) && Number.isFinite(c.creato) && c.fino > adesso);
+}
+
+export function salvaCodici(lista: Codice[], file = fileCodici()): void {
+  scriviPrivato(file, `${JSON.stringify(lista)}\n`);
+}
+
+// ───────────────────────────── la busta
+
+/**
+ * Quello che va su GitHub. I dati sono cifrati con una chiave nuova a ogni pubblicazione; quella chiave è chiusa una
+ * volta per ogni codice aperto. Chi ha un codice apre la sua copia della chiave e legge; un codice scaduto non ha più
+ * la sua copia, e non legge niente di quello che si pubblica dopo.
+ */
+export interface Busta {
+  v: 1;
+  pubblicato: number;
+  chiavi: { sale: string; iv: string; dentro: string }[];
+  iv: string | null;
+  dati: string | null;
+}
+
+const INFO = new TextEncoder().encode("desk-sito/1");
+const b64 = (u: Uint8Array | ArrayBuffer) => Buffer.from(u instanceof ArrayBuffer ? new Uint8Array(u) : u).toString("base64");
+const aCaso = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+
+async function chiaveDelCodice(codice: string, sale: Uint8Array): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey("raw", Buffer.from(codice, "base64url"), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: sale, info: INFO }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+}
+
+export async function chiudiInBusta(dati: unknown, codici: Codice[], pubblicato: number): Promise<Busta> {
+  if (!codici.length) return { v: 1, pubblicato, chiavi: [], iv: null, dati: null };
+  const grezza = aCaso(32);
+  const chiave = await crypto.subtle.importKey("raw", grezza, "AES-GCM", false, ["encrypt"]);
+  const iv = aCaso(12);
+  const cifrati = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, chiave, new TextEncoder().encode(JSON.stringify(dati)));
+  const chiavi: Busta["chiavi"] = [];
+  for (const c of codici) {
+    const sale = aCaso(16);
+    const ivc = aCaso(12);
+    const dentro = await crypto.subtle.encrypt({ name: "AES-GCM", iv: ivc }, await chiaveDelCodice(c.codice, sale), new TextEncoder().encode(JSON.stringify({ k: b64(grezza), fino: c.fino })));
+    chiavi.push({ sale: b64(sale), iv: b64(ivc), dentro: b64(dentro) });
+  }
+  return { v: 1, pubblicato, chiavi, iv: b64(iv), dati: b64(cifrati) };
+}
+
+// ───────────────────────────── il riassunto
+
+export interface GiornoSito {
+  giorno: string;
+  risultato: number;
+  chiuse: number;
+  vinte: number;
+}
+
+export type PosizioneSito = Omit<PosizioneEssenziale, "prezzo" | "t">;
+
+export interface DeskSito extends Omit<EssenzialeDesk, "chiusura" | "posizioni" | "ultimoPrezzo"> {
+  posizioni: PosizioneSito[];
+  /** le ultime giornate registrate, dalla più recente: quello che si è incassato */
+  giornate: GiornoSito[];
+  /** dall'inizio della prova: l'incassato di tutte le giornate più quello che fanno adesso le aperte */
+  tutta: { giornate: number; risultato: number; chiuse: number; vinte: number };
+}
+
+export interface RiassuntoSito {
+  ora: number;
+  desk: DeskSito[];
+}
+
+const cent = (x: number) => Math.round(x * 100) / 100;
+
+/**
+ * Dalla pagina del telefono, quello che va sul sito: i conti sì, il tasto per chiudere no (il sito non manda niente al
+ * desk), e nemmeno l'ultimo prezzo dei titoli, che è della fonte.
+ */
+export function riassuntoDa(essenziale: { ora: number; desk: EssenzialeDesk[] }, panoramica: { desk: Pick<PanoramicaDesk, "id" | "giornate">[] }): RiassuntoSito {
+  return {
+    ora: essenziale.ora,
+    desk: essenziale.desk.map((d): DeskSito => {
+      const { chiusura: _c, ultimoPrezzo: _u, posizioni, operazioni, ...resto } = d;
+      const giornate = panoramica.desk.find((p) => p.id === d.id)?.giornate ?? [];
+      return {
+        ...resto,
+        posizioni: posizioni.map(({ prezzo: _p, t: _t, ...p }) => p),
+        operazioni: operazioni.slice(0, QUANTE_OPERAZIONI) as OperazioneEssenziale[],
+        giornate: giornate
+          .slice(-QUANTE_GIORNATE)
+          .reverse()
+          .map((g) => ({ giorno: g.giorno, risultato: cent(g.risultato), chiuse: g.chiuse, vinte: g.vinte })),
+        tutta: {
+          giornate: giornate.length,
+          risultato: cent(giornate.reduce((s, g) => s + g.risultato, 0) + (d.giorno ? d.risultato.inCorso : 0)),
+          chiuse: giornate.reduce((s, g) => s + g.chiuse, 0),
+          vinte: giornate.reduce((s, g) => s + g.vinte, 0),
+        },
+      };
+    }),
+  };
+}
+
+// ───────────────────────────── GitHub
+
+export class ErroreGitHub extends Error {
+  constructor(
+    messaggio: string,
+    public stato = 0,
+  ) {
+    super(messaggio);
+  }
+}
+
+export type Chiamata = (indirizzo: string, init: RequestInit) => Promise<Response>;
+
+/** Cosa vuol dire una risposta di GitHub, in parole: mai il token. */
+function spiega(stato: number, messaggio: string, repo: string): string {
+  if (stato === 401) return "GitHub non riconosce il token: è scaduto o copiato male. Fanne uno nuovo e salvalo con «bun run sito github».";
+  if ((stato === 403 || stato === 429) && /rate limit|abuse/i.test(messaggio)) return "GitHub chiede di rallentare: riprovo tra poco.";
+  if (stato === 403 || stato === 404) return `il token non può scrivere su ${repo}, o il repository non c'è: nel token serve quel repository con «Contents: Read and write».`;
+  if (stato === 409) return `il repository ${repo} è vuoto: «bun run sito github ${repo}» ci mette la pagina.`;
+  return `GitHub ha risposto ${stato}${messaggio ? `: ${messaggio.slice(0, 200)}` : ""}`;
+}
+
+export interface PortaSito {
+  /** Mette la busta sul ramo «dati», al posto di quella di prima: il ramo resta di un passo solo. */
+  pubblica(contenuto: string): Promise<void>;
+}
+
+export interface GitHub extends PortaSito {
+  repository(): Promise<{ privato: boolean }>;
+  /** l'impronta git della pagina sul ramo principale; null se non c'è */
+  impronta(percorso: string): Promise<string | null>;
+  scrivi(percorso: string, contenuto: string, impronta: string | null): Promise<void>;
+}
+
+export function gitHub(repo: string, token: string, chiama: Chiamata = fetch): GitHub {
+  const api = async (metodo: string, percorso: string, corpo?: unknown): Promise<any> => {
+    let r: Response;
+    try {
+      r = await chiama(`https://api.github.com/repos/${repo}${percorso}`, {
+        method: metodo,
+        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "desk-sito" },
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+        signal: AbortSignal.timeout(30_000),
+      });
+    } catch {
+      throw new ErroreGitHub("GitHub non è raggiungibile");
+    }
+    const x = (await r.json().catch(() => null)) as { message?: string } | null;
+    if (!r.ok) throw new ErroreGitHub(spiega(r.status, String(x?.message ?? ""), repo), r.status);
+    return x;
+  };
+  return {
+    async pubblica(contenuto) {
+      const albero = await api("POST", "/git/trees", { tree: [{ path: "dati.json", mode: "100644", type: "blob", content: contenuto }] });
+      // Senza genitori: ogni pubblicazione prende il posto della precedente, la storia non si allunga.
+      const passo = await api("POST", "/git/commits", { message: "Il riassunto, cifrato", tree: albero.sha, parents: [] });
+      try {
+        await api("PATCH", "/git/refs/heads/dati", { sha: passo.sha, force: true });
+      } catch (e) {
+        if (!(e instanceof ErroreGitHub) || e.stato !== 422) throw e;
+        await api("POST", "/git/refs", { ref: "refs/heads/dati", sha: passo.sha });
+      }
+    },
+    async repository() {
+      const x = await api("GET", "");
+      return { privato: Boolean(x?.private) };
+    },
+    async impronta(percorso) {
+      try {
+        const x = await api("GET", `/contents/${percorso}`);
+        return typeof x?.sha === "string" ? x.sha : null;
+      } catch (e) {
+        if (e instanceof ErroreGitHub && e.stato === 404) return null;
+        throw e;
+      }
+    },
+    async scrivi(percorso, contenuto, impronta) {
+      await api("PUT", `/contents/${percorso}`, { message: "La pagina del sito", content: Buffer.from(contenuto).toString("base64"), ...(impronta ? { sha: impronta } : {}) });
+    },
+  };
+}
+
+// ───────────────────────────── la pagina
+
+/** La pagina del sito, col nome del repository dentro: è lì che va a prendere la busta. */
+export function testoPagina(repo: string, sorgente = readFileSync(join(dirProgetto(), "src", "sito.html"), "utf8")): string {
+  if (!REPO.test(repo)) throw new Error("repository non valido");
+  return sorgente.replaceAll("__REPO__", repo);
+}
+
+/** L'impronta che git darebbe a quel testo: se è uguale a quella su GitHub, la pagina è già quella giusta. */
+export function improntaGit(testo: string): string {
+  const byte = Buffer.from(testo);
+  return new Bun.CryptoHasher("sha1").update(Buffer.concat([Buffer.from(`blob ${byte.length}\0`), byte])).digest("hex");
+}
+
+/** Mette la pagina sul ramo principale, se è cambiata. true se l'ha scritta adesso. */
+export async function aggiornaPagina(g: GitHub, repo: string, sorgente?: string): Promise<boolean> {
+  const pagina = testoPagina(repo, sorgente);
+  const la = await g.impronta("index.html");
+  if (la === improntaGit(pagina)) return false;
+  await g.scrivi("index.html", pagina, la);
+  return true;
+}
+
+// ───────────────────────────── il bot e il giro
+
+export type Comando = { tipo: "codice"; minuti: number } | { tipo: "basta" } | { tipo: "stato" } | { tipo: "aiuto"; capito: boolean };
+
+/** /codice, /codice 60, /codice 2h, /basta, /stato. Il resto riceve l'aiuto. */
+export function leggiComando(testo: string): Comando {
+  const t = testo.trim().toLowerCase().replace(/^\/(\w+)@\w+/, "/$1");
+  const codice = /^\/?(?:codice|link|sito)(?:\s+(\d+)\s*(m|min|minuti|h|ora|ore)?)?$/.exec(t);
+  if (codice) {
+    const n = codice[1] ? Number(codice[1]) * (/^(h|ora|ore)$/.test(codice[2] ?? "") ? 60 : 1) : MINUTI_DI_SOLITO;
+    return { tipo: "codice", minuti: Math.min(Math.max(n, 1), MINUTI_AL_MASSIMO) };
+  }
+  if (/^\/?(basta|chiudi|chiudili)$/.test(t)) return { tipo: "basta" };
+  if (/^\/?stato$/.test(t)) return { tipo: "stato" };
+  return { tipo: "aiuto", capito: /^\/?(start|aiuto|help)$/.test(t) };
+}
+
+const AIUTO = [
+  "Sono il bot del sito dei risultati. Ogni link che ti mando è nuovo e vale per poco.",
+  "",
+  `/codice — un link nuovo, che vale ${MINUTI_DI_SOLITO} minuti`,
+  "/codice 60 — lo stesso, per 60 minuti (al massimo 24 ore: /codice 24h)",
+  "/basta — chiude subito tutti i link",
+  "/stato — quali link sono aperti",
+].join("\n");
+
+export interface OpzioniSito {
+  telegram: Telegram;
+  porta: PortaSito;
+  riassunto: () => RiassuntoSito;
+  fileCodici: string;
+  indirizzo: string;
+  adesso: () => number;
+  /** il fuso in cui scrivere le ore nei messaggi */
+  fuso: string;
+  casuale?: (n: number) => Uint8Array;
+  di?: (riga: string) => void;
+}
+
+export class Sito {
+  /** i codici che c'erano nell'ultima busta pubblicata; null finché non se n'è pubblicata nessuna */
+  private firma: string | null = null;
+  private ultima = 0;
+  private fallite = 0;
+  private avvisato = false;
+  private coda: Promise<unknown> = Promise.resolve();
+
+  constructor(private o: OpzioniSito) {}
+
+  private ora = (t: number) => oraLocale(t, this.o.fuso);
+  private di = (riga: string) => this.o.di?.(riga);
+
+  /** Pubblica adesso. Una pubblicazione alla volta: il bot e il giro non si pestano i piedi. */
+  pubblica(): Promise<boolean> {
+    const fatto = this.coda.then(() => this.pubblicaOra());
+    this.coda = fatto.catch(() => undefined);
+    return fatto;
+  }
+
+  private async pubblicaOra(): Promise<boolean> {
+    const adesso = this.o.adesso();
+    const codici = codiciValidi(adesso, this.o.fileCodici);
+    const firma = codici.map((c) => c.codice).join(",");
+    try {
+      // Senza codici aperti sul sito non resta niente da leggere: solo la busta vuota.
+      const busta = await chiudiInBusta(codici.length ? this.o.riassunto() : null, codici, adesso);
+      await this.o.porta.pubblica(JSON.stringify(busta));
+    } catch (e) {
+      this.fallite++;
+      const perche = e instanceof Error ? e.message : "errore imprevisto";
+      this.di(`Il sito non si aggiorna: ${perche}`);
+      if (this.fallite >= FALLITE_PER_AVVISARE && !this.avvisato) {
+        this.avvisato = true;
+        await this.o.telegram.manda(`⚠️ Il sito non si aggiorna: ${perche.replace(/[.:]?$/, ".")} Riprovo da solo ogni ${GIRO_MS / 1000} secondi.`);
+      }
+      return false;
+    }
+    if (this.avvisato) await this.o.telegram.manda("✅ Il sito si aggiorna di nuovo.");
+    this.fallite = 0;
+    this.avvisato = false;
+    this.firma = firma;
+    this.ultima = adesso;
+    return true;
+  }
+
+  /**
+   * Ogni mezzo minuto: se un link è scaduto, se uno è stato chiuso dal PC («bun run sito basta») o se è ora di
+   * aggiornare, si pubblica. Senza link aperti non si pubblica niente, tranne la busta vuota quando l'ultimo muore.
+   */
+  async giro(): Promise<void> {
+    const adesso = this.o.adesso();
+    const codici = codiciValidi(adesso, this.o.fileCodici);
+    const cambiati = codici.map((c) => c.codice).join(",") !== this.firma;
+    // Una pubblicazione fallita non cambia né la firma né l'ora dell'ultima: al giro dopo si riprova da sé.
+    const daAggiornare = codici.length > 0 && adesso - this.ultima >= OGNI_MS;
+    if (cambiati || daAggiornare) await this.pubblica();
+  }
+
+  /** Un messaggio arrivato dalla tua chat. */
+  async comando(testo: string): Promise<void> {
+    const c = leggiComando(testo);
+    const adesso = this.o.adesso();
+    if (c.tipo === "aiuto") {
+      await this.o.telegram.manda(c.capito ? AIUTO : `Non ho capito. ${AIUTO}`);
+      return;
+    }
+    if (c.tipo === "stato") {
+      const codici = codiciValidi(adesso, this.o.fileCodici);
+      const quando = this.ultima ? `Ultimo aggiornamento del sito alle ${this.ora(this.ultima)}.` : "Il sito non è ancora stato aggiornato da quando è acceso.";
+      await this.o.telegram.manda(codici.length ? `Link aperti: ${codici.length}, fino alle ${codici.map((x) => this.ora(x.fino)).join(", ")}. ${quando}` : `Nessun link aperto: il sito non si legge. ${quando}`);
+      return;
+    }
+    if (c.tipo === "basta") {
+      const quanti = codiciValidi(adesso, this.o.fileCodici).length;
+      salvaCodici([], this.o.fileCodici);
+      const ok = await this.pubblica();
+      await this.o.telegram.manda(
+        quanti === 0
+          ? "Non c'era nessun link aperto. Il sito non si legge."
+          : `🔒 ${quanti === 1 ? "Chiuso l'unico link" : `Chiusi ${quanti} link`}: il sito non si legge più con nessuno${ok ? "" : " (appena GitHub risponde)"}. Il prossimo /codice ne apre uno nuovo.`,
+      );
+      return;
+    }
+    const codici = codiciValidi(adesso, this.o.fileCodici);
+    if (codici.length >= LINK_AL_MASSIMO) {
+      await this.o.telegram.manda(`Ci sono già ${codici.length} link aperti: chiudili con /basta e poi chiedine uno nuovo.`);
+      return;
+    }
+    const nuovo: Codice = { codice: nuovoCodice(this.o.casuale), fino: adesso + c.minuti * MINUTO, creato: adesso };
+    salvaCodici([...codici, nuovo], this.o.fileCodici);
+    const ok = await this.pubblica();
+    const durata = c.minuti % 60 === 0 && c.minuti >= 60 ? `${c.minuti / 60} ${c.minuti === 60 ? "ora" : "ore"}` : `${c.minuti} minuti`;
+    await this.o.telegram.manda(
+      [
+        `🔑 Link nuovo, vale fino alle ${this.ora(nuovo.fino)} (${durata}):`,
+        `${this.o.indirizzo}#${nuovo.codice}`,
+        "",
+        ok ? "Chi lo apre vede i risultati fino a quell'ora: giralo solo a chi vuoi. Per chiuderlo prima: /basta" : "GitHub adesso non risponde: il link funziona appena il sito si aggiorna, riprovo da solo.",
+      ].join("\n"),
+    );
+  }
+}
+
+// ───────────────────────────── il servizio
+
+const UNITA = "desk-sito.service";
+const fileUnitaSito = (s: Sistema) => join(dirname(fileUnita(s.ambiente)), UNITA);
+
+export function testoUnitaSito(s: Pick<Sistema, "bun" | "progetto" | "dove" | "ambiente">): string {
+  const variabili = variabiliServizio(s.ambiente);
+  if (s.ambiente.DESK_SITO_HOME) variabili.DESK_SITO_HOME = s.ambiente.DESK_SITO_HOME;
+  return testoServizio(
+    { bun: s.bun, progetto: s.progetto, percorso: percorsoServizio(s), variabili },
+    {
+      nota: "Scritto da «bun run sito accendi». Per toglierlo: «bun run sito spegni».",
+      descrizione: "Il sito dei risultati del desk di trading (solo lettura, nessun conto)",
+      comando: "src/sito.ts",
+      senzaLimite: true,
+      attesaSec: 120,
+    },
+  );
+}
+
+function systemd(s: Sistema): boolean {
+  if (s.piattaforma === "linux" && s.dove("systemctl") && s.esegui(sc("show-environment")).codice === 0) return true;
+  s.di("Qui non c'è il systemd dell'utente: il sito si accende a mano, con «bun run sito», in un terminale da lasciare aperto.");
+  return false;
+}
+
+const attivo = (s: Sistema) => s.esegui(sc("is-active", UNITA)).uscita.trim() === "active";
+const righe = (s: Sistema, n: number) => s.esegui(["journalctl", "--user", "-u", UNITA, "-n", String(n), "--no-pager", "-o", "cat"]).uscita;
+
+export function accendiSito(s: Sistema = sistemaVero(), attesaMs = 8000): boolean {
+  if (!systemd(s)) return false;
+  const file = fileUnitaSito(s);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, testoUnitaSito(s));
+  s.esegui(sc("daemon-reload"));
+  s.esegui(sc("reset-failed", UNITA));
+  const avvio = s.esegui(sc("enable", "--now", UNITA));
+  if (avvio.codice !== 0) {
+    s.di(`Non riesco ad accendere il servizio del sito: ${avvio.uscita || "systemctl ha risposto con un errore"}`);
+    return false;
+  }
+  if (attesaMs) Bun.sleepSync(attesaMs);
+  if (!attivo(s)) {
+    s.di("Il servizio del sito è scritto, ma non resta acceso. Ecco cosa dice:");
+    s.di(righe(s, 15) || "(nessuna riga nel registro di sistema)");
+    s.di("Riprova da solo ogni due minuti; «bun run sito stato» dice come va.");
+    return false;
+  }
+  s.di("Sito ACCESO: riparte da solo ogni volta che entri nel computer. Scrivi /codice al bot del sito per avere il link.");
+  s.di("Dopo un «git pull», per usare il programma nuovo: «bun run sito riavvia».");
+  return true;
+}
+
+export function spegniSito(s: Sistema = sistemaVero()): boolean {
+  if (!systemd(s)) return false;
+  const esito = s.esegui(sc("disable", "--now", UNITA));
+  if (esito.codice !== 0 && !/not loaded|does not exist|No such file/i.test(esito.uscita)) {
+    s.di(`Non riesco a spegnere il servizio del sito: ${esito.uscita}`);
+    return false;
+  }
+  s.di("Sito spento: il bot non risponde e la pagina resta all'ultima busta. I link aperti muoiono alla loro ora; per chiuderli subito, prima «bun run sito basta» col sito acceso.");
+  return true;
+}
+
+export function statoSito(s: Sistema = sistemaVero()): boolean {
+  if (!systemd(s)) return false;
+  const acceso = attivo(s);
+  const abilitato = s.esegui(sc("is-enabled", UNITA)).uscita.trim() === "enabled";
+  s.di(`Sito ${acceso ? "ACCESO" : "SPENTO"} · avvio automatico ${abilitato ? "sì" : "no"}`);
+  const r = righe(s, 6);
+  if (r) s.di(r.split("\n").map((x) => `  ${x}`).join("\n"));
+  return acceso;
+}
+
+export function riavviaSito(s: Sistema = sistemaVero()): boolean {
+  if (!systemd(s)) return false;
+  if (s.esegui(sc("is-enabled", UNITA)).uscita.trim() !== "enabled") {
+    s.di("Il sito non è acceso come servizio: «bun run sito accendi».");
+    return true;
+  }
+  const esito = s.esegui(sc("restart", UNITA));
+  s.di(esito.codice === 0 ? "Sito riacceso col programma di adesso." : `Non riesco a riaccenderlo: ${esito.uscita}`);
+  return esito.codice === 0;
+}
+
+// ───────────────────────────── i comandi
+
+async function preparaGitHub(argomento: string | undefined): Promise<void> {
+  const repo = repoDa(argomento ?? "");
+  if (!repo) throw new Error("Scrivi anche il repository del sito, così: «bun run sito github nome-utente/nome-repository».");
+  const incollato = await chiediNascosto("Incolla qui il token di GitHub e premi Invio (mentre incolli non compare niente): ");
+  if (incollato === null) throw new Error(`Questo terminale non mi lascia nascondere quello che scrivi: metti il token a mano in ${fileSegretiSito()}, nel campo github_token.`);
+  const token = incollato.replace(/\x1b\[20[01]~/g, "").trim();
+  if (!token || /\s/.test(token)) throw new Error("Non ho salvato niente: il token è vuoto o ha uno spazio in mezzo. Copialo di nuovo da GitHub e rilancia.");
+  const g = gitHub(repo, token);
+  const { privato } = await g.repository();
+  salvaNeiSegreti({ repo, github_token: token });
+  console.log(`Token salvato (non lo mostro). Il repository ${repo} c'è.`);
+  if (privato) {
+    console.log("Attenzione: il repository è PRIVATO. La pagina legge i dati senza login, quindi da un repository privato non li trova,");
+    console.log("e GitHub Pages da un repository privato vuole un piano a pagamento. Rendilo pubblico: i dati sopra sono cifrati.");
+  }
+  console.log((await aggiornaPagina(g, repo)) ? "Pagina del sito messa su GitHub." : "La pagina del sito su GitHub era già quella giusta.");
+  console.log("");
+  console.log("Ultimo passo su GitHub (una volta sola): nel repository, Settings → Pages → «Deploy from a branch»,");
+  console.log("ramo «main» e cartella «/ (root)», poi Save. Dopo un paio di minuti il sito è qui:");
+  console.log(`  ${indirizzoDi(repo)}`);
+  console.log("Poi il bot: «bun run sito bot».");
+}
+
+async function preparaBot(): Promise<void> {
+  const incollato = await chiediNascosto("Incolla qui il token del bot del sito, quello di BotFather, e premi Invio (non compare niente): ");
+  if (incollato === null) throw new Error(`Questo terminale non mi lascia nascondere quello che scrivi: metti il token a mano in ${fileSegretiSito()}, nel campo telegram_token.`);
+  const token = incollato.replace(/\x1b\[20[01]~/g, "").trim();
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) throw new Error("Non ho salvato niente: non ha la forma di un token di BotFather (un numero, i due punti, poi lettere e cifre attaccate).");
+  const chiama = trasportoVero(token);
+  let bot: string;
+  try {
+    bot = String(((await chiama("getMe", {})) as { username?: string }).username ?? "");
+  } catch (e) {
+    if (e instanceof ErroreTelegram && (e.stato === TOKEN_RIFIUTATO || e.stato === 404)) throw new Error("Telegram non riconosce quel token: copialo di nuovo da BotFather (/token) e rilancia.");
+    throw new Error("Telegram non è raggiungibile: rilancia quando la rete torna.");
+  }
+  if (existsSync(fileSegretiSito()) && leggiFile(fileSegretiSito()).telegram_token === token) {
+    console.log(`È lo stesso bot di prima, @${bot}.`);
+  } else {
+    salvaNeiSegreti({ telegram_token: token, telegram_chat_id: "" });
+    console.log(`Token salvato: è quello di @${bot} (non lo mostro).`);
+  }
+  console.log(`Adesso apri @${bot} su Telegram e scrivigli /start: aspetto un minuto…`);
+  const chat = await aspettaChat(chiama, 55);
+  if (!chat) throw new Error("Non è arrivato niente. Scrivi proprio al bot del sito (in chat privata) e rilancia «bun run sito bot».");
+  salvaNeiSegreti({ telegram_chat_id: chat });
+  await chiama("sendMessage", { chat_id: chat, text: `Fatto: questo bot risponde solo a te. ${AIUTO}` }).catch(() => undefined);
+  console.log("Chat salvata (non la mostro). Ora accendi il sito: «bun run sito accendi».");
+}
+
+/** La chat dell'ultimo messaggio arrivato al bot, aspettando fino a «sec» secondi. */
+export async function aspettaChat(chiama: Trasporto, sec: number): Promise<string | null> {
+  const lista = (await chiama("getUpdates", { timeout: sec, allowed_updates: ["message"] }).catch(() => [])) as { update_id: number; message?: { chat?: { id?: number; type?: string } } }[];
+  const ultimo = [...(Array.isArray(lista) ? lista : [])].reverse().find((u) => u.message?.chat?.type === "private" && u.message.chat.id !== undefined);
+  if (!ultimo) return null;
+  // Segna come letti i messaggi visti, così il sito acceso non li ritrova.
+  await chiama("getUpdates", { offset: ultimo.update_id + 1, timeout: 0 }).catch(() => undefined);
+  return String(ultimo.message!.chat!.id);
+}
+
+/** Chiude tutti i link dal PC. Il sito acceso se ne accorge al suo prossimo giro e pubblica la busta vuota. */
+function basta(): void {
+  const quanti = codiciValidi(Date.now()).length;
+  salvaCodici([]);
+  console.log(quanti ? `Chiusi ${quanti} link: entro mezzo minuto il sito acceso pubblica la busta vuota.` : "Non c'era nessun link aperto.");
+}
+
+async function avvia(): Promise<void> {
+  const segreti = leggiSegretiSito();
+  if (!prendiLucchetto(fileLucchettoSito())) throw new Error("Il sito è già acceso (in un terminale o come servizio): «bun run sito stato».");
+  const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const telegram = new Telegram(trasportoVero(segreti.telegram), segreti.chat, new OrologioVero());
+  const g = gitHub(segreti.repo, segreti.github);
+  const chiudi = () => rmSync(fileLucchettoSito(), { force: true });
+  process.on("SIGINT", () => {
+    chiudi();
+    console.log("\nSito spento. I link aperti muoiono alla loro ora; per chiuderli subito: «bun run sito basta», poi riaccendilo un momento.");
+    process.exit(0);
+  });
+  process.on("SIGTERM", () => {
+    chiudi();
+    process.exit(0);
+  });
+  try {
+    if (await aggiornaPagina(g, segreti.repo)) console.log("Pagina del sito aggiornata su GitHub.");
+  } catch (e) {
+    console.log(`La pagina del sito non si aggiorna (${e instanceof Error ? e.message : "errore imprevisto"}): resta quella di prima.`);
+  }
+  const piattaforma = new Piattaforma();
+  const sito = new Sito({
+    telegram,
+    porta: g,
+    riassunto: () => riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica()),
+    fileCodici: fileCodici(),
+    indirizzo: segreti.indirizzo,
+    adesso: Date.now,
+    fuso,
+    di: (riga) => console.log(`${oraLocale(Date.now(), fuso)} ${riga}`),
+  });
+  // I messaggi arrivati mentre il sito era spento non contano: un /codice di ieri non deve aprire un link oggi.
+  let dopo = 0;
+  for (;;) {
+    const lista = await telegram.aggiornamenti(dopo, 0);
+    if (lista === null) throw new Error(`Telegram non risponde (${telegram.ultimoErrore}): il sito non parte, riprovo.`);
+    if (!lista.length) break;
+    dopo = Math.max(dopo, ...lista.map((a) => a.id));
+  }
+  console.log(`Sito acceso: ${segreti.indirizzo} — scrivi /codice al bot del sito per avere il link. Per spegnerlo: Ctrl-C.`);
+  await sito.giro();
+  (async () => {
+    for (;;) {
+      const lista = await telegram.aggiornamenti(dopo, 25);
+      if (lista === null) {
+        await Bun.sleep(5000);
+        continue;
+      }
+      for (const a of lista) {
+        dopo = Math.max(dopo, a.id);
+        if (a.tipo === "messaggio") await sito.comando(a.testo).catch((e) => console.error("Errore col comando:", e instanceof Error ? e.message : "imprevisto"));
+      }
+    }
+  })();
+  for (;;) {
+    await Bun.sleep(GIRO_MS);
+    await sito.giro().catch((e) => console.error("Errore nel giro:", e instanceof Error ? e.message : "imprevisto"));
+  }
+}
+
+if (import.meta.main) {
+  const [azione, argomento] = process.argv.slice(2);
+  try {
+    if (!azione || azione === "avvia") await avvia();
+    else if (azione === "github") await preparaGitHub(argomento);
+    else if (azione === "bot") await preparaBot();
+    else if (azione === "basta") basta();
+    else if (azione === "accendi") process.exit(accendiSito() ? 0 : 1);
+    else if (azione === "spegni") process.exit(spegniSito() ? 0 : 1);
+    else if (azione === "stato") process.exit(statoSito() ? 0 : 1);
+    else if (azione === "riavvia") process.exit(riavviaSito() ? 0 : 1);
+    else {
+      console.error("Uso: bun run sito [github utente/repository | bot | accendi | spegni | stato | riavvia | basta]");
+      process.exit(1);
+    }
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : "errore imprevisto");
+    process.exit(1);
+  }
+}

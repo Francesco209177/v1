@@ -78,6 +78,8 @@ bun run spegni                            # lo spegne e toglie l'avvio automatic
 bun run stato                             # acceso o spento, e le ultime righe che ha scritto
 bun run prove accendi                     # le due prove automatiche (Milano e Nasdaq) come servizi: partono ora e a ogni
                                           #   avvio del PC, e da sole ogni giorno di borsa. Anche: spegni, stato, riavvia
+bun run sito accendi                      # il sito dei risultati, da guardare fuori casa: si apre col link che manda
+                                          #   il bot del sito (/codice). Prima, una volta: sito github, sito bot
 bun run tokyo <comando>                   # lo stesso comando (regole, fonte, scarica, replay, addestramento, web, desk)
                                           #   sui file del desk di Tokyo, separati da quelli del desk di sempre
 bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Telegram suo: token, chat, prova, regole,
@@ -264,6 +266,37 @@ restano accese tra un giorno e l'altro e guardano ogni seduta dall'apertura.
   quella di Milano non si accende e il comando lo spiega. Quella del Nasdaq ha il suo bot e parte comunque.
 - Valgono le stesse note del desk dal vivo: `loginctl enable-linger` per partire senza entrare, e il PC acceso la
   mattina.
+
+### Il sito dei risultati
+
+Una pagina su GitHub coi risultati delle due prove, da guardare fuori casa o da girare a chi vuoi. Il PC la aggiorna
+ogni due minuti; sopra ci sono solo i conti (risultato, posizioni aperte, operazioni, ultime giornate), **cifrati**:
+le candele e i prezzi della fonte restano sul PC. Da lì non parte nessun ordine e non si tocca nessun conto.
+
+**Come si entra.** Niente password fissa: scrivi `/codice` al bot del sito su Telegram e lui ti manda un link nuovo,
+che vale mezz'ora (`/codice 60` un'ora, al massimo 24 ore). Il codice sta nel link dopo il `#`, una parte che il
+browser non manda mai a GitHub. Dopo l'ora scritta il link muore: chi l'aveva non legge più niente di quello che si
+pubblica dopo. `/basta` chiude subito tutti i link; `/stato` dice quali sono aperti. Il bot risponde solo alla tua chat.
+
+Cosa il sito non può promettere: chi ha aperto un link ha visto quello che c'era, e può averlo salvato. Un link girato
+a qualcuno vale anche per lui, fino alla sua ora. E il PC dev'essere acceso: è lui che pubblica e che risponde al bot.
+
+**Da preparare una volta sola.**
+
+1. Su GitHub crea un repository nuovo, **pubblico** (i dati sopra sono cifrati; da un repository privato la pagina non
+   li legge), con un README. Il nome lo scegli tu.
+2. Fai un token solo per lui: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens →
+   Generate new token. In «Repository access» scegli *Only select repositories* e quel repository; in «Permissions»
+   metti *Contents: Read and write*. Nient'altro.
+3. `bun run sito github nome-utente/nome-repository`: incolli il token (non compare) e il programma mette la pagina sul
+   repository. Il token sta in `~/.desk-trading-sito/segreti.json`, leggibile solo da te.
+4. Nel repository: Settings → Pages → *Deploy from a branch*, ramo `main`, cartella `/ (root)`, Save. Dopo un paio di
+   minuti la pagina è su `https://nome-utente.github.io/nome-repository/`.
+5. Un bot nuovo, solo per il sito: da BotFather `/newbot`. Poi `bun run sito bot`, incolli il suo token e gli scrivi
+   `/start` da Telegram. (Non si usa il bot di Milano: lì `/stop` e gli altri comandi sono della prova.)
+6. `bun run sito accendi`: il sito parte ora e a ogni avvio del PC. `bun run sito stato`, `spegni`, `riavvia` come per
+   le prove; `bun run sito basta` chiude tutti i link dal PC. Dopo un `git pull`: `bun run sito riavvia`, e se la pagina
+   è cambiata la rimette su GitHub da solo.
 
 ### La sala operativa
 
