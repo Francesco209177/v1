@@ -75,7 +75,8 @@ export function accendi(s: Sistema = sistemaVero(), attesaMs = 8000, prove = pro
     return false;
   });
   // Il lucchetto lo tiene anche il servizio stesso, quando è già acceso: solo senza servizio attivo è un terminale.
-  const giaInTerminale = new Set(daAccendere.filter((p) => !attivo(s, p.unita) && lucchettoVivo(p.lucchetto)).map((p) => p.nome));
+  const giaAccese = new Set(daAccendere.filter((p) => attivo(s, p.unita)).map((p) => p.nome));
+  const giaInTerminale = new Set(daAccendere.filter((p) => !giaAccese.has(p.nome) && lucchettoVivo(p.lucchetto)).map((p) => p.nome));
   for (const p of daAccendere) {
     const file = fileDi(s, p);
     mkdirSync(dirname(file), { recursive: true });
@@ -96,6 +97,10 @@ export function accendi(s: Sistema = sistemaVero(), attesaMs = 8000, prove = pro
   for (const p of daAccendere) {
     if (giaInTerminale.has(p.nome)) {
       s.di(`${p.nome}: la prova è già accesa in un terminale. Il servizio la prende in mano da solo, entro un paio di minuti da quando la chiudi lì (Ctrl-C): il portafoglio di prova resta com'è.`);
+      continue;
+    }
+    if (giaAccese.has(p.nome) && attivo(s, p.unita)) {
+      s.di(`${p.nome}: prova automatica già ACCESA: la lascio com'è. Riparte da sola ogni volta che entri nel computer.`);
       continue;
     }
     if (attivo(s, p.unita)) {

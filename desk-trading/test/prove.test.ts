@@ -57,6 +57,17 @@ describe("Il file di ciascuna prova", () => {
 describe("Accendere, spegnere, vedere, riavviare", () => {
   test("accendi: scrive i due servizi, li abilita e controlla che restino accesi", () => {
     const { s, lanciati, righe } = sistema({ ...ATTIVE, "systemctl --user is-enabled desk-trading": { codice: 1, uscita: "disabled" }, "systemctl --user is-active desk-trading": { codice: 3, uscita: "inactive" }, "loginctl show-user io -p Linger": { codice: 0, uscita: "Linger=no" } });
+    // Prima di «enable --now» le prove sono spente: si accendono solo lì.
+    const esegui = s.esegui;
+    s.esegui = (comando) => {
+      const riga = comando.join(" ");
+      const unita = riga.match(/^systemctl --user is-active (desk-prova-\w+\.service)$/)?.[1];
+      if (unita && !lanciati.includes(`systemctl --user enable --now ${unita}`)) {
+        lanciati.push(riga);
+        return { codice: 3, uscita: "inactive" };
+      }
+      return esegui(comando);
+    };
     const prove = proveDi(s.ambiente);
     expect(accendi(s, 0, prove)).toBe(true);
     for (const p of prove) expect(unitaScritta(s, p)).toContain(`run ${p.comando}`);
@@ -92,7 +103,9 @@ describe("Accendere, spegnere, vedere, riavviare", () => {
     writeFileSync(lucchetto, JSON.stringify({ pid: process.pid }));
     accendi(s, 0, prove);
     expect(righe.join("\n")).not.toContain("in un terminale");
-    expect(righe.join("\n")).toContain("Milano: prova automatica ACCESA");
+    // era già accesa: non è ripartita, e non ha riscritto su Telegram
+    expect(righe.join("\n")).toContain("Milano: prova automatica già ACCESA: la lascio com'è.");
+    expect(righe.join("\n")).not.toContain("ti ha scritto su Telegram");
   });
 
   test("se una prova è già accesa in un terminale, il servizio la prenderà in mano quando la chiudi", () => {
