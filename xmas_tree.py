@@ -777,17 +777,23 @@ def pop(t, ti, col, dur=0.5):
 #  Spettacolo da 4 minuti: scene, didascalie e scritte a forma di Natale
 # --------------------------------------------------------------------------- #
 CONFIG = {"duration": 240.0, "lyrics": None, "offset": 0.0, "school": "ITSOS Marie Curie",
-          "credits": "gli studenti dell'ITSOS Marie Curie", "music_credit": None}
+          "credits": "MEDIKIT", "music_credit": None}
 INTRO = 10.0         # secondi di sigla iniziale (atomo, nome della scuola, 3-2-1)
 GALA = 30.0          # durata del gran finale prima dei titoli di coda
 
 SCENES = [  # (nome, durata base in secondi, commento per il log)
-    ("tree", 20, "// tree: the finished tree twinkles, a light sweep runs across it"),
-    ("fireworks", 28, "// fireworks: rockets burst over the snowy valley"),
-    ("sleigh", 30, "// sleigh: a sleigh full of gifts crosses the moon"),
-    ("fireplace", 30, "// fireplace: crackling fire, stockings and candles"),
-    ("wreath", 26, "// wreath: holly wreath with golden sparks"),
-    ("aurora", 28, "// aurora: northern lights over the village"),
+    ("tree", 14, "// tree: the finished tree twinkles, a light sweep runs across it"),
+    ("snowman", 14, "// snowman: three snowballs roll in and build a snowman"),
+    ("fireworks", 14, "// fireworks: rockets burst over the snowy valley"),
+    ("warp", 13, "// warp: light-speed trip through stars, baubles and gifts"),
+    ("sleigh", 14, "// sleigh: a sleigh full of gifts crosses the moon"),
+    ("skate", 14, "// skate: skaters glide on the frozen lake"),
+    ("fireplace", 14, "// fireplace: crackling fire, stockings and candles"),
+    ("gifts", 14, "// gifts: it's raining presents, they bounce and pile up"),
+    ("wreath", 14, "// wreath: holly wreath with golden sparks"),
+    ("snowflake", 13, "// snowflake: a giant snowflake spins and changes colour"),
+    ("aurora", 14, "// aurora: northern lights over the village"),
+    ("globe", 14, "// globe: shake the snow globe!"),
 ]
 SCENE_COMMENT = {n: c for n, _, c in SCENES}
 TREE_SCENES = ("build", "tree", "finale")
@@ -1890,11 +1896,12 @@ class World:
             getattr(self, "scene_" + name)(cv, ts, dur)
             if name in ("fireplace", "wreath"):
                 self.draw_train(cv, ts + 1.0, self.avail - 1)
-            if name != "fireplace":
+            if name not in ("fireplace", "warp", "globe", "skate"):
                 self.draw_gust(cv, t)
-            if name not in ("sleigh", "fireplace"):
+            if name not in ("sleigh", "fireplace", "warp", "globe", "skate"):
                 self.draw_far_sleigh(cv, t)
-            self.draw_top_garland(cv, t)
+            if name != "warp":
+                self.draw_top_garland(cv, t)
             zone = self.zone
         return cv, counts, zone
 
@@ -2006,7 +2013,7 @@ class World:
             shown = si
         name = segs[shown][0]
         info = dict(info)
-        info["scene"] = (name, shown, len(segs))
+        info["scene"] = (name, shown + 1, len(segs) + 1)
         info["cap"] = (cap[0] + 1, len(self.caps.items)) if cap else (0, len(self.caps.items))
         self.draw_fx(cv, T)
         if name == "gala":
@@ -2768,6 +2775,386 @@ class World:
             y = (r2 * self.avail + a * (6 + 9 * r3)) % self.avail
             setc(cv, int(y), int(x), CH.snow[int(r3 * 3) % 3], scale((240, 245, 255), 0.45 + 0.55 * r3))
 
+    # ---------------------------------------------------------------------- #
+    #  Scene nuove
+    # ---------------------------------------------------------------------- #
+    def _line(self, cv, x0, y0, x1, y1, ch, col):
+        n = int(max(abs(x1 - x0), abs(y1 - y0) * 2)) + 1
+        for i in range(n + 1):
+            u = i / float(n)
+            setc(cv, int(round(y0 + (y1 - y0) * u)), int(round(x0 + (x1 - x0) * u)), ch, col)
+
+    def _ball(self, cv, cx, cy, r, base):
+        for dy in range(-int(r) - 1, int(r) + 2):
+            for dx in range(-int(2 * r) - 2, int(2 * r) + 3):
+                d = math.hypot(dx / 2.0, dy)
+                if d <= r:
+                    sh = clamp(0.62 + 0.4 * (-dx / 2.0 - dy) / (r * 1.3))
+                    setc(cv, int(round(cy + dy)), int(round(cx + dx)), " ", WHITE,
+                         mix(scale(base, 0.62), base, sh))
+
+    def scene_snowman(self, cv, ts, dur):
+        """Il pupazzo di neve si costruisce da solo e poi saluta."""
+        cols, avail = self.cols, self.avail
+        self.draw_landscape(cv, ts)
+        gy = avail - 2
+        r1 = max(2.5, avail * 0.11)
+        r2, r3 = r1 * 0.74, r1 * 0.52
+        cx = cols * 0.5
+        snow = (236, 242, 252)
+        y1 = gy - r1
+        y2t = y1 - r1 - r2 + 0.8
+        y3t = y2t - r2 - r3 + 0.6
+        u1 = clamp(ts / 2.0)
+        x1 = -r1 * 2 + (cx + r1 * 2) * (1 - (1 - u1) ** 2)
+        self._ball(cv, x1, y1, r1, snow)
+        if u1 < 1:
+            for k in range(3):
+                a = x1 / r1 + k * 2.09
+                setc(cv, int(round(y1 + math.sin(a) * r1 * 0.6)), int(round(x1 + math.cos(a) * r1 * 1.2)),
+                     "o", (175, 185, 205))
+        u2 = clamp((ts - 1.4) / 2.0)
+        if u2 > 0:
+            side = cx + r1 * 2 + r2 * 2 + 2
+            if u2 < 0.6:
+                v = u2 / 0.6
+                x2 = cols + r2 * 2 - (cols + r2 * 2 - side) * (1 - (1 - v) ** 2)
+                y2 = gy - r2
+            else:
+                v = (u2 - 0.6) / 0.4
+                x2 = side + (cx - side) * v
+                y2 = (gy - r2) + (y2t - (gy - r2)) * v - math.sin(v * math.pi) * r1 * 1.5
+            self._ball(cv, x2, y2, r2, snow)
+        u3 = clamp((ts - 3.4) / 1.0)
+        if u3 > 0:
+            y3 = -r3 * 2 + (y3t + r3 * 2) * bounce(u3)
+            self._ball(cv, cx, y3, r3, snow)
+        icx, iy3, iy2 = int(round(cx)), int(round(y3t)), int(round(y2t))
+        dark = (28, 28, 38)
+        if ts > 4.5:                                          # occhi (che sbattono), bocca
+            blink = (ts % 3.0) < 0.15
+            for ex in (-int(round(r3 * 0.8)), int(round(r3 * 0.8))):
+                setc(cv, iy3 - 1, icx + ex, "-" if blink else " ", dark, snow if blink else dark)
+            for dx, dy in ((-2, 0), (-1, 1), (0, 1), (1, 1), (2, 0)):
+                setc(cv, iy3 + 1 + dy, icx + dx, ".", dark)
+        if ts > 4.8:                                          # naso di carota che cresce
+            for k in range(1 + int(clamp((ts - 4.8) / 0.6) * 3)):
+                setc(cv, iy3, icx + 1 + k, ">" if k == int(clamp((ts - 4.8) / 0.6) * 3) else "=",
+                     (255, 140, 30))
+        if ts > 5.0:                                          # bottoni
+            for k in (-1, 1, 3):
+                setc(cv, iy2 + k - 1, icx, "o", dark)
+        if ts > 5.2:                                          # cilindro che cade
+            u = clamp((ts - 5.2) / 0.7)
+            top = int(round(y3t - r3 - 0.3)) - 3
+            hy = int(-4 + (top + 4) * bounce(u))
+            bw = int(r3 * 2) + 1
+            for r in range(3):
+                w = bw if r == 2 else int(bw * 0.6)
+                for x in range(icx - w, icx + w + 1):
+                    setc(cv, hy + r, x, " ", WHITE, (205, 30, 45) if r == 1 else dark)
+        if ts > 5.8:                                          # braccia: una saluta
+            L = clamp((ts - 5.8) / 0.6) * r2 * 1.4
+            ay = y2t - r2 * 0.3
+            br = (120, 80, 40)
+            self._line(cv, cx - r2 * 2, ay, cx - r2 * 2 - L * 2, ay - L * 0.5, "=", br)
+            wave = math.sin(ts * 6) * 0.5 if ts > 6.4 else 0.0
+            ex, ey = cx + r2 * 2 + L * 2 * math.cos(-0.5 + wave), ay - L * 1.2 * (0.6 + wave)
+            self._line(cv, cx + r2 * 2, ay, ex, ey, "=", br)
+            if L > r2:
+                setc(cv, int(round(ey)) - 1, int(round(ex)), "Y", br)
+        if ts > 6.3:                                          # sciarpa che svolazza
+            sy = int(round(y3t + r3 - 0.2))
+            w = int(r3 * 2)
+            for x in range(icx - w, icx + w + 1):
+                setc(cv, sy, x, " ", WHITE, (210, 35, 50) if (x // 2) % 2 else (40, 160, 80))
+            for k in range(3):
+                setc(cv, sy + 1 + k, icx + w - 1 + int(round(math.sin(ts * 5 + k) * 0.8)), " ", WHITE,
+                     (210, 35, 50) if k % 2 == 0 else (40, 160, 80))
+        self.zone = (2, max(5, int(y3t - r3) - 5))
+
+    def scene_warp(self, cv, ts, dur):
+        """Viaggio a velocita' luce tra stelle, palline e regali."""
+        cols, avail = self.cols, self.avail
+        for y in range(avail):
+            cv[y] = [BLANK] * cols
+        cx, cy = cols / 2.0, avail / 2.0
+        spd = 0.22 + 0.045 * min(ts, 9.0)
+        sc = min(cols / 2.0, avail) * 0.30
+        items = []
+        for k in range(180):
+            r1, r2, r3 = h01(k, 1, 7), h01(k, 2, 7), h01(k, 3, 7)
+            ang = r2 * 2 * math.pi
+            rad = 0.12 + r3
+            z = 1.0 - (ts * spd + r1) % 1.0
+            items.append((z, k, ang, rad))
+        items.sort(reverse=True)                               # i lontani prima
+        for z, k, ang, rad in items:
+            def proj(zz):
+                d = rad / max(0.035, zz) * sc
+                return cx + math.cos(ang) * d * 2, cy + math.sin(ang) * d
+            x, y = proj(z)
+            if not (-6 <= x < cols + 6 and -3 <= y < avail + 3):
+                continue
+            near = 1.0 - z
+            kind = k % 9
+            if kind in (0, 5) and z < 0.55:                    # pallina di Natale
+                col = FW_COLS[k % len(FW_COLS)]
+                rr = (0.55 - z) * 5
+                if rr < 0.9:
+                    setc(cv, int(y), int(x), "o", col)
+                else:
+                    self._ball(cv, x, y, min(rr, 4.0), col)
+                    setc(cv, int(round(y - min(rr, 4.0))) - 1, int(round(x)), "+", GOLD)
+            elif kind == 3 and z < 0.5:                        # regalo
+                w, h = int(2 + near * 7), int(1 + near * 3)
+                col = FW_COLS[(k // 9) % len(FW_COLS)]
+                for yy in range(h):
+                    for xx in range(-w, w + 1):
+                        rib = xx in (0, 1) or yy == h // 2
+                        setc(cv, int(y) + yy - h // 2, int(x) + xx, " ", WHITE, GOLD if rib else col)
+            else:                                              # stella che sfreccia
+                x0, y0 = proj(min(1.0, z + 0.05 + 0.08 * spd))
+                col = scale(mix((140, 175, 255), WHITE, near), 0.25 + 0.75 * near)
+                self._line(cv, x0, y0, x, y, CH.dot, scale(col, 0.85))
+                setc(cv, int(round(y)), int(round(x)), "*" if near > 0.5 else "+", col)
+        pul = 0.6 + 0.4 * self.pulse
+        for j in range(8):
+            a = j * math.pi / 4 + ts
+            for d in (1, 2, 3):
+                setc(cv, int(round(cy + math.sin(a) * d * 0.5)), int(round(cx + math.cos(a) * d)),
+                     "*" if d == 1 else CH.dot, scale(mix(GOLD, WHITE, 0.6), pul * (1 - d / 4.0)))
+        setc(cv, int(cy), int(cx), "@", mix(GOLD, WHITE, pul))
+        self.zone = (2, avail - 3)
+
+    def _skater(self, cv, x, y, coat, ph):
+        x, y = int(round(x)), int(round(y))
+        skin, hat = (255, 215, 185), mix(coat, WHITE, 0.3)
+        setc(cv, y - 3, x, "^", hat)
+        setc(cv, y - 2, x, "o", skin)
+        swing = int(ph * 2) % 2
+        setc(cv, y - 1, x - 1, "\\" if swing else "/", coat)
+        setc(cv, y - 1, x, "#", coat, scale(coat, 0.5))
+        setc(cv, y - 1, x + 1, "/" if swing else "\\", coat)
+        setc(cv, y, x - 1, "/" if swing else "|", (60, 60, 90))
+        setc(cv, y, x + 1, "\\" if not swing else "|", (60, 60, 90))
+        setc(cv, y + 1, x - 1, "_", (230, 235, 245))
+        setc(cv, y + 1, x + 1, "_", (230, 235, 245))
+
+    def scene_skate(self, cv, ts, dur):
+        """Pattinatori sul lago ghiacciato, sotto la luna."""
+        cols, avail, sin = self.cols, self.avail, math.sin
+        mr = max(2.0, avail / 12.0)
+        mx, my = int(cols * 0.14), int(mr) + 2
+        for yy in range(-int(mr) - 1, int(mr) + 2):
+            for xx in range(-int(mr * 2) - 2, int(mr * 2) + 3):
+                if math.hypot(xx / 2.0, yy) <= mr:
+                    setc(cv, my + yy, mx + xx, " ", WHITE, (245, 238, 210))
+        yl = int(avail * 0.5)
+        for y in range(yl - 3, avail):                         # rive innevate
+            for x in range(cols):
+                setc(cv, y, x, "." if (x * 7 + y * 3) % 11 == 0 else " ", (200, 215, 240), (34, 44, 72))
+        for x in range(cols):
+            setc(cv, yl - 3, x, "~", (235, 242, 255), (70, 88, 125))
+        for k, px in enumerate(range(3, cols - 2, 7)):          # pini dietro il lago
+            h = 3 + int(h01(k, 31) * 3)
+            for r in range(h):
+                for c in range(-r, r + 1):
+                    setc(cv, yl - 3 - h + r, px + c, "*" if r == 0 else ("^" if (c + r) % 3 else "."),
+                         (235, 245, 255) if (r == 0 or (c + r) % 4 == 0) else (40, 130, 70), (8, 40, 22))
+        lcx, lcy = cols / 2.0, (yl + avail - 1) / 2.0
+        Ry = max(2.5, (avail - 1 - yl) / 2.0)
+        Rx = min(cols * 0.46, Ry * 5.5)
+        for y in range(yl - 1, avail):
+            for x in range(int(lcx - Rx) - 1, int(lcx + Rx) + 2):
+                d = (x - lcx) ** 2 / (Rx * Rx) + (y - lcy) ** 2 / (Ry * Ry)
+                if d <= 1.0:
+                    col = mix((150, 195, 235), (70, 110, 170), clamp((y - (lcy - Ry)) / (2 * Ry)))
+                    shine = ((x * 0.12 + y * 0.5 - ts * 2.0) % 11.0) < 0.45
+                    setc(cv, y, x, "/" if shine else " ", (235, 245, 255), mix(col, WHITE, 0.25) if shine else col)
+                elif d <= 1.25:
+                    setc(cv, y, x, "~", (230, 240, 255), (90, 110, 150))
+        mxr = int(lcx - Rx * 0.55)                              # riflesso della luna
+        for k in range(4):
+            setc(cv, int(lcy - Ry * 0.4) + k, mxr + int(sin(ts * 3 + k) * 1.2), "~", (255, 250, 220))
+        sk = []
+        coats = [(220, 40, 55), (60, 140, 230), (40, 170, 90), (240, 190, 50)]
+        for i in range(3):
+            w = 0.55 + 0.15 * i
+
+            def path(tt, i=i, w=w):
+                return (lcx + Rx * 0.72 * sin(tt * w + i * 2.1),
+                        lcy + Ry * 0.55 * sin(tt * w * 2 + i * 1.3))
+            for j in range(1, 12):                             # solchi sul ghiaccio
+                px, py = path(ts - j * 0.1)
+                setc(cv, int(round(py + 1)), int(round(px)), CH.dot, (235, 245, 255))
+            x, y = path(ts)
+            sk.append((y, x, coats[i], ts * 3 + i))
+        c0 = lcx + Rx * 0.2 * math.cos(ts * 0.4)               # coppia che gira
+        for s in (-1, 1):
+            a = ts * 3.0
+            sk.append((lcy + s * math.sin(a) * 1.2, c0 + s * math.cos(a) * 4, coats[3] if s > 0 else (200, 80, 200),
+                       ts * 4))
+        for y, x, coat, ph in sorted(sk):
+            self._skater(cv, x, y, coat, ph)
+        self.zone = (2, max(5, yl - 9))
+
+    def scene_gifts(self, cv, ts, dur):
+        """Piovono regali che rimbalzano e si impilano."""
+        cols, avail = self.cols, self.avail
+        self.draw_landscape(cv, ts)
+        gy = avail - 2
+        W, H = 8, 3
+        nb = max(3, (cols - 4) // (W + 2))
+        xo = (cols - nb * (W + 2)) // 2
+        heights = [0] * nb
+        maxh = max(1, (avail // 3) // (H + 1))
+        j = 0
+        while j < 150:
+            tj = 0.3 + j * 0.3
+            if tj > ts:
+                break
+            b = int(h01(j, 11) * nb)
+            if heights[b] >= maxh:
+                b = heights.index(min(heights))
+                if heights[b] >= maxh:
+                    break
+            lvl = heights[b]
+            heights[b] += 1
+            a = ts - tj
+            target = gy - lvl * (H + 1)
+            u = clamp(a / 1.2)
+            yb = int(round(-2 + (target + 2) * bounce(u)))
+            x0 = xo + b * (W + 2) + 1
+            body = FW_COLS[j % len(FW_COLS)]
+            rib = (255, 215, 70) if j % 3 else (245, 245, 255)
+            for y, x, ch, fg, bg in make_present(x0, yb, W, H, body, rib):
+                setc(cv, y, x, ch, fg, bg)
+            if u < 1:
+                for k in range(3):
+                    setc(cv, yb - H - 2 - k, x0 + 3 + int(math.sin(a * 9 + k) * 1.5), "*" if k == 0 else CH.dot,
+                         scale(mix(GOLD, WHITE, 0.5), 1 - k * 0.3))
+            elif a < 1.6:                                      # sbuffo di neve all'atterraggio
+                e = (a - 1.2) / 0.4
+                for k in range(6):
+                    setc(cv, target - int(e * 2), x0 - 1 - int(e * 3) + k * (W + 2) // 5 if k < 3 else
+                         x0 + W + int(e * 3) - (k - 3) * 2, "*", scale((240, 245, 255), 1 - e))
+            j += 1
+        self.zone = (2, max(6, gy - max(heights) * (H + 1) - 3))
+
+    def scene_snowflake(self, cv, ts, dur):
+        """Un fiocco di neve gigante che ruota e cambia colore."""
+        cols, avail = self.cols, self.avail
+        cx, cy = cols / 2.0, avail / 2.0 - 1
+        R = min(avail * 0.44, cols * 0.22) * (0.95 + 0.05 * math.sin(ts * 1.5))
+        g = clamp(ts / 2.5)
+        R *= ease_back(g) if g < 1 else 1.0
+        if R < 1:
+            return
+        rot = ts * 0.25
+
+        def P(r, a):
+            return cx + math.cos(a) * r * 2, cy + math.sin(a) * r
+        for k in range(26):                                     # fiocchetti che cadono
+            r1, r2 = h01(k, 41), h01(k, 42)
+            x = r1 * cols + math.sin(ts + k) * 2
+            y = (r2 * avail + ts * (2 + 3 * r1)) % avail
+            for dx, ch in ((-1, "-"), (0, "*"), (1, "-")):
+                setc(cv, int(y), int(x) + dx, ch, (170, 190, 230))
+        wave = (ts * 0.6) % 1.0
+        for k in range(6):
+            a = rot + k * math.pi / 3
+            ck = grad(k / 6.0 + ts * 0.1)
+            n = int(R * 2)
+            for i in range(n + 1):
+                r = R * i / n
+                x, y = P(r, a)
+                c = mix(WHITE, ck, r / R)
+                if abs(r / R - wave) < 0.08:
+                    c = mix(c, WHITE, 0.8)
+                setc(cv, int(round(y)), int(round(x)), "*" if i % 3 == 0 else "+", c)
+            for fr, L in ((0.32, 0.30), (0.55, 0.26), (0.78, 0.17)):
+                bx, by = P(R * fr, a)
+                for s in (-1, 1):
+                    ex, ey = P(R * L, a + s * math.pi / 4)
+                    self._line(cv, bx, by, bx + ex - cx, by + ey - cy, "+", mix(ck, WHITE, 0.4))
+            tx, ty = P(R * 1.05, a)
+            setc(cv, int(round(ty)), int(round(tx)), "@", mix(ck, WHITE, 0.5 + 0.5 * self.pulse))
+        for k in range(6):
+            x0, y0 = P(R * 0.16, rot + k * math.pi / 3)
+            x1, y1 = P(R * 0.16, rot + (k + 1) * math.pi / 3)
+            self._line(cv, x0, y0, x1, y1, "#", (200, 230, 255))
+        self.zone = (2, avail - 3)
+
+    def scene_globe(self, cv, ts, dur):
+        """Palla di vetro con la neve: viene scossa e la neve vortica."""
+        cols, avail = self.cols, self.avail
+        base_h = 4
+        Ry = max(4.0, min(avail * 0.30, cols * 0.2))
+        Rx = Ry * 2.0
+        shake = math.sin(ts * 28) * 2.5 * (1 - ts / 1.6) if ts < 1.6 else 0.0
+        cx = cols / 2.0 + shake
+        cy = avail - base_h - Ry - 0.5
+        ground = cy + Ry * 0.45
+        for y in range(int(cy - Ry) - 1, int(cy + Ry) + 2):
+            for x in range(int(cx - Rx) - 2, int(cx + Rx) + 3):
+                d = math.hypot((x - cx) / Rx, (y - cy) / Ry)
+                if d <= 1.0:
+                    if y >= ground:
+                        setc(cv, y, x, "." if (x * 5 + y) % 7 == 0 else " ", (180, 195, 220), (215, 225, 240))
+                    else:
+                        col = mix((18, 28, 66), (50, 75, 135), clamp((y - (cy - Ry)) / (2 * Ry)))
+                        setc(cv, y, x, " ", WHITE, col)
+                elif d <= 1.1:
+                    setc(cv, y, x, CH.dot, (190, 220, 255), (40, 55, 90))
+        gyi = int(ground)
+        tx = int(cx - Rx * 0.3)                                 # alberello
+        th = max(3, int(Ry * 0.6))
+        for r in range(th):
+            for c in range(-r, r + 1):
+                on = (c + r + self.beatn) % 4 == 0
+                setc(cv, gyi - th + r, tx + c, "o" if on else "^", FW_COLS[(c + r) % 7] if on else (60, 180, 90),
+                     (12, 60, 30))
+        setc(cv, gyi - th - 1, tx, "*", mix(GOLD, WHITE, self.pulse))
+        setc(cv, gyi, tx, "|", (130, 80, 40))
+        hx = int(cx + Rx * 0.22)                                # casetta
+        for r in range(3):
+            for c in range(8):
+                setc(cv, gyi - 3 + r, hx + c, " ", WHITE, (150, 45, 40))
+        for c in range(-1, 9):
+            setc(cv, gyi - 4, hx + c, "=", WHITE, (225, 235, 250))
+        for c in (2, 5):
+            setc(cv, gyi - 2, hx + c, " ", WHITE, mix((255, 210, 100), WHITE, 0.3 * self.pulse))
+        m = clamp(ts / 5.0)                                     # neve: vortice -> caduta lenta
+        for k in range(120):
+            r1, r2, r3 = h01(k, 21), h01(k, 22), h01(k, 23)
+            ang = r1 * 6.283 + ts * 2.5 * (0.5 + r3) * (1 - m * 0.85)
+            rad = 0.15 + 0.75 * r2
+            xv, yv = cx + math.cos(ang) * rad * Rx, cy + math.sin(ang) * rad * Ry
+            fall = (ts * (0.04 + 0.06 * r3) + r2) % 1.0
+            xf = cx + (r1 - 0.5) * 1.7 * Rx + math.sin(ts + k) * 1.0
+            yf = cy - Ry + fall * 2 * Ry
+            x, y = xv + (xf - xv) * m, yv + (yf - yv) * m
+            if math.hypot((x - cx) / Rx, (y - cy) / Ry) < 0.93:
+                setc(cv, int(round(y)), int(round(x)), "*" if r3 > 0.6 else CH.dot, (245, 248, 255))
+        for k in range(14):                                     # riflesso del vetro
+            a = math.radians(200 + k * 4)
+            setc(cv, int(round(cy + math.sin(a) * Ry * 0.82)), int(round(cx + math.cos(a) * Rx * 0.82)),
+                 "'", (235, 245, 255))
+        by0 = int(cy + Ry) + 1
+        for r in range(base_h):
+            w = int(Rx * 0.75) + r * 2
+            for x in range(int(cx) - w, int(cx) + w + 1):
+                if r == 0:
+                    setc(cv, by0 + r, x, "=", GOLD, (120, 85, 20))
+                else:
+                    setc(cv, by0 + r, x, " ", WHITE, mix((140, 30, 45), (80, 15, 25), r / float(base_h)))
+        for txt, yy, col in ((CONFIG["school"].upper(), by0 + 1, GOLD), ("NATALE 2026", by0 + 2, (245, 240, 230))):
+            txt = txt[:2 * int(Rx * 0.75)]
+            for i, ch in enumerate(txt):
+                setc(cv, yy, int(cx) - len(txt) // 2 + i, ch, col)
+        self.zone = (1, max(4, int(cy - Ry) - 1))
+
     def draw_panel(self, cv, t, info, counts):
         cols = self.cols
         y0 = self.rows - self.panel_h
@@ -3113,7 +3500,6 @@ def main(argv):
             pass
         elif a.startswith("--scuola="):
             CONFIG["school"] = a.split("=", 1)[1].strip() or CONFIG["school"]
-            CONFIG["credits"] = "gli studenti dell'" + CONFIG["school"]
         elif a.startswith("--crediti="):
             CONFIG["credits"] = a.split("=", 1)[1]
         elif a.startswith("--titolo-musica="):
