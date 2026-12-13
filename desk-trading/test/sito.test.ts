@@ -7,6 +7,7 @@ import type { EssenzialeDesk, StatisticheGiorno } from "../src/piattaforma.ts";
 import {
   aggiornaPagina,
   aspettaChat,
+  chiediIndirizzi,
   type Busta,
   chiudiInBusta,
   type Codice,
@@ -566,6 +567,38 @@ describe("Il repository, i segreti e il servizio", () => {
     expect(leggiPosta(join(cartellaNuova(), "non-c-e.json"))).toBeNull();
     chmodSync(file, 0o644);
     expect(() => leggiSegretiSito(file)).toThrow("chmod 600");
+  });
+
+  test("gli indirizzi dell'email si chiedono uno alla volta; uno sbagliato si richiede, Invio da solo vuol dire lo stesso", () => {
+    const chiedi = (risposte: (string | null)[]) => {
+      const domande: string[] = [];
+      const righe: string[] = [];
+      const esito = chiediIndirizzi(
+        (domanda) => {
+          domande.push(domanda);
+          return risposte.shift() ?? null;
+        },
+        (riga) => righe.push(riga),
+      );
+      return { esito, domande, righe };
+    };
+    // Invio da solo (prompt dà null o "") = arrivano allo stesso indirizzo
+    expect(chiedi([" Nome@Gmail.com ", null]).esito).toEqual({ da: "nome@gmail.com", a: "nome@gmail.com" });
+    expect(chiedi(["nome@gmail.com", ""]).esito).toEqual({ da: "nome@gmail.com", a: "nome@gmail.com" });
+    const altro = chiedi(["nome@gmail.com", "altro@example.org"]);
+    expect(altro.esito).toEqual({ da: "nome@gmail.com", a: "altro@example.org" });
+    expect(altro.righe[1]).toContain("Premi solo Invio per riceverle a nome@gmail.com");
+    // sbagliati: si richiede, e si dice perché
+    const sbagliati = chiedi(["nome gmail.com", "nome@libero.it", "nome@gmail.com", "non va", "altro@example.org"]);
+    expect(sbagliati.esito).toEqual({ da: "nome@gmail.com", a: "altro@example.org" });
+    expect(sbagliati.righe[1]).toContain("non è un indirizzo email");
+    expect(sbagliati.righe[2]).toContain("solo un indirizzo Gmail");
+    expect(sbagliati.righe[4]).toContain("«non va» non è un indirizzo email");
+    // tre volte niente: ci si ferma
+    const niente = chiedi([null, "", "x"]);
+    expect(niente.esito).toBeNull();
+    expect(niente.domande).toHaveLength(3);
+    expect(niente.righe[1]).toContain("Non è arrivato niente");
   });
 
   test("il servizio lancia il sito, riprova per sempre e non porta segreti", () => {

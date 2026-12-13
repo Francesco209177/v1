@@ -4,7 +4,7 @@
 //
 //   bun run sito github <utente/repository>   il repository del sito e il token per scriverci (una volta sola)
 //   bun run sito bot                          il bot di Telegram del sito (una volta sola); «sito chat» rifà solo la chat
-//   bun run sito email <tuo@gmail.com>        i link ogni 15 minuti arrivano anche per email (facoltativo); «email togli» li ferma
+//   bun run sito email                        i link ogni 15 minuti arrivano anche per email (facoltativo); «email togli» li ferma
 //   bun run sito                              acceso in questo terminale (Ctrl-C per spegnere)
 //   bun run sito accendi | spegni | stato | riavvia    come servizio, parte da solo a ogni avvio del PC
 //   bun run sito basta                        chiude subito tutti i link aperti e ferma quelli ogni 15 minuti
@@ -817,6 +817,30 @@ export async function aspettaChat(chiama: Trasporto, sec: number): Promise<strin
 }
 
 /**
+ * Gli indirizzi chiesti uno alla volta, e si vedono mentre li scrivi: prima il Gmail che manda, poi dove arrivano
+ * (Invio da solo = lo stesso). Se uno non va bene lo richiede, al massimo tre volte. null se non ne arriva uno buono.
+ */
+export function chiediIndirizzi(chiedi: (domanda: string) => string | null, di: (riga: string) => void): { da: string; a: string } | null {
+  const chiedine = (spiegazione: string, domanda: string, vuotoVa: string | null, soloGmail: boolean): string | null => {
+    di(spiegazione);
+    for (let volta = 0; volta < 3; volta++) {
+      const scritto = (chiedi(domanda) ?? "").trim();
+      if (!scritto && vuotoVa) return vuotoVa;
+      const indirizzo = indirizzoEmail(scritto);
+      if (!scritto) di("Non è arrivato niente: scrivilo e premi Invio.");
+      else if (!indirizzo) di(`«${scritto.slice(0, 80)}» non è un indirizzo email: deve essere tipo nome@gmail.com, senza spazi. Riprova.`);
+      else if (soloGmail && !serverDi(indirizzo)) di("Per mandare so usare solo un indirizzo Gmail (…@gmail.com): riprova. Riceverle invece puoi dove vuoi: te lo chiedo dopo.");
+      else return indirizzo;
+    }
+    return null;
+  };
+  const da = chiedine("Scrivi l'indirizzo Gmail da cui partono le email (tipo nome@gmail.com) e premi Invio.", "  Parte da:", null, true);
+  if (!da) return null;
+  const a = chiedine(`\nDove le vuoi ricevere? Premi solo Invio per riceverle a ${da}, oppure scrivi un altro indirizzo.`, "  Arriva a:", da, false);
+  return a ? { da, a } : null;
+}
+
+/**
  * L'email dei link: l'indirizzo Gmail che manda (e, se vuoi, un altro che riceve), poi la password per le app.
  * Prima di salvare manda un'email di prova: se non arriva, non si salva niente.
  */
@@ -829,12 +853,22 @@ async function preparaEmail(argomenti: string[]): Promise<void> {
     console.log(preparata ? "Email tolta, password per le app compresa: i link arrivano solo su Telegram. Su Google puoi revocare quella password (Password per le app → cestino)." : "L'email non era preparata.");
     return;
   }
-  const da = indirizzoEmail(argomenti[0]);
-  if (!da) throw new Error("Scrivi anche l'indirizzo Gmail che manda, così: «bun run sito email nome@gmail.com». Se vuoi riceverle su un altro indirizzo, scrivilo dopo: «bun run sito email nome@gmail.com altro@indirizzo.it».");
-  const a = argomenti[1] === undefined ? da : indirizzoEmail(argomenti[1]);
-  if (!a) throw new Error("Il secondo indirizzo, quello che riceve, non ha la forma di un indirizzo email.");
-  const server = serverDi(da);
-  if (!server) throw new Error("Per mandare so usare solo un indirizzo Gmail (…@gmail.com). Puoi però riceverle dove vuoi: «bun run sito email nome@gmail.com altro@indirizzo.it».");
+  let indirizzi: { da: string; a: string } | null;
+  if (argomenti.length) {
+    const da = indirizzoEmail(argomenti[0]);
+    if (!da) throw new Error("Il primo indirizzo non ha la forma di un indirizzo email. Oppure lancia solo «bun run sito email»: te lo chiedo io e lo vedi mentre lo scrivi.");
+    const a = argomenti[1] === undefined ? da : indirizzoEmail(argomenti[1]);
+    if (!a) throw new Error("Il secondo indirizzo, quello che riceve, non ha la forma di un indirizzo email.");
+    if (!serverDi(da)) throw new Error("Per mandare so usare solo un indirizzo Gmail (…@gmail.com). Puoi però riceverle dove vuoi: «bun run sito email nome@gmail.com altro@indirizzo.it».");
+    indirizzi = { da, a };
+  } else {
+    indirizzi = chiediIndirizzi((domanda) => prompt(domanda), console.log);
+    if (!indirizzi) throw new Error("Non ho salvato niente. Rilancia «bun run sito email» quando hai l'indirizzo Gmail sotto mano.");
+  }
+  const { da, a } = indirizzi;
+  const server = serverDi(da)!;
+  console.log("");
+  console.log(`Le email partono da ${da} e arrivano a ${a}.`);
   const incollato = await chiediNascosto("Incolla qui la password per le app di Google (16 lettere) e premi Invio (mentre incolli non compare niente): ");
   if (incollato === null) throw new Error(`Questo terminale non mi lascia nascondere quello che scrivi: metti la password a mano in ${fileSegretiSito()}, nel campo email_password.`);
   const difetto = difettoPasswordApp(incollato, INCOLLA);
@@ -957,7 +991,7 @@ if (import.meta.main) {
     else if (azione === "stato") process.exit(statoSito() ? 0 : 1);
     else if (azione === "riavvia") process.exit(riavviaSito() ? 0 : 1);
     else {
-      console.error("Uso: bun run sito [github utente/repository | bot | chat | email nome@gmail.com | email togli | accendi | spegni | stato | riavvia | basta]");
+      console.error("Uso: bun run sito [github utente/repository | bot | chat | email | email togli | accendi | spegni | stato | riavvia | basta]");
       process.exit(1);
     }
   } catch (e) {

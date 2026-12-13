@@ -309,8 +309,9 @@ morti. Se l'email non parte il link arriva lo stesso su Telegram, e il bot te lo
 1. Sull'account Gmail che manda serve la verifica in due passaggi accesa. Poi su
    `https://myaccount.google.com/apppasswords` crei una «password per le app» (nome: `desk`): sono 16 lettere.
    La password normale dell'account non serve e non si usa.
-2. `bun run sito email nome@gmail.com` e incolli le 16 lettere (non compaiono). Parte un'email di prova: si salva
-   solo se arriva al server. Per riceverle su un altro indirizzo: `bun run sito email nome@gmail.com altro@indirizzo.it`.
+2. `bun run sito email`: ti chiede l'indirizzo Gmail che manda e dove le vuoi ricevere (li vedi mentre li scrivi;
+   Invio da solo = lo stesso), poi incolli le 16 lettere (quelle non compaiono). Parte un'email di prova: si salva
+   solo se arriva al server. Si può anche scrivere tutto subito: `bun run sito email nome@gmail.com altro@indirizzo.it`.
 3. Non serve riavviare il sito. Per smettere: `bun run sito email togli`, che toglie anche la password dal file.
 
 Attenzione: la password per le app apre tutta la casella di quell'account. Sta solo nel file dei segreti del sito,
