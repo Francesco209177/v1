@@ -7,6 +7,7 @@ Uso:
     python3 xmas_tree.py                 # musica natalizia sintetizzata in Python
     python3 xmas_tree.py canzone.mp3     # usa un tuo file audio (mp3/ogg/wav/...)
     python3 xmas_tree.py "https://youtu.be/ID"   # streaming online (richiede mpv + yt-dlp)
+    python3 xmas_tree.py "URL" --from=1:05 --to=1:40   # in loop solo quel tratto (mpv/ffplay)
     python3 xmas_tree.py --no-sound      # solo animazione
     python3 xmas_tree.py --ascii         # solo caratteri ASCII (font/terminali spartani)
     python3 xmas_tree.py --256           # palette a 256 colori (console Linux, vecchi terminali)
@@ -311,7 +312,33 @@ def is_url(s):
     return bool(s) and s.lower().startswith(("http://", "https://"))
 
 
-def player_candidates(path):
+def parse_time(v):
+    """'1:05' -> 65.0, '65' -> 65.0"""
+    secs = 0.0
+    for part in v.strip().split(":"):
+        secs = secs * 60 + float(part)
+    return secs
+
+
+def player_candidates(path, start=None, end=None):
+    if start is not None or end is not None:      # solo un tratto: servono mpv o ffplay
+        c = []
+        m = ["mpv", "--no-video", "--msg-level=all=error"]
+        if is_url(path):
+            m.append("--ytdl-format=bestaudio")
+        if start is not None:
+            m.append("--start=%g" % start)
+        if end is not None:
+            m.append("--end=%g" % end)
+        c.append(m + [path])
+        if not is_url(path):
+            f = ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet"]
+            if start is not None:
+                f += ["-ss", "%g" % start]
+            if end is not None:
+                f += ["-t", "%g" % (end - (start or 0))]
+            c.append(f + [path])
+        return [x for x in c if shutil.which(x[0])]
     if is_url(path):   # streaming: mpv + yt-dlp (nessun download manuale)
         return [x for x in [["mpv", "--no-video", "--msg-level=all=error", "--ytdl-format=bestaudio", path]]
                 if shutil.which(x[0])]
@@ -363,8 +390,9 @@ def audio_test(custom=None):
 
 
 class Music:
-    def __init__(self, custom=None, enabled=True):
+    def __init__(self, custom=None, enabled=True, start=None, end=None):
         self.custom, self.enabled = custom, enabled
+        self.start, self.end = start, end
         self.status = "audio off" if not enabled else "synthesizing..."
         self.stop_ev = threading.Event()
         self.proc = self.syn = None
@@ -463,7 +491,7 @@ class Music:
                 self.status = "winsound (loop)"
                 self.stop_ev.wait()
                 return
-            cands = player_candidates(path)
+            cands = player_candidates(path, self.start, self.end)
             if not cands:
                 self.status = ("per gli URL servono mpv + yt-dlp" if is_url(path)
                                else "nessun player (paplay/aplay/ffplay/mpv)")
@@ -1174,6 +1202,7 @@ def snapshot(sec, cols, rows):
 def main(argv):
     global CH, PAL
     custom, sound, snap = None, True, None
+    t_from = t_to = None
     cols_rows = (100, 40)
     uni = "utf" in (getattr(sys.stdout, "encoding", "") or "").lower()
     truecolor = os.environ.get("TERM") != "linux"
@@ -1186,7 +1215,11 @@ def main(argv):
             return 0
         if a == "--audio-test":
             return audio_test(next((x for x in argv[1:] if not x.startswith("--")), None))
-        if a in ("--no-sound", "--mute"):
+        if a.startswith("--from="):
+            t_from = parse_time(a.split("=", 1)[1])
+        elif a.startswith("--to="):
+            t_to = parse_time(a.split("=", 1)[1])
+        elif a in ("--no-sound", "--mute"):
             sound = False
         elif a == "--ascii":
             uni = False
@@ -1211,7 +1244,7 @@ def main(argv):
         return 1
     if os.name == "nt":
         os.system("")
-    music = Music(custom, sound)
+    music = Music(custom, sound, t_from, t_to)
     atexit.register(music.stop)
     for sig in (getattr(signal, "SIGTERM", None), getattr(signal, "SIGHUP", None)):
         if sig is not None:
