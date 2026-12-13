@@ -313,7 +313,7 @@ def is_url(s):
 
 def player_candidates(path):
     if is_url(path):   # streaming: mpv + yt-dlp (nessun download manuale)
-        return [x for x in [["mpv", "--no-video", "--really-quiet", "--ytdl-format=bestaudio", path]]
+        return [x for x in [["mpv", "--no-video", "--msg-level=all=error", "--ytdl-format=bestaudio", path]]
                 if shutil.which(x[0])]
     wav = path.lower().endswith((".wav", ".wave"))
     c = []
@@ -338,6 +338,7 @@ class Music:
         self.tmp = None
         self.win = False
         self.paused = False
+        self.last_err = ""
         self.th = None
         self.name = ("stream online (mpv)" if is_url(custom) else os.path.basename(custom)) if custom \
             else "Jingle Bells / We Wish You / Silent Night"
@@ -358,20 +359,36 @@ class Music:
             pass
 
     def _loop(self, cmd):
-        first = True
+        first, fails = True, 0
+        url = is_url(cmd[-1])
         while not self.stop_ev.is_set():
             t0 = time.time()
             try:
                 self.proc = subprocess.Popen(
                     cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL, start_new_session=(os.name != "nt"))
+                    stderr=subprocess.PIPE if url else subprocess.DEVNULL,
+                    start_new_session=(os.name != "nt"))
             except OSError:
                 return False
-            self.status = "%s (loop)" % cmd[0]
+            self.status = ("connessione a %s..." if url else "%s (loop)") % cmd[0]
             while self.proc.poll() is None and not self.stop_ev.is_set():
+                if url and self.status.startswith("connessione") and time.time() - t0 > 6:
+                    self.status = "%s (loop)" % cmd[0]
                 time.sleep(0.1)
             if self.stop_ev.is_set():
                 return True
+            if url and self.proc.returncode != 0:      # mostra l'errore vero di mpv/yt-dlp
+                try:
+                    lines = self.proc.stderr.read().decode("utf-8", "ignore").strip().splitlines()
+                except Exception:
+                    lines = []
+                self.last_err = (lines[-1].strip() if lines else "uscito con codice %s" % self.proc.returncode)
+                fails += 1
+                if fails >= 2:
+                    return False
+                time.sleep(1.0)
+                continue
+            fails = 0
             if time.time() - t0 < 1.0:
                 if first:
                     return False
@@ -422,8 +439,8 @@ class Music:
                 if self._loop(cmd) and self.stop_ev.is_set():
                     return
             if not self.stop_ev.is_set():
-                self.status = ("streaming fallito: serve yt-dlp aggiornato?" if is_url(path)
-                               else "riproduzione fallita")
+                self.status = (("errore: " + self.last_err) if (is_url(path) and self.last_err)
+                           else "riproduzione fallita")
         except Exception as e:
             self.status = "errore audio (%s)" % type(e).__name__
         finally:
