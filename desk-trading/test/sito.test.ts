@@ -19,9 +19,12 @@ import {
   improntaGit,
   indirizzoDi,
   leggiComando,
+  leggiPosta,
   leggiSegretiSito,
   leggiOgni15,
   LINK_AL_MASSIMO,
+  OGGETTO_EMAIL,
+  type OpzioniSito,
   riassuntoDa,
   repoDa,
   salvaCodici,
@@ -30,6 +33,7 @@ import {
   testoPagina,
   testoUnitaSito,
 } from "../src/sito.ts";
+import { ErrorePosta } from "../src/posta.ts";
 import { Telegram } from "../src/telegram.ts";
 import { cartellaNuova } from "./aiuti.ts";
 
@@ -76,7 +80,7 @@ function riassuntoFinto() {
 }
 
 /** Un banco: il bot finto, GitHub finto, i file in una cartella nuova e un orologio che si sposta a mano. */
-function banco(oltre: { fallisce?: () => boolean } = {}) {
+function banco(oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"] } = {}) {
   const cartella = cartellaNuova();
   const fileCodici = join(cartella, "codici.json");
   const fileOgni15 = join(cartella, "ogni15.json");
@@ -114,6 +118,7 @@ function banco(oltre: { fallisce?: () => boolean } = {}) {
         cancellati.push(id);
       },
     },
+    email: oltre.email,
     indirizzo: "https://utente.github.io/risultati/",
     adesso: () => adesso,
     fuso: "Europe/Rome",
@@ -321,6 +326,68 @@ describe("Il bot del sito", () => {
     expect(await apri(b.ultima(), codiceDalTesto(b.mandati[0]!)!)).not.toBeNull();
   });
 
+  test("con l'email preparata, ogni link del quarto d'ora arriva anche lì, uguale a quello di Telegram", async () => {
+    const email: { oggetto: string; testo: string; html: string }[] = [];
+    const b = banco({
+      email: async (oggetto, testo, html) => {
+        email.push({ oggetto, testo, html });
+        return true;
+      },
+    });
+    await b.sito.comando("/codice");
+    expect(email).toHaveLength(0);
+    await b.sito.comando("/ogni15");
+    expect(email).toHaveLength(1);
+    const primo = codiceDalTesto(b.mandati.at(-1)!)!;
+    expect(email[0]!.oggetto).toBe(OGGETTO_EMAIL);
+    expect(email[0]!.testo).toContain("vale fino alle 15:17 (il prossimo arriva alle 15:15)");
+    expect(email[0]!.testo).toContain(`https://utente.github.io/risultati/#${primo}`);
+    expect(email[0]!.html).toContain(`href="https://utente.github.io/risultati/#${primo}"`);
+    expect(email[0]!.testo).toContain("/basta");
+    b.avanza(15 * MINUTO);
+    await b.sito.giro();
+    expect(email).toHaveLength(2);
+    expect(email[1]!.testo).toContain(`#${codiceDalTesto(b.zitti[0]!)!}`);
+    expect(email[1]!.oggetto).toBe(OGGETTO_EMAIL);
+    // dopo /basta non arriva più niente
+    await b.sito.comando("/basta");
+    b.avanza(30 * MINUTO);
+    await b.sito.giro();
+    expect(email).toHaveLength(2);
+  });
+
+  test("se l'email non parte il link resta su Telegram; il bot lo dice una volta, e quando riparte lo dice", async () => {
+    let giu = true;
+    const b = banco({
+      email: async () => {
+        if (giu) throw new ErrorePosta("il server della posta (smtp.gmail.com) non si raggiunge: c'è la rete?");
+        return true;
+      },
+    });
+    await b.sito.comando("/ogni15");
+    expect(b.mandati[0]).toContain("Link fino alle");
+    expect(b.mandati[1]).toBe("⚠️ L'email col link non parte: il server della posta (smtp.gmail.com) non si raggiunge: c'è la rete? I link continuano ad arrivare qui; riprovo col prossimo.");
+    b.avanza(15 * MINUTO);
+    await b.sito.giro();
+    expect(b.zitti).toHaveLength(1);
+    expect(b.mandati.filter((m) => m.startsWith("⚠️"))).toHaveLength(1);
+    giu = false;
+    b.avanza(15 * MINUTO);
+    await b.sito.giro();
+    expect(b.zitti).toHaveLength(2);
+    expect(b.mandati.at(-1)).toBe("✅ L'email col link riparte.");
+    // un errore imprevisto non mostra cosa c'è dentro
+    giu = true;
+    const strano = banco({
+      email: async () => {
+        throw new Error("dettagli interni con password abcdefghijklmnop");
+      },
+    });
+    await strano.sito.comando("/ogni15");
+    expect(strano.mandati[1]).toContain("errore imprevisto");
+    expect(strano.mandati.join()).not.toContain("abcdefghijklmnop");
+  });
+
   test("appena acceso pubblica la busta vuota una volta: un link di prima di spegnerlo che è scaduto non resta aperto", async () => {
     const b = banco();
     salvaCodici([{ codice: "A".repeat(22), fino: INIZIO - MINUTO, creato: INIZIO - 31 * MINUTO }], b.fileCodici);
@@ -484,6 +551,19 @@ describe("Il repository, i segreti e il servizio", () => {
     expect(() => leggiSegretiSito(file)).toThrow("scrivigli una parola");
     salvaNeiSegreti({ telegram_chat_id: "42" }, file);
     expect(leggiSegretiSito(file)).toEqual({ telegram: "1:abc", chat: "42", github: "gh", repo: "utente/risultati", indirizzo: "https://utente.github.io/risultati/" });
+    // l'email è facoltativa: c'è solo con l'indirizzo Gmail e la password per le app; riceve lo stesso indirizzo, se non si dice altro
+    expect(leggiPosta(file)).toBeNull();
+    salvaNeiSegreti({ email_da: "Mittente@Gmail.com", email_password: "abcd efgh ijkl mnop" }, file);
+    expect(leggiPosta(file)).toEqual({ server: "smtp.gmail.com", porta: 465, da: "mittente@gmail.com", a: "mittente@gmail.com", password: "abcdefghijklmnop" });
+    salvaNeiSegreti({ email_a: "arrivo@example.org" }, file);
+    expect(leggiPosta(file)?.a).toBe("arrivo@example.org");
+    salvaNeiSegreti({ email_da: "mittente@libero.it" }, file);
+    expect(leggiPosta(file)).toBeNull();
+    // toglierla toglie anche la password dal file; il resto resta
+    salvaNeiSegreti({ email_da: undefined, email_a: undefined, email_password: undefined }, file);
+    expect(readFileSync(file, "utf8")).not.toContain("email");
+    expect(leggiSegretiSito(file).repo).toBe("utente/risultati");
+    expect(leggiPosta(join(cartellaNuova(), "non-c-e.json"))).toBeNull();
     chmodSync(file, 0o644);
     expect(() => leggiSegretiSito(file)).toThrow("chmod 600");
   });

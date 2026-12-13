@@ -4,6 +4,7 @@
 //
 //   bun run sito github <utente/repository>   il repository del sito e il token per scriverci (una volta sola)
 //   bun run sito bot                          il bot di Telegram del sito (una volta sola); «sito chat» rifà solo la chat
+//   bun run sito email <tuo@gmail.com>        i link ogni 15 minuti arrivano anche per email (facoltativo); «email togli» li ferma
 //   bun run sito                              acceso in questo terminale (Ctrl-C per spegnere)
 //   bun run sito accendi | spegni | stato | riavvia    come servizio, parte da solo a ogni avvio del PC
 //   bun run sito basta                        chiude subito tutti i link aperti e ferma quelli ogni 15 minuti
@@ -16,6 +17,7 @@ import { dirname, join } from "node:path";
 import { OrologioVero, oraLocale } from "./orologio.ts";
 import { dirProgetto } from "./percorsi.ts";
 import { type EssenzialeDesk, type OperazioneEssenziale, type PanoramicaDesk, Piattaforma, type PosizioneEssenziale } from "./piattaforma.ts";
+import { difettoPasswordApp, ErrorePosta, indirizzoEmail, mandaEmail, type Posta, Postino, passwordApp, serverDi } from "./posta.ts";
 import { chiediNascosto } from "./segreti.ts";
 import { fileUnita, percorsoServizio, type Sistema, sc, sistemaVero, testoServizio, variabiliServizio } from "./servizio.ts";
 import { ErroreTelegram, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
@@ -55,6 +57,10 @@ interface FileSegretiSito {
   repo?: string;
   /** solo se il sito sta a un indirizzo diverso da quello solito di GitHub Pages */
   indirizzo?: string;
+  /** facoltativi: l'indirizzo Gmail che manda il link, dove arriva, e la password per le app di quell'account */
+  email_da?: string;
+  email_a?: string;
+  email_password?: string;
 }
 
 export interface SegretiSito {
@@ -119,6 +125,17 @@ export function leggiSegretiSito(file = fileSegretiSito()): SegretiSito {
   if (!chat) throw new Error("Il bot del sito non sa ancora qual è la tua chat: «bun run sito bot», e scrivigli una parola mentre aspetta.");
   const indirizzo = String(s.indirizzo ?? "").trim() || indirizzoDi(repo);
   return { telegram, chat, github, repo, indirizzo: indirizzo.endsWith("/") ? indirizzo : `${indirizzo}/` };
+}
+
+/** L'email del link, se è preparata: null se no. Si rilegge a ogni link, così aggiungerla o toglierla vale subito. */
+export function leggiPosta(file = fileSegretiSito()): Posta | null {
+  if (!existsSync(file)) return null;
+  const s = leggiFile(file);
+  const da = indirizzoEmail(s.email_da);
+  const server = da ? serverDi(da) : null;
+  const password = passwordApp(String(s.email_password ?? ""));
+  if (!da || !server || !password) return null;
+  return { ...server, da, a: indirizzoEmail(s.email_a) ?? da, password };
 }
 
 // ───────────────────────────── i codici
@@ -393,6 +410,10 @@ export function leggiComando(testo: string): Comando {
   return { tipo: "aiuto", capito: /^\/?(start|aiuto|help)$/.test(t) };
 }
 
+/** Sempre lo stesso oggetto: così le email del giorno stanno in una conversazione sola. */
+export const OGGETTO_EMAIL = "🔑 Link del sito dei risultati";
+const html_ = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 const AIUTO = [
   "Sono il bot del sito dei risultati. Ogni link che ti mando è nuovo e vale per poco.",
   "",
@@ -416,6 +437,8 @@ export interface OpzioniSito {
   fileOgni15: string;
   /** i link ogni quarto d'ora arrivano senza suono, e quello di prima si cancella: in chat resta solo quello buono */
   messaggi?: { mandaZitto(testo: string): Promise<number | null>; cancella(id: number): Promise<void> };
+  /** i link ogni quarto d'ora arrivano anche per email, se è preparata: false se non lo è, un errore se non parte */
+  email?: (oggetto: string, testo: string, html: string) => Promise<boolean>;
   casuale?: (n: number) => Uint8Array;
   di?: (riga: string) => void;
 }
@@ -426,6 +449,8 @@ export class Sito {
   private ultima = 0;
   private fallite = 0;
   private avvisato = false;
+  /** l'email del link non parte: detto una volta su Telegram, e detto quando riparte */
+  private emailGiu = false;
   private coda: Promise<unknown> = Promise.resolve();
 
   constructor(private o: OpzioniSito) {}
@@ -502,6 +527,35 @@ export class Sito {
     const id = zitto && this.o.messaggi ? await this.o.messaggi.mandaZitto(testo) : await this.o.telegram.manda(testo);
     if (prima.messaggio !== null) await this.o.messaggi?.cancella(prima.messaggio).catch(() => undefined);
     salvaOgni15({ acceso: true, prossimo, messaggio: id }, this.o.fileOgni15);
+    await this.perEmail(`${this.o.indirizzo}#${nuovo.codice}`, nuovo.fino, prossimo, ok);
+  }
+
+  /** Lo stesso link per email. Se non parte il link resta su Telegram, e il bot lo dice una volta sola. */
+  private async perEmail(link: string, fino: number, prossimo: number, ok: boolean): Promise<void> {
+    if (!this.o.email) return;
+    const nota = ok ? "" : "GitHub adesso non risponde: il link funziona appena il sito si aggiorna.";
+    const fine = "I link delle email di prima sono già scaduti. Per fermare questi link scrivi /basta al bot del sito, su Telegram.";
+    const testo = [`Link nuovo, vale fino alle ${this.ora(fino)} (il prossimo arriva alle ${this.ora(prossimo)}):`, link, "", ...(nota ? [nota, ""] : []), fine].join("\n");
+    const html = [
+      `<p>Link nuovo, vale fino alle <b>${this.ora(fino)}</b> (il prossimo arriva alle ${this.ora(prossimo)}).</p>`,
+      `<p><a href="${html_(link)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#1f6feb;color:#fff;text-decoration:none">Apri il sito dei risultati</a></p>`,
+      ...(nota ? [`<p>${html_(nota)}</p>`] : []),
+      `<p style="color:#666;font-size:13px">${html_(fine)}</p>`,
+    ].join("\n");
+    try {
+      const mandata = await this.o.email(OGGETTO_EMAIL, testo, html);
+      if (mandata && this.emailGiu) {
+        this.emailGiu = false;
+        await this.o.telegram.manda("✅ L'email col link riparte.");
+      }
+    } catch (e) {
+      const perche = e instanceof ErrorePosta ? e.message : "errore imprevisto";
+      this.di(`L'email col link non parte: ${perche}`);
+      if (this.emailGiu) return;
+      this.emailGiu = true;
+      const frase = /[.!?]$/.test(perche) ? perche : perche.replace(/:?$/, ".");
+      await this.o.telegram.manda(`⚠️ L'email col link non parte: ${frase} I link continuano ad arrivare qui; riprovo col prossimo.`);
+    }
   }
 
   /** Un messaggio arrivato dalla tua chat. */
@@ -762,6 +816,47 @@ export async function aspettaChat(chiama: Trasporto, sec: number): Promise<strin
   return String(ultimo.message!.chat!.id);
 }
 
+/**
+ * L'email dei link: l'indirizzo Gmail che manda (e, se vuoi, un altro che riceve), poi la password per le app.
+ * Prima di salvare manda un'email di prova: se non arriva, non si salva niente.
+ */
+async function preparaEmail(argomenti: string[]): Promise<void> {
+  if (argomenti[0] === "togli") {
+    const file = fileSegretiSito();
+    const s = existsSync(file) ? leggiFile(file) : {};
+    const preparata = Boolean(s.email_da || s.email_a || s.email_password);
+    if (preparata) salvaNeiSegreti({ email_da: undefined, email_a: undefined, email_password: undefined }, file);
+    console.log(preparata ? "Email tolta, password per le app compresa: i link arrivano solo su Telegram. Su Google puoi revocare quella password (Password per le app → cestino)." : "L'email non era preparata.");
+    return;
+  }
+  const da = indirizzoEmail(argomenti[0]);
+  if (!da) throw new Error("Scrivi anche l'indirizzo Gmail che manda, così: «bun run sito email nome@gmail.com». Se vuoi riceverle su un altro indirizzo, scrivilo dopo: «bun run sito email nome@gmail.com altro@indirizzo.it».");
+  const a = argomenti[1] === undefined ? da : indirizzoEmail(argomenti[1]);
+  if (!a) throw new Error("Il secondo indirizzo, quello che riceve, non ha la forma di un indirizzo email.");
+  const server = serverDi(da);
+  if (!server) throw new Error("Per mandare so usare solo un indirizzo Gmail (…@gmail.com). Puoi però riceverle dove vuoi: «bun run sito email nome@gmail.com altro@indirizzo.it».");
+  const incollato = await chiediNascosto("Incolla qui la password per le app di Google (16 lettere) e premi Invio (mentre incolli non compare niente): ");
+  if (incollato === null) throw new Error(`Questo terminale non mi lascia nascondere quello che scrivi: metti la password a mano in ${fileSegretiSito()}, nel campo email_password.`);
+  const difetto = difettoPasswordApp(incollato, INCOLLA);
+  if (difetto) throw new Error(`Non ho salvato niente. ${difetto}`);
+  const posta: Posta = { ...server, da, a, password: passwordApp(incollato) };
+  console.log("Mando un'email di prova…");
+  try {
+    await mandaEmail(posta, {
+      oggetto: "Prova dal sito dei risultati",
+      testo: "Funziona. Quando sul bot del sito è acceso /ogni15, ogni link nuovo arriva anche qui, ogni 15 minuti, tutti nella stessa conversazione del giorno.",
+      id: `<${Buffer.from(crypto.getRandomValues(new Uint8Array(12))).toString("hex")}.desk-sito@${da.split("@")[1]}>`,
+      data: Date.now(),
+    });
+  } catch (e) {
+    throw new Error(`Non ho salvato niente: ${e instanceof ErrorePosta ? e.message : "errore imprevisto"}.`);
+  }
+  salvaNeiSegreti({ email_da: da, email_a: a, email_password: posta.password });
+  console.log(`Email di prova mandata a ${a}: guarda se è arrivata (se non la vedi, guarda in Spam).`);
+  console.log("Password salvata nel file dei segreti del sito (non la mostro). Da adesso, con /ogni15 acceso, ogni link arriva anche per email:");
+  console.log("non serve riavviare il sito. Per smettere: «bun run sito email togli».");
+}
+
 /** Chiude tutti i link dal PC. Il sito acceso se ne accorge al suo prossimo giro e pubblica la busta vuota. */
 function basta(): void {
   const quanti = codiciValidi(Date.now()).length;
@@ -788,6 +883,7 @@ async function avvia(): Promise<void> {
     },
   };
   const g = gitHub(segreti.repo, segreti.github);
+  const postino = new Postino(() => leggiPosta(), fuso);
   const chiudi = () => rmSync(fileLucchettoSito(), { force: true });
   process.on("SIGINT", () => {
     chiudi();
@@ -811,6 +907,7 @@ async function avvia(): Promise<void> {
     fileCodici: fileCodici(),
     fileOgni15: fileOgni15(),
     messaggi,
+    email: (oggetto, testo, html) => postino.manda(oggetto, testo, html),
     indirizzo: segreti.indirizzo,
     adesso: Date.now,
     fuso,
@@ -825,6 +922,7 @@ async function avvia(): Promise<void> {
     dopo = Math.max(dopo, ...lista.map((a) => a.id));
   }
   console.log(`Sito acceso: ${segreti.indirizzo} — scrivi /codice al bot del sito per avere il link. Per spegnerlo: Ctrl-C.`);
+  if (leggiPosta()) console.log("Con /ogni15 i link arrivano anche per email.");
   await sito.giro();
   (async () => {
     for (;;) {
@@ -846,19 +944,20 @@ async function avvia(): Promise<void> {
 }
 
 if (import.meta.main) {
-  const [azione, argomento] = process.argv.slice(2);
+  const [azione, argomento, ...altri] = process.argv.slice(2);
   try {
     if (!azione || azione === "avvia") await avvia();
     else if (azione === "github") await preparaGitHub(argomento);
     else if (azione === "bot") await preparaBot();
     else if (azione === "chat") await soloChat();
+    else if (azione === "email") await preparaEmail([argomento, ...altri].filter((x): x is string => x !== undefined));
     else if (azione === "basta") basta();
     else if (azione === "accendi") process.exit(accendiSito() ? 0 : 1);
     else if (azione === "spegni") process.exit(spegniSito() ? 0 : 1);
     else if (azione === "stato") process.exit(statoSito() ? 0 : 1);
     else if (azione === "riavvia") process.exit(riavviaSito() ? 0 : 1);
     else {
-      console.error("Uso: bun run sito [github utente/repository | bot | chat | accendi | spegni | stato | riavvia | basta]");
+      console.error("Uso: bun run sito [github utente/repository | bot | chat | email nome@gmail.com | email togli | accendi | spegni | stato | riavvia | basta]");
       process.exit(1);
     }
   } catch (e) {

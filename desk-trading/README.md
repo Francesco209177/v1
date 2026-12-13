@@ -80,6 +80,7 @@ bun run prove accendi                     # le due prove automatiche (Milano e N
                                           #   avvio del PC, e da sole ogni giorno di borsa. Anche: spegni, stato, riavvia
 bun run sito accendi                      # il sito dei risultati, da guardare fuori casa: si apre col link che manda
                                           #   il bot del sito (/codice). Prima, una volta: sito github, sito bot
+                                          #   (facoltativo: sito email, e con /ogni15 il link arriva anche per email)
 bun run tokyo <comando>                   # lo stesso comando (regole, fonte, scarica, replay, addestramento, web, desk)
                                           #   sui file del desk di Tokyo, separati da quelli del desk di sempre
 bun run nasdaq <comando>                  # il desk del Nasdaq, con un bot di Telegram suo: token, chat, prova, regole,
@@ -300,6 +301,22 @@ a qualcuno vale anche per lui, fino alla sua ora. E il PC dev'essere acceso: è 
 6. `bun run sito accendi`: il sito parte ora e a ogni avvio del PC. `bun run sito stato`, `spegni`, `riavvia` come per
    le prove; `bun run sito basta` chiude tutti i link dal PC. Dopo un `git pull`: `bun run sito riavvia`, e se la pagina
    è cambiata la rimette su GitHub da solo.
+
+**Il link anche per email (facoltativo).** Con `/ogni15` acceso, ogni link nuovo arriva anche per email, da un account
+Gmail. Le email di un giorno stanno in una conversazione sola; quelle vecchie non si cancellano, ma i loro link sono già
+morti. Se l'email non parte il link arriva lo stesso su Telegram, e il bot te lo dice una volta.
+
+1. Sull'account Gmail che manda serve la verifica in due passaggi accesa. Poi su
+   `https://myaccount.google.com/apppasswords` crei una «password per le app» (nome: `desk`): sono 16 lettere.
+   La password normale dell'account non serve e non si usa.
+2. `bun run sito email nome@gmail.com` e incolli le 16 lettere (non compaiono). Parte un'email di prova: si salva
+   solo se arriva al server. Per riceverle su un altro indirizzo: `bun run sito email nome@gmail.com altro@indirizzo.it`.
+3. Non serve riavviare il sito. Per smettere: `bun run sito email togli`, che toglie anche la password dal file.
+
+Attenzione: la password per le app apre tutta la casella di quell'account. Sta solo nel file dei segreti del sito,
+leggibile solo da te; più tranquillo ancora è un account Gmail nuovo, solo per mandare, che scrive alla tua casella di
+sempre. Se il PC finisce in mani sbagliate la revochi da Google in un clic (Password per le app → cestino). E come per
+Telegram, chi gestisce la posta può leggere il link: dura un quarto d'ora.
 
 ### La sala operativa
 
