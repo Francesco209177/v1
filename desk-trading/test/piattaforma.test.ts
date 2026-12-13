@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { partitoAlle } from "../src/lucchetto.ts";
-import { ambienteDi, dirBarreOggi, dirEventi, fileChiusuraChiesta, fileLucchetto, fileStato } from "../src/percorsi.ts";
+import { ambienteDi, dirBarreOggi, dirEventi, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileStato } from "../src/percorsi.ts";
 import { borseDelMondo, contiEssenziali, curvaGiorno, daTelefono, indirizziDiCasa, riduciCurva, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
 import type { Evento } from "../src/registro.ts";
 import type { Barra } from "../src/tipi.ts";
@@ -548,6 +548,17 @@ describe("La piattaforma si guarda; l'unico tasto chiede al desk di chiudere le 
     const doppio = tocca(milano);
     expect(doppio.status).toBe(409);
     expect(await errore(doppio)).toContain("già una richiesta");
+
+    // Dal sito, una posizione sola: va nel suo file, accanto a quella per tutte, e non la tocca.
+    const una = fileChiusuraUna(desk[0]!.casa);
+    expect(piattaforma.chiediChiusura("milano", { da: "sito", titolo: "../storto" })).toEqual({ status: 400, testo: "titolo non valido" });
+    expect(existsSync(una)).toBe(false);
+    const sola = piattaforma.chiediChiusura("milano", { da: "sito", titolo: "ENI.MI" });
+    expect(sola).toEqual({ status: 202, testo: "Richiesta mandata al desk Milano: entro un minuto propone di chiudere ENI.MI." });
+    expect(JSON.parse(readFileSync(una, "utf8"))).toEqual({ chiesta: alle(GIORNO, "10:31"), da: "sito", titolo: "ENI.MI" });
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ chiesta: alle(GIORNO, "10:31"), da: "piattaforma" });
+    expect(piattaforma.chiediChiusura("milano", { da: "sito", titolo: "ENI.MI" }).status).toBe(409);
+    rmSync(una);
 
     // A borsa chiusa: no, e niente file.
     rmSync(file);

@@ -143,6 +143,23 @@ tr.scelto td { background: var(--carta2); font-weight: 700; }
   #desk { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
   .desk { margin-bottom: 0; }
 }
+/* I tasti che passano da Telegram: link, non moduli. Il sito non manda niente da sé. */
+.tasto { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.3; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--bordo); color: var(--testo); background: var(--carta); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.tasto.rosso { border-color: var(--giu); color: var(--giu); }
+.tasto.pieno { display: block; text-align: center; font-size: 14px; padding: 9px 12px; border-radius: 10px; background: var(--su); border-color: var(--su); color: #fff; margin-top: 12px; }
+.tasto.lungo { display: block; text-align: center; font-size: 13px; padding: 6px 10px; border-radius: 10px; margin-top: 6px; color: var(--testo2); }
+h3.con-tasto { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.strategia { background: var(--carta2); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+.strategia p { margin: 0 0 4px; }
+.strategia p:last-child { margin-bottom: 0; }
+.strategia span { color: var(--testo3); }
+.in-attesa { background: var(--avviso-fondo); border-radius: 10px; padding: 9px 11px; font-size: 13px; margin-top: 6px; display: flex; gap: 8px; align-items: center; }
+.in-attesa span { flex: 1; }
+.scegli { border: 1px solid var(--bordo); border-radius: 12px; padding: 4px 11px 11px; margin-top: 8px; }
+.scegli label { display: block; font-size: 12px; color: var(--testo3); margin: 10px 0 4px; }
+.scegli select { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--bordo); background: var(--carta2); color: var(--testo); }
+.scegli .idea { font-size: 12px; color: var(--testo2); margin: 4px 2px 0; }
+.scegli .nota { font-size: 12px; color: var(--testo3); margin: 8px 2px 0; }
 footer { text-align: center; font-size: 12px; color: var(--testo3); margin-top: 16px; }
 </style>
 </head>
@@ -161,7 +178,7 @@ footer { text-align: center; font-size: 12px; color: var(--testo3); margin-top: 
 </section>
 <div class="chiave" id="chiave" hidden><span id="chiaveTesto"></span><button type="button" id="esci">Esci</button></div>
 <main id="desk"></main>
-<footer>Solo lettura: da qui non parte nessun ordine e non si tocca nessun conto.<br>I dati arrivano cifrati: senza un link valido non si leggono.</footer>
+<footer>Solo portafogli di prova, nessun conto vero. Il sito non manda niente da solo: i tasti «Chiudi» e «Cambia strategia» aprono il tuo Telegram, e il bot accetta solo la tua chat.<br>I dati arrivano cifrati: senza un link valido non si leggono.</footer>
 <script>
 "use strict";
 const REPO = "__REPO__";
@@ -185,11 +202,13 @@ const prezzo = (x) => (x == null ? "–" : x < 10 ? n3.format(x) : n2.format(x))
 const ora = (t) => (t == null ? "–" : ore.format(new Date(t)));
 const giorno = (g) => giorni.format(new Date(g + "T12:00:00Z"));
 const AMBITO = { vivo: "desk dal vivo (simulato)", automatica: "prova automatica" };
-const MOTIVO = { obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa dalla piattaforma" };
+const MOTIVO = { obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa a mano" };
 const QUANTE = 10;
 const S = { codice: null, fino: null, e: null, letto: null, copia: false, errori: 0, tentativi: 0, aperto: false, tocco: new Map(), timer: null,
   /** i giorni passati, aperti con la chiave arrivata nei dati; quale giorno guarda ogni desk; dove si vedono tutte le operazioni */
-  storico: null, caricoStorico: false, erroreStorico: null, vista: new Map(), tutte: new Set() };
+  storico: null, caricoStorico: false, erroreStorico: null, vista: new Map(), tutte: new Set(),
+  /** il pannello «Cambia strategia» aperto, e quello che ci hai scelto: restano anche quando arrivano dati nuovi */
+  cambia: new Set(), scelte: new Map() };
 const $ = (id) => document.getElementById(id);
 
 // apri:inizio
@@ -230,6 +249,24 @@ async function apriStorico(busta, k) {
   }
 }
 // apri:fine
+
+// comandi:inizio
+// I tasti del sito aprono Telegram sul bot del sito con «/start <carico>»: il bot lo legge (daSito in sito.ts) e
+// accetta solo la tua chat. Titoli e nomi viaggiano in base64url, perché in un carico ci stanno solo lettere, cifre, - e _.
+const SIGLA_MODO = { long: "l", short: "s", insieme: "i" };
+function inB64(t) {
+  return btoa(String(t)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function caricoChiudi(desk, titolo) {
+  return "c-" + desk + (titolo ? "-" + inB64(titolo) : "");
+}
+function caricoRegole(desk, cosa) {
+  return typeof cosa === "string" ? "r-" + desk + "-" + cosa : "r-" + desk + "-" + SIGLA_MODO[cosa.modo] + "-" + cosa.uscita + "-" + inB64(cosa.ingresso);
+}
+function linkBot(bot, carico) {
+  return /^[A-Za-z0-9_]{3,40}$/.test(String(bot || "")) && /^[A-Za-z0-9_-]{1,64}$/.test(carico) ? "https://t.me/" + bot + "?start=" + carico : null;
+}
+// comandi:fine
 
 /** Il codice da un link intero o da solo: 22 lettere. */
 function codiceDa(testo) {
@@ -292,7 +329,7 @@ async function caricaStorico() {
     S.erroreStorico = "GitHub non risponde: i giorni passati arrivano appena torna";
   }
   S.caricoStorico = false;
-  disegnaDesk();
+  disegnaDesk(false);
 }
 
 function programma(ms) {
@@ -332,6 +369,8 @@ function chiudi(perche) {
   S.aperto = false;
   S.storico = null;
   S.vista.clear();
+  S.cambia.clear();
+  S.scelte.clear();
   clearTimeout(S.timer);
   try { sessionStorage.removeItem(MEMORIA); } catch {}
   $("desk").replaceChildren();
@@ -378,7 +417,7 @@ async function leggi() {
   S.copia = preso.copia;
   S.letto = Date.now();
   $("porta").hidden = true;
-  disegnaDesk();
+  disegnaDesk(false);
   disegnaCollegamento();
   caricaStorico();
   programma(Math.min(OGNI_MS, Math.max(1000, S.fino - Date.now())));
@@ -438,11 +477,27 @@ function curva(d) {
   return el("div", {}, box, nota);
 }
 
-function posizione(p, v) {
+/**
+ * Un tasto che apre Telegram sul bot del sito, dopo un «sei sicuro?». Su Telegram poi si tocca «Avvia»: è quello il
+ * tocco che manda la richiesta.
+ */
+function tastoBot(testo, carico, domanda, classi) {
+  const href = linkBot(S.e && S.e.bot, carico);
+  if (!href) return null;
+  const a = el("a", { class: "tasto" + (classi ? " " + classi : ""), href, target: "_blank", rel: "noopener noreferrer" }, testo);
+  a.addEventListener("click", (ev) => { if (!confirm(domanda + "\n\nSi apre Telegram, sul bot del sito: tocca «Avvia» per mandare la richiesta.")) ev.preventDefault(); });
+  return a;
+}
+
+/** I tasti «Chiudi» solo sulla giornata in corso, a borsa aperta, e se il sito conosce il suo bot. */
+const siChiude = (d, g) => !g && d.mercato.aperto && d.giorno === d.oggi && Boolean(S.e && S.e.bot);
+
+function posizione(p, v, d) {
   const livelli = [p.stop != null ? "stop " + prezzo(p.stop) : "", p.obiettivo != null ? "obiettivo " + prezzo(p.obiettivo) : "", "dentro dalle " + ora(p.dalle)].filter(Boolean).join(" · ");
+  const tasto = d ? tastoBot("Chiudi", caricoChiudi(d.id, p.titolo), "Chiudere " + p.titolo + " (" + p.verso + ") su " + d.nome + "? Le altre posizioni restano aperte.", "rosso") : null;
   return el("li", {},
     el("div", { class: "r1" }, el("span", { class: "verso " + p.verso }, p.verso.toUpperCase()), el("b", {}, p.titolo),
-      el("span", { class: "ris " + classe(p.risultato) }, soldi(p.risultato, v))),
+      el("span", { class: "ris " + classe(p.risultato) }, soldi(p.risultato, v)), tasto),
     el("div", { class: "r2" }, n0.format(p.quantita) + " × " + prezzo(p.carico) + " · " + pct(p.percento)),
     el("div", { class: "r3" }, livelli));
 }
@@ -526,6 +581,70 @@ function navigatore(d, mostrato) {
   return el("div", { class: "giorni" }, prima, sel, dopo);
 }
 
+/** La strategia di adesso in parole, e il cambio che aspetta la fine della giornata. */
+function inParole(s) {
+  const m = S.e.menu || { ingressi: [], uscite: [] };
+  const i = m.ingressi.find((x) => x.nome === s.ingresso);
+  const u = m.uscite.find((x) => x.codice === s.uscita);
+  return { ingresso: i ? i.idea : s.ingresso, uscita: u ? u.nome : s.uscita, modo: s.modo === "insieme" ? "long e short insieme" : s.modo === "long" ? "solo long" : "solo short" };
+}
+
+/** «Strategia»: quella di adesso e, se il sito conosce il suo bot, il pannello per sceglierne un'altra dal menu. */
+function strategia(d) {
+  const st = d.strategia;
+  if (!st) return null;
+  const pezzi = [];
+  const aperto = S.cambia.has(d.id);
+  const menu = S.e.menu;
+  const conBot = Boolean(linkBot(S.e.bot, "x"));
+  let apri = null;
+  if (conBot && menu && menu.ingressi.length) {
+    apri = el("button", { type: "button", class: "tasto" }, aperto ? "Chiudi il pannello" : "Cambia strategia");
+    apri.addEventListener("click", () => { if (aperto) S.cambia.delete(d.id); else S.cambia.add(d.id); disegnaDesk(); });
+  }
+  pezzi.push(el("h3", { class: "con-tasto" }, el("span", {}, "Strategia"), apri));
+  if (st.attuale) {
+    const p = inParole(st.attuale);
+    pezzi.push(el("div", { class: "strategia" },
+      el("p", {}, el("span", {}, "Ingresso: "), p.ingresso),
+      el("p", {}, el("span", {}, "Uscita: "), p.uscita),
+      el("p", {}, el("span", {}, "Verso: "), p.modo)));
+  } else {
+    pezzi.push(el("div", { class: "strategia" }, el("p", {}, st.errore ? "Il file delle regole non si legge: " + st.errore : "Regole scritte a mano, non una voce del menu" + (st.nomi.length ? ": " + st.nomi.join(", ") : "") + ".")));
+  }
+  if (st.inAttesa) {
+    const c = st.inAttesa;
+    const cosa = c.tipo === "indietro" ? "rimettere le regole di prima" : (() => { const p = inParole(c); return p.ingresso + "; uscita: " + p.uscita + "; " + p.modo; })();
+    pezzi.push(el("div", { class: "in-attesa" }, el("span", {}, "In attesa (chiesto alle " + ora(c.chiesta) + "): " + cosa + ". Si mette quando il desk ha finito la giornata."),
+      tastoBot("Annulla", caricoRegole(d.id, "annulla"), "Annullare il cambio di strategia in attesa su " + d.nome + "?")));
+  }
+  if (aperto && conBot && menu) {
+    const s = S.scelte.get(d.id) || Object.assign({ ingresso: menu.ingressi[0].nome, uscita: menu.uscite[0].codice, modo: "insieme" }, st.attuale || {});
+    S.scelte.set(d.id, s);
+    const scelta = (valori, valore, cambia) => {
+      const sel = el("select", {}, ...valori.map(([v, t]) => { const o = el("option", { value: v }, t); if (v === valore) o.selected = true; return o; }));
+      sel.addEventListener("change", () => { cambia(sel.value); disegnaDesk(); });
+      return sel;
+    };
+    const p = inParole(s);
+    const uguale = st.attuale && st.attuale.ingresso === s.ingresso && st.attuale.uscita === s.uscita && st.attuale.modo === s.modo;
+    const manda = uguale ? el("p", { class: "nota" }, "È la strategia che c'è già: cambia almeno una voce.")
+      : tastoBot("Manda la nuova strategia", caricoRegole(d.id, s), "Mettere su " + d.nome + " questa strategia?\n\nIngresso: " + p.ingresso + "\nUscita: " + p.uscita + "\nVerso: " + p.modo, "pieno");
+    pezzi.push(el("div", { class: "scegli" },
+      el("label", {}, "Ingresso"),
+      scelta(menu.ingressi.map((i) => [i.nome, i.nome]), s.ingresso, (v) => { s.ingresso = v; }),
+      el("p", { class: "idea" }, p.ingresso),
+      el("label", {}, "Uscita"),
+      scelta(menu.uscite.map((u) => [u.codice, u.codice + " · " + u.nome]), s.uscita, (v) => { s.uscita = v; }),
+      el("label", {}, "Verso"),
+      scelta([["insieme", "long e short insieme"], ["long", "solo long"], ["short", "solo short"]], s.modo, (v) => { s.modo = v; }),
+      manda,
+      el("p", { class: "nota" }, "Sono le stesse voci di «bun ricerca/metti.ts»: cambia solo la parte delle regole d'ingresso e d'uscita, titoli e limiti restano. Prima si salva una copia; il cambio si mette quando il desk ha finito la giornata, e poi la prova riparte da sola."),
+      st.indietro ? tastoBot("Rimetti le regole di prima", caricoRegole(d.id, "indietro"), "Rimettere su " + d.nome + " le regole di prima (l'ultima copia salvata)?", "lungo") : null));
+  }
+  return el("div", {}, ...pezzi);
+}
+
 /** Le operazioni chiuse: le prime dieci, e le altre a richiesta. */
 function chiuse(d, x, titolo) {
   const chiave = d.id + ":" + x.giorno;
@@ -573,17 +692,30 @@ function carta(d) {
         el("div", {}, el("span", {}, g ? "Rimaste aperte" : "Aperte"), el("b", {}, String(x.posizioni.length))),
         el("div", {}, el("span", {}, "Vinte"), el("b", {}, x.chiuse ? x.vinte + " su " + x.chiuse : "–"))),
       curva(x),
-      el("h3", {}, g ? "Rimaste aperte a fine giornata" : "Posizioni aperte"),
-      x.posizioni.length ? el("ul", { class: "posizioni" }, ...x.posizioni.map((p) => posizione(p, v))) : el("p", { class: "vuoto" }, g ? "Nessuna: a fine giornata era tutto chiuso." : "Nessuna posizione aperta."),
+      el("h3", { class: "con-tasto" }, el("span", {}, g ? "Rimaste aperte a fine giornata" : "Posizioni aperte"),
+        siChiude(d, g) && x.posizioni.length > 1 ? tastoBot("Chiudi tutte", caricoChiudi(d.id, null), "Chiudere tutte le " + x.posizioni.length + " posizioni aperte su " + d.nome + "?", "rosso") : null),
+      x.posizioni.length ? el("ul", { class: "posizioni" }, ...x.posizioni.map((p) => posizione(p, v, siChiude(d, g) ? d : null))) : el("p", { class: "vuoto" }, g ? "Nessuna: a fine giornata era tutto chiuso." : "Nessuna posizione aperta."),
       chiuse(d, x, !g && d.giorno === d.oggi ? "Chiuse oggi" : "Chiuse quel giorno"),
       giornate(d, x.giorno));
   }
+  if (!g) pezzi.push(strategia(d));
   return el("section", { class: "desk", style: "--colore: var(--" + (d.id === "nasdaq" ? "nasdaq" : "milano") + ")" }, ...pezzi);
 }
 
-function disegnaDesk() {
+/**
+ * Ridisegna i desk. Quando arrivano dati nuovi (adesso = false) e stai scegliendo una voce nel pannello della
+ * strategia, si aspetta che tu abbia finito: ridisegnare chiuderebbe l'elenco sotto il dito.
+ */
+function disegnaDesk(adesso = true) {
+  const scegli = document.activeElement && document.activeElement.closest && document.activeElement.closest(".scegli");
+  if (!adesso && scegli) {
+    S.rimandato = true;
+    return;
+  }
+  S.rimandato = false;
   if (S.e) $("desk").replaceChildren(...S.e.desk.map(carta));
 }
+document.addEventListener("focusout", () => setTimeout(() => { if (S.rimandato) disegnaDesk(false); }, 0));
 
 // Se la pagina si ridisegna mentre il dito è sulla linea, il dito che si alza va sentito comunque.
 for (const tipo of ["pointerup", "pointercancel"]) document.addEventListener(tipo, () => { if (S.tocco.size) { S.tocco.clear(); disegnaDesk(); } });

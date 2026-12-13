@@ -40,6 +40,8 @@ export interface Pezzi {
   salvaBarreIn?: string;
   /** il file dove il tasto «Chiudi posizioni aperte» della piattaforma lascia la richiesta (solo desk e prova automatica) */
   chiusuraAMano?: string;
+  /** il file dove il sito lascia la richiesta di chiudere una posizione sola */
+  chiusuraUna?: string;
 }
 
 type MotivoUscita = "stop" | "obiettivo" | "regola" | "chiusura" | "emergenza" | "a_mano";
@@ -247,7 +249,8 @@ export class Desk {
     const giorno = giornoLocale(adesso, orari.fuso);
     if (this.stato.giornata.giorno !== giorno) await this.nuovaGiornata(giorno);
     const g = this.stato.giornata;
-    if (this.p.chiusuraAMano) await this.chiusuraAMano(adesso);
+    if (this.p.chiusuraAMano) await this.chiusuraAMano(adesso, this.p.chiusuraAMano, false);
+    if (this.p.chiusuraUna) await this.chiusuraAMano(adesso, this.p.chiusuraUna, true);
 
     const chiusa = borsaChiusa(giorno, orari.borsa);
     if (chiusa) {
@@ -297,13 +300,22 @@ export class Desk {
   }
 
   /**
-   * Il tasto «Chiudi posizioni aperte» della piattaforma: se c'è una richiesta, si propone di chiudere ogni posizione,
-   * long e short, una proposta per posizione e coi controlli di sempre. Poi il desk continua a lavorare come sempre.
+   * Il tasto «Chiudi posizioni aperte» della piattaforma, o un «Chiudi» del sito: se c'è una richiesta, si propone di
+   * chiudere ogni posizione (o quella sola chiesta), long e short, una proposta per posizione e coi controlli di sempre.
+   * Poi il desk continua a lavorare come sempre.
    * Conta l'ora vera, non quella del desk: nella prova automatica il desk può lavorare in differita.
    */
-  private async chiusuraAMano(adesso: Date): Promise<void> {
-    const r = prendiRichiestaChiusura(this.p.chiusuraAMano!, Date.now());
+  private async chiusuraAMano(adesso: Date, file: string, una: boolean): Promise<void> {
+    const r = prendiRichiestaChiusura(file, Date.now());
     if (r.stato === "nessuna") return;
+    // Dal file di una posizione sola, una richiesta senza titolo (o con un titolo storto) non vuol mai dire «tutte».
+    if (una && !r.titolo) {
+      this.evento("io", "chiusura_a_mano", null, "È arrivata una richiesta di chiudere una posizione, ma non si capisce quale: non si chiude niente.", { chiesta: r.chiesta, esito: "no", da: r.da });
+      await this.manda(null, "✋ Mi è arrivata una richiesta di chiudere una posizione, ma non si capisce quale: non chiudo niente.");
+      return;
+    }
+    const daDove = r.da === "sito" ? "Dal sito" : "Dalla piattaforma";
+    const cosa = r.titolo ? `di chiudere ${r.titolo}` : "di chiudere le posizioni aperte";
     const { orari } = this.p.regole;
     const g = this.stato.giornata;
     const ora = minutiLocali(adesso, orari.fuso);
@@ -315,25 +327,39 @@ export class Desk {
     else if (g.pagellaFatta) no = "la giornata è già finita";
     else if (inIntervallo(ora, orari.intervallo)) no = `la borsa è nell'intervallo di metà seduta fino alle ${hhmm(orari.intervallo!.a)} e non si scambia`;
     if (no) {
-      this.evento("io", "chiusura_a_mano", null, `Dalla piattaforma hai chiesto di chiudere le posizioni aperte, ma ${no}: non si chiude niente.`, { chiesta: r.chiesta, esito: "no" });
-      await this.manda(null, `✋ Dalla piattaforma mi hai chiesto di chiudere le posizioni aperte, ma ${no}: non chiudo niente.`);
+      this.evento("io", "chiusura_a_mano", r.titolo, `${daDove} hai chiesto ${cosa}, ma ${no}: non si chiude niente.`, { chiesta: r.chiesta, esito: "no", da: r.da });
+      await this.manda(null, `✋ ${daDove} mi hai chiesto ${cosa}, ma ${no}: non chiudo niente.`);
       return;
     }
     // Un «Lascia stare» di una richiesta di prima non vale per questa: il tasto l'hai toccato di nuovo.
-    g.lasciate = g.lasciate.filter((x) => !x.endsWith(":a_mano"));
+    g.lasciate = g.lasciate.filter((x) => !x.endsWith(":a_mano") || (r.titolo !== null && !x.startsWith(`${r.titolo}:`)));
+    if (r.titolo) {
+      const tutte = await this.p.esecutore.posizioni().catch(() => null);
+      const pos = tutte?.find((x) => x.titolo === r.titolo) ?? null;
+      const esito = tutte && !pos ? "nessuna" : "si";
+      this.evento("io", "chiusura_a_mano", r.titolo, `${daDove} hai chiesto ${cosa}${tutte && !pos ? ", ma non è tra le posizioni aperte" : ""}.`, { chiesta: r.chiesta, esito, da: r.da, titoli: pos ? [r.titolo] : [] });
+      if (tutte && !pos) {
+        await this.manda(null, `✋ ${daDove} mi hai chiesto di chiudere ${r.titolo}, ma non è tra le posizioni aperte: non chiudo niente.`);
+        return;
+      }
+      if (pos) await this.manda(null, `✋ ${daDove} mi hai chiesto di chiudere ${r.titolo}${eShort(pos) ? " (short)" : ""}: ti propongo di chiuderla. Le altre posizioni restano come sono, e il desk continua a lavorare come sempre.`);
+      await this.giroTitoli(adesso, "a_mano", r.titolo);
+      return;
+    }
     const aperte = await this.p.esecutore.posizioni().catch(() => null);
     const nomi = (aperte ?? []).map((x) => `${x.titolo}${eShort(x) ? " (short)" : ""}`).join(", ");
-    this.evento("io", "chiusura_a_mano", null, `Dalla piattaforma hai chiesto di chiudere tutte le posizioni aperte${aperte ? `: ${nomi || "non ce n'è nessuna"}` : ""}.`, {
+    this.evento("io", "chiusura_a_mano", null, `${daDove} hai chiesto di chiudere tutte le posizioni aperte${aperte ? `: ${nomi || "non ce n'è nessuna"}` : ""}.`, {
       chiesta: r.chiesta,
       esito: "si",
+      da: r.da,
       titoli: (aperte ?? []).map((x) => x.titolo),
     });
     if (aperte && !aperte.length) {
-      await this.manda(null, "✋ Dalla piattaforma mi hai chiesto di chiudere le posizioni aperte, ma non ce n'è nessuna.");
+      await this.manda(null, `✋ ${daDove} mi hai chiesto di chiudere le posizioni aperte, ma non ce n'è nessuna.`);
       return;
     }
     if (aperte) {
-      await this.manda(null, `✋ Dalla piattaforma mi hai chiesto di chiudere tutte le posizioni aperte: ti propongo di chiudere ${nomi}, una proposta per posizione. Dopo il desk continua a lavorare come sempre.`);
+      await this.manda(null, `✋ ${daDove} mi hai chiesto di chiudere tutte le posizioni aperte: ti propongo di chiudere ${nomi}, una proposta per posizione. Dopo il desk continua a lavorare come sempre.`);
     }
     await this.giroTitoli(adesso, "a_mano");
   }
@@ -405,7 +431,7 @@ export class Desk {
   // ───────────────────────────── il tecnico su ogni titolo
 
   /** operativo: segnali d'ingresso e d'uscita. chiusura, emergenza e a_mano: solo proposte di chiudere le posizioni. */
-  private async giroTitoli(adesso: Date, modo: Modo): Promise<void> {
+  private async giroTitoli(adesso: Date, modo: Modo, solo: string | null = null): Promise<void> {
     const { regole } = this.p;
     let posizioni: Posizione[];
     try {
@@ -416,7 +442,8 @@ export class Desk {
     }
     this.spegni("portafoglio");
     const inPortafoglio = posizioni.map((x) => x.titolo);
-    const daGuardare = modo === "operativo" ? [...new Set([...regole.titoli, ...inPortafoglio])] : inPortafoglio;
+    // chiudendo a mano una posizione sola, si guarda solo quella
+    const daGuardare = modo === "operativo" ? [...new Set([...regole.titoli, ...inPortafoglio])] : inPortafoglio.filter((t) => solo === null || t === solo);
     const ora = minutiLocali(adesso, regole.orari.fuso);
     const dopoApertura = ora - regole.orari.apertura;
     const { intervallo } = regole.orari;
@@ -583,7 +610,7 @@ export class Desk {
     if (this.stato.giri[id]) return;
     const giro = this.nuovoGiro(id, pos.titolo, latoUscita(verso), verso, etichetta, motivo, pos.quantita, prezzo);
     const perche = PERCHE_USCITA[motivo]!(pos);
-    // Chiudere tutto non nasce da un segnale del tecnico: l'ora di chiusura, /stop o il tasto della piattaforma.
+    // Chiudere a mano non nasce da un segnale del tecnico: l'ora di chiusura, /stop, il tasto della piattaforma o del sito.
     const daOrologio = motivo === "chiusura" || motivo === "emergenza" || motivo === "a_mano";
     this.evento(daOrologio ? "sistema" : "tecnico", daOrologio ? "chiusura" : "segnale_uscita", pos.titolo, `Uscita da ${pos.titolo}: ${perche}.`, {
       idGiro: id,

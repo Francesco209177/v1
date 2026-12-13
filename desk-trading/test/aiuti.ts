@@ -106,6 +106,8 @@ export interface OpzioniBanco {
   salvaBarreIn?: string;
   /** come dal vivo: il file dove il tasto «Chiudi posizioni aperte» della piattaforma lascia la richiesta */
   chiusuraAMano?: string;
+  /** come dal vivo: il file dove il sito lascia la richiesta di chiudere una posizione sola */
+  chiusuraUna?: string;
 }
 
 export function banco(o: OpzioniBanco = {}): Banco {
@@ -118,7 +120,7 @@ export function banco(o: OpzioniBanco = {}): Banco {
   const tg = o.gemelloDi?.tg ?? new TelegramFinto(CHAT, orologio);
   const motore = new MotoreFinto();
   const esecutore = new PortafoglioSimulato(o.gemelloDi ? fileSimulato(o.gemelloDi.ambiente) : fileSimulato(ambiente), regole.limiti.capitale);
-  const desk = new Desk({ regole, orologio, fonte, esecutore, cervello: new Cervello(motore.motore), telegram: new Telegram(tg.trasporto, CHAT, orologio), ambiente, segreti: ["TOKEN-SEGRETISSIMO", CHAT], salvaBarreIn: o.salvaBarreIn, chiusuraAMano: o.chiusuraAMano });
+  const desk = new Desk({ regole, orologio, fonte, esecutore, cervello: new Cervello(motore.motore), telegram: new Telegram(tg.trasporto, CHAT, orologio), ambiente, segreti: ["TOKEN-SEGRETISSIMO", CHAT], salvaBarreIn: o.salvaBarreIn, chiusuraAMano: o.chiusuraAMano, chiusuraUna: o.chiusuraUna });
   if (!o.gemelloDi) tg.prossimoAggiornamento = desk.stato.ultimoAggiornamento + 1;
   const b: Banco = {
     casa,

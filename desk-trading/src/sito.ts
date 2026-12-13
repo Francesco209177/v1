@@ -9,11 +9,14 @@
 //   bun run sito accendi | spegni | stato | riavvia    come servizio, parte da solo a ogni avvio del PC
 //   bun run sito basta                        chiude subito tutti i link aperti e ferma quelli ogni 15 minuti
 //
-// Il sito legge e basta: niente ordini, niente conti. Sopra ci sono solo i conti delle prove (risultato, posizioni,
-// operazioni), cifrati: le candele e i prezzi della fonte restano sul PC.
+// Sopra ci sono solo i conti delle prove (risultato, posizioni, operazioni) e le loro regole, cifrati: le candele e i
+// prezzi della fonte restano sul PC. Il sito da sé non manda niente a nessuno: i suoi tasti («Chiudi», «Cambia
+// strategia») aprono il TUO Telegram su questo bot, che accetta solo la tua chat e poi lascia la richiesta al desk,
+// come il tasto della piattaforma. Niente conti veri: solo i portafogli di prova.
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { titoloValido } from "./chiusura-a-mano.ts";
 import { OrologioVero, oraLocale } from "./orologio.ts";
 import { dirProgetto } from "./percorsi.ts";
 import {
@@ -27,8 +30,10 @@ import {
   riduciCurva,
 } from "./piattaforma.ts";
 import { difettoPasswordApp, ErrorePosta, indirizzoEmail, mandaEmail, type Posta, Postino, passwordApp, serverDi } from "./posta.ts";
+import { riavviaPerRegole } from "./prove.ts";
 import { chiediNascosto } from "./segreti.ts";
 import { fileUnita, percorsoServizio, type Sistema, sc, sistemaVero, testoServizio, variabiliServizio } from "./servizio.ts";
+import { type Cambio, CambiRegole, MENU, MODI, type Modo, type StrategiaSito } from "./strategia.ts";
 import { ErroreTelegram, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
 import { prendiLucchetto } from "./vivo.ts";
 
@@ -45,6 +50,8 @@ export const LINK_AL_MASSIMO = 10;
 export const OGNI_MS = 2 * MINUTO;
 /** Il giro che controlla scadenze e aggiornamenti. */
 const GIRO_MS = 30_000;
+/** Una richiesta di chiusura che il desk non prende entro tanto: il bot te lo dice. */
+export const ATTESA_PRESA_MS = 3 * MINUTO;
 /** Dopo tante pubblicazioni fallite di fila, il bot te lo dice (una volta). */
 const FALLITE_PER_AVVISARE = 3;
 const QUANTE_OPERAZIONI = 100;
@@ -61,6 +68,8 @@ export const fileSegretiSito = (casa = casaSito()) => join(casa, "segreti.json")
 export const fileCodici = (casa = casaSito()) => join(casa, "codici.json");
 export const fileLucchettoSito = (casa = casaSito()) => join(casa, "sito.lock");
 export const fileOgni15 = (casa = casaSito()) => join(casa, "ogni15.json");
+/** I cambi di regole chiesti dal sito che aspettano la fine della giornata del desk. */
+export const fileRegoleInAttesa = (casa = casaSito()) => join(casa, "regole-in-attesa.json");
 
 interface FileSegretiSito {
   telegram_token?: string;
@@ -276,6 +285,8 @@ export type PosizioneSito = Omit<PosizioneEssenziale, "prezzo" | "t">;
 
 export interface DeskSito extends Omit<EssenzialeDesk, "chiusura" | "posizioni" | "ultimoPrezzo"> {
   posizioni: PosizioneSito[];
+  /** le regole di adesso, e il cambio chiesto dal sito che aspetta la sera */
+  strategia?: StrategiaSito | null;
   /** le ultime giornate registrate, dalla più recente: quello che si è incassato */
   giornate: GiornoSito[];
   /** dall'inizio della prova: l'incassato di tutte le giornate più quello che fanno adesso le aperte */
@@ -287,13 +298,17 @@ export interface RiassuntoSito {
   desk: DeskSito[];
   /** la chiave del file dei giorni passati, se è già sul sito */
   storico?: { k: string } | null;
+  /** il bot del sito: i tasti della pagina aprono Telegram su di lui */
+  bot?: string | null;
+  /** le voci tra cui scegliere la strategia: quelle di «bun ricerca/metti.ts» */
+  menu?: typeof MENU;
 }
 
 const cent = (x: number) => Math.round(x * 100) / 100;
 
 /**
- * Dalla pagina del telefono, quello che va sul sito: i conti sì, il tasto per chiudere no (il sito non manda niente al
- * desk), e nemmeno l'ultimo prezzo dei titoli, che è della fonte.
+ * Dalla pagina del telefono, quello che va sul sito: i conti sì; lo stato del tasto della piattaforma no (i tasti del
+ * sito passano dal bot), e nemmeno l'ultimo prezzo dei titoli, che è della fonte.
  */
 export function riassuntoDa(essenziale: { ora: number; desk: EssenzialeDesk[] }, panoramica: { desk: Pick<PanoramicaDesk, "id" | "giornate">[] }): RiassuntoSito {
   return {
@@ -490,10 +505,54 @@ export async function aggiornaPagina(g: GitHub, repo: string, sorgente?: string)
 
 // ───────────────────────────── il bot e il giro
 
-export type Comando = { tipo: "codice"; minuti: number } | { tipo: "ogni15" } | { tipo: "basta" } | { tipo: "stato" } | { tipo: "aiuto"; capito: boolean };
+export type Comando =
+  | { tipo: "codice"; minuti: number }
+  | { tipo: "ogni15" }
+  | { tipo: "basta" }
+  | { tipo: "stato" }
+  | { tipo: "aiuto"; capito: boolean }
+  /** dal tasto «Chiudi» del sito: un titolo solo, o tutte le posizioni (titolo null) */
+  | { tipo: "chiudi"; desk: string; titolo: string | null }
+  /** dal tasto «Cambia strategia» del sito */
+  | { tipo: "regole"; desk: string; cambio: Cambio | "annulla" };
 
-/** /codice, /codice 60, /codice 2h, /ogni15, /basta, /stato. Il resto riceve l'aiuto. */
+const SIGLA_MODO: Record<string, Modo> = { l: "long", s: "short", i: "insieme" };
+const daB64 = (x: string): string | null => {
+  const t = Buffer.from(x, "base64url").toString("utf8");
+  return Buffer.from(t, "utf8").toString("base64url") === x ? t : null;
+};
+
+/**
+ * Quello che porta un tasto del sito: il link «t.me/<bot>?start=…» fa arrivare qui «/start …». Le lettere maiuscole
+ * contano (titoli e nomi sono in base64url), quindi si legge prima di tutto il resto.
+ *   c-<desk>                         chiudi tutte le posizioni
+ *   c-<desk>-<titolo>                chiudi quella posizione
+ *   r-<desk>-<l|s|i>-<uscita>-<ingresso>   metti quelle regole
+ *   r-<desk>-indietro | r-<desk>-annulla
+ */
+export function daSito(carico: string): Comando | null {
+  let m = /^c-([a-z0-9]+)$/.exec(carico);
+  if (m) return { tipo: "chiudi", desk: m[1]!, titolo: null };
+  m = /^c-([a-z0-9]+)-([A-Za-z0-9_-]+)$/.exec(carico);
+  if (m) {
+    const titolo = daB64(m[2]!);
+    return titolo && titoloValido(titolo) ? { tipo: "chiudi", desk: m[1]!, titolo } : null;
+  }
+  m = /^r-([a-z0-9]+)-(indietro|annulla)$/.exec(carico);
+  if (m) return { tipo: "regole", desk: m[1]!, cambio: m[2] === "annulla" ? "annulla" : { tipo: "indietro" } };
+  m = /^r-([a-z0-9]+)-([lsi])-([A-Z0-9]{1,4})-([A-Za-z0-9_-]+)$/.exec(carico);
+  if (m) {
+    const ingresso = daB64(m[4]!);
+    return ingresso && MODI.includes(SIGLA_MODO[m[2]!]!) ? { tipo: "regole", desk: m[1]!, cambio: { tipo: "scelta", ingresso, uscita: m[3]!, modo: SIGLA_MODO[m[2]!]! } } : null;
+  }
+  return null;
+}
+
+/** /codice, /codice 60, /codice 2h, /ogni15, /basta, /stato, e i tasti del sito. Il resto riceve l'aiuto. */
 export function leggiComando(testo: string): Comando {
+  const avvio = /^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{1,64})$/.exec(testo.trim());
+  const dalSito = avvio ? daSito(avvio[1]!) : null;
+  if (dalSito) return dalSito;
   const t = testo.trim().toLowerCase().replace(/^\/(\w+)@\w+/, "/$1");
   const codice = /^\/?(?:codice|link|sito)(?:\s+(\d+)\s*(m|min|minuti|h|ora|ore)?)?$/.exec(t);
   if (codice) {
@@ -503,7 +562,7 @@ export function leggiComando(testo: string): Comando {
   if (/^\/?(ogni\s*15|ogni15minuti|automatico)$/.test(t)) return { tipo: "ogni15" };
   if (/^\/?(basta|chiudi|chiudili|stop)$/.test(t)) return { tipo: "basta" };
   if (/^\/?stato$/.test(t)) return { tipo: "stato" };
-  return { tipo: "aiuto", capito: /^\/?(start|aiuto|help)$/.test(t) };
+  return { tipo: "aiuto", capito: /^\/?(start|aiuto|help)$/.test(t) || avvio !== null };
 }
 
 /** Sempre lo stesso oggetto: così le email del giorno stanno in una conversazione sola. */
@@ -518,7 +577,17 @@ const AIUTO = [
   "/ogni15 — un link nuovo ogni 15 minuti, da solo e senza suono, finché non scrivi /basta",
   "/basta — chiude subito tutti i link e ferma quelli ogni 15 minuti",
   "/stato — quali link sono aperti",
+  "",
+  "Sul sito i tasti «Chiudi» e «Cambia strategia» aprono questa chat: tocchi «Avvia» e la richiesta arriva al desk. Funzionano solo dal tuo Telegram.",
 ].join("\n");
+
+/** Quello che i tasti del sito fanno fare: chiudere posizioni e cambiare le regole, sempre passando dal desk. */
+export interface AzioniSito {
+  chiudi(desk: string, titolo: string | null): { status: number; testo: string };
+  /** la richiesta di chiusura è ancora lì: il desk non l'ha presa */
+  inAttesa(desk: string, titolo: string | null): boolean;
+  regole: Pick<CambiRegole, "chiedi" | "annulla" | "applica">;
+}
 
 export interface OpzioniSito {
   telegram: Telegram;
@@ -537,6 +606,8 @@ export interface OpzioniSito {
   messaggi?: { mandaZitto(testo: string): Promise<number | null>; cancella(id: number): Promise<void> };
   /** i link ogni quarto d'ora arrivano anche per email, se è preparata: false se non lo è, un errore se non parte */
   email?: (oggetto: string, testo: string, html: string) => Promise<boolean>;
+  /** i tasti del sito: senza, il bot risponde che da qui non si fa niente */
+  azioni?: AzioniSito;
   casuale?: (n: number) => Uint8Array;
   di?: (riga: string) => void;
 }
@@ -552,6 +623,8 @@ export class Sito {
   /** il file dei giorni passati già sul sito: quali giorni ha, e la chiave che lo apre */
   private storico: { firma: string; k: string } | null = null;
   private storicoGiu = false;
+  /** le richieste di chiusura mandate al desk, finché non le prende */
+  private chiusure: { desk: string; titolo: string | null; chiesta: number }[] = [];
   private coda: Promise<unknown> = Promise.resolve();
 
   constructor(private o: OpzioniSito) {}
@@ -620,13 +693,44 @@ export class Sito {
    */
   async giro(): Promise<void> {
     const adesso = this.o.adesso();
+    const regoleCambiate = await this.azioni(adesso);
     const ogni15 = leggiOgni15(this.o.fileOgni15);
     if (ogni15.acceso && adesso >= ogni15.prossimo) await this.ruota(adesso, ogni15, true);
     const codici = codiciValidi(adesso, this.o.fileCodici);
-    const cambiati = codici.map((c) => c.codice).join(",") !== this.firma;
+    const cambiati = codici.map((c) => c.codice).join(",") !== this.firma || (regoleCambiate && codici.length > 0);
     // Una pubblicazione fallita non cambia né la firma né l'ora dell'ultima: al giro dopo si riprova da sé.
     const daAggiornare = codici.length > 0 && adesso - this.ultima >= OGNI_MS;
     if (cambiati || daAggiornare) await this.pubblica();
+  }
+
+  /**
+   * Ogni giro: i cambi di regole che aspettavano la fine della giornata, se adesso si possono mettere; e le richieste di
+   * chiusura che il desk non ha preso. true se le regole sono cambiate (il sito va aggiornato).
+   */
+  private async azioni(adesso: number): Promise<boolean> {
+    const a = this.o.azioni;
+    if (!a) return false;
+    let testi: string[] = [];
+    try {
+      testi = a.regole.applica();
+    } catch (e) {
+      this.di(`Cambio di regole non riuscito: ${e instanceof Error ? e.message : "errore imprevisto"}`);
+    }
+    for (const t of testi) await this.o.telegram.manda(t);
+    const rimaste: typeof this.chiusure = [];
+    for (const r of this.chiusure) {
+      if (!a.inAttesa(r.desk, r.titolo)) continue;
+      if (adesso - r.chiesta < ATTESA_PRESA_MS) {
+        rimaste.push(r);
+        continue;
+      }
+      const cosa = r.titolo ? `di chiudere ${r.titolo}` : "di chiudere le posizioni aperte";
+      await this.o.telegram.manda(
+        `⚠️ Il desk non ha ancora preso la richiesta ${cosa}. Forse è fermo, o gira col programma di prima${r.titolo ? ", che il tasto di una posizione sola non lo conosce" : ""}: in quel caso «bun run prove riavvia» e poi riprova. La richiesta scade da sola dopo cinque minuti.`,
+      );
+    }
+    this.chiusure = rimaste;
+    return testi.length > 0;
   }
 
   /**
@@ -685,6 +789,25 @@ export class Sito {
   async comando(testo: string): Promise<void> {
     const c = leggiComando(testo);
     const adesso = this.o.adesso();
+    if (c.tipo === "chiudi" || c.tipo === "regole") {
+      const a = this.o.azioni;
+      if (!a) {
+        await this.o.telegram.manda("Da qui non posso chiedere niente al desk.");
+        return;
+      }
+      if (c.tipo === "chiudi") {
+        const esito = a.chiudi(c.desk, c.titolo);
+        if (esito.status === 202) {
+          this.chiusure.push({ desk: c.desk, titolo: c.titolo, chiesta: adesso });
+          await this.o.telegram.manda(`✋ ${esito.testo} Ogni chiusura passa dai controlli di sempre; la vedi sul sito tra le chiuse.`);
+        } else await this.o.telegram.manda(`⚠️ ${esito.testo}`);
+        return;
+      }
+      await this.o.telegram.manda(c.cambio === "annulla" ? a.regole.annulla(c.desk) : a.regole.chiedi(c.desk, c.cambio));
+      // Il sito mostra subito il cambio in attesa (o le regole nuove).
+      if (codiciValidi(adesso, this.o.fileCodici).length) await this.pubblica();
+      return;
+    }
     if (c.tipo === "aiuto") {
       await this.o.telegram.manda(c.capito ? AIUTO : `Non ho capito. ${AIUTO}`);
       return;
@@ -1057,10 +1180,21 @@ async function avvia(): Promise<void> {
     console.log(`La pagina del sito non si aggiorna (${e instanceof Error ? e.message : "errore imprevisto"}): resta quella di prima.`);
   }
   const piattaforma = new Piattaforma();
+  // Il nome del bot serve ai tasti della pagina: senza, il sito si legge lo stesso, ma senza tasti.
+  let bot = await nomeDelBot(trasporto).catch(() => "");
+  const cambi = new CambiRegole({ desk: piattaforma.desk, file: fileRegoleInAttesa(), adesso: Date.now, riavvia: (d) => riavviaPerRegole(d.nome) });
   const sito = new Sito({
     telegram,
     porta: g,
-    riassunto: () => riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica()),
+    riassunto: () => {
+      const r = riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica());
+      return { ...r, desk: r.desk.map((d) => ({ ...d, strategia: cambi.stato(d.id) })), bot: bot || null, menu: MENU };
+    },
+    azioni: {
+      chiudi: (desk, titolo) => piattaforma.chiediChiusura(desk, { da: "sito", titolo }),
+      inAttesa: (desk, titolo) => piattaforma.chiusuraInAttesa(desk, titolo !== null),
+      regole: cambi,
+    },
     giorniPassati: () => giorniPassati(piattaforma),
     fileCodici: fileCodici(),
     fileOgni15: fileOgni15(),
@@ -1097,6 +1231,7 @@ async function avvia(): Promise<void> {
   })();
   for (;;) {
     await Bun.sleep(GIRO_MS);
+    if (!bot) bot = await nomeDelBot(trasporto).catch(() => "");
     await sito.giro().catch((e) => console.error("Errore nel giro:", e instanceof Error ? e.message : "imprevisto"));
   }
 }

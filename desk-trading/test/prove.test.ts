@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { accendi, type Prova, proveDi, riavvia, spegni, stato, testoProva } from "../src/prove.ts";
+import { accendi, type Prova, proveDi, riavvia, riavviaPerRegole, spegni, stato, testoProva } from "../src/prove.ts";
 import { type Eseguito, fileUnita, type Sistema } from "../src/servizio.ts";
 import { cartellaNuova } from "./aiuti.ts";
 
@@ -132,5 +132,28 @@ describe("Accendere, spegnere, vedere, riavviare", () => {
     expect(stato(s, prove)).toBe(false);
     expect(righe.join("\n")).toContain("bun run nasdaq automatico");
     expect(existsSync(dirname(fileUnita(s.ambiente)))).toBe(false);
+  });
+});
+
+describe("Dopo un cambio di regole dal sito", () => {
+  test("si riaccende solo la prova di quel desk, se gira come servizio; altrimenti dice cosa fare", () => {
+    const acceso = sistema(ATTIVE);
+    expect(riavviaPerRegole("Nasdaq", acceso.s)).toBe("Ho riacceso la prova di Nasdaq: usa già le regole nuove.");
+    expect(acceso.lanciati.filter((l) => l.includes("restart"))).toEqual(["systemctl --user restart desk-prova-nasdaq.service"]);
+
+    const rotto = sistema({ ...ATTIVE, "systemctl --user restart": { codice: 1, uscita: "Job failed" } });
+    expect(riavviaPerRegole("Milano", rotto.s)).toBe("La prova di Milano non si riaccende (Job failed): le regole nuove le prende con «bun run prove riavvia».");
+
+    const spento = sistema({ "systemctl --user is-active": { codice: 3, uscita: "inactive" } });
+    expect(riavviaPerRegole("Milano", spento.s)).toBe("La prova di Milano adesso è spenta: le regole nuove valgono dalla prossima accensione.");
+    expect(spento.lanciati.some((l) => l.includes("restart"))).toBe(false);
+
+    // in un terminale (o il desk dal vivo): non si tocca
+    const terminale = sistema({ "systemctl --user is-active": { codice: 3, uscita: "inactive" } });
+    const lucchetto = proveDi(terminale.s.ambiente)[0]!.lucchetto;
+    require("node:fs").mkdirSync(dirname(lucchetto), { recursive: true });
+    writeFileSync(lucchetto, JSON.stringify({ pid: process.pid }));
+    expect(riavviaPerRegole("Milano", terminale.s)).toBe("Il desk di Milano è acceso in un terminale (o è il desk dal vivo): prende le regole nuove quando lo fermi e lo riaccendi.");
+    expect(terminale.lanciati.some((l) => l.includes("restart"))).toBe(false);
   });
 });

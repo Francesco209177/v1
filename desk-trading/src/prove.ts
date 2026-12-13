@@ -162,6 +162,24 @@ export function riavvia(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente))
   return tutto;
 }
 
+/**
+ * Dopo un cambio di regole dal sito: il desk le legge quando parte, quindi la prova di quel desk si riaccende. Se gira
+ * in un terminale, o se è acceso il desk dal vivo, non si tocca: il testo dice cosa fare. Il portafoglio resta com'è.
+ */
+export function riavviaPerRegole(nome: string, s: Sistema = sistemaVero(), prove = proveDi(s.ambiente)): string {
+  const p = prove.find((x) => x.nome === nome);
+  if (!p) return "";
+  const servizio = s.piattaforma === "linux" && Boolean(s.dove("systemctl")) && attivo(s, p.unita);
+  if (servizio) {
+    const esito = s.esegui(sc("restart", p.unita));
+    return esito.codice === 0
+      ? `Ho riacceso la prova di ${nome}: usa già le regole nuove.`
+      : `La prova di ${nome} non si riaccende (${esito.uscita.trim() || "systemctl ha risposto con un errore"}): le regole nuove le prende con «bun run prove riavvia».`;
+  }
+  if (lucchettoVivo(p.lucchetto)) return `Il desk di ${nome} è acceso in un terminale (o è il desk dal vivo): prende le regole nuove quando lo fermi e lo riaccendi.`;
+  return `La prova di ${nome} adesso è spenta: le regole nuove valgono dalla prossima accensione.`;
+}
+
 if (import.meta.main) {
   const azioni: Record<string, () => boolean> = { accendi: () => accendi(), spegni: () => spegni(), stato: () => stato(), riavvia: () => riavvia() };
   const azione = azioni[process.argv[2] ?? ""];

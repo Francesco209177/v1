@@ -79,7 +79,8 @@ bun run stato                             # acceso o spento, e le ultime righe c
 bun run prove accendi                     # le due prove automatiche (Milano e Nasdaq) come servizi: partono ora e a ogni
                                           #   avvio del PC, e da sole ogni giorno di borsa. Anche: spegni, stato, riavvia
 bun run sito accendi                      # il sito dei risultati, da guardare fuori casa: si apre col link che manda
-                                          #   il bot del sito (/codice). Prima, una volta: sito github, sito bot
+                                          #   il bot del sito (/codice); i suoi tasti chiudono posizioni e cambiano
+                                          #   strategia passando dal tuo Telegram. Prima, una volta: sito github, sito bot
                                           #   (facoltativo: sito email, e con /ogni15 il link arriva anche per email)
 bun run tokyo <comando>                   # lo stesso comando (regole, fonte, scarica, replay, addestramento, web, desk)
                                           #   sui file del desk di Tokyo, separati da quelli del desk di sempre
@@ -271,8 +272,9 @@ restano accese tra un giorno e l'altro e guardano ogni seduta dall'apertura.
 ### Il sito dei risultati
 
 Una pagina su GitHub coi risultati delle due prove, da guardare fuori casa o da girare a chi vuoi. Il PC la aggiorna
-ogni due minuti; sopra ci sono solo i conti (risultato, posizioni aperte, operazioni, ultime giornate), **cifrati**:
-le candele e i prezzi della fonte restano sul PC. Da lì non parte nessun ordine e non si tocca nessun conto.
+ogni due minuti; sopra ci sono solo i conti (risultato, posizioni aperte, operazioni, ultime giornate, e i giorni
+passati da sfogliare) e le regole delle prove, **cifrati**: le candele e i prezzi della fonte restano sul PC. Sul
+telefono i desk stanno uno sotto l'altro, sul PC affiancati. Nessun conto vero: solo i portafogli di prova.
 
 **Come si entra.** Niente password fissa: scrivi `/codice` al bot del sito su Telegram e lui ti manda un link nuovo,
 che vale un quarto d'ora (`/codice 60` un'ora, al massimo 24 ore). Con `/ogni15` il bot te ne manda uno nuovo da solo
@@ -281,6 +283,22 @@ buio). Il codice è di 22 caratteri a caso, ogni volta diverso: indovinarlo non 
 parte che il browser non manda mai a GitHub. Dopo l'ora scritta il link muore: chi l'aveva non legge più niente di
 quello che si pubblica dopo. `/basta` chiude subito tutti i link e ferma quelli ogni 15 minuti; `/stato` dice cosa è
 aperto. Il bot risponde solo alla tua chat.
+
+**I tasti: chiudere e cambiare strategia.** Il sito da sé non manda niente a nessuno. I suoi tasti aprono il **tuo**
+Telegram sul bot del sito; tocchi «Avvia» e la richiesta arriva al bot, che accetta solo la tua chat (a chi apre un
+link girato i tasti non servono a niente).
+
+- **Chiudi** accanto a una posizione, o **Chiudi tutte**: solo sulla giornata di oggi, a borsa aperta. Come il tasto
+  della piattaforma: il desk prende la richiesta al suo minuto e propone di chiudere, coi controlli di sempre (nella
+  prova automatica l'utente finto approva da solo). Se in tre minuti il desk non l'ha presa, il bot te lo dice. Il
+  tasto di una posizione sola lo conosce solo il programma nuovo: dopo il `git pull`, `bun run prove riavvia`.
+- **Cambia strategia**: le stesse voci di `bun ricerca/metti.ts` (un ingresso, un'uscita, un verso), niente da scrivere
+  a mano. Cambia solo la parte «Regole d'ingresso e d'uscita» di `REGOLE.md` (o di `REGOLE.nasdaq.md`); titoli, limiti
+  e orari restano, e prima si salva una copia in `regole-di-prima`. Il desk legge le regole quando parte: il cambio si
+  mette solo fuori dall'orario del desk (prima dell'apertura, dopo la pagella, o a borsa chiusa) e poi la prova di quel
+  desk riparte da sola. Chiesto a borsa aperta resta **in attesa** fino alla sera, e dal sito lo puoi annullare.
+  «Rimetti le regole di prima» rimette l'ultima copia, come `metti.ts indietro`. Il desk dal vivo, o una prova accesa
+  in un terminale, non si tocca: prende le regole nuove quando lo riaccendi.
 
 Cosa il sito non può promettere: chi ha aperto un link ha visto quello che c'era, e può averlo salvato. Un link girato
 a qualcuno vale anche per lui, fino alla sua ora. E il PC dev'essere acceso: è lui che pubblica e che risponde al bot.

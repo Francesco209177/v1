@@ -72,7 +72,7 @@ const USCITE: Record<string, string> = {
   regola: "uscita della regola",
   chiusura: "chiusura della giornata",
   emergenza: "/stop",
-  a_mano: "chiusa dalla piattaforma",
+  a_mano: "chiusa a mano",
 };
 /** Come si legge nel foglio il motivo di un'uscita. */
 export const comeUscita = (motivo: string | null): string => (motivo === null ? "ancora aperta" : (USCITE[motivo] ?? motivo));

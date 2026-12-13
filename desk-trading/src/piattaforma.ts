@@ -5,14 +5,14 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { type Borsa, borsaChiusa } from "./calendario.ts";
-import { richiestaInAttesa, scriviRichiestaChiusura } from "./chiusura-a-mano.ts";
+import { type Chi, richiestaInAttesa, scriviRichiestaChiusura, titoloValido } from "./chiusura-a-mano.ts";
 import { sedutaPrima } from "./fonte.ts";
 import type { ValoreIndice } from "./indici.ts";
 import { chiTieneIlLucchetto, lucchettoVivo } from "./lucchetto.ts";
 import { INDICE_DELLA_BORSA, LE_CINQUE, mercato, seduteDi } from "./mondo.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
 import { aggiungiGiorni, giornoLocale, hhmm, istante, lunediDi, minutiLocali } from "./orologio.ts";
-import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileChiusuraChiesta, fileLucchetto, fileStato } from "./percorsi.ts";
+import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileStato } from "./percorsi.ts";
 import { validaBarre } from "./prezzi.ts";
 import { type Evento, giorniRegistrati, leggiEventi } from "./registro.ts";
 import { leggiRegole } from "./regole.ts";
@@ -807,18 +807,31 @@ export class Piattaforma {
    * Il tasto «Chiudi posizioni aperte»: lascia la richiesta al desk acceso, che al suo prossimo minuto propone di chiudere
    * ogni posizione, long e short. La piattaforma non chiude niente da sé e non tocca il portafoglio.
    */
-  chiediChiusura(id: string): { status: number; testo: string } {
+  chiediChiusura(id: string, chi: Partial<Chi> = {}): { status: number; testo: string } {
     const d = this.desk.find((x) => x.id === id);
     if (!d) return { status: 400, testo: "desk sconosciuto" };
+    if (chi.titolo !== undefined && chi.titolo !== null && !titoloValido(chi.titolo)) return { status: 400, testo: "titolo non valido" };
     if (chiTieneIlLucchetto(fileLucchetto(d.casa)) === null) {
       return { status: 409, testo: `Il desk ${d.nome} è spento: nessuno può prendere la richiesta, quindi non si chiude niente. Accendi il desk o la prova automatica e riprova.` };
     }
     const info = this.panoramica().desk.find((x) => x.id === id)!;
     if (!info.mercato.aperto) return { status: 409, testo: `La borsa di ${d.nome} adesso è chiusa (${info.mercato.perche}): non si può chiudere niente.` };
-    const file = fileChiusuraChiesta(d.casa);
+    // una posizione sola va nel suo file: un desk col programma di prima non lo guarda, e non la scambia per «tutte»
+    const file = chi.titolo ? fileChiusuraUna(d.casa) : fileChiusuraChiesta(d.casa);
     if (richiestaInAttesa(file, this.adesso()) !== null) return { status: 409, testo: `C'è già una richiesta per ${d.nome} che il desk non ha ancora preso: arriva al suo prossimo minuto.` };
-    scriviRichiestaChiusura(file, this.adesso());
-    return { status: 202, testo: `Richiesta mandata al desk ${d.nome}: entro un minuto propone di chiudere tutte le posizioni aperte.` };
+    scriviRichiestaChiusura(file, this.adesso(), chi);
+    return {
+      status: 202,
+      testo: chi.titolo
+        ? `Richiesta mandata al desk ${d.nome}: entro un minuto propone di chiudere ${chi.titolo}.`
+        : `Richiesta mandata al desk ${d.nome}: entro un minuto propone di chiudere tutte le posizioni aperte.`,
+    };
+  }
+
+  /** La richiesta di chiusura è ancora nel file: il desk non l'ha presa. */
+  chiusuraInAttesa(id: string, una: boolean): boolean {
+    const d = this.desk.find((x) => x.id === id);
+    return d ? existsSync(una ? fileChiusuraUna(d.casa) : fileChiusuraChiesta(d.casa)) : false;
   }
 
   /**

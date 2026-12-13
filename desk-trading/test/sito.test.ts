@@ -22,6 +22,9 @@ import {
   difettoTokenGitHub,
   improntaGit,
   indirizzoDi,
+  ATTESA_PRESA_MS,
+  type AzioniSito,
+  daSito,
   leggiComando,
   leggiPosta,
   leggiSegretiSito,
@@ -49,6 +52,13 @@ const PAGINA = readFileSync(join(import.meta.dir, "..", "src", "sito.html"), "ut
 const { apri, apriStorico } = new Function(`${PAGINA.split("// apri:inizio")[1]!.split("// apri:fine")[0]}; return { apri, apriStorico };`)() as {
   apri: (busta: Busta, codice: string) => Promise<{ dati: any; fino: number } | null>;
   apriStorico: (busta: BustaStorico, k: string) => Promise<any>;
+};
+
+/** Come la pagina scrive i carichi dei tasti per il bot: presi dalla pagina, come sopra. */
+const tasti = new Function(`${PAGINA.split("// comandi:inizio")[1]!.split("// comandi:fine")[0]}; return { caricoChiudi, caricoRegole, linkBot };`)() as {
+  caricoChiudi: (desk: string, titolo: string | null) => string;
+  caricoRegole: (desk: string, cosa: string | { ingresso: string; uscita: string; modo: string }) => string;
+  linkBot: (bot: string | null, carico: string) => string | null;
 };
 
 const codiceDalTesto = (testo: string) => /#([A-Za-z0-9_-]{22})/.exec(testo)?.[1] ?? null;
@@ -87,7 +97,9 @@ function riassuntoFinto() {
 }
 
 /** Un banco: il bot finto, GitHub finto, i file in una cartella nuova e un orologio che si sposta a mano. */
-function banco(oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"]; giorniPassati?: OpzioniSito["giorniPassati"]; storicoFallisce?: () => boolean } = {}) {
+function banco(
+  oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"]; giorniPassati?: OpzioniSito["giorniPassati"]; storicoFallisce?: () => boolean; azioni?: AzioniSito } = {},
+) {
   const cartella = cartellaNuova();
   const fileCodici = join(cartella, "codici.json");
   const fileOgni15 = join(cartella, "ogni15.json");
@@ -132,6 +144,7 @@ function banco(oltre: { fallisce?: () => boolean; email?: OpzioniSito["email"]; 
       },
     },
     email: oltre.email,
+    azioni: oltre.azioni,
     indirizzo: "https://utente.github.io/risultati/",
     adesso: () => adesso,
     fuso: "Europe/Rome",
@@ -542,6 +555,117 @@ describe("Il bot del sito", () => {
     const { ErroreTelegram } = await import("../src/telegram.ts");
     await expect(aspettaChat(async () => { throw new ErroreTelegram("Conflict: terminated by other getUpdates request", 0, 409); }, 1)).rejects.toThrow("bun run sito spegni");
     await expect(aspettaChat(async () => { throw new ErroreTelegram("Telegram non è raggiungibile"); }, 1)).rejects.toThrow("Telegram non risponde");
+  });
+});
+
+describe("I tasti del sito, attraverso il bot", () => {
+  test("i carichi che scrive la pagina il bot li legge uguali; le maiuscole contano, e uno storto non vale niente", () => {
+    expect(tasti.caricoChiudi("milano", null)).toBe("c-milano");
+    expect(leggiComando("/start c-milano")).toEqual({ tipo: "chiudi", desk: "milano", titolo: null });
+    for (const titolo of ["ENI.MI", "AAPL", "BRK-B", "STLAM.MI", "A2A.MI"]) {
+      const carico = tasti.caricoChiudi("nasdaq", titolo);
+      expect(carico).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+      expect(leggiComando(`/start ${carico}`)).toEqual({ tipo: "chiudi", desk: "nasdaq", titolo });
+    }
+    const scelta = { ingresso: "segue-1.5-dopo-30", uscita: "A15", modo: "short" };
+    const carico = tasti.caricoRegole("milano", scelta);
+    expect(carico.length).toBeLessThanOrEqual(64);
+    expect(leggiComando(`/start ${carico}`)).toEqual({ tipo: "regole", desk: "milano", cambio: { tipo: "scelta", ...scelta } });
+    expect(leggiComando(`/start@IlMioBot ${tasti.caricoRegole("nasdaq", "indietro")}`)).toEqual({ tipo: "regole", desk: "nasdaq", cambio: { tipo: "indietro" } });
+    expect(leggiComando(`/start ${tasti.caricoRegole("nasdaq", "annulla")}`)).toEqual({ tipo: "regole", desk: "nasdaq", cambio: "annulla" });
+    // tutto in minuscolo (come se l'avesse riscritto qualcuno) non è più lo stesso titolo: non passa
+    expect(daSito(tasti.caricoChiudi("milano", "ENI.MI").toLowerCase())).toBeNull();
+    expect(daSito("c-milano-Li4vZXRj")).toBeNull(); // «../etc»: non è un titolo
+    expect(daSito("c-Milano")).toBeNull();
+    expect(daSito("r-milano-x-A-YWJj")).toBeNull();
+    expect(leggiComando("/start qualcosa")).toEqual({ tipo: "aiuto", capito: true });
+    // il link: solo un nome di bot vero e un carico pulito
+    expect(tasti.linkBot("IlMioBot", "c-milano")).toBe("https://t.me/IlMioBot?start=c-milano");
+    expect(tasti.linkBot(null, "c-milano")).toBeNull();
+    expect(tasti.linkBot("bot/../altro", "c-milano")).toBeNull();
+    expect(tasti.linkBot("IlMioBot", "c milano")).toBeNull();
+  });
+
+  function azioniFinte(esito = { status: 202, testo: "Richiesta mandata al desk Milano: entro un minuto propone di chiudere ENI.MI." }) {
+    const chieste: [string, string | null][] = [];
+    const regole: string[] = [];
+    let inAttesa = true;
+    let daMettere: string[] = [];
+    const azioni: AzioniSito = {
+      chiudi: (desk, titolo) => (chieste.push([desk, titolo]), esito),
+      inAttesa: () => inAttesa,
+      regole: {
+        chiedi: (desk, cambio) => (regole.push(`${desk} ${JSON.stringify(cambio)}`), "📝 Milano, regole nuove: …"),
+        annulla: (desk) => (regole.push(`${desk} annulla`), "↩️ Annullato: Milano tiene le regole di adesso."),
+        applica: () => {
+          const t = daMettere;
+          daMettere = [];
+          return t;
+        },
+      },
+    };
+    return { azioni, chieste, regole, presa: () => (inAttesa = false), daMettere: (t: string[]) => (daMettere = t) };
+  }
+
+  test("«Chiudi»: la richiesta va al desk; se non la prende entro tre minuti, il bot lo dice una volta", async () => {
+    const a = azioniFinte();
+    const b = banco({ azioni: a.azioni });
+    await b.sito.comando(`/start ${tasti.caricoChiudi("milano", "ENI.MI")}`);
+    expect(a.chieste).toEqual([["milano", "ENI.MI"]]);
+    expect(b.mandati.at(-1)).toStartWith("✋ Richiesta mandata al desk Milano: entro un minuto propone di chiudere ENI.MI.");
+    b.avanza(ATTESA_PRESA_MS - 1);
+    await b.sito.giro();
+    expect(b.mandati).toHaveLength(1);
+    b.avanza(1);
+    await b.sito.giro();
+    expect(b.mandati.at(-1)).toContain("⚠️ Il desk non ha ancora preso la richiesta di chiudere ENI.MI");
+    expect(b.mandati.at(-1)).toContain("bun run prove riavvia");
+    b.avanza(MINUTO);
+    await b.sito.giro();
+    expect(b.mandati).toHaveLength(2);
+
+    // presa in tempo: nessun avviso
+    await b.sito.comando(`/start ${tasti.caricoChiudi("milano", null)}`);
+    expect(a.chieste.at(-1)).toEqual(["milano", null]);
+    a.presa();
+    b.avanza(ATTESA_PRESA_MS);
+    await b.sito.giro();
+    expect(b.mandati).toHaveLength(3);
+  });
+
+  test("«Chiudi» rifiutato (borsa chiusa, desk spento…): il bot dice perché, e non aspetta niente", async () => {
+    const a = azioniFinte({ status: 409, testo: "La borsa di Milano adesso è chiusa (è sabato): non si può chiudere niente." });
+    const b = banco({ azioni: a.azioni });
+    await b.sito.comando(`/start ${tasti.caricoChiudi("milano", "ENI.MI")}`);
+    expect(b.mandati).toEqual(["⚠️ La borsa di Milano adesso è chiusa (è sabato): non si può chiudere niente."]);
+    b.avanza(ATTESA_PRESA_MS);
+    await b.sito.giro();
+    expect(b.mandati).toHaveLength(1);
+    // senza le azioni (un sito di prima) non si chiede niente a nessuno
+    const vecchio = banco();
+    await vecchio.sito.comando("/start c-milano");
+    expect(vecchio.mandati).toEqual(["Da qui non posso chiedere niente al desk."]);
+  });
+
+  test("«Cambia strategia»: il bot gira la scelta, il sito si aggiorna, e quando il cambio si mette lo dice", async () => {
+    const a = azioniFinte();
+    const b = banco({ azioni: a.azioni });
+    await b.sito.comando("/codice");
+    const prima = b.mandati.length;
+    const pubblicate = b.pubblicate.length;
+    await b.sito.comando(`/start ${tasti.caricoRegole("nasdaq", { ingresso: "rottura-60", uscita: "D", modo: "insieme" })}`);
+    expect(a.regole).toEqual(['nasdaq {"tipo":"scelta","ingresso":"rottura-60","uscita":"D","modo":"insieme"}']);
+    expect(b.mandati.at(-1)).toBe("📝 Milano, regole nuove: …");
+    expect(b.pubblicate.length).toBe(pubblicate + 1);
+    await b.sito.comando(`/start ${tasti.caricoRegole("nasdaq", "annulla")}`);
+    expect(a.regole.at(-1)).toBe("nasdaq annulla");
+    // al giro, i cambi che si possono mettere: il testo va su Telegram e il sito si aggiorna subito
+    a.daMettere(["✅ Nasdaq: regole cambiate (rottura-60-long, rottura-60-short)."]);
+    const dopo = b.pubblicate.length;
+    await b.sito.giro();
+    expect(b.mandati.at(-1)).toBe("✅ Nasdaq: regole cambiate (rottura-60-long, rottura-60-short).");
+    expect(b.mandati.length).toBe(prima + 3);
+    expect(b.pubblicate.length).toBe(dopo + 1);
   });
 });
 

@@ -31,6 +31,11 @@ export const fileSegreti = (casa = casaDesk()) => join(casa, "secrets.json");
 export const fileLucchetto = (casa = casaDesk()) => join(casa, "desk.lock");
 /** La richiesta di chiudere le posizioni aperte, lasciata dal tasto della piattaforma: la prende il desk acceso. */
 export const fileChiusuraChiesta = (casa = casaDesk()) => join(casa, "chiudi-posizioni.json");
+/**
+ * La richiesta di chiudere una posizione sola, lasciata dal sito. È un file a parte apposta: un desk acceso col programma
+ * di prima non lo guarda, e così non può scambiarla per «chiudi tutto».
+ */
+export const fileChiusuraUna = (casa = casaDesk()) => join(casa, "chiudi-una.json");
 
 export const dirProgetto = () => resolve(import.meta.dir, "..");
 

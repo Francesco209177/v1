@@ -7,7 +7,7 @@ import { PortafoglioSimulato } from "./esecutore.ts";
 import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria, senzaFonte } from "./fonte.ts";
 import { chiTieneIlLucchetto, partitoAlle } from "./lucchetto.ts";
 import { OrologioVero } from "./orologio.ts";
-import { ambienteDi, dirBarre, dirBarreOggi, fileChiusuraChiesta, fileLucchetto, fileSimulato } from "./percorsi.ts";
+import { ambienteDi, dirBarre, dirBarreOggi, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileSimulato } from "./percorsi.ts";
 import { regoleOppureEsci } from "./replay.ts";
 import { leggiChiaveFonte, leggiSegreti } from "./segreti.ts";
 import { daTenereSveglio, Sveglio } from "./sveglio.ts";
@@ -55,6 +55,7 @@ if (import.meta.main) {
       segreti: [segreti.token, segreti.chat, leggiChiaveFonte()].filter(Boolean),
       salvaBarreIn: dirBarre(),
       chiusuraAMano: fileChiusuraChiesta(),
+      chiusuraUna: fileChiusuraUna(),
     });
 
     let acceso = true;
