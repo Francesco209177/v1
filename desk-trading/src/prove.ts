@@ -60,6 +60,26 @@ function pronto(s: Sistema): boolean {
 }
 
 const ultimeRighe = (s: Sistema, unita: string, quante: number) => s.esegui(["journalctl", "--user", "-u", unita, "-n", String(quante), "--no-pager", "-o", "cat"]).uscita;
+/** Quando ha scritto l'ultima riga, dal registro di systemd; null se non si sa. */
+function ultimaVolta(s: Sistema, unita: string): Date | null {
+  const ultima = s.esegui(["journalctl", "--user", "-u", unita, "-n", "1", "--no-pager", "-o", "json"]).uscita.trim().split("\n").pop() ?? "";
+  try {
+    const ms = Number(JSON.parse(ultima).__REALTIME_TIMESTAMP) / 1000;
+    return Number.isFinite(ms) && ms > 0 ? new Date(ms) : null;
+  } catch {
+    return null;
+  }
+}
+const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+const stessoGiorno = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+/** «oggi alle 09:05», «ieri alle 20:14», «sab 12/12 alle 20:14»: nell'ora del PC */
+export function quandoScritto(t: Date, adesso: Date): string {
+  const due = (x: number) => String(x).padStart(2, "0");
+  const ieri = new Date(adesso);
+  ieri.setDate(ieri.getDate() - 1);
+  const giorno = stessoGiorno(t, adesso) ? "oggi" : stessoGiorno(t, ieri) ? "ieri" : `${GIORNI[t.getDay()]} ${due(t.getDate())}/${due(t.getMonth() + 1)}`;
+  return `${giorno} alle ${due(t.getHours())}:${due(t.getMinutes())}`;
+}
 const attivo = (s: Sistema, unita: string) => s.esegui(sc("is-active", unita)).uscita.trim() === "active";
 const abilitato = (s: Sistema, unita: string) => s.esegui(sc("is-enabled", unita)).uscita.trim() === "enabled";
 
@@ -134,8 +154,11 @@ export function spegni(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente)):
   return tutto;
 }
 
-/** Dice di ciascuna se è accesa, se parte da sola e le ultime righe che ha scritto. */
-export function stato(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente)): boolean {
+/**
+ * Dice di ciascuna se è accesa, se parte da sola e le ultime righe che ha scritto, con quando. Una prova accesa scrive
+ * solo quando ha qualcosa da dire: se le righe sono di un altro giorno lo dice, perché non sembrino di oggi.
+ */
+export function stato(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente), adesso = new Date()): boolean {
   if (!pronto(s)) return false;
   let tutte = true;
   for (const p of prove) {
@@ -143,7 +166,13 @@ export function stato(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente)): 
     tutte &&= acceso;
     s.di(`${p.nome}: prova ${acceso ? "ACCESA" : "SPENTA"} · avvio automatico ${abilitato(s, p.unita) ? "sì" : "no"}`);
     const righe = ultimeRighe(s, p.unita, 6);
-    if (righe) s.di(righe.split("\n").map((r) => `  ${r}`).join("\n"));
+    if (!righe) continue;
+    const quando = ultimaVolta(s, p.unita);
+    if (quando) s.di(`  Ultime righe che ha scritto (${quandoScritto(quando, adesso)}):`);
+    s.di(righe.split("\n").map((r) => `  ${r}`).join("\n"));
+    if (acceso && quando && !stessoGiorno(quando, adesso)) {
+      s.di("  ↳ Oggi non ha ancora avuto niente da scrivere, ed è normale: scrive quando opera, ogni ora a borsa aperta e alla chiusura. Per sapere cosa fa adesso scrivi /stato al bot su Telegram.");
+    }
   }
   s.di("Come stanno andando: la piattaforma («bun run piattaforma») o «bun ricerca/settimana.ts».");
   return tutte;

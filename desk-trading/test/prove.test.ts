@@ -147,6 +147,30 @@ describe("Accendere, spegnere, vedere, riavviare", () => {
     expect(spente.lanciati.some((c) => c.includes("restart"))).toBe(false);
   });
 
+  test("stato dice quando ha scritto le ultime righe: se sono di un altro giorno, che oggi non ha ancora avuto niente da dire", () => {
+    const domenica = new Date(2026, 11, 13, 20, 14); // ora del PC
+    const json = { codice: 0, uscita: `{"__REALTIME_TIMESTAMP":"${domenica.getTime() * 1000}","MESSAGE":"🚪 Oggi la borsa è chiusa (fine settimana)"}` };
+    const { s, righe } = sistema({ "journalctl --user -u desk-prova-milano.service -n 1 --no-pager -o json": json, ...ATTIVE, "journalctl --user": { codice: 0, uscita: "🚪 Oggi la borsa è chiusa (fine settimana): il desk non fa niente." } });
+    const prove = proveDi(s.ambiente);
+    expect(stato(s, prove, new Date(2026, 11, 14, 8, 40))).toBe(true);
+    const testo = righe.join("\n");
+    expect(testo).toContain("Ultime righe che ha scritto (ieri alle 20:14):");
+    expect(testo).toContain("Oggi non ha ancora avuto niente da scrivere, ed è normale");
+    expect(testo).toContain("/stato");
+    // del Nasdaq il registro non dice quando: niente ora inventata, niente nota
+    expect(testo.match(/Ultime righe che ha scritto/g)).toHaveLength(1);
+    expect(testo.match(/non ha ancora avuto niente/g)).toHaveLength(1);
+
+    righe.length = 0;
+    stato(s, prove, new Date(2026, 11, 13, 21, 0));
+    expect(righe.join("\n")).toContain("Ultime righe che ha scritto (oggi alle 20:14):");
+    expect(righe.join("\n")).not.toContain("non ha ancora avuto niente");
+
+    righe.length = 0;
+    stato(s, prove, new Date(2026, 11, 16, 9, 0));
+    expect(righe.join("\n")).toContain("Ultime righe che ha scritto (dom 13/12 alle 20:14):");
+  });
+
   test("dove non c'è systemd non scrive niente e spiega come accendere a mano", () => {
     const { s, righe } = sistema();
     s.piattaforma = "darwin";
