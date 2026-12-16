@@ -126,13 +126,15 @@ class ScreenshotTest {
         iconStyle: String? = null,
         widgetSet: String? = null,
         activity: Class<out android.app.Activity> = MainActivity::class.java,
+        weather: Boolean = true,
     ) {
         ctx.getSharedPreferences("vetro", Context.MODE_PRIVATE).edit().apply {
             putBoolean("welcomed", welcomed)
             if (iconStyle != null) putString("icon_style", iconStyle)
             if (widgetSet != null) putString("widget_set", widgetSet)
         }.commit()
-        ctx.getSharedPreferences("vetro_weather", Context.MODE_PRIVATE).edit()
+        if (!weather) ctx.getSharedPreferences("vetro_weather", Context.MODE_PRIVATE).edit().clear().commit()
+        else ctx.getSharedPreferences("vetro_weather", Context.MODE_PRIVATE).edit()
             .putString("city", "Milano").putInt("temp", 21).putInt("code", 1).putBoolean("day", true)
             .putInt("max", 24).putInt("min", 14).putLong("updated", System.currentTimeMillis()).commit()
         installFakeApps()
@@ -265,6 +267,21 @@ class ScreenshotTest {
             app.vetro.launcher.data.Notifs.items.clear()
             app.vetro.launcher.data.Notifs.connected = false
         }
+    }
+
+    /** Primo avvio senza posizione né accesso alle notifiche: niente "--°", e il Centro Notifiche spiega cosa fare. */
+    @Test
+    fun firstRun() {
+        prepare(weather = false)
+        shot("13-home-senza-permessi")
+        rule.onRoot().performTouchInput {
+            swipe(Offset(width * 0.2f, height * 0.12f), Offset(width * 0.2f, height * 0.5f), 250)
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        settle()
+        shot("14-notifiche-senza-accesso")
     }
 
     @Test

@@ -43,7 +43,7 @@ class LauncherSettings(context: Context) {
     var accent by mutableStateOf(sp.getInt("accent", 0))
         private set
     /** Schermata di blocco di Vetro sopra quella di sistema (si attiva a schermo spento). */
-    var lockScreen by mutableStateOf(sp.getBoolean("lock_screen", false))
+    var lockScreen by mutableStateOf(sp.getBoolean("lock_screen", true))
         private set
     /** Comandi rapidi del Centro di Controllo, in ordine. */
     var controls by mutableStateOf(
@@ -98,7 +98,7 @@ enum class PanelStyle(val id: String, val title: String) {
 val AccentColors = longArrayOf(0xFF3EC6F0, 0xFF0A84FF, 0xFFA35CFF, 0xFFFF9F0A, 0xFFFF5A5F, 0xFFFF8FB8, 0xFFF2F2F7)
 
 enum class WidgetSet(val id: String, val title: String) {
-    Today("today", "Oggi, Musica e Anelli"),
+    Today("today", "Meteo, Musica e Batterie"),
     WeatherCalendar("weather_calendar", "Meteo e Calendario");
 
     companion object {

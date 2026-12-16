@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.vetro.launcher.data.AppInfo
-import app.vetro.launcher.data.Notifs
 import app.vetro.launcher.data.HomeLayout
 import app.vetro.launcher.data.LauncherModel
 import kotlin.math.roundToInt
@@ -223,8 +222,9 @@ class HomeController(
     }
 
     /** Con l'accesso alle notifiche apre il Centro Notifiche di Vetro, altrimenti la tendina di sistema. */
+    /** Centro Notifiche di Vetro (senza accesso alle notifiche mostra come attivarlo). */
     fun expandNotifications() {
-        if (Notifs.connected) overlay = Overlay.Notifications else expandSystemPanel()
+        overlay = Overlay.Notifications
     }
 
     @SuppressLint("WrongConstant")

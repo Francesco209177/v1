@@ -11,8 +11,10 @@ e Xiaomi 11T Pro (Android 14).
 ## Cosa fa
 
 - **Home** a pagine con griglia 4×6, dock e pillola "Cerca" in vetro che rifrange lo sfondo (libreria Kyant Backdrop).
-- **Widget** in prima pagina, a scelta: *Oggi* (meteo Open-Meteo, prossima sveglia, assistente), *Musica*
-  (qualsiasi app) e *Anelli* (batteria, spazio, RAM), oppure *Meteo* e *Calendario* quadrati con gli eventi di oggi.
+- **Widget** in prima pagina, a scelta: *Meteo* (cielo che cambia con il tempo, città, temperatura, massima e
+  minima; dati Open-Meteo), *Musica* (qualsiasi app) e *Batterie* (anelli con simbolo e percentuale per batteria,
+  spazio e RAM), oppure *Meteo* e *Calendario* quadrati con gli eventi di oggi. Senza permessi i widget spiegano
+  cosa fare invece di mostrare valori vuoti.
 - **Sfondi a seta** (Seta, Lilla, Cipria) disegnati in codice, applicabili anche alla schermata di blocco.
 - **Libreria app** a categorie e, toccando la ricerca, elenco alfabetico con indice A–Z da scorrere.
 - **Icone di sistema ridisegnate** (Telefono, Messaggi, Fotocamera, Foto, Impostazioni, Orologio, Meteo, Note,
@@ -30,8 +32,8 @@ e Xiaomi 11T Pro (Android 14).
   ("+" in alto → − / Aggiungi).
 - **Centro Notifiche** (scorri in giù dall'alto a sinistra): data e ora, notifiche raggruppate per
   app in pile che si aprono con un tocco, scorri di lato per cancellarne una, "Cancella tutto", tocca per aprire.
-  Serve l'accesso alle notifiche; senza, si apre la tendina di sistema.
-- **Schermata di blocco** (facoltativa, Personalizza → Home): data, orologio grande, meteo, musica, riepilogo
+  Serve l'accesso alle notifiche: finché manca, il Centro Notifiche spiega come attivarlo.
+- **Schermata di blocco** (attiva di serie, si spegne da Personalizza → Home; dal benvenuto la provi subito): data, orologio grande, meteo, musica, riepilogo
   delle notifiche (solo quante e da quali app), torcia e fotocamera; si sblocca scorrendo in alto. Si apre
   sopra quella di sistema quando spegni lo schermo: PIN, impronta e sequenza restano quelli del telefono.
 - **Personalizza**: stile icone, sfondi originali (Orbite, Onda, Perla, Viola…) o foto, stile dei moduli

@@ -602,7 +602,7 @@ private fun NotifHelpAlert(c: HomeController, backdrop: Backdrop) {
             BasicText("Collega musica e notifiche", style = vetroText(17.sp, FontWeight.Bold, align = TextAlign.Center), modifier = Modifier.padding(horizontal = 16.dp))
             Spacer(Modifier.height(8.dp))
             BasicText(
-                "Serve per comandare la musica dai widget e per i pallini rossi sulle icone.",
+                "Serve per il Centro Notifiche, per comandare la musica dai widget e per i pallini rossi sulle icone.",
                 style = vetroText(13.sp, color = Color.White.copy(alpha = 0.85f), align = TextAlign.Center),
                 modifier = Modifier.padding(horizontal = 18.dp),
             )
@@ -913,7 +913,7 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                         }
                         Spacer(Modifier.height(14.dp))
                         BasicText(
-                            "Vetro 0.7 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
+                            "Vetro 0.8 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
                             style = vetroText(12.sp, color = Color.White.copy(alpha = 0.5f), align = TextAlign.Center),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -1177,6 +1177,7 @@ private fun WelcomeCard(c: HomeController, backdrop: Backdrop) {
             )
             Spacer(Modifier.height(18.dp))
             for ((g, t) in listOf(
+                Glyph.Bell to "Dall'alto: a sinistra le notifiche, a destra il Centro di Controllo",
                 Glyph.Search to "Scorri in giù per cercare app e web",
                 Glyph.Grid to "Scorri a sinistra fino in fondo per la Libreria app",
                 Glyph.Info to "Tieni premuta un'icona per il menu rapido",
@@ -1199,6 +1200,17 @@ private fun WelcomeCard(c: HomeController, backdrop: Backdrop) {
                 contentAlignment = Alignment.Center,
             ) { BasicText("Imposta come Home", style = vetroText(17.sp, FontWeight.SemiBold)) }
             Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth().height(46.dp).clip(Capsule()).background(Color.White.copy(alpha = 0.14f))
+                    .clickable { runCatching { ctx.startActivity(Intent(ctx, LockActivity::class.java)) } },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlyphIcon(Glyph.Lock, Color.White, 16.dp)
+                Spacer(Modifier.width(8.dp))
+                BasicText("Guarda la schermata di blocco", style = vetroText(15.sp, FontWeight.SemiBold))
+            }
+            Spacer(Modifier.height(6.dp))
             BasicText(
                 "Più tardi",
                 style = vetroText(16.sp, FontWeight.Medium, Accent),

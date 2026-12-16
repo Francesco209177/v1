@@ -90,7 +90,9 @@ fun NotificationCenter(c: HomeController, backdrop: Backdrop) {
         Spacer(Modifier.height(36.dp))
         DateAndClock(now)
         Spacer(Modifier.height(26.dp))
-        if (groups.isEmpty()) {
+        if (!Notifs.connected) {
+            AccessCard(backdrop) { c.overlay = Overlay.NotifHelp }
+        } else if (groups.isEmpty()) {
             BasicText(
                 "Nessuna notifica",
                 style = vetroText(17.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.75f), shadow = true),
@@ -169,6 +171,40 @@ private fun whenText(t: Long, now: Long = System.currentTimeMillis()): String {
         at.toLocalDate() == today -> at.format(TimeFmt)
         at.toLocalDate() == today.minusDays(1) -> "ieri"
         else -> at.format(DayFmt)
+    }
+}
+
+/** Senza l'accesso alle notifiche: spiega cosa serve e lo attiva con un tocco. */
+@Composable
+private fun AccessCard(backdrop: Backdrop, onEnable: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .glass(backdrop, RoundedRectangle(22.dp), GlassStyle.Widget)
+            .clickable(interactionSource = null, indication = null, onClick = onEnable)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(30.dp).clip(RoundedRectangle(9.dp)).background(Color(0xFFFF453A)),
+                contentAlignment = Alignment.Center,
+            ) { GlyphIcon(Glyph.Bell, Color.White, 17.dp) }
+            Spacer(Modifier.width(10.dp))
+            BasicText("Le tue notifiche qui", Modifier.weight(1f), style = vetroText(16.sp, FontWeight.SemiBold))
+        }
+        Spacer(Modifier.height(8.dp))
+        BasicText(
+            "Consenti a Vetro di leggere le notifiche: le vedrai raggruppate per app, " +
+                "potrai aprirle con un tocco e cancellarle scorrendo di lato.",
+            style = vetroText(14.sp, color = Color.White.copy(alpha = 0.82f)),
+        )
+        Spacer(Modifier.height(12.dp))
+        Box(
+            Modifier.fillMaxWidth().height(40.dp).clip(Capsule()).background(Color.White.copy(alpha = 0.9f))
+                .clickable(onClick = onEnable),
+            contentAlignment = Alignment.Center,
+        ) { BasicText("Attiva", style = vetroText(15.sp, FontWeight.SemiBold, Color(0xFF111114))) }
     }
 }
 

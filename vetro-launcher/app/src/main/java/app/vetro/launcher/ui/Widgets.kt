@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.State
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import app.vetro.launcher.data.IconStyle
 import app.vetro.launcher.data.WeatherRepository
 import app.vetro.launcher.data.WeatherStatus
+import app.vetro.launcher.data.WeatherInfo
 import app.vetro.launcher.data.WidgetSet
 import app.vetro.launcher.data.CalEvent
 import app.vetro.launcher.data.CalendarEvents
@@ -96,7 +98,7 @@ fun rememberToday(): State<LocalDate> = produceState(LocalDate.now()) {
     }
 }
 
-/** I widget in cima alla prima pagina: "Oggi" (2×2), musica e anelli (2×1). */
+/** I widget in cima alla prima pagina: Meteo (2×2), Musica e Batterie (2×1). */
 @Composable
 fun WidgetsRow(c: HomeController, m: HomeMetrics, backdrop: Backdrop, jiggle: FloatState) {
     if (c.model.settings.widgetSet == WidgetSet.WeatherCalendar) {
@@ -112,9 +114,9 @@ fun WidgetsRow(c: HomeController, m: HomeMetrics, backdrop: Backdrop, jiggle: Fl
                 .graphicsLayer { if (c.editMode) rotationZ = jiggleAngle(jiggle.floatValue, 0.3f + i * 0.31f) * 0.45f }
         ) {
             when (i) {
-                0 -> TodayWidget(c, backdrop, r)
+                0 -> WeatherWidget(c, backdrop, r)
                 1 -> MediaWidget(c, backdrop)
-                else -> RingsWidget(c, backdrop)
+                else -> BatteryWidget(c, backdrop)
             }
         }
     }
@@ -140,13 +142,28 @@ private fun BoxScope.WidgetSurface(
     )
 }
 
-// ------------------------------------------------------------ Oggi (meteo + scorciatoie)
+// ------------------------------------------------------------ Meteo (come su iPhone)
 
+/** Il cielo dietro il widget Meteo: cambia con il tempo e tra giorno e notte. */
+private fun skyColors(info: WeatherInfo?): List<Color> {
+    if (info == null) return listOf(Color(0xFF2F74D6), Color(0xFF5FA2EC))
+    val c = info.code
+    return when {
+        !info.isDay -> listOf(Color(0xFF0A1734), Color(0xFF25386B))
+        c in 51..67 || c in 80..82 || c in 95..99 -> listOf(Color(0xFF34435A), Color(0xFF627489))
+        c in 71..77 || c == 85 || c == 86 -> listOf(Color(0xFF627FA3), Color(0xFFA2B8D0))
+        c == 3 || c == 45 || c == 48 -> listOf(Color(0xFF4F6A88), Color(0xFF8299B3))
+        else -> listOf(Color(0xFF2873DC), Color(0xFF5AA6F2))
+    }
+}
+
+/**
+ * Widget Meteo 2×2: città, temperatura grande, condizione e massima/minima su un cielo colorato.
+ * Senza dati mostra cosa fare (attivare la posizione, la rete…) invece di "--°".
+ */
 @Composable
-private fun BoxScope.TodayWidget(c: HomeController, backdrop: Backdrop, rect: Rect) {
-    val ctx = LocalContext.current
+private fun BoxScope.WeatherWidget(c: HomeController, backdrop: Backdrop, rect: Rect) {
     val repo = c.model.weather
-    val ctl = c.model.controls
     val scope = rememberCoroutineScope()
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         scope.launch { repo.refresh() }
@@ -158,58 +175,72 @@ private fun BoxScope.TodayWidget(c: HomeController, backdrop: Backdrop, rect: Re
         }
     }
     AskLocationOnce(c, perm)
-    val today by rememberToday()
-    val locale = Locale.getDefault()
-    val dateText = remember(today) {
-        today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", locale))
-    }
     val info = repo.info
     val status = repo.status
-    val accent = LocalGlassConfig.current.accent
+    val shape = RoundedRectangle(26.dp)
     WidgetSurface(c, backdrop, onClick = {
-        when {
-            status == WeatherStatus.NeedsPermission -> perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-            else -> {
-                val app = c.model.apps.firstOrNull { it.packageName.contains("weather", ignoreCase = true) }
-                if (app != null) c.launch(app, rect) else scope.launch { repo.refresh() }
-            }
+        if (status == WeatherStatus.NeedsPermission) perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        else {
+            val app = c.model.apps.firstOrNull { it.packageName.contains("weather", ignoreCase = true) }
+            if (app != null && info != null) c.launch(app, rect) else scope.launch { repo.refresh() }
         }
     }) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlyphIcon(Glyph.Sparkle, Color.White, 14.dp)
-                Spacer(Modifier.width(5.dp))
-                BasicText("Oggi", style = vetroText(13.sp, FontWeight.SemiBold))
-                BasicText(" · $dateText", style = vetroText(13.sp, FontWeight.Medium, Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val sky = skyColors(info)
+        Box(
+            Modifier.matchParentSize().clip(shape)
+                .background(Brush.verticalGradient(listOf(sky[0].copy(alpha = 0.86f), sky[1].copy(alpha = 0.74f))))
+        )
+        if (info == null || (info.isDay && info.code <= 2)) {
+            // Un alone di sole in alto a destra.
+            Canvas(Modifier.matchParentSize().clip(shape)) {
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0x55FFF3C4), Color.Transparent),
+                        center = Offset(size.width * 0.92f, size.height * 0.02f), radius = size.width * 0.75f,
+                    ),
+                    radius = size.width * 0.75f, center = Offset(size.width * 0.92f, size.height * 0.02f),
+                )
             }
-            Spacer(Modifier.weight(1f))
+        }
+        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 13.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WeatherIcon(info?.code ?: 1, info?.isDay ?: true, Modifier.size(34.dp))
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    BasicText(if (info != null) "${info.temp}°" else "--°", style = vetroText(28.sp, FontWeight.Medium))
-                    BasicText(
-                        when {
-                            info != null -> "${WeatherRepository.describe(info.code)}\n${info.city}"
-                            status == WeatherStatus.NeedsPermission -> "Attiva posizione"
-                            status == WeatherStatus.NoLocation -> "Posizione non disponibile"
-                            status == WeatherStatus.Error -> "Nessuna connessione"
-                            else -> "Caricamento…"
-                        },
-                        style = vetroText(11.5.sp, FontWeight.Medium, Color.White.copy(alpha = 0.75f)).copy(lineHeight = 13.sp),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
+                BasicText(
+                    info?.city?.takeIf { it.isNotBlank() } ?: "Meteo",
+                    Modifier.weight(1f, fill = false),
+                    style = vetroText(15.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                if (info != null) {
+                    Spacer(Modifier.width(4.dp))
+                    GlyphIcon(Glyph.Arrow, Color.White, 9.dp)
                 }
             }
-            Spacer(Modifier.weight(1f))
-            val alarm = ctl.nextAlarm
-            val alarmText = remember(alarm) {
-                if (alarm == null) "Nessuna sveglia"
-                else "Sveglia " + DateFormat.getTimeFormat(ctx).format(java.util.Date(alarm))
+            if (info != null) {
+                BasicText("${info.temp}°", style = vetroText(44.sp, FontWeight.Light).copy(lineHeight = 48.sp))
+                Spacer(Modifier.weight(1f))
+                WeatherIcon(info.code, info.isDay, Modifier.size(20.dp))
+                Spacer(Modifier.height(3.dp))
+                BasicText(
+                    WeatherRepository.describe(info.code),
+                    style = vetroText(13.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                BasicText("Max ${info.max}°  Min ${info.min}°", style = vetroText(12.5.sp, FontWeight.Medium), maxLines = 1)
+            } else {
+                Spacer(Modifier.height(8.dp))
+                WeatherIcon(1, true, Modifier.size(46.dp))
+                Spacer(Modifier.weight(1f))
+                val (title, hint) = when (status) {
+                    WeatherStatus.NeedsPermission -> "Attiva la posizione" to "Tocca per il meteo di dove sei"
+                    WeatherStatus.NoLocation -> "Posizione spenta" to "Accendila dalle impostazioni rapide"
+                    WeatherStatus.Error -> "Nessuna connessione" to "Tocca per riprovare"
+                    else -> "Aggiornamento…" to "Un attimo"
+                }
+                BasicText(title, style = vetroText(14.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(
+                    hint,
+                    style = vetroText(12.sp, FontWeight.Medium, Color.White.copy(alpha = 0.82f)).copy(lineHeight = 14.sp),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
             }
-            WidgetChip(Glyph.Alarm, alarmText, enabled = !c.editMode) { ctl.openAlarms() }
-            Spacer(Modifier.height(6.dp))
-            WidgetChip(Glyph.Sparkle, "Assistente", accent, enabled = !c.editMode) { ctl.openAssistant(false) }
         }
     }
 }
@@ -228,24 +259,6 @@ private fun AskLocationOnce(c: HomeController, perm: androidx.activity.compose.M
     }
 }
 
-@Composable
-private fun WidgetChip(glyph: Glyph, text: String, glyphColor: Color = Color.White, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(30.dp)
-            .clip(RoundedRectangle(10.dp))
-            .background(Color.White.copy(alpha = 0.12f))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlyphIcon(glyph, glyphColor, 13.dp)
-        Spacer(Modifier.width(7.dp))
-        BasicText(text, style = vetroText(12.sp, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 // ------------------------------------------------------------ Musica
 
 @Composable
@@ -253,38 +266,40 @@ private fun BoxScope.MediaWidget(c: HomeController, backdrop: Backdrop) {
     val ctx = LocalContext.current
     val media = c.model.media
     val granted = Notifs.connected || Notifs.hasAccess(ctx)
+    val active = granted && media.hasSession
     WidgetSurface(c, backdrop, onClick = {
         if (!granted) c.overlay = Overlay.NotifHelp
         else if (!media.openPlayer()) c.model.controls.open(
             Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
         )
     }) {
-        Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
             AlbumArt(media.art, Modifier.fillMaxHeight().aspectRatio(1f))
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 1.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 val title = media.title
-                if (title == null && granted) {
-                    // Come su iPhone: "Non in riproduzione", su due righe se serve.
+                Column {
                     BasicText(
-                        "Non in riproduzione",
-                        style = vetroText(12.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.85f)), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
-                } else {
-                    BasicText(
-                        title ?: "Musica",
-                        style = vetroText(12.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        if (granted && title != null) title else "Musica",
+                        style = vetroText(13.5.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     BasicText(
-                        if (!granted) "Da collegare" else media.artist ?: " ",
-                        style = vetroText(10.5.sp, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        when {
+                            !granted -> "Non collegata"
+                            title == null -> "Nessun brano"
+                            else -> media.artist ?: " "
+                        },
+                        style = vetroText(11.5.sp, FontWeight.Medium, Color.White.copy(alpha = 0.62f)),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(4.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    MediaButton(Glyph.Prev, 16.dp, !c.editMode, pad = 6.dp) { media.previous() }
-                    MediaButton(if (media.playing) Glyph.Pause else Glyph.Play, 19.dp, !c.editMode, pad = 6.dp) { media.playPause() }
-                    MediaButton(Glyph.Next, 16.dp, !c.editMode, pad = 6.dp) { media.next() }
+                Row(
+                    Modifier.fillMaxWidth().graphicsLayer { alpha = if (active) 1f else 0.55f },
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MediaButton(Glyph.Prev, 15.dp, !c.editMode, pad = 5.dp) { media.previous() }
+                    MediaButton(if (media.playing) Glyph.Pause else Glyph.Play, 19.dp, !c.editMode, pad = 5.dp) { media.playPause() }
+                    MediaButton(Glyph.Next, 15.dp, !c.editMode, pad = 5.dp) { media.next() }
                 }
             }
         }
@@ -297,12 +312,12 @@ fun AlbumArt(art: androidx.compose.ui.graphics.ImageBitmap?, modifier: Modifier)
         if (art != null) {
             Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
-            Box(
+            BoxWithConstraints(
                 Modifier.fillMaxSize().background(
-                    Brush.linearGradient(listOf(Color(0xFF5E5CE6), Color(0xFFBF5AF2), Color(0xFFFF6482)))
+                    Brush.linearGradient(listOf(Color(0xFF6E5BFF), Color(0xFFB44DF0), Color(0xFFFF6D9A)))
                 ),
                 contentAlignment = Alignment.Center,
-            ) { GlyphIcon(Glyph.Speaker, Color.White.copy(alpha = 0.9f), 22.dp) }
+            ) { GlyphIcon(Glyph.Note, Color.White.copy(alpha = 0.95f), maxWidth * 0.46f) }
         }
     }
 }
@@ -315,10 +330,10 @@ fun MediaButton(glyph: Glyph, size: Dp, enabled: Boolean = true, pad: Dp = 7.dp,
     ) { GlyphIcon(glyph, Color.White, size) }
 }
 
-// ------------------------------------------------------------ Anelli (batteria, spazio, RAM)
+// ------------------------------------------------------------ Batterie (batteria, spazio, RAM)
 
 @Composable
-private fun BoxScope.RingsWidget(c: HomeController, backdrop: Backdrop) {
+private fun BoxScope.BatteryWidget(c: HomeController, backdrop: Backdrop) {
     val ctl = c.model.controls
     LaunchedEffect(Unit) {
         while (true) {
@@ -326,36 +341,40 @@ private fun BoxScope.RingsWidget(c: HomeController, backdrop: Backdrop) {
             delay(30_000)
         }
     }
-    val battery = ctl.battery / 100f
+    val low = ctl.battery <= 20 && !ctl.charging
     WidgetSurface(c, backdrop, onClick = { ctl.openBattery() }) {
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Ring(listOf(battery to RingGreen, ctl.storageUsed to RingOrange, ctl.ramUsed to RingPink), null, Modifier.weight(1f))
-            Ring(listOf(battery to RingGreen), if (ctl.charging) "⚡${ctl.battery}" else "${ctl.battery}", Modifier.weight(1f))
-            Ring(listOf(ctl.storageUsed to RingOrange), "${(ctl.storageUsed * 100).roundToInt()}", Modifier.weight(1f))
-            Ring(listOf(ctl.ramUsed to RingPink), "${(ctl.ramUsed * 100).roundToInt()}", Modifier.weight(1f))
+            StatRing(
+                ctl.battery / 100f, if (low) Red else RingGreen,
+                if (ctl.charging) Glyph.Bolt else Glyph.Phone, "${ctl.battery}%",
+            )
+            StatRing(ctl.storageUsed, RingOrange, Glyph.Storage, "${(ctl.storageUsed * 100).roundToInt()}%")
+            StatRing(ctl.ramUsed, RingPink, Glyph.Memory, "${(ctl.ramUsed * 100).roundToInt()}%")
         }
     }
 }
 
+/** Un anello con il simbolo dentro e la percentuale sotto, come il widget Batterie di iPhone. */
 @Composable
-private fun Ring(values: List<Pair<Float, Color>>, label: String?, modifier: Modifier) {
-    Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().padding(2.dp)) {
-            val n = values.size
-            val sw = if (n == 1) size.minDimension * 0.13f else size.minDimension * 0.1f
-            values.forEachIndexed { i, (v, col) ->
-                val inset = sw / 2f + i * sw * 1.25f
-                val sz = Size(size.width - inset * 2, size.height - inset * 2)
+private fun StatRing(value: Float, color: Color, glyph: Glyph, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val sw = 4.2.dp.toPx()
+                val inset = sw / 2f
                 val tl = Offset(inset, inset)
-                drawArc(col.copy(alpha = 0.22f), 0f, 360f, false, tl, sz, style = Stroke(sw))
-                drawArc(col, -90f, 360f * v.coerceIn(0.005f, 1f), false, tl, sz, style = Stroke(sw, cap = StrokeCap.Round))
+                val sz = Size(size.width - sw, size.height - sw)
+                drawArc(Color.White.copy(alpha = 0.16f), 0f, 360f, false, tl, sz, style = Stroke(sw))
+                drawArc(color, -90f, 360f * value.coerceIn(0.01f, 1f), false, tl, sz, style = Stroke(sw, cap = StrokeCap.Round))
             }
+            GlyphIcon(glyph, Color.White.copy(alpha = 0.92f), 17.dp)
         }
-        if (label != null) BasicText(label, style = vetroText(10.sp, FontWeight.Bold), maxLines = 1)
+        Spacer(Modifier.height(3.dp))
+        BasicText(label, style = vetroText(12.sp, FontWeight.SemiBold), maxLines = 1)
     }
 }
 
@@ -435,70 +454,11 @@ private fun SquareWidgets(c: HomeController, m: HomeMetrics, backdrop: Backdrop,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(m.dp(r.width), m.dp(r.height))) {
-                if (i == 0) WeatherSquare(c, backdrop, r) else CalendarSquare(c, backdrop, r)
+                if (i == 0) WeatherWidget(c, backdrop, r) else CalendarSquare(c, backdrop, r)
             }
             if (c.model.settings.showLabels) {
                 Spacer(Modifier.height(5.dp))
                 IconLabel(if (i == 0) "Meteo" else "Calendario")
-            }
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.WeatherSquare(c: HomeController, backdrop: Backdrop, rect: Rect) {
-    val repo = c.model.weather
-    val scope = rememberCoroutineScope()
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        scope.launch { repo.refresh() }
-    }
-    LaunchedEffect(Unit) {
-        while (true) {
-            repo.refreshIfStale()
-            delay(15 * 60_000L)
-        }
-    }
-    AskLocationOnce(c, perm)
-    val info = repo.info
-    val status = repo.status
-    val shape = RoundedRectangle(26.dp)
-    WidgetSurface(c, backdrop, onClick = {
-        if (status == WeatherStatus.NeedsPermission) perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-        else {
-            val app = c.model.apps.firstOrNull { it.packageName.contains("weather", ignoreCase = true) }
-            if (app != null) c.launch(app, rect) else scope.launch { repo.refresh() }
-        }
-    }) {
-        val night = info != null && !info.isDay
-        Box(
-            Modifier.matchParentSize().clip(shape).background(
-                Brush.verticalGradient(
-                    if (night) listOf(Color(0xFF1B2A55).copy(alpha = 0.72f), Color(0xFF0E1630).copy(alpha = 0.6f))
-                    else listOf(Color(0xFF3D8BEA).copy(alpha = 0.62f), Color(0xFF6BB2F2).copy(alpha = 0.42f))
-                )
-            )
-        )
-        Column(Modifier.fillMaxSize().padding(14.dp)) {
-            BasicText(
-                info?.city?.takeIf { it.isNotBlank() } ?: "Meteo",
-                style = vetroText(16.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            BasicText(if (info != null) "${info.temp}°" else "--°", style = vetroText(42.sp, FontWeight.Light))
-            Spacer(Modifier.weight(1f))
-            WeatherIcon(info?.code ?: 1, info?.isDay ?: true, Modifier.size(20.dp))
-            Spacer(Modifier.height(3.dp))
-            BasicText(
-                when {
-                    info != null -> WeatherRepository.describe(info.code)
-                    status == WeatherStatus.NeedsPermission -> "Attiva posizione"
-                    status == WeatherStatus.NoLocation -> "Posizione non disponibile"
-                    status == WeatherStatus.Error -> "Nessuna connessione"
-                    else -> "Caricamento…"
-                },
-                style = vetroText(13.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (info != null) {
-                BasicText("↑ ${info.max}°  ↓ ${info.min}°", style = vetroText(13.sp, FontWeight.Medium), maxLines = 1)
             }
         }
     }

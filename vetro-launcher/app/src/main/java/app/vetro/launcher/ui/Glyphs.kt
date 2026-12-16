@@ -26,6 +26,7 @@ enum class Glyph {
     Torch, Rotate, Moon, Contrast, Nfc, Battery, Record, Qr, Camera, Alarm, Timer, Calc, Location,
     Hotspot, Cast, Wifi, Bluetooth, Plane, Cellular, Sun, Speaker, Play, Pause, Next, Prev, Mic,
     Sparkle, Bell, Vibrate, BellOff, Pencil, Output, Chevron, Bolt, Add, UpDown, Lock, Unlock,
+    Note, Phone, Storage, Memory, Arrow,
 }
 
 @Composable
@@ -302,6 +303,46 @@ fun DrawScope.drawGlyph(g: Glyph, color: Color) {
                 line(0.28f, 0.35f, 0.28f, 0.46f); line(0.72f, 0.35f, 0.72f, 0.46f)
             } else line(0.5f, 0.35f, 0.5f, 0.46f)
             drawRoundRect(color, p(0.18f, 0.44f), Size(0.64f * s, 0.48f * s), CornerRadius(0.1f * s))
+        }
+        Glyph.Note -> {
+            // Due crome unite: teste piene, gambi e trave.
+            drawOval(color, p(0.14f, 0.66f), Size(0.3f * s, 0.23f * s))
+            drawOval(color, p(0.56f, 0.58f), Size(0.3f * s, 0.23f * s))
+            line(0.41f, 0.77f, 0.41f, 0.22f)
+            line(0.83f, 0.69f, 0.83f, 0.14f)
+            val beam = Path().apply {
+                moveTo(0.36f * s, 0.18f * s); lineTo(0.88f * s, 0.08f * s); lineTo(0.88f * s, 0.24f * s)
+                lineTo(0.36f * s, 0.34f * s); close()
+            }
+            drawPath(beam, color)
+        }
+        Glyph.Phone -> {
+            drawRoundRect(color, p(0.27f, 0.08f), Size(0.46f * s, 0.84f * s), CornerRadius(0.12f * s), style = stroke)
+            line(0.43f, 0.19f, 0.57f, 0.19f)
+        }
+        Glyph.Storage -> {
+            // Tre dischi impilati.
+            for (k in 0..2) {
+                drawRoundRect(color, p(0.14f, 0.12f + k * 0.27f), Size(0.72f * s, 0.2f * s), CornerRadius(0.07f * s), style = stroke)
+                drawCircle(color, sw * 0.6f, p(0.72f, 0.22f + k * 0.27f))
+            }
+        }
+        Glyph.Memory -> {
+            drawRoundRect(color, p(0.24f, 0.24f), Size(0.52f * s, 0.52f * s), CornerRadius(0.08f * s), style = stroke)
+            drawRoundRect(color, p(0.39f, 0.39f), Size(0.22f * s, 0.22f * s), CornerRadius(0.03f * s))
+            for (k in 0..2) {
+                val t = 0.36f + k * 0.14f
+                line(t, 0.08f, t, 0.18f); line(t, 0.82f, t, 0.92f)
+                line(0.08f, t, 0.18f, t); line(0.82f, t, 0.92f, t)
+            }
+        }
+        Glyph.Arrow -> {
+            // Freccia di navigazione piena, inclinata (posizione attuale).
+            val a = Path().apply {
+                moveTo(0.88f * s, 0.12f * s); lineTo(0.12f * s, 0.46f * s); lineTo(0.48f * s, 0.52f * s)
+                lineTo(0.54f * s, 0.88f * s); close()
+            }
+            drawPath(a, color)
         }
         Glyph.Bolt -> {
             val b = Path().apply {
