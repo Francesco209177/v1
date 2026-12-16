@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.vetro.launcher.data.AppInfo
+import app.vetro.launcher.data.Notifs
 import app.vetro.launcher.data.HomeLayout
 import app.vetro.launcher.data.LauncherModel
 import kotlin.math.roundToInt
@@ -47,6 +48,8 @@ sealed interface Overlay {
     /** Guida per collegare musica e notifiche (accesso alle notifiche). */
     data object NotifHelp : Overlay
     data object LockHelp : Overlay
+    /** Centro Notifiche di Vetro (scorri giù dall'alto a sinistra). */
+    data object Notifications : Overlay
 }
 
 @Stable
@@ -219,8 +222,13 @@ class HomeController(
         }
     }
 
-    @SuppressLint("WrongConstant")
+    /** Con l'accesso alle notifiche apre il Centro Notifiche di Vetro, altrimenti la tendina di sistema. */
     fun expandNotifications() {
+        if (Notifs.connected) overlay = Overlay.Notifications else expandSystemPanel()
+    }
+
+    @SuppressLint("WrongConstant")
+    fun expandSystemPanel() {
         val ok = runCatching {
             val sbm = view.context.getSystemService("statusbar")!!
             sbm.javaClass.getMethod("expandNotificationsPanel").invoke(sbm)

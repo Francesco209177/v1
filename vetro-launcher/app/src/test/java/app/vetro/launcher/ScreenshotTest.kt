@@ -235,6 +235,39 @@ class ScreenshotTest {
     }
 
     @Test
+    fun notificationCenter() {
+        val now = System.currentTimeMillis()
+        fun n(k: String, pkg: String, t: String, x: String, min: Int) =
+            app.vetro.launcher.data.NotifItem(k, pkg, t, x, now - min * 60_000L, null, true)
+        prepare()
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            app.vetro.launcher.data.Notifs.connected = true
+            app.vetro.launcher.data.Notifs.items.addAll(
+                listOf(
+                    n("1", "com.whatsapp", "Mamma", "Stasera ceni a casa? Ho fatto le lasagne", 2),
+                    n("2", "com.google.android.gm", "Corriere", "Il tuo pacco arriva oggi tra le 14 e le 18", 18),
+                    n("3", "com.whatsapp", "Luca", "Partita alle 21, ci sei?", 25),
+                    n("4", "com.instagram.android", "Instagram", "a giulia_r piace la tua foto", 70),
+                    n("5", "com.whatsapp", "Calcetto", "Marco: porto io il pallone", 95),
+                )
+            )
+        }
+        settle()
+        rule.onRoot().performTouchInput {
+            swipe(Offset(width * 0.2f, height * 0.12f), Offset(width * 0.2f, height * 0.5f), 250)
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        settle()
+        shot("12-centro-notifiche")
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            app.vetro.launcher.data.Notifs.items.clear()
+            app.vetro.launcher.data.Notifs.connected = false
+        }
+    }
+
+    @Test
     fun welcome() {
         prepare(welcomed = false)
         settle(1500)

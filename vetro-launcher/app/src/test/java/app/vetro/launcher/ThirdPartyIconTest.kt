@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.font.FontWeight
@@ -126,6 +127,33 @@ class ThirdPartyIconTest {
                 drawPath(path, p)
             },
         ),
+        // Marchio scuro e sottile su fondo chiaro (stile negozio online): nello stile Scuro spariva.
+        "Pacco" to AdaptiveIconDrawable(
+            ColorDrawable(0xFFF3E3C8.toInt()),
+            layer { s ->
+                drawRect(s * 0.34f, s * 0.36f, s * 0.66f, s * 0.42f, paint(0xFF1A98FF.toInt()))
+                val p = paint(0xFF232F3E.toInt()).apply { style = Paint.Style.STROKE; strokeWidth = s * 0.03f; strokeCap = Paint.Cap.ROUND }
+                drawArc(s * 0.36f, s * 0.44f, s * 0.64f, s * 0.6f, 20f, 140f, false, p)
+            },
+        ),
+        // Immagine scura con scritta azzurra (stile app musicale): nello stile Scuro era sbiadita.
+        "Musica" to BitmapDrawable(ctx.resources, bmp { s ->
+            drawPaint(Paint().apply { shader = RadialGradient(s * 0.5f, s * 0.5f, s * 0.7f, 0xFF1C3A6E.toInt(), 0xFF0B1426.toInt(), Shader.TileMode.CLAMP) })
+            drawText("mu", s * 0.26f, s * 0.58f, paint(0xFF25D1DA.toInt()).apply { textSize = s * 0.3f; typeface = Typeface.DEFAULT_BOLD })
+        }),
+        // Personaggio colorato su fondo arancione (stile gioco): nello stile Scuro diventava un cerchio pieno.
+        "Eroe" to AdaptiveIconDrawable(
+            ColorDrawable(0xFFFFA215.toInt()),
+            layer { s ->
+                drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, s, 0xFFFFC21A.toInt(), 0xFFFF8A00.toInt(), Shader.TileMode.CLAMP) })
+                drawCircle(s * 0.5f, s * 0.5f, s * 0.17f, paint(0xFFF4ECDA.toInt()))
+                drawCircle(s * 0.5f, s * 0.5f, s * 0.17f, paint(0xFF141414.toInt()).apply { style = Paint.Style.STROKE; strokeWidth = s * 0.022f })
+                drawCircle(s * 0.44f, s * 0.47f, s * 0.035f, paint(0xFF141414.toInt()))
+                drawCircle(s * 0.56f, s * 0.47f, s * 0.035f, paint(0xFF141414.toInt()))
+                drawRect(s * 0.33f, s * 0.36f, s * 0.67f, s * 0.41f, paint(0xFFE53935.toInt()))
+                drawRoundRect(s * 0.45f, s * 0.56f, s * 0.55f, s * 0.6f, s * 0.01f, s * 0.01f, paint(0xFF141414.toInt()))
+            },
+        ),
         // Icona con versione monocromatica (deve restare com'è).
         "Mono" to AdaptiveIconDrawable(
             ColorDrawable(0xFF1DB954.toInt()),
@@ -150,21 +178,23 @@ class ThirdPartyIconTest {
         rule.setContent {
             Box(Modifier.fillMaxSize()) {
                 ComposeCanvas(Modifier.fillMaxSize()) { drawPreset(WallpaperPresets[0]) }
-                Column(Modifier.padding(top = 40.dp, start = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.padding(top = 36.dp, start = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     looks.forEachIndexed { r, look ->
                         BasicText(look.style.title, style = vetroText(14.sp, FontWeight.SemiBold))
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            grid[r].forEach { img ->
-                                val tile = look.style != IconStyle.Default
-                                Box(
-                                    Modifier.size(48.dp).clip(RoundedRectangle(14.dp))
-                                        .background(if (tile) Color.White.copy(alpha = if (look.style == IconStyle.Dark) 0.08f else 0.16f) else Color.Transparent)
-                                ) { Image(img, null, Modifier.size(48.dp)) }
+                        grid[r].indices.chunked(6).forEach { idx ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                idx.forEach { i ->
+                                    val tile = look.style != IconStyle.Default
+                                    Column {
+                                        Box(
+                                            Modifier.size(52.dp).clip(RoundedRectangle(15.dp))
+                                                .background(if (tile) Color(0xFF1C1C1E).copy(alpha = if (look.style == IconStyle.Dark) 0.72f else 0f).compositeOver(Color.White.copy(alpha = 0.16f)) else Color.Transparent)
+                                        ) { Image(grid[r][i], null, Modifier.size(52.dp)) }
+                                        BasicText(list[i].first, Modifier.size(52.dp, 12.dp), style = vetroText(8.sp))
+                                    }
+                                }
                             }
                         }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        list.forEach { BasicText(it.first, Modifier.size(50.dp, 16.dp), style = vetroText(9.sp)) }
                     }
                 }
             }

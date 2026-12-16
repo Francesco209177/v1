@@ -190,14 +190,14 @@ private fun BoxScope.TodayWidget(c: HomeController, backdrop: Backdrop, rect: Re
                     BasicText(if (info != null) "${info.temp}°" else "--°", style = vetroText(28.sp, FontWeight.Medium))
                     BasicText(
                         when {
-                            info != null -> "${WeatherRepository.describe(info.code)}, ${info.city}"
+                            info != null -> "${WeatherRepository.describe(info.code)}\n${info.city}"
                             status == WeatherStatus.NeedsPermission -> "Attiva posizione"
                             status == WeatherStatus.NoLocation -> "Posizione non disponibile"
                             status == WeatherStatus.Error -> "Nessuna connessione"
                             else -> "Caricamento…"
                         },
-                        style = vetroText(11.5.sp, FontWeight.Medium, Color.White.copy(alpha = 0.75f)),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = vetroText(11.5.sp, FontWeight.Medium, Color.White.copy(alpha = 0.75f)).copy(lineHeight = 13.sp),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -209,7 +209,7 @@ private fun BoxScope.TodayWidget(c: HomeController, backdrop: Backdrop, rect: Re
             }
             WidgetChip(Glyph.Alarm, alarmText, enabled = !c.editMode) { ctl.openAlarms() }
             Spacer(Modifier.height(6.dp))
-            WidgetChip(Glyph.Sparkle, "Chiedi all'assistente", accent, enabled = !c.editMode) { ctl.openAssistant(false) }
+            WidgetChip(Glyph.Sparkle, "Assistente", accent, enabled = !c.editMode) { ctl.openAssistant(false) }
         }
     }
 }

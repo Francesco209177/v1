@@ -148,6 +148,7 @@ fun OverlayHost(c: HomeController, m: HomeMetrics, backdrop: Backdrop) {
             Overlay.Welcome -> WelcomeCard(c, backdrop)
             Overlay.NotifHelp -> NotifHelpAlert(c, backdrop)
             Overlay.LockHelp -> LockHelpAlert(c, backdrop)
+            Overlay.Notifications -> NotificationCenter(c, backdrop)
             Overlay.None -> Unit
         }
     }
@@ -898,6 +899,13 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                                 runCatching { roleLauncher.launch(homeRoleIntent(ctx)) }.onFailure { openHomeSettings(ctx) }
                             }
                             Spacer(Modifier.height(8.dp))
+                        } else {
+                            SheetButton("Torna alla Home di Xiaomi") { openHomeSettings(ctx) }
+                            BasicText(
+                                "Nella pagina che si apre scegli «Launcher di sistema».",
+                                style = vetroText(12.sp, color = Color.White.copy(alpha = 0.55f)),
+                                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+                            )
                         }
                         SheetButton("Ripristina disposizione icone") {
                             c.model.resetLayout()
@@ -905,7 +913,7 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                         }
                         Spacer(Modifier.height(14.dp))
                         BasicText(
-                            "Vetro 0.6 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
+                            "Vetro 0.7 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
                             style = vetroText(12.sp, color = Color.White.copy(alpha = 0.5f), align = TextAlign.Center),
                             modifier = Modifier.fillMaxWidth(),
                         )

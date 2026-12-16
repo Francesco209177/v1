@@ -81,7 +81,7 @@ fun glassConfigFor(s: LauncherSettings): GlassConfig {
 
 /** Ora e data correnti, aggiornate allo scoccare di ogni minuto. */
 @Composable
-private fun rememberNow() = produceState(LocalDateTime.now()) {
+internal fun rememberNow() = produceState(LocalDateTime.now()) {
     while (true) {
         val now = LocalDateTime.now()
         delay(now.until(now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1), ChronoUnit.MILLIS) + 50)
@@ -231,7 +231,7 @@ private val ClockBrush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 
 private val ClockShadow = Shadow(Color.Black.copy(alpha = 0.22f), Offset(0f, 2f), 18f)
 
 @Composable
-private fun DateAndClock(now: LocalDateTime) {
+internal fun DateAndClock(now: LocalDateTime) {
     val ctx = LocalContext.current
     val locale = Locale.ITALIAN
     val date = remember(now.toLocalDate()) {

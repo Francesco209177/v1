@@ -334,6 +334,14 @@ object IconArt {
         }
     }
 
+    /** Album fotografico (es. Google Foto): paesaggio in una cornice, diverso dal fiore di Galleria. */
+    val Album = AppArt("Album", Color(0xFF6CCBFF), Color(0xFF1677F2), Color(0xFF64B5FF)) {
+        val i = fg()
+        rect(i, 0.2f, 0.22f, 0.8f, 0.78f, 0.12f, stroke = 0.055f)
+        circle(ink(0xFFFFE680, 0.7f, 0xFFFFD60A), 0.625f, 0.385f, 0.058f)
+        fill(i, path { m(0.27f, 0.69f); l(0.43f, 0.47f); l(0.53f, 0.6f); l(0.6f, 0.52f); l(0.73f, 0.69f); z() })
+    }
+
     val Music = AppArt("Musica", Color(0xFFFFFFFF), Color(0xFFEFEFF2), Color(0xFFFF4F6B)) {
         val i = ink(0xFF1C1C1E, 1f, 0xFFFF4F6B)
         turn(-22f, 0.35f, 0.685f) { oval(i, 0.35f, 0.685f, 0.098f, 0.074f) }
@@ -640,7 +648,7 @@ object IconArt {
 
     val all: List<AppArt> by lazy {
         listOf(
-            Phone, Messages, Contacts, VideoCall, Mail, Camera, Photos, Music, Video, Recorder, Radio,
+            Phone, Messages, Contacts, VideoCall, Mail, Camera, Photos, Album, Music, Video, Recorder, Radio,
             Settings, Clock, Weather, Notes, Calculator, Files, Compass, Browser, Maps, Store, Downloads,
             Security, Scanner, ScreenRecorder, Themes, Remote, Feedback, Cleaner, Health, SmartHome, Wallet,
             Reminders, Books, WhatsApp, Instagram,
@@ -656,7 +664,8 @@ object IconArt {
             add(VideoCall, "com.google.android.apps.tachyon")
             add(Mail, "com.google.android.gm", "com.android.email", "com.google.android.email")
             add(Camera, "com.android.camera", "com.google.android.GoogleCamera", "com.android.camera2")
-            add(Photos, "com.miui.gallery", "com.google.android.apps.photos", "com.android.gallery3d")
+            add(Photos, "com.miui.gallery", "com.android.gallery3d")
+            add(Album, "com.google.android.apps.photos")
             add(Music, "com.miui.player", "com.android.music", "com.google.android.music")
             add(Video, "com.miui.videoplayer", "com.android.videoplayer")
             add(Recorder, "com.android.soundrecorder", "com.miui.soundrecorder", "com.google.android.apps.recorder")

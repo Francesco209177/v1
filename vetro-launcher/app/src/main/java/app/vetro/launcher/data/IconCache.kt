@@ -113,30 +113,154 @@ class IconCache(private val context: Context) {
         if (filter != null) d.colorFilter = null
     }
 
-    /** Stile scuro: solo il simbolo a colori; la UI ci mette dietro un vetro fumé. */
+    /**
+     * Stile scuro: il simbolo con i suoi colori sul vetro fumé che disegna la UI. Un simbolo bianco
+     * prende il colore dell'app; le parti scure sul bordo del simbolo (che sul nero sparirebbero)
+     * vengono schiarite, quelle scure interne (occhi, dettagli) restano. Le immagini restano immagini.
+     */
     private fun drawDark(c: Canvas, d: Drawable, size: Int) {
-        if ((d is AdaptiveIconDrawable && opaqueForeground(d)) || (d !is AdaptiveIconDrawable && isFullBleed(d))) {
-            // Icona "piena" (immagine fino ai bordi): simbolo colorato sul vetro scuro, oppure l'immagine scurita.
-            val g = analyze(d, size)
-            if (g.picture) {
-                val bmp = Bitmap.createBitmap(g.px, size, size, Bitmap.Config.ARGB_8888)
-                c.drawBitmap(bmp, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply {
-                    colorFilter = PorterDuffColorFilter(0x38000000, PorterDuff.Mode.SRC_ATOP)
-                })
-                bmp.recycle()
-            } else drawAlpha(c, g.alpha, size, accentOf(g.bg))
+        val n = size
+        val fg = (d as? AdaptiveIconDrawable)?.foreground
+        val layer = when {
+            fg != null -> layerPixels(fg, n)
+            d !is AdaptiveIconDrawable && !isFullBleed(d) -> legacyPixels(d, n)
+            else -> null
+        }
+        val px: IntArray; val alpha: FloatArray; val bg: Int
+        if (layer != null && solidShare(layer) < 0.5f) {
+            px = layer
+            alpha = FloatArray(n * n) { Color.alpha(px[it]) / 255f }
+            bg = if (d is AdaptiveIconDrawable) layerColor(d.background) else meanOpaque(px)
+        } else {
+            val g = analyze(d, n)
+            if (g.picture) { drawPicture(c, g.px, n); return }
+            px = g.px; alpha = g.alpha; bg = g.bg
+        }
+        val out = darkGlyph(px, alpha, n, bg)
+        if (visibleShare(out) < 0.012f) {
+            // Non si vedrebbe quasi nulla: meglio l'icona originale che un riquadro vuoto.
+            val full = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+            drawDefault(Canvas(full), d, n)
+            val all = IntArray(n * n)
+            full.getPixels(all, 0, n, 0, 0, n, n)
+            full.recycle()
+            drawPicture(c, all, n)
             return
         }
-        if (d is AdaptiveIconDrawable) {
-            val fg = d.foreground ?: return
-            val filter = if (isLightGlyph(fg)) PorterDuffColorFilter(accent(d.background), PorterDuff.Mode.SRC_IN) else null
-            fg.drawLayer(c, size, filter)
-        } else {
-            val pad = (size * 0.16f).toInt()
-            d.setBounds(pad, pad, size - pad, size - pad)
-            d.draw(c)
+        val glyph = Bitmap.createBitmap(out, n, n, Bitmap.Config.ARGB_8888)
+        c.drawBitmap(glyph, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+        glyph.recycle()
+    }
+
+    /** Colora il simbolo per lo stile scuro (vedi [drawDark]). */
+    private fun darkGlyph(px: IntArray, alpha: FloatArray, n: Int, bg: Int): IntArray {
+        val acc = brightAccent(bg)
+        val hsv = FloatArray(3)
+        var total = 0; var white = 0; var colorful = 0
+        for (i in px.indices) {
+            if (alpha[i] < 0.5f) continue
+            val p = px[i]
+            Color.colorToHSV(p, hsv)
+            val l = lumaOf(p)
+            total++
+            if (hsv[1] < 0.25f && l > 0.6f) white++
+            if (hsv[1] > 0.3f && l > 0.2f) colorful++
+        }
+        // Simbolo tutto bianco (o quasi) su fondo colorato: prende il colore dell'app.
+        val flat = total > 0 && white >= total * 0.55f && colorful < total * 0.08f
+        val outside = if (flat) null else exterior(px, alpha, n)
+        return IntArray(n * n) { i ->
+            val a = alpha[i]
+            if (a < 0.004f) return@IntArray 0
+            val p = px[i]
+            val col = when {
+                flat -> acc
+                outside!![i] -> {
+                    val k = smooth(0.32f, 0.1f, lumaOf(p)) * smooth(0.45f, 0.8f, a)
+                    if (k > 0f) mix(p, acc, k) else p
+                }
+                else -> p
+            }
+            ((a * 0.97f * 255f).toInt().coerceIn(0, 255) shl 24) or (col and 0x00FFFFFF)
         }
     }
+
+    /**
+     * Pixel "esterni": raggiungibili dal bordo passando solo per parti trasparenti o scure.
+     * Una parte scura esterna è un contorno o un simbolo scuro; una interna è un dettaglio.
+     */
+    private fun exterior(px: IntArray, alpha: FloatArray, n: Int): BooleanArray {
+        val pass = BooleanArray(n * n) { alpha[it] < 0.5f || lumaOf(px[it]) < 0.22f }
+        val seen = BooleanArray(n * n)
+        val queue = IntArray(n * n)
+        var head = 0; var tail = 0
+        fun visit(j: Int) { if (pass[j] && !seen[j]) { seen[j] = true; queue[tail++] = j } }
+        for (k in 0 until n) { visit(k); visit((n - 1) * n + k); visit(k * n); visit(k * n + n - 1) }
+        while (head < tail) {
+            val i = queue[head++]
+            val x = i % n; val y = i / n
+            if (x > 0) visit(i - 1)
+            if (x < n - 1) visit(i + 1)
+            if (y > 0) visit(i - n)
+            if (y < n - 1) visit(i + n)
+        }
+        return seen
+    }
+
+    /** Un'immagine piena (giochi, foto): resta com'è, appena attenuata se è molto chiara. */
+    private fun drawPicture(c: Canvas, px: IntArray, n: Int) {
+        var sum = 0f; var count = 0
+        for (p in px) if (Color.alpha(p) > 128) { sum += lumaOf(p); count++ }
+        val dim = if (count == 0) 0f else ((sum / count - 0.5f) * 0.6f).coerceIn(0f, 0.22f)
+        val bmp = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888)
+        c.drawBitmap(bmp, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            if (dim > 0f) colorFilter = PorterDuffColorFilter(Color.argb((dim * 255).toInt(), 0, 0, 0), PorterDuff.Mode.SRC_ATOP)
+        })
+        bmp.recycle()
+    }
+
+    /** Il livello di un'icona adattiva, ritagliato alla parte visibile. */
+    private fun layerPixels(layer: Drawable, n: Int): IntArray {
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        layer.drawLayer(Canvas(b), n)
+        val px = IntArray(n * n)
+        b.getPixels(px, 0, n, 0, 0, n, n)
+        b.recycle()
+        return px
+    }
+
+    /** Un'icona vecchio stile con fondo trasparente, con il margine abituale. */
+    private fun legacyPixels(d: Drawable, n: Int): IntArray {
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        val pad = (n * 0.16f).toInt()
+        d.setBounds(pad, pad, n - pad, n - pad)
+        d.draw(Canvas(b))
+        val px = IntArray(n * n)
+        b.getPixels(px, 0, n, 0, 0, n, n)
+        b.recycle()
+        return px
+    }
+
+    /** Quota di pixel pieni: oltre metà il "simbolo" è in realtà un'immagine o una lastra. */
+    private fun solidShare(px: IntArray): Float = px.count { Color.alpha(it) > 230 } / px.size.toFloat()
+
+    /** Quota di pixel che si vedono davvero sul vetro scuro. */
+    private fun visibleShare(px: IntArray): Float = px.count { Color.alpha(it) > 127 && lumaOf(it) > 0.18f } / px.size.toFloat()
+
+    /** Colore medio dei pixel pieni. */
+    private fun meanOpaque(px: IntArray): Int {
+        var r = 0L; var g = 0L; var b = 0L; var k = 0L
+        for (p in px) if (Color.alpha(p) > 200) { r += Color.red(p); g += Color.green(p); b += Color.blue(p); k++ }
+        return if (k == 0L) Color.WHITE else Color.rgb((r / k).toInt(), (g / k).toInt(), (b / k).toInt())
+    }
+
+    private fun lumaOf(p: Int) = luma(Color.red(p) / 255f, Color.green(p) / 255f, Color.blue(p) / 255f)
+
+    private fun mix(a: Int, b: Int, t: Float): Int = Color.rgb(
+        (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt(),
+        (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(),
+        (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt(),
+    )
 
     /** Stili Vetro/Tonalità: solo il simbolo (bianco o colorato); il vetro lo disegna la UI. */
     private fun drawGlyph(c: Canvas, d: Drawable, size: Int, color: Int) {
@@ -232,66 +356,49 @@ class IconCache(private val context: Context) {
         glyph.recycle()
     }
 
-    private fun drawContrastGlyph(c: Canvas, d: Drawable, size: Int, color: Int) =
-        drawAlpha(c, analyze(d, size).alpha, size, color)
-
-    /** true se il primo piano dell'icona adattiva copre tutto (è un'immagine, non un simbolo). */
-    private fun opaqueForeground(d: AdaptiveIconDrawable): Boolean {
-        val fg = d.foreground ?: return false
-        val n = 24
-        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-        fg.drawLayer(Canvas(b), n)
-        var solid = 0
-        for (y in 0 until n) for (x in 0 until n) if (Color.alpha(b.getPixel(x, y)) > 230) solid++
-        b.recycle()
-        return solid > n * n * 0.9f
-    }
-
-    /** true se il simbolo è chiaro e poco saturo (es. bianco su fondo colorato). */
-    private fun isLightGlyph(fg: Drawable): Boolean {
-        val n = 32
-        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-        fg.drawLayer(Canvas(b), n)
-        val hsv = FloatArray(3)
-        var count = 0; var sat = 0f; var v = 0f
-        for (y in 0 until n) for (x in 0 until n) {
-            val p = b.getPixel(x, y)
-            if (Color.alpha(p) < 120) continue
-            Color.colorToHSV(p, hsv)
-            sat += hsv[1]; v += hsv[2]; count++
-        }
-        b.recycle()
-        if (count < 20) return false
-        return sat / count < 0.22f && v / count > 0.6f
-    }
-
-    /** Colore medio dello sfondo dell'icona, schiarito per stare bene sul nero. */
-    private fun accent(bg: Drawable?): Int {
-        val raw = when (bg) {
-            null -> Color.WHITE
-            is ColorDrawable -> bg.color
-            else -> {
-                val n = 8
-                val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-                bg.drawLayer(Canvas(b), n)
-                var r = 0; var g = 0; var bl = 0
-                for (y in 0 until n) for (x in 0 until n) {
-                    val p = b.getPixel(x, y); r += Color.red(p); g += Color.green(p); bl += Color.blue(p)
+    private fun drawContrastGlyph(c: Canvas, d: Drawable, size: Int, color: Int) {
+        val g = analyze(d, size)
+        if (!g.picture) {
+            // I dettagli scuri racchiusi nel simbolo (occhi, scritte) diventano trasparenti, così si leggono.
+            val outside = exterior(g.px, g.alpha, size)
+            for (i in g.alpha.indices) {
+                if (!outside[i] && g.alpha[i] > 0.5f) {
+                    g.alpha[i] *= 0.3f + 0.7f * smooth(0.1f, 0.3f, lumaOf(g.px[i]))
                 }
-                b.recycle()
-                Color.rgb(r / (n * n), g / (n * n), bl / (n * n))
             }
         }
-        return accentOf(raw)
+        drawAlpha(c, g.alpha, size, color)
     }
 
-    /** Un colore schiarito per stare bene sul nero (bianco se è quasi grigio). */
-    private fun accentOf(raw: Int): Int {
+    /** Colore medio di un livello dell'icona (lo sfondo, per le icone adattive). */
+    private fun layerColor(bg: Drawable?): Int = when (bg) {
+        null -> Color.WHITE
+        is ColorDrawable -> bg.color
+        else -> {
+            val n = 8
+            val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+            bg.drawLayer(Canvas(b), n)
+            var r = 0; var g = 0; var bl = 0
+            for (y in 0 until n) for (x in 0 until n) {
+                val p = b.getPixel(x, y); r += Color.red(p); g += Color.green(p); bl += Color.blue(p)
+            }
+            b.recycle()
+            Color.rgb(r / (n * n), g / (n * n), bl / (n * n))
+        }
+    }
+
+    /** Il colore dell'app, chiaro abbastanza da leggersi sul nero (quasi bianco se è grigio). */
+    private fun brightAccent(raw: Int): Int {
         val hsv = FloatArray(3)
         Color.colorToHSV(raw, hsv)
-        if (hsv[1] < 0.15f) return Color.WHITE
-        hsv[2] = hsv[2].coerceAtLeast(0.9f)
-        return Color.HSVToColor(hsv)
+        if (hsv[1] < 0.15f) return 0xFFF2F2F2.toInt()
+        hsv[2] = 1f
+        var col = Color.HSVToColor(hsv)
+        while (lumaOf(col) < 0.5f && hsv[1] > 0.25f) {
+            hsv[1] -= 0.05f
+            col = Color.HSVToColor(hsv)
+        }
+        return col
     }
 
     private fun drawDefault(c: Canvas, d: Drawable, size: Int) {
