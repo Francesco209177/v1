@@ -50,6 +50,8 @@ class IconCache(private val context: Context) {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val dispatcher = Dispatchers.Default.limitedParallelism(2)
     private val masks = HashMap<Int, Bitmap>()
+    /** Carattere per i numeri dentro le icone (Orologio, Bussola). */
+    private val artFont by lazy { runCatching { context.resources.getFont(app.vetro.launcher.R.font.inter_medium) }.getOrNull() }
 
     fun peek(key: String, size: Int, look: IconLook): ImageBitmap? = lru.get("$key@$size#${look.id}")
 
@@ -58,7 +60,7 @@ class IconCache(private val context: Context) {
         return withContext(dispatcher) {
             val art = if (look.themed) IconArt.find(app.component) else null
             if (art != null) {
-                val bmp = applyMask(renderArt(art, size, look.style, look.tint)).asImageBitmap()
+                val bmp = applyMask(renderArt(art, size, look.style, look.tint, artFont)).asImageBitmap()
                 lru.put("${app.key}@$size#${look.id}", bmp)
                 return@withContext bmp
             }
@@ -102,7 +104,7 @@ class IconCache(private val context: Context) {
 
     /** Anteprima di un'icona ridisegnata (per le impostazioni). */
     suspend fun renderArtPreview(art: AppArt, size: Int, look: IconLook): ImageBitmap =
-        withContext(dispatcher) { applyMask(renderArt(art, size, look.style, look.tint)).asImageBitmap() }
+        withContext(dispatcher) { applyMask(renderArt(art, size, look.style, look.tint, artFont)).asImageBitmap() }
 
     private fun Drawable.drawLayer(c: Canvas, size: Int, filter: ColorFilter? = null) {
         val inset = size / 4
@@ -227,7 +229,8 @@ class IconCache(private val context: Context) {
 
     private fun mask(size: Int): Bitmap = synchronized(masks) {
         masks.getOrPut(size) {
-            val b = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8)
+            // ARGB e non ALPHA_8: una maschera ALPHA_8 con DST_IN non ritaglia (gli angoli restavano squadrati).
+            val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             Canvas(b).drawPath(squirclePath(size.toFloat()), Paint(Paint.ANTI_ALIAS_FLAG))
             b
         }

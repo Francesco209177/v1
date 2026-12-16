@@ -16,7 +16,8 @@ e Xiaomi 11T Pro (Android 14).
 - **Sfondi a seta** (Seta, Lilla, Cipria) disegnati in codice, applicabili anche alla schermata di blocco.
 - **Libreria app** a categorie e, toccando la ricerca, elenco alfabetico con indice A–Z da scorrere.
 - **Icone di sistema ridisegnate** (Telefono, Messaggi, Fotocamera, Foto, Impostazioni, Orologio, Meteo, Note,
-  Calcolatrice, File, Mappe e altre, 34 in tutto): disegni originali in stile vetro, con bordo luminoso.
+  Calcolatrice, File, Mappe e altre, 34 in tutto): disegni originali con profondità in stile vetro
+  (simbolo in rilievo con ombra morbida, bordo superiore lucido, luce dall'alto), angoli arrotondati continui.
 - **4 stili di icone**: Predefinito, Scuro (vetro fumé), Vetro (trasparente), Tonalità (colore a scelta).
   L'icona del Calendario mostra la data di oggi. Pallini rossi con il numero di notifiche.
 - **Carattere Inter** (tagli Text e Display, spaziatura dinamica), molto vicino a quello di iPhone.
