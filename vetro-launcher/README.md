@@ -16,7 +16,7 @@ e Xiaomi 11T Pro (Android 14).
 - **Sfondi a seta** (Seta, Lilla, Cipria) disegnati in codice, applicabili anche alla schermata di blocco.
 - **Libreria app** a categorie e, toccando la ricerca, elenco alfabetico con indice A–Z da scorrere.
 - **Icone di sistema ridisegnate** (Telefono, Messaggi, Fotocamera, Foto, Impostazioni, Orologio, Meteo, Note,
-  Calcolatrice, File, Mappe e altre, 34 in tutto): disegni originali con profondità in stile vetro
+  Calcolatrice, File, Mappe e altre, più WhatsApp e Instagram, 36 in tutto): disegni con profondità in stile vetro
   (simbolo in rilievo con ombra morbida, bordo superiore lucido, luce dall'alto), angoli arrotondati continui.
 - **4 stili di icone**: Predefinito, Scuro (vetro fumé), Vetro (trasparente), Tonalità (colore a scelta).
   L'icona del Calendario mostra la data di oggi. Pallini rossi con il numero di notifiche.
@@ -42,6 +42,9 @@ accesso "Non disturbare".
 
 Il carattere Inter è © The Inter Project Authors, sotto SIL Open Font License 1.1
 (testo in `app/src/main/assets/licenses/Inter-OFL.txt`).
+
+WhatsApp e Instagram sono marchi dei rispettivi proprietari: Vetro ne ridisegna l'icona solo per
+mostrare e aprire le app già installate sul telefono, come fa un normale pacchetto di icone.
 
 ## Compilare
 

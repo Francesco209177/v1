@@ -16,6 +16,7 @@ import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint as AndroidPaint
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -57,6 +59,8 @@ class AppArt(
     val darkFg: Color,
     /** Icona già scura (es. Orologio): nello stile Scuro i colori restano quelli originali. */
     val keepDark: Boolean = false,
+    /** Fondo speciale (es. gradiente radiale) al posto di quello verticale [top]→[bottom]; riceve il lato in pixel. */
+    val bg: ((Float) -> Brush)? = null,
     val draw: ArtScope.() -> Unit,
 )
 
@@ -146,6 +150,17 @@ class ArtScope(
 
     fun turn(deg: Float, cx: Float = 0.5f, cy: Float = 0.5f, block: () -> Unit) =
         rotate(deg, o(cx, cy)) { block() }
+
+    /** Disegna [block] rimpicciolito di [k] attorno a ([cx],[cy]) e spostato in ([tx],[ty]). */
+    fun zoom(k: Float, cx: Float = 0.5f, cy: Float = 0.5f, tx: Float = cx, ty: Float = cy, block: () -> Unit) {
+        val dx = (tx - cx) * s
+        val dy = (ty - cy) * s
+        val pivot = o(cx, cy)
+        withTransform({
+            translate(dx, dy)
+            scale(k, k, pivot)
+        }) { block() }
+    }
 }
 
 class PathBuilder(private val s: Float, private val x0: Float, private val y0: Float, private val w: Float, private val h: Float) {
@@ -158,6 +173,9 @@ class PathBuilder(private val s: Float, private val x0: Float, private val y0: F
     fun c(a1: Float, b1: Float, a2: Float, b2: Float, a: Float, b: Float) =
         path.cubicTo(x(a1), y(b1), x(a2), y(b2), x(a), y(b))
     fun z() = path.close()
+    /** Arco di cerchio (gradi, 0 = destra, in senso orario) collegato al punto corrente. */
+    fun a(cx: Float, cy: Float, r: Float, start: Float, sweep: Float) =
+        path.arcTo(Rect(x(cx - r), y(cy - r), x(cx + r), y(cy + r)), start, sweep, false)
 }
 
 /**
@@ -210,7 +228,7 @@ fun renderArt(art: AppArt, size: Int, style: IconStyle, tint: Int, typeface: Typ
     val out = if (mode == ArtMode.Full) {
         val bgImg = ImageBitmap(size, size)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bgImg), sz) {
-            drawRect(Brush.verticalGradient(listOf(art.top, art.bottom)))
+            drawRect(art.bg?.invoke(size.toFloat()) ?: Brush.verticalGradient(listOf(art.top, art.bottom)))
             // Luce dall'alto a sinistra e leggera vignettatura in basso.
             drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.26f), Color.Transparent), Offset(size * 0.28f, -size * 0.08f), size * 0.95f))
             drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.07f)))
@@ -570,12 +588,50 @@ object IconArt {
     }
 
     /** Tutte le icone, per l'anteprima nelle impostazioni. */
+    // App di terze parti più usate: simbolo semplice nello stesso stile delle altre icone.
+    val WhatsApp = AppArt("WhatsApp", Color(0xFF62F088), Color(0xFF1DB64C), Color(0xFF3BE07A)) {
+        val i = fg()
+        // Fumetto tondo con la punta in basso a sinistra.
+        val cx = 0.505f; val cy = 0.485f; val r = 0.262f
+        val a0 = Math.toRadians(162.0)
+        stroke(i, path {
+            m(cx + r * cos(a0).toFloat(), cy + r * sin(a0).toFloat())
+            a(cx, cy, r, 162f, 316f)
+            l(0.212f, 0.792f)
+            z()
+        }, 0.05f)
+        // Cornetta al centro del fumetto.
+        zoom(0.5f, 0.503f, 0.497f, cx, cy) {
+            turn(-6f) {
+                arc(i, 0.71f, 0.29f, 0.42f, 90f, 90f, 0.175f)
+                rect(i, 0.2f, 0.19f, 0.44f, 0.385f, 0.08f)
+                rect(i, 0.615f, 0.56f, 0.81f, 0.8f, 0.08f)
+            }
+        }
+    }
+
+    private fun sunsetBrush(s: Float) = Brush.radialGradient(
+        0f to Color(0xFFFDF497), 0.05f to Color(0xFFFDF497), 0.45f to Color(0xFFFD5949),
+        0.6f to Color(0xFFD6249F), 0.9f to Color(0xFF285AEB),
+        center = Offset(0.3f * s, 1.07f * s), radius = 1.28f * s,
+    )
+
+    val Instagram = AppArt(
+        "Instagram", Color(0xFF8A3AB9), Color(0xFFFD8D32), Color(0xFFE1306C), bg = { sunsetBrush(it) },
+    ) {
+        // Nello stile Scuro il simbolo prende i colori del tramonto.
+        val i = if (mode == ArtMode.Dark) Ink(sunsetBrush(s)) else fg()
+        rect(i, 0.235f, 0.235f, 0.765f, 0.765f, 0.155f, stroke = 0.062f)
+        circle(i, 0.5f, 0.5f, 0.127f, stroke = 0.062f)
+        circle(i, 0.652f, 0.348f, 0.038f)
+    }
+
     val all: List<AppArt> by lazy {
         listOf(
             Phone, Messages, Contacts, VideoCall, Mail, Camera, Photos, Music, Video, Recorder, Radio,
             Settings, Clock, Weather, Notes, Calculator, Files, Compass, Browser, Maps, Store, Downloads,
             Security, Scanner, ScreenRecorder, Themes, Remote, Feedback, Cleaner, Health, SmartHome, Wallet,
-            Reminders, Books,
+            Reminders, Books, WhatsApp, Instagram,
         )
     }
 
@@ -617,6 +673,8 @@ object IconArt {
             add(Wallet, "com.google.android.apps.walletnfcrel", "com.mipay.wallet")
             add(Reminders, "com.google.android.apps.tasks")
             add(Books, "com.google.android.apps.books")
+            add(WhatsApp, "com.whatsapp")
+            add(Instagram, "com.instagram.android")
         }
     }
 
