@@ -77,9 +77,9 @@ class ScreenshotTest {
         Fake("com.instagram.android", "Foto social", Glyph.Camera, 0xFFFF2D92.toInt(), 0xFFFF9F0A.toInt()),
         Fake("com.spotify.music", "Musica", Glyph.Speaker, 0xFFBF5AF2.toInt(), 0xFF5E5CE6.toInt()),
         Fake("com.android.settings", "Impostazioni", Glyph.Gear, 0xFF8E8E93.toInt(), 0xFF3A3A3C.toInt()),
-        Fake("org.example.podcast", "Podcast", Glyph.Mic, 0xFF9B51E0.toInt(), 0xFF6A1B9A.toInt()),
-        Fake("org.example.books", "Libri", Glyph.Grid, 0xFFFF9F0A.toInt(), 0xFFFF6A00.toInt()),
-        Fake("org.example.health", "Salute", Glyph.Plus, 0xFFFF375F.toInt(), 0xFFFF2D55.toInt()),
+        Fake("com.android.soundrecorder", "Registratore", Glyph.Mic, 0xFF9B51E0.toInt(), 0xFF6A1B9A.toInt()),
+        Fake("com.google.android.apps.books", "Libri", Glyph.Grid, 0xFFFF9F0A.toInt(), 0xFFFF6A00.toInt()),
+        Fake("com.mi.health", "Salute", Glyph.Plus, 0xFFFF375F.toInt(), 0xFFFF2D55.toInt()),
     )
 
     private fun icon(f: Fake): AdaptiveIconDrawable {
@@ -121,10 +121,11 @@ class ScreenshotTest {
         pm.addResolveInfoForIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR), cal)
     }
 
-    private fun prepare(welcomed: Boolean = true, iconStyle: String? = null) {
+    private fun prepare(welcomed: Boolean = true, iconStyle: String? = null, widgetSet: String? = null) {
         ctx.getSharedPreferences("vetro", Context.MODE_PRIVATE).edit().apply {
             putBoolean("welcomed", welcomed)
             if (iconStyle != null) putString("icon_style", iconStyle)
+            if (widgetSet != null) putString("widget_set", widgetSet)
         }.commit()
         ctx.getSharedPreferences("vetro_weather", Context.MODE_PRIVATE).edit()
             .putString("city", "Milano").putInt("temp", 21).putInt("code", 1).putBoolean("day", true)
@@ -192,6 +193,30 @@ class ScreenshotTest {
         rule.mainClock.autoAdvance = false
         settle()
         shot("6-personalizza-vetro")
+    }
+
+    @Test
+    fun squareWidgets() {
+        prepare(widgetSet = "weather_calendar", iconStyle = "default")
+        shot("8-home-meteo-calendario")
+    }
+
+    @Test
+    fun library() {
+        prepare()
+        repeat(3) {
+            rule.onRoot().performTouchInput { swipe(Offset(width * 0.85f, height * 0.6f), Offset(width * 0.1f, height * 0.6f), 200) }
+            settle()
+        }
+        settle()
+        shot("9-libreria")
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithText("Libreria app").performClick()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        settle()
+        settle()
+        shot("10-libreria-elenco")
     }
 
     @Test

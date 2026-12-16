@@ -49,6 +49,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -95,14 +99,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.vetro.launcher.data.AppInfo
+import app.vetro.launcher.data.IconArt
 import app.vetro.launcher.data.IconLook
 import app.vetro.launcher.data.IconStyle
 import app.vetro.launcher.data.PanelStyle
+import app.vetro.launcher.data.WidgetSet
 import app.vetro.launcher.data.AccentColors
 import app.vetro.launcher.data.Notifs
 import androidx.compose.ui.graphics.compositeOver
@@ -307,26 +314,88 @@ private fun IconResults(title: String, apps: List<AppInfo>, c: HomeController, i
     }
 }
 
+private val IndexLetters = ('A'..'Z').map { it.toString() } + "#"
+
+private fun letterOf(a: AppInfo): String {
+    val ch = normalize(a.label).firstOrNull()?.uppercaseChar() ?: '#'
+    return if (ch in 'A'..'Z') ch.toString() else "#"
+}
+
+/** Elenco alfabetico della Libreria: righe con separatori e indice A–Z da scorrere col dito. */
 @Composable
 private fun AlphabeticalList(c: HomeController, apps: List<AppInfo>) {
-    val groups = remember(apps) {
-        apps.groupBy { a ->
-            val ch = normalize(a.label).firstOrNull()?.uppercaseChar() ?: '#'
-            if (ch.isLetter()) ch.toString() else "#"
-        }.toSortedMap(compareBy<String> { it == "#" }.thenBy { it })
+    val sorted = remember(apps) {
+        apps.sortedWith(compareBy<AppInfo> { letterOf(it) == "#" }.thenBy { normalize(it.label) })
     }
-    LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-        groups.forEach { (letter, list) ->
-            item(key = "h$letter") {
-                BasicText(letter, style = vetroText(14.sp, FontWeight.Bold, Color.White.copy(alpha = 0.6f)), modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
-            }
-            items(list, key = { it.key }) { a -> AppRow(a, c) }
+    val firstIndex = remember(sorted) {
+        HashMap<String, Int>().also { m -> sorted.forEachIndexed { i, a -> m.putIfAbsent(letterOf(a), i) } }
+    }
+    val state = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = state,
+            contentPadding = PaddingValues(start = 20.dp, end = 34.dp, top = 6.dp, bottom = 24.dp),
+        ) {
+            itemsIndexed(sorted, key = { _, a -> a.key }) { i, a -> AppRow(a, c, divider = i < sorted.lastIndex) }
+        }
+        AlphabetIndex(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { letter ->
+            // Lettera senza app: la prima lettera successiva che ne ha.
+            val from = IndexLetters.indexOf(letter)
+            val target = IndexLetters.drop(from).firstNotNullOfOrNull { firstIndex[it] }
+                ?: IndexLetters.take(from).reversed().firstNotNullOfOrNull { firstIndex[it] }
+            if (target != null) scope.launch { state.scrollToItem(target) }
         }
     }
 }
 
 @Composable
-private fun AppRow(app: AppInfo, c: HomeController) {
+private fun AlphabetIndex(modifier: Modifier, onLetter: (String) -> Unit) {
+    var last by remember { mutableStateOf<String?>(null) }
+    val view = LocalView.current
+    Column(
+        modifier
+            .pointerInput(Unit) {
+                fun pick(y: Float) {
+                    val i = (y / size.height * IndexLetters.size).toInt().coerceIn(0, IndexLetters.lastIndex)
+                    val l = IndexLetters[i]
+                    if (l != last) {
+                        last = l
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                        onLetter(l)
+                    }
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    pick(down.position.y)
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!ch.pressed) break
+                        ch.consume()
+                        pick(ch.position.y)
+                    }
+                    last = null
+                }
+            }
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IndexLetters.forEachIndexed { i, l ->
+            // Come su iPhone: una lettera sì e una no, le altre sono pallini.
+            val text = if (i % 2 == 1 && l != "#") "•" else l
+            BasicText(
+                text,
+                style = vetroText(11.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.85f), TextAlign.Center),
+                modifier = Modifier.height(17.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppRow(app: AppInfo, c: HomeController, divider: Boolean = false) {
     val bounds = remember { arrayOf(Rect.Zero) }
     Row(
         Modifier
@@ -335,13 +404,20 @@ private fun AppRow(app: AppInfo, c: HomeController) {
                 interactionSource = null, indication = null,
                 onLongClick = { c.openMenu(app, bounds[0], MenuSource.Library) },
                 onClick = { c.launch(app, bounds[0]) },
-            )
-            .padding(vertical = 6.dp),
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIconImage(app, 40.dp, Modifier.onGloballyPositioned { bounds[0] = it.boundsInWindow() })
-        Spacer(Modifier.width(14.dp))
-        BasicText(app.label, style = vetroText(17.sp), maxLines = 1)
+        AppIconImage(app, 56.dp, Modifier.padding(vertical = 9.dp).onGloballyPositioned { bounds[0] = it.boundsInWindow() })
+        Spacer(Modifier.width(18.dp))
+        Box(Modifier.weight(1f).height(74.dp), contentAlignment = Alignment.CenterStart) {
+            BasicText(app.label, style = vetroText(19.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (divider) {
+                Box(
+                    Modifier.align(Alignment.BottomStart).fillMaxWidth().height(0.6.dp)
+                        .background(Color.White.copy(alpha = 0.16f))
+                )
+            }
+        }
     }
 }
 
@@ -586,7 +662,7 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                                     ) {
                                         if (sample != null) {
                                             CompositionLocalProvider(
-                                                LocalIconLook provides IconLook(style, tintGlyphColor(s.tintHue)),
+                                                LocalIconLook provides IconLook(style, tintGlyphColor(s.tintHue), s.themedIcons),
                                             ) { AppIconImage(sample, 56.dp) }
                                         }
                                     }
@@ -598,6 +674,28 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                         if (s.iconStyle == IconStyle.Tinted) {
                             SectionTitle("Colore")
                             HueSlider(s.tintHue) { s.updateTintHue(it) }
+                        }
+                        SectionTitle("Icone di sistema")
+                        ToggleRow(
+                            "Icone ridisegnate",
+                            "Telefono, Messaggi, Fotocamera, Foto, Impostazioni e altre ${IconArt.all.size - 5} app",
+                            s.themedIcons,
+                        ) { s.updateThemedIcons(it) }
+                        if (s.themedIcons) {
+                            Spacer(Modifier.height(10.dp))
+                            CompositionLocalProvider(
+                                LocalIconLook provides IconLook(s.iconStyle, tintGlyphColor(s.tintHue), true),
+                            ) {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    items(IconArt.all) { art ->
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            ArtIconImage(art, 52.dp)
+                                            Spacer(Modifier.height(5.dp))
+                                            BasicText(art.name, style = vetroText(11.sp, color = Color.White.copy(alpha = 0.8f)), maxLines = 1)
+                                        }
+                                    }
+                                }
+                            }
                         }
                         SectionTitle("Etichette")
                         ToggleRow("Nomi delle app", null, s.showLabels) { s.updateShowLabels(it) }
@@ -664,8 +762,14 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                     }
                     else -> {
                         SectionTitle("Home")
-                        ToggleRow("Widget in prima pagina", "Oggi, Musica e Anelli", c.model.layout.widgets) {
+                        ToggleRow("Widget in prima pagina", s.widgetSet.title, c.model.layout.widgets) {
                             c.model.updateLayout(c.model.layout.withWidgets(it))
+                        }
+                        if (c.model.layout.widgets) {
+                            Spacer(Modifier.height(8.dp))
+                            SegmentedTabs(WidgetSet.entries.map { it.title }, s.widgetSet.ordinal, tagPrefix = "widgets") {
+                                s.updateWidgetSet(WidgetSet.entries[it])
+                            }
                         }
                         ToggleRow(
                             "Notifiche e musica",
@@ -692,7 +796,7 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                         }
                         Spacer(Modifier.height(14.dp))
                         BasicText(
-                            "Vetro 0.2 · Home in stile vetro liquido",
+                            "Vetro 0.3 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
                             style = vetroText(12.sp, color = Color.White.copy(alpha = 0.5f), align = TextAlign.Center),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -738,7 +842,7 @@ private fun PanelStylePreview(st: PanelStyle, selected: Boolean, accent: Color) 
 }
 
 @Composable
-private fun SegmentedTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+private fun SegmentedTabs(tabs: List<String>, selected: Int, tagPrefix: String = "tab", onSelect: (Int) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -755,11 +859,11 @@ private fun SegmentedTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> 
                     .fillMaxSize()
                     .clip(Capsule())
                     .background(if (on) Color.White.copy(alpha = 0.2f) else Color.Transparent)
-                    .testTag("tab-$i")
+                    .testTag("$tagPrefix-$i")
                     .clickable(interactionSource = null, indication = null) { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(t, style = vetroText(13.5.sp, if (on) FontWeight.SemiBold else FontWeight.Medium, Color.White.copy(alpha = if (on) 1f else 0.7f)))
+                BasicText(t, style = vetroText(13.5.sp, if (on) FontWeight.SemiBold else FontWeight.Medium, Color.White.copy(alpha = if (on) 1f else 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

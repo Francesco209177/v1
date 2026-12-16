@@ -37,6 +37,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.kyant.shapes.Capsule
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +64,9 @@ import androidx.compose.ui.unit.sp
 import app.vetro.launcher.data.IconStyle
 import app.vetro.launcher.data.WeatherRepository
 import app.vetro.launcher.data.WeatherStatus
+import app.vetro.launcher.data.WidgetSet
+import app.vetro.launcher.data.CalEvent
+import app.vetro.launcher.data.CalendarEvents
 import com.kyant.backdrop.Backdrop
 import com.kyant.shapes.RoundedRectangle
 import java.time.LocalDate
@@ -93,6 +99,10 @@ fun rememberToday(): State<LocalDate> = produceState(LocalDate.now()) {
 /** I widget in cima alla prima pagina: "Oggi" (2×2), musica e anelli (2×1). */
 @Composable
 fun WidgetsRow(c: HomeController, m: HomeMetrics, backdrop: Backdrop, jiggle: FloatState) {
+    if (c.model.settings.widgetSet == WidgetSet.WeatherCalendar) {
+        SquareWidgets(c, m, backdrop, jiggle)
+        return
+    }
     val rects = remember(m) { listOf(m.bigWidgetRect(), m.smallWidgetRect(0), m.smallWidgetRect(1)) }
     rects.forEachIndexed { i, r ->
         Box(
@@ -379,5 +389,151 @@ private fun DrawScope.drawWeather(code: Int, isDay: Boolean) {
             drawPath(bolt, Sun)
         }
         else -> cloud(0f, 0f, 1f)
+    }
+}
+
+// ------------------------------------------------------------ Meteo e Calendario (2×2 ciascuno)
+
+/** Due widget quadrati con il nome sotto, come le icone: Meteo a sinistra, Calendario a destra. */
+@Composable
+private fun SquareWidgets(c: HomeController, m: HomeMetrics, backdrop: Backdrop, jiggle: FloatState) {
+    val rects = remember(m) {
+        val l = m.bigWidgetRect()
+        val r0 = m.smallWidgetRect(0)
+        listOf(l, Rect(r0.left, l.top, r0.right, l.bottom))
+    }
+    rects.forEachIndexed { i, r ->
+        Column(
+            Modifier
+                .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
+                .width(m.dp(r.width))
+                .graphicsLayer { if (c.editMode) rotationZ = jiggleAngle(jiggle.floatValue, 0.3f + i * 0.31f) * 0.45f },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(m.dp(r.width), m.dp(r.height))) {
+                if (i == 0) WeatherSquare(c, backdrop, r) else CalendarSquare(c, backdrop, r)
+            }
+            if (c.model.settings.showLabels) {
+                Spacer(Modifier.height(5.dp))
+                IconLabel(if (i == 0) "Meteo" else "Calendario")
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.WeatherSquare(c: HomeController, backdrop: Backdrop, rect: Rect) {
+    val repo = c.model.weather
+    val scope = rememberCoroutineScope()
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        scope.launch { repo.refresh() }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            repo.refreshIfStale()
+            delay(15 * 60_000L)
+        }
+    }
+    val info = repo.info
+    val status = repo.status
+    val shape = RoundedRectangle(26.dp)
+    WidgetSurface(c, backdrop, onClick = {
+        if (status == WeatherStatus.NeedsPermission) perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        else {
+            val app = c.model.apps.firstOrNull { it.packageName.contains("weather", ignoreCase = true) }
+            if (app != null) c.launch(app, rect) else scope.launch { repo.refresh() }
+        }
+    }) {
+        val night = info != null && !info.isDay
+        Box(
+            Modifier.matchParentSize().clip(shape).background(
+                Brush.verticalGradient(
+                    if (night) listOf(Color(0xFF1B2A55).copy(alpha = 0.72f), Color(0xFF0E1630).copy(alpha = 0.6f))
+                    else listOf(Color(0xFF3D8BEA).copy(alpha = 0.62f), Color(0xFF6BB2F2).copy(alpha = 0.42f))
+                )
+            )
+        )
+        Column(Modifier.fillMaxSize().padding(14.dp)) {
+            BasicText(
+                info?.city?.takeIf { it.isNotBlank() } ?: "Meteo",
+                style = vetroText(16.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            BasicText(if (info != null) "${info.temp}°" else "--°", style = vetroText(42.sp, FontWeight.Light))
+            Spacer(Modifier.weight(1f))
+            WeatherIcon(info?.code ?: 1, info?.isDay ?: true, Modifier.size(20.dp))
+            Spacer(Modifier.height(3.dp))
+            BasicText(
+                when {
+                    info != null -> WeatherRepository.describe(info.code)
+                    status == WeatherStatus.NeedsPermission -> "Tocca per il meteo"
+                    status == WeatherStatus.NoLocation -> "Posizione non disponibile"
+                    status == WeatherStatus.Error -> "Nessuna connessione"
+                    else -> "Caricamento…"
+                },
+                style = vetroText(13.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (info != null) {
+                BasicText("↑ ${info.max}°  ↓ ${info.min}°", style = vetroText(13.sp, FontWeight.Medium), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.CalendarSquare(c: HomeController, backdrop: Backdrop, rect: Rect) {
+    val ctx = LocalContext.current
+    val today by rememberToday()
+    val locale = Locale.getDefault()
+    var access by remember { mutableStateOf(CalendarEvents.hasAccess(ctx)) }
+    var events by remember { mutableStateOf(emptyList<CalEvent>()) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { access = it }
+    val resumed = c.model.resumed.intValue
+    LaunchedEffect(today, access, resumed) {
+        access = CalendarEvents.hasAccess(ctx)
+        events = CalendarEvents.today(ctx)
+    }
+    val weekday = remember(today) {
+        today.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale).uppercase(locale)
+    }
+    val timeFmt = remember(ctx) { DateFormat.getTimeFormat(ctx) }
+    val shape = RoundedRectangle(26.dp)
+    WidgetSurface(c, backdrop, onClick = {
+        if (!access) perm.launch(Manifest.permission.READ_CALENDAR)
+        else {
+            val pkg = c.model.calendarPackage
+            val app = c.model.apps.firstOrNull { it.packageName == pkg }
+            if (app != null) c.launch(app, rect)
+        }
+    }) {
+        Box(Modifier.matchParentSize().clip(shape).background(Color(0xFF0B0B0F).copy(alpha = 0.72f)))
+        Column(Modifier.fillMaxSize().padding(14.dp)) {
+            BasicText(weekday, style = vetroText(12.5.sp, FontWeight.SemiBold, Color(0xFFFF453A)), maxLines = 1)
+            BasicText("${today.dayOfMonth}", style = vetroText(40.sp, FontWeight.Normal))
+            Spacer(Modifier.height(4.dp))
+            if (events.isEmpty()) {
+                BasicText(
+                    if (access) "Nessun evento oggi" else "Tocca per vedere gli eventi",
+                    style = vetroText(15.sp, FontWeight.Medium, Color.White.copy(alpha = 0.55f)),
+                    maxLines = 2,
+                )
+            } else {
+                events.take(2).forEach { e ->
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.width(3.5.dp).height(30.dp).clip(Capsule())
+                                .background(if (e.color != 0) Color(e.color) else Color(0xFFFF453A))
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Column {
+                            BasicText(e.title, style = vetroText(13.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BasicText(
+                                if (e.allDay) "Tutto il giorno" else timeFmt.format(java.util.Date(e.begin)),
+                                style = vetroText(12.sp, FontWeight.Medium, Color.White.copy(alpha = 0.55f)), maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

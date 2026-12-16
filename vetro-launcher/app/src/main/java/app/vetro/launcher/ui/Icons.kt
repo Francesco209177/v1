@@ -25,6 +25,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import app.vetro.launcher.data.AppArt
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -45,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import app.vetro.launcher.data.AppInfo
 import app.vetro.launcher.data.ICON_CORNER_RATIO
 import app.vetro.launcher.data.IconCache
@@ -112,9 +121,51 @@ fun AppIconImage(app: AppInfo, size: Dp, modifier: Modifier = Modifier, pressed:
         } else if (look.style == IconStyle.Default) {
             Box(Modifier.matchParentSize().clip(IconShape).background(Color.White.copy(alpha = 0.16f)))
         }
+        if (b != null && look.style == IconStyle.Default) Box(Modifier.matchParentSize().iconRim())
         if (pressed && look.style != IconStyle.Default) {
             Box(Modifier.matchParentSize().clip(IconShape).background(Color.Black.copy(alpha = 0.25f)))
         }
+    }
+}
+
+/** Anteprima di un'icona ridisegnata, nello stile corrente. */
+@Composable
+fun ArtIconImage(art: AppArt, size: Dp, modifier: Modifier = Modifier) {
+    val look = LocalIconLook.current
+    val cache = LocalIconCache.current
+    val px = LocalIconPx.current
+    var bmp by remember(art, px, look) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(art, px, look) { bmp = cache.renderArtPreview(art, px, look) }
+    Box(modifier.size(size)) {
+        if (look.style != IconStyle.Default) IconGlassTile(size, look)
+        bmp?.let {
+            Image(it, art.name, Modifier.matchParentSize(), contentScale = ContentScale.Fit, filterQuality = FilterQuality.Medium)
+            if (look.style == IconStyle.Default) Box(Modifier.matchParentSize().iconRim())
+        }
+    }
+}
+
+/**
+ * Bordo luminoso e leggero riflesso in alto, come le icone "di vetro" più recenti:
+ * più chiaro in alto a sinistra, più tenue in basso a destra.
+ */
+fun Modifier.iconRim(): Modifier = drawWithCache {
+    val outline = IconShape.createOutline(size, layoutDirection, this)
+    val path = (outline as? Outline.Generic)?.path ?: Path().apply { addOutline(outline) }
+    val w = 1.4.dp.toPx()
+    val rim = Brush.linearGradient(
+        0f to Color.White.copy(alpha = 0.6f),
+        0.32f to Color.White.copy(alpha = 0.08f),
+        0.68f to Color.White.copy(alpha = 0.05f),
+        1f to Color.White.copy(alpha = 0.32f),
+        start = Offset.Zero,
+        end = Offset(size.width, size.height),
+    )
+    val gloss = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.12f), 0.5f to Color.Transparent)
+    onDrawWithContent {
+        drawContent()
+        drawPath(path, gloss)
+        clipPath(path) { drawPath(path, rim, style = Stroke(w * 2f)) }
     }
 }
 
@@ -124,11 +175,12 @@ private fun CalendarIcon(size: Dp, look: IconLook, modifier: Modifier, pressed: 
     val today by rememberToday()
     val locale = java.util.Locale.getDefault()
     val dow = remember(today) {
-        today.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale).uppercase(locale).trimEnd('.')
+        today.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale).trimEnd('.')
+            .replaceFirstChar { it.titlecase(locale) }
     }
     val density = LocalDensity.current
-    val small = with(density) { (size * 0.17f).toSp() }
-    val big = with(density) { (size * 0.46f).toSp() }
+    val small = with(density) { (size * 0.2f).toSp() }
+    val big = with(density) { (size * 0.5f).toSp() }
     val (dowColor, dayColor) = when (look.style) {
         IconStyle.Default -> Color(0xFFFF3B30) to Color(0xFF1C1C1E)
         IconStyle.Dark -> Color(0xFFFF453A) to Color.White
@@ -136,14 +188,14 @@ private fun CalendarIcon(size: Dp, look: IconLook, modifier: Modifier, pressed: 
         IconStyle.Tinted -> Color(look.tint) to Color(look.tint)
     }
     Box(modifier.size(size)) {
-        if (look.style == IconStyle.Default) Box(Modifier.matchParentSize().clip(IconShape).background(Color.White))
+        if (look.style == IconStyle.Default) Box(Modifier.matchParentSize().clip(IconShape).background(Color.White).iconRim())
         else IconGlassTile(size, look)
         Column(Modifier.matchParentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(size * 0.1f))
-            BasicText(dow, style = TextStyle(color = dowColor, fontSize = small, fontWeight = FontWeight.SemiBold))
+            Spacer(Modifier.height(size * 0.07f))
+            BasicText(dow, style = vetroText(small, FontWeight.Medium, dowColor).copy(fontFamily = InterText))
             BasicText(
                 "${today.dayOfMonth}",
-                style = TextStyle(color = dayColor, fontSize = big, fontWeight = FontWeight.Normal, letterSpacing = (-1).sp),
+                style = vetroText(big, FontWeight.Light, dayColor).copy(fontFamily = InterDisplay, letterSpacing = (-0.03).em),
             )
         }
         if (pressed) Box(Modifier.matchParentSize().clip(IconShape).background(Color.Black.copy(alpha = 0.3f)))
@@ -154,18 +206,17 @@ private fun CalendarIcon(size: Dp, look: IconLook, modifier: Modifier, pressed: 
 @Composable
 fun NotificationBadge(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
-    val accent = LocalGlassConfig.current.accent
     Box(
         modifier
-            .height(21.dp)
-            .widthIn(min = 21.dp)
+            .height(22.dp)
+            .widthIn(min = 22.dp)
             .clip(CircleShape)
-            .background(Color(0xE6343440))
-            .border(0.8.dp, accent.copy(alpha = 0.85f), CircleShape)
-            .padding(horizontal = 5.dp),
+            .background(Brush.verticalGradient(listOf(Color(0xFFFF5147), Color(0xFFF2271C))))
+            .border(0.6.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(if (count > 99) "99+" else "$count", style = vetroText(11.sp, FontWeight.SemiBold))
+        BasicText(if (count > 99) "99+" else "$count", style = vetroText(13.sp, FontWeight.Medium))
     }
 }
 
@@ -229,7 +280,8 @@ fun vetroText(
     fontWeight = weight,
     textAlign = align,
     shadow = if (shadow) LabelShadow else null,
-    letterSpacing = if (size.value <= 13f) 0.1.sp else (-0.2).sp,
+    fontFamily = familyFor(size),
+    letterSpacing = trackingFor(size),
 )
 
 @Composable
@@ -237,7 +289,7 @@ fun IconLabel(text: String, modifier: Modifier = Modifier, color: Color = Color.
     BasicText(
         text = text,
         modifier = modifier,
-        style = vetroText(11.5.sp, FontWeight.Medium, color, TextAlign.Center, shadow = true),
+        style = vetroText(12.sp, FontWeight.Normal, color, TextAlign.Center, shadow = true),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

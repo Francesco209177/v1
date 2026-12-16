@@ -101,7 +101,7 @@ fun VetroRoot(model: LauncherModel) {
         SideEffect { c.metrics = m }
 
         val look = remember(settings.iconStyle, settings.tintHue) {
-            IconLook(settings.iconStyle, tintGlyphColor(settings.tintHue))
+            IconLook(settings.iconStyle, tintGlyphColor(settings.tintHue), settings.themedIcons)
         }
         val glassConfig = remember(settings.panelStyle, settings.glassClarity, settings.glassBlur, settings.accent, settings.tintHue) {
             val argb = AccentColors.getOrElse(settings.accent) { AccentColors[0] }

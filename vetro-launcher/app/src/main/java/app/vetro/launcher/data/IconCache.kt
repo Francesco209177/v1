@@ -33,12 +33,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Stile con cui disegnare le icone. [tint] è il colore ARGB per lo stile Tonalità. */
-data class IconLook(val style: IconStyle, val tint: Int = 0) {
-    val id get() = if (style == IconStyle.Tinted) "${style.id}$tint" else style.id
+data class IconLook(val style: IconStyle, val tint: Int = 0, val themed: Boolean = true) {
+    val id get() = (if (style == IconStyle.Tinted) "${style.id}$tint" else style.id) + if (themed) "+t" else ""
 }
 
 /** Rapporto raggio/lato della maschera "squircle" delle icone. */
-const val ICON_CORNER_RATIO = 0.2237f
+const val ICON_CORNER_RATIO = 0.29f
 
 /** Disegna le icone delle app ritagliate a squircle (angoli continui) e le tiene in cache. */
 class IconCache(private val context: Context) {
@@ -56,6 +56,12 @@ class IconCache(private val context: Context) {
     suspend fun get(app: AppInfo, size: Int, look: IconLook): ImageBitmap {
         peek(app.key, size, look)?.let { return it }
         return withContext(dispatcher) {
+            val art = if (look.themed) IconArt.find(app.component) else null
+            if (art != null) {
+                val bmp = applyMask(renderArt(art, size, look.style, look.tint)).asImageBitmap()
+                lru.put("${app.key}@$size#${look.id}", bmp)
+                return@withContext bmp
+            }
             val drawable = runCatching {
                 if (app.isWork) app.activity.getBadgedIcon(dpi) else app.activity.getIcon(dpi)
             }.getOrNull() ?: context.packageManager.defaultActivityIcon
@@ -82,12 +88,21 @@ class IconCache(private val context: Context) {
             IconStyle.Clear -> drawGlyph(c, d, size, Color.WHITE, whiten(Color.WHITE))
             IconStyle.Tinted -> drawGlyph(c, d, size, look.tint, whiten(look.tint))
         }
+        return applyMask(out)
+    }
+
+    /** Ritaglia la bitmap con la maschera squircle. */
+    private fun applyMask(out: Bitmap): Bitmap {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
         }
-        c.drawBitmap(mask(size), 0f, 0f, paint)
+        Canvas(out).drawBitmap(mask(out.width), 0f, 0f, paint)
         return out
     }
+
+    /** Anteprima di un'icona ridisegnata (per le impostazioni). */
+    suspend fun renderArtPreview(art: AppArt, size: Int, look: IconLook): ImageBitmap =
+        withContext(dispatcher) { applyMask(renderArt(art, size, look.style, look.tint)).asImageBitmap() }
 
     private fun Drawable.drawLayer(c: Canvas, size: Int, filter: ColorFilter? = null) {
         val inset = size / 4

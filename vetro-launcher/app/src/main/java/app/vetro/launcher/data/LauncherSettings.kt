@@ -22,6 +22,12 @@ class LauncherSettings(context: Context) {
         private set
     var showLabels by mutableStateOf(sp.getBoolean("labels", true))
         private set
+    /** Quali widget mostrare in cima alla prima pagina. */
+    var widgetSet by mutableStateOf(WidgetSet.from(sp.getString("widget_set", null)))
+        private set
+    /** Usa le icone ridisegnate per le app di sistema (Telefono, Messaggi, Fotocamera…). */
+    var themedIcons by mutableStateOf(sp.getBoolean("themed_icons", true))
+        private set
     var welcomed by mutableStateOf(sp.getBoolean("welcomed", false))
         private set
     /** Stile dei pannelli e dei moduli (dock, widget, Centro di Controllo). */
@@ -43,6 +49,8 @@ class LauncherSettings(context: Context) {
         private set
 
     fun updateWallpaper(v: String) { wallpaper = v; sp.edit().putString("wallpaper", v).apply() }
+    fun updateWidgetSet(v: WidgetSet) { widgetSet = v; sp.edit().putString("widget_set", v.id).apply() }
+    fun updateThemedIcons(v: Boolean) { themedIcons = v; sp.edit().putBoolean("themed_icons", v).apply() }
     fun updateIconStyle(v: IconStyle) { iconStyle = v; sp.edit().putString("icon_style", v.id).apply() }
     fun updateTintHue(v: Float) { tintHue = v; sp.edit().putFloat("tint_hue", v).apply() }
     fun updateGlassFull(v: Boolean) { glassFull = v; sp.edit().putBoolean("glass_full", v).apply() }
@@ -83,3 +91,12 @@ enum class PanelStyle(val id: String, val title: String) {
 
 /** Tavolozza degli accenti (ARGB). L'ultimo valore è l'arcobaleno: usa la tonalità scelta. */
 val AccentColors = longArrayOf(0xFF3EC6F0, 0xFF0A84FF, 0xFFA35CFF, 0xFFFF9F0A, 0xFFFF5A5F, 0xFFFF8FB8, 0xFFF2F2F7)
+
+enum class WidgetSet(val id: String, val title: String) {
+    Today("today", "Oggi, Musica e Anelli"),
+    WeatherCalendar("weather_calendar", "Meteo e Calendario");
+
+    companion object {
+        fun from(id: String?) = entries.firstOrNull { it.id == id } ?: Today
+    }
+}

@@ -47,6 +47,9 @@ class Blob(val color: Color, val x: Float, val y: Float, val r: Float)
 class WallpaperPreset(val name: String, val draw: DrawScope.() -> Unit)
 
 val WallpaperPresets = listOf(
+    WallpaperPreset("Seta") { silk(SilkNight) },
+    WallpaperPreset("Lilla") { silk(SilkLilac) },
+    WallpaperPreset("Cipria") { silk(SilkRose) },
     WallpaperPreset("Orbite") { orbits() },
     WallpaperPreset("Onda") {
         waves(
@@ -246,4 +249,112 @@ object WallpaperStore {
         }
         return img.asAndroidBitmap()
     }
+}
+
+/** Colori di uno sfondo "a seta". */
+@Immutable
+class SilkColors(
+    val base: List<Color>,
+    /** Luce diffusa in basso a destra. */
+    val glow: Color,
+    val sheetDark: Color,
+    val sheetLight: Color,
+    val rim: Color,
+)
+
+val SilkNight = SilkColors(
+    base = listOf(Color(0xFF07070F), Color(0xFF15172E), Color(0xFF2B3160)),
+    glow = Color(0xFF6E7BC8),
+    sheetDark = Color(0xFF14162C),
+    sheetLight = Color(0xFF3A4078),
+    rim = Color(0xFFB8BEFF),
+)
+
+val SilkLilac = SilkColors(
+    base = listOf(Color(0xFF1C1424), Color(0xFF3A2C4A), Color(0xFF6A5A86)),
+    glow = Color(0xFFC6A8E6),
+    sheetDark = Color(0xFF2A1F36),
+    sheetLight = Color(0xFF7B6896),
+    rim = Color(0xFFF0DFFF),
+)
+
+val SilkRose = SilkColors(
+    base = listOf(Color(0xFF1E1819), Color(0xFF3A2E30), Color(0xFF6E6070)),
+    glow = Color(0xFFCDB3C0),
+    sheetDark = Color(0xFF2B2224),
+    sheetLight = Color(0xFF7D6A6E),
+    rim = Color(0xFFF6DDD6),
+)
+
+/**
+ * "Seta": grandi fogli morbidi che si sovrappongono, ognuno con un'ombra sotto
+ * e un filo di luce sul bordo.
+ */
+fun DrawScope.silk(col: SilkColors) {
+    val w = size.width
+    val h = size.height
+    fun p(x: Float, y: Float) = Offset(x * w, y * h)
+    drawRect(Brush.linearGradient(col.base, p(0.2f, 0f), p(0.9f, 1f)))
+    glow(col.glow, 1.0f, 0.92f, 0.62f, 0.55f)
+    glow(col.glow, 0.0f, 0.30f, 0.30f, 0.18f)
+
+    /** Un foglio: [edge] è il bordo (curva aperta), [rest] chiude l'area coperta passando per gli angoli. */
+    fun sheet(
+        edge: Path.() -> Unit,
+        rest: Path.() -> Unit,
+        from: Offset,
+        to: Offset,
+        lightAlpha: Float = 1f,
+    ) {
+        val e = Path().apply(edge)
+        val area = Path().apply { edge(); rest(); close() }
+        // Ombra morbida sotto il bordo.
+        for ((a, sw) in listOf(0.05f to 0.16f, 0.07f to 0.09f, 0.10f to 0.045f, 0.14f to 0.018f)) {
+            drawPath(e, Color.Black.copy(alpha = a), style = Stroke(width = w * sw))
+        }
+        drawPath(
+            area,
+            Brush.linearGradient(
+                0f to col.sheetLight.copy(alpha = 0.95f * lightAlpha),
+                0.18f to col.sheetLight.copy(alpha = 0.55f * lightAlpha),
+                1f to col.sheetDark.copy(alpha = 0.9f),
+                start = from, end = to,
+            ),
+        )
+        drawPath(e, col.rim.copy(alpha = 0.16f), style = Stroke(width = w * 0.014f))
+        drawPath(e, col.rim.copy(alpha = 0.75f), style = Stroke(width = w * 0.0035f))
+    }
+
+    // Nastro in alto: scende in diagonale fino al bordo destro.
+    sheet(
+        edge = { moveTo(0.22f * w, -0.05f * h); cubicTo(0.40f * w, 0.14f * h, 0.78f * w, 0.08f * h, 1.05f * w, 0.31f * h) },
+        rest = { lineTo(1.05f * w, -0.05f * h) },
+        from = p(0.55f, 0.12f), to = p(0.85f, 0.0f), lightAlpha = 0.75f,
+    )
+    // Foglio grande al centro, dal bordo sinistro verso destra.
+    sheet(
+        edge = { moveTo(-0.05f * w, 0.47f * h); cubicTo(0.32f * w, 0.36f * h, 0.62f * w, 0.50f * h, 1.05f * w, 0.39f * h) },
+        rest = { lineTo(1.05f * w, 1.05f * h); lineTo(-0.05f * w, 1.05f * h) },
+        from = p(0.5f, 0.43f), to = p(0.45f, 0.8f), lightAlpha = 0.8f,
+    )
+    // Foglio in basso a sinistra.
+    sheet(
+        edge = { moveTo(-0.05f * w, 0.66f * h); cubicTo(0.24f * w, 0.67f * h, 0.36f * w, 0.84f * h, 0.27f * w, 1.05f * h) },
+        rest = { lineTo(-0.05f * w, 1.05f * h) },
+        from = p(0.28f, 0.78f), to = p(0.0f, 0.95f), lightAlpha = 0.65f,
+    )
+    // Grande curva a "S" che scende da destra.
+    sheet(
+        edge = { moveTo(1.05f * w, 0.46f * h); cubicTo(0.70f * w, 0.54f * h, 0.70f * w, 0.80f * h, 0.42f * w, 1.05f * h) },
+        rest = { lineTo(1.05f * w, 1.05f * h) },
+        from = p(0.7f, 0.68f), to = p(1.0f, 0.9f), lightAlpha = 0.9f,
+    )
+    // Piega più interna, sullo stesso foglio.
+    sheet(
+        edge = { moveTo(1.05f * w, 0.63f * h); cubicTo(0.86f * w, 0.69f * h, 0.82f * w, 0.88f * h, 0.66f * w, 1.05f * h) },
+        rest = { lineTo(1.05f * w, 1.05f * h) },
+        from = p(0.85f, 0.8f), to = p(1.0f, 1.0f), lightAlpha = 0.6f,
+    )
+    // Velo finale: un po' più scuro in alto, dove vanno l'ora e i widget.
+    drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.18f), Color.Transparent, Color.Black.copy(alpha = 0.12f))))
 }
