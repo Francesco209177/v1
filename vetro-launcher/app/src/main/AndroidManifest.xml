@@ -46,6 +46,9 @@
             <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
         </intent>
         <intent>
+            <action android:name="android.media.action.STILL_IMAGE_CAMERA_SECURE" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.WEB_SEARCH" />
         </intent>
         <intent>
@@ -57,6 +60,7 @@
         <package android:name="com.miui.screenrecorder" />
         <package android:name="com.xiaomi.scanner" />
         <package android:name="com.miui.calculator" />
+        <package android:name="com.miui.securitycenter" />
     </queries>
 
     <application
@@ -89,6 +93,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Schermata di blocco di Vetro (facoltativa, da Personalizza > Home). -->
+        <activity
+            android:name=".LockActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="app.vetro.launcher.lock"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:screenOrientation="portrait"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|density|uiMode|fontScale|locale|layoutDirection"
+            android:theme="@style/Theme.Vetro" />
 
         <service
             android:name=".data.VetroNotificationService"

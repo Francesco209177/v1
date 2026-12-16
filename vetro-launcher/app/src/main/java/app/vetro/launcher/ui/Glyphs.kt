@@ -25,7 +25,7 @@ enum class Glyph {
     Search, Info, Minus, Trash, Grid, Plus, Gear, Close, Check, Globe,
     Torch, Rotate, Moon, Contrast, Nfc, Battery, Record, Qr, Camera, Alarm, Timer, Calc, Location,
     Hotspot, Cast, Wifi, Bluetooth, Plane, Cellular, Sun, Speaker, Play, Pause, Next, Prev, Mic,
-    Sparkle, Bell, Vibrate, BellOff, Pencil, Output, Chevron, Bolt,
+    Sparkle, Bell, Vibrate, BellOff, Pencil, Output, Chevron, Bolt, Add, UpDown, Lock, Unlock,
 }
 
 @Composable
@@ -286,6 +286,23 @@ fun DrawScope.drawGlyph(g: Glyph, color: Color) {
             drawPath(t, color)
         }
         Glyph.Chevron -> { line(0.38f, 0.2f, 0.66f, 0.5f); line(0.66f, 0.5f, 0.38f, 0.8f) }
+        Glyph.Add -> { line(0.5f, 0.18f, 0.5f, 0.82f); line(0.18f, 0.5f, 0.82f, 0.5f) }
+        Glyph.UpDown -> {
+            line(0.3f, 0.36f, 0.5f, 0.18f); line(0.5f, 0.18f, 0.7f, 0.36f)
+            line(0.3f, 0.64f, 0.5f, 0.82f); line(0.5f, 0.82f, 0.7f, 0.64f)
+        }
+        Glyph.Lock, Glyph.Unlock -> {
+            // Lucchetto: corpo pieno e arco; aperto = arco spostato a destra.
+            val open = g == Glyph.Unlock
+            drawArc(
+                color, 180f, if (open) 160f else 180f, false,
+                p(if (open) 0.5f else 0.28f, 0.1f), Size(0.44f * s, 0.5f * s), style = stroke,
+            )
+            if (!open) {
+                line(0.28f, 0.35f, 0.28f, 0.46f); line(0.72f, 0.35f, 0.72f, 0.46f)
+            } else line(0.5f, 0.35f, 0.5f, 0.46f)
+            drawRoundRect(color, p(0.18f, 0.44f), Size(0.64f * s, 0.48f * s), CornerRadius(0.1f * s))
+        }
         Glyph.Bolt -> {
             val b = Path().apply {
                 moveTo(0.56f * s, 0.06f * s); lineTo(0.2f * s, 0.56f * s); lineTo(0.48f * s, 0.56f * s)

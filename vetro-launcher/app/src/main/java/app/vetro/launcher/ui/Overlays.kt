@@ -2,6 +2,8 @@
 
 package app.vetro.launcher.ui
 
+import app.vetro.launcher.LockActivity
+
 import android.app.role.RoleManager
 import android.content.Intent
 import android.os.SystemClock
@@ -144,6 +146,8 @@ fun OverlayHost(c: HomeController, m: HomeMetrics, backdrop: Backdrop) {
             is Overlay.Settings -> CustomizeSheet(c, m, backdrop, o.tab)
             Overlay.Control -> ControlCenter(c, backdrop)
             Overlay.Welcome -> WelcomeCard(c, backdrop)
+            Overlay.NotifHelp -> NotifHelpAlert(c, backdrop)
+            Overlay.LockHelp -> LockHelpAlert(c, backdrop)
             Overlay.None -> Unit
         }
     }
@@ -576,6 +580,99 @@ private fun RemoveAlert(c: HomeController, backdrop: Backdrop, app: AppInfo) {
     }
 }
 
+/**
+ * Come collegare musica e notifiche. Per le app installate da file Android blocca l'interruttore
+ * ("impostazione con limitazioni"): prima va sbloccato da Info app.
+ */
+@Composable
+private fun NotifHelpAlert(c: HomeController, backdrop: Backdrop) {
+    val ctx = LocalContext.current
+    val appear = rememberAppear(Unit)
+    BlurScrim(backdrop, 14.dp, 0.3f) { c.closeOverlay() }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .width(300.dp)
+                .graphicsLayer { val s = 1.12f - 0.12f * appear.value; scaleX = s; scaleY = s }
+                .glass(backdrop, RoundedRectangle(26.dp), GlassStyle.Panel),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(20.dp))
+            BasicText("Collega musica e notifiche", style = vetroText(17.sp, FontWeight.Bold, align = TextAlign.Center), modifier = Modifier.padding(horizontal = 16.dp))
+            Spacer(Modifier.height(8.dp))
+            BasicText(
+                "Serve per comandare la musica dai widget e per i pallini rossi sulle icone.",
+                style = vetroText(13.sp, color = Color.White.copy(alpha = 0.85f), align = TextAlign.Center),
+                modifier = Modifier.padding(horizontal = 18.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            BasicText(
+                "Se l'interruttore di Vetro è grigio: tocca «Apri Info app», poi ⋮ in alto a destra e " +
+                    "«Consenti impostazioni con limitazioni». Torna qui e tocca «Attiva accesso».",
+                style = vetroText(12.5.sp, color = Color.White.copy(alpha = 0.7f), align = TextAlign.Center),
+                modifier = Modifier.padding(horizontal = 18.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+            AlertButton("Attiva accesso", Accent, bold = true) {
+                Notifs.requestAccess(ctx)
+                c.closeOverlay()
+            }
+            AlertButton("Apri Info app", Accent) {
+                runCatching {
+                    ctx.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
+            AlertButton("Annulla", Accent) { c.closeOverlay() }
+        }
+    }
+}
+
+/** Come funziona la schermata di blocco di Vetro e quali permessi servono su HyperOS. */
+@Composable
+private fun LockHelpAlert(c: HomeController, backdrop: Backdrop) {
+    val ctx = LocalContext.current
+    val appear = rememberAppear(Unit)
+    BlurScrim(backdrop, 14.dp, 0.3f) { c.closeOverlay() }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .width(300.dp)
+                .graphicsLayer { val s = 1.12f - 0.12f * appear.value; scaleX = s; scaleY = s }
+                .glass(backdrop, RoundedRectangle(26.dp), GlassStyle.Panel),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(20.dp))
+            BasicText("Schermata di blocco", style = vetroText(17.sp, FontWeight.Bold, align = TextAlign.Center), modifier = Modifier.padding(horizontal = 16.dp))
+            Spacer(Modifier.height(8.dp))
+            BasicText(
+                "Appare quando spegni lo schermo, sopra quella del telefono. Scorri in alto per sbloccare: " +
+                    "PIN, impronta e sequenza restano quelli di sempre.",
+                style = vetroText(13.sp, color = Color.White.copy(alpha = 0.85f), align = TextAlign.Center),
+                modifier = Modifier.padding(horizontal = 18.dp),
+            )
+            if (LockActivity.isXiaomi) {
+                Spacer(Modifier.height(10.dp))
+                BasicText(
+                    "Su HyperOS tocca «Apri permessi» e consenti «Mostra sulla schermata di blocco» e " +
+                        "«Apri nuove finestre durante l'esecuzione in background».",
+                    style = vetroText(12.5.sp, color = Color.White.copy(alpha = 0.7f), align = TextAlign.Center),
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            AlertButton("Apri permessi", Accent, bold = true) { LockActivity.openExtraPermissions(ctx) }
+            AlertButton("Prova ora", Accent) {
+                c.closeOverlay()
+                runCatching { ctx.startActivity(Intent(ctx, LockActivity::class.java)) }
+            }
+            AlertButton("Fine", Accent) { c.closeOverlay() }
+        }
+    }
+}
+
 @Composable
 private fun AlertButton(text: String, color: Color, bold: Boolean = false, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.18f)))
@@ -776,7 +873,19 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                             if (notifAccess) "Attivo: pallini sulle icone e musica nei widget"
                             else "Tocca per attivare i pallini e la musica",
                             notifAccess,
-                        ) { Notifs.requestAccess(ctx) }
+                        ) { if (notifAccess) Notifs.requestAccess(ctx) else c.overlay = Overlay.NotifHelp }
+                        ToggleRow(
+                            "Schermata di blocco Vetro",
+                            "Ora grande, notifiche, torcia e fotocamera",
+                            s.lockScreen,
+                        ) {
+                            s.updateLockScreen(it)
+                            if (it) c.overlay = Overlay.LockHelp
+                        }
+                        if (s.lockScreen) {
+                            SheetButton("Permessi e prova della schermata di blocco") { c.overlay = Overlay.LockHelp }
+                            Spacer(Modifier.height(6.dp))
+                        }
                         BasicText(
                             "Centro di Controllo: scorri in giù dall'alto a destra della Home.",
                             style = vetroText(12.sp, color = Color.White.copy(alpha = 0.55f)),
@@ -796,7 +905,7 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                         }
                         Spacer(Modifier.height(14.dp))
                         BasicText(
-                            "Vetro 0.5 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
+                            "Vetro 0.6 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
                             style = vetroText(12.sp, color = Color.White.copy(alpha = 0.5f), align = TextAlign.Center),
                             modifier = Modifier.fillMaxWidth(),
                         )

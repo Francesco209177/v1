@@ -66,7 +66,6 @@ import androidx.compose.ui.unit.sp
 import app.vetro.launcher.data.AppInfo
 import app.vetro.launcher.data.IconLook
 import app.vetro.launcher.data.LauncherModel
-import app.vetro.launcher.data.AccentColors
 import app.vetro.launcher.data.Notifs
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -104,13 +103,7 @@ fun VetroRoot(model: LauncherModel) {
             IconLook(settings.iconStyle, tintGlyphColor(settings.tintHue), settings.themedIcons)
         }
         val glassConfig = remember(settings.panelStyle, settings.glassClarity, settings.glassBlur, settings.accent, settings.tintHue) {
-            val argb = AccentColors.getOrElse(settings.accent) { AccentColors[0] }
-            GlassConfig(
-                style = settings.panelStyle,
-                clarity = settings.glassClarity,
-                blur = settings.glassBlur,
-                accent = if (settings.accent >= AccentColors.size) Color.hsv(settings.tintHue, 0.6f, 1f) else Color(argb),
-            )
+            glassConfigFor(settings)
         }
         CompositionLocalProvider(
             LocalIconCache provides model.icons,

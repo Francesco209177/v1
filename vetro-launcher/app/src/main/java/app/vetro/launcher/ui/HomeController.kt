@@ -44,6 +44,9 @@ sealed interface Overlay {
     data class Settings(val tab: Int = 0) : Overlay
     data object Control : Overlay
     data object Welcome : Overlay
+    /** Guida per collegare musica e notifiche (accesso alle notifiche). */
+    data object NotifHelp : Overlay
+    data object LockHelp : Overlay
 }
 
 @Stable

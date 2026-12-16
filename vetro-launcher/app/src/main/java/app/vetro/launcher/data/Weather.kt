@@ -43,6 +43,11 @@ class WeatherRepository(private val context: Context) {
     var status by mutableStateOf(if (loadCached() != null) WeatherStatus.Ok else WeatherStatus.Loading)
         private set
 
+    /** true dopo che il widget ha già chiesto la posizione una volta. */
+    var askedPermission: Boolean
+        get() = sp.getBoolean("asked_permission", false)
+        set(v) { sp.edit().putBoolean("asked_permission", v).apply() }
+
     fun hasPermission() =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 

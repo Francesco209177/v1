@@ -4,9 +4,9 @@ Launcher (app Home) per Android 12+ con un'interfaccia originale in stile "vetro
 Funziona senza sblocco del bootloader e senza root. È pensato per Redmi Note 14 Pro 5G (HyperOS, Android 16)
 e Xiaomi 11T Pro (Android 14).
 
-| Home | Meteo e Calendario | Centro di Controllo | Libreria app | Icone |
-|---|---|---|---|---|
-| ![](docs/1-home.jpg) | ![](docs/2-meteo-calendario.jpg) | ![](docs/3-centro-controllo.jpg) | ![](docs/4-libreria.jpg) | ![](docs/5-icone.jpg) |
+| Home | Meteo e Calendario | Centro di Controllo | Schermata di blocco | Libreria app | Icone |
+|---|---|---|---|---|---|
+| ![](docs/1-home.jpg) | ![](docs/2-meteo-calendario.jpg) | ![](docs/3-centro-controllo.jpg) | ![](docs/6-blocco.jpg) | ![](docs/4-libreria.jpg) | ![](docs/5-icone.jpg) |
 
 ## Cosa fa
 
@@ -19,17 +19,26 @@ e Xiaomi 11T Pro (Android 14).
   Calcolatrice, File, Mappe e altre, più WhatsApp e Instagram, 36 in tutto): disegni con profondità in stile vetro
   (simbolo in rilievo con ombra morbida, bordo superiore lucido, luce dall'alto), angoli arrotondati continui.
 - **4 stili di icone**: Predefinito, Scuro (vetro fumé), Vetro (trasparente), Tonalità (colore a scelta).
-  L'icona del Calendario mostra la data di oggi. Pallini rossi con il numero di notifiche.
+  Le icone delle altre app vengono "lette" (sfondo e simbolo separati) così anche negli stili Vetro e Tonalità
+  si vede un simbolo pulito, non un quadrato sbiadito. L'icona del Calendario mostra la data di oggi.
+  Pallini rossi con il numero di notifiche.
 - **Carattere Inter** (tagli Text e Display, spaziatura dinamica), molto vicino a quello di iPhone.
-- **Centro di Controllo** (scorri in giù dall'alto a destra): connessioni, musica, luminosità, volume,
-  modalità suoneria, comandi rapidi personalizzabili (Modifica → − / Aggiungi), barra dell'assistente.
+- **Centro di Controllo** (scorri in giù dall'alto a destra), compatto e senza etichette: modulo connessioni
+  (aereo, Bluetooth, Wi-Fi, dati, NFC, posizione, hotspot), musica, cursori a capsula per luminosità e volume,
+  pillola delle modalità (Suoneria, Vibrazione, Silenzioso, Non disturbare) e comandi tondi personalizzabili
+  ("+" in alto → − / Aggiungi).
+- **Schermata di blocco** (facoltativa, Personalizza → Home): data, orologio grande, meteo, musica, riepilogo
+  delle notifiche (solo quante e da quali app), torcia e fotocamera; si sblocca scorrendo in alto. Si apre
+  sopra quella di sistema quando spegni lo schermo: PIN, impronta e sequenza restano quelli del telefono.
 - **Personalizza**: stile icone, sfondi originali (Orbite, Onda, Perla, Viola…) o foto, stile dei moduli
   (Vetro liquido, Smerigliato, Neo scuro, Contorno), trasparenza e sfumatura del vetro, colore d'accento.
 - Modalità modifica con icone che tremano, trascinamento tra pagine e nel dock, ricerca.
 
 ## Limiti (app Home, non sistema operativo)
 
-Schermata di blocco, multitasking, barra di stato e il Centro di Controllo di sistema restano quelli di HyperOS.
+Multitasking, barra di stato e il Centro di Controllo di sistema restano quelli di HyperOS. La schermata di blocco
+di Vetro sta sopra quella di sistema, che resta sotto per la sicurezza: dopo lo scorrimento chiede PIN o impronta.
+Su HyperOS servono i permessi "Mostra sulla schermata di blocco" e "Apri nuove finestre in background".
 Wi-Fi, Bluetooth e modalità aereo aprono il pannello di sistema perché Android non permette alle app di cambiarli.
 
 ## Permessi

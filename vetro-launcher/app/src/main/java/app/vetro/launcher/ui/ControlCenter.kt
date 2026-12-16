@@ -1,6 +1,7 @@
 package app.vetro.launcher.ui
 
 import android.os.Build
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,19 +32,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -56,14 +58,15 @@ import app.vetro.launcher.data.SystemControls
 import com.kyant.backdrop.Backdrop
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.Locale
-import kotlinx.coroutines.delay
 
 private val CellGreen = Color(0xFF30D158)
 private val PlaneOrange = Color(0xFFFF9F0A)
+private val SystemBlue = Color(0xFF0A84FF)
+private val FocusPurple = Color(0xFF5E5CE6)
+private val SilentRed = Color(0xFFFF453A)
+private val SunYellow = Color(0xFFFFD60A)
+private val OnFill = Color.White.copy(alpha = 0.94f)
+private val OnGlyph = Color(0xFF1C1C1E)
 
 fun controlGlyph(c: Control): Glyph = when (c) {
     Control.Torch -> Glyph.Torch
@@ -93,6 +96,10 @@ private val OpensApp = setOf(
 /** Assorbe i tocchi, così toccare dentro un modulo non chiude il pannello. */
 private fun Modifier.blockTaps() = pointerInput(Unit) { detectTapGestures { } }
 
+/**
+ * Centro di Controllo nello stile di iOS 26: colonna compatta al centro, moduli grandi
+ * (connessioni, musica), cursori a capsula, pillola delle modalità e comandi tondi senza etichette.
+ */
 @Composable
 fun ControlCenter(c: HomeController, backdrop: Backdrop) {
     val model = c.model
@@ -101,208 +108,287 @@ fun ControlCenter(c: HomeController, backdrop: Backdrop) {
     val appear = rememberAppear(Unit)
     var editing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var modes by remember { mutableStateOf(false) }
     val resumed = model.resumed.intValue
     LaunchedEffect(resumed) {
         ctl.refresh()
+        ctl.refreshStats()
         model.media.start()
     }
     DisposableEffect(Unit) {
         ctl.startTorchWatch()
         onDispose { ctl.stopTorchWatch() }
     }
-    val accent = LocalGlassConfig.current.accent
 
-    BlurScrim(backdrop, 34.dp, 0.3f) { c.closeOverlay() }
+    BlurScrim(backdrop, 40.dp, 0.36f) { c.closeOverlay() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val gap = 12.dp
-        val unit = (maxWidth - 32.dp - gap * 3) / 4
+        val gap = 15.dp
+        val unit = ((maxWidth - 84.dp - gap * 3) / 4).coerceIn(54.dp, 76.dp)
         val big = unit * 2 + gap
+        val width = unit * 4 + gap * 3
         Column(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     val a = appear.value
                     alpha = a.coerceIn(0f, 1f)
-                    val sc = 0.9f + 0.1f * a
+                    val sc = 0.92f + 0.08f * a
                     scaleX = sc; scaleY = sc
                     transformOrigin = TransformOrigin(0.85f, 0f)
                 }
                 .clickable(interactionSource = null, indication = null) {
-                    if (adding) adding = false else c.closeOverlay()
+                    when {
+                        modes -> modes = false
+                        adding -> adding = false
+                        else -> c.closeOverlay()
+                    }
                 }
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(gap),
+                .padding(top = 6.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Header(ctl, editing, backdrop, onStyle = { c.overlay = Overlay.Settings(tab = 2) }) {
-                editing = !editing
-                adding = false
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                ConnectivityModule(ctl, backdrop, big, accent)
-                MediaModule(model.media, backdrop, big)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                VerticalSlider(ctl.brightness, Glyph.Sun, backdrop, unit, big) { v ->
-                    if (!ctl.applyBrightness(v)) {
-                        ctl.requestWriteSettings()
-                        false
-                    } else true
-                }
-                VerticalSlider(ctl.volume, Glyph.Speaker, backdrop, unit, big) { v -> ctl.applyVolume(v); true }
-                RingModeModule(ctl, backdrop, big, accent)
-            }
-
-            val list = settings.controls.mapNotNull { Control.from(it) }
-            val cells: List<Control?> = list + if (editing) listOf(null) else emptyList()
-            cells.chunked(4).forEach { row ->
+            Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(gap)) {
+                TopButtons(
+                    editing, backdrop,
+                    onEdit = { editing = !editing; adding = false; modes = false },
+                    onRight = {
+                        if (editing) c.overlay = Overlay.Settings(tab = 2)
+                        else if (ctl.openAssistant(false)) c.closeOverlay()
+                    },
+                )
+                StatusRow(ctl)
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    row.forEach { item ->
-                        if (item == null) AddTile(unit) { adding = !adding }
-                        else ToggleTile(item, ctl.isOn(item), editing, unit, backdrop, accent,
-                            onRemove = { settings.updateControls(settings.controls - item.id) },
-                        ) {
-                            val ok = ctl.toggle(item)
-                            if (ok && item in OpensApp) c.closeOverlay()
+                    ConnectivityModule(ctl, backdrop, big)
+                    MediaModule(c, model.media, backdrop, big)
+                }
+
+                val list = settings.controls.mapNotNull { Control.from(it) }
+                val first = list.take(2)
+                val rest = list.drop(2)
+                val remove: (Control) -> Unit = { item -> settings.updateControls(settings.controls - item.id) }
+                val onToggle: (Control) -> Unit = { item ->
+                    val ok = ctl.toggle(item)
+                    if (ok && item in OpensApp) c.closeOverlay()
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            for (i in 0 until 2) {
+                                val item = first.getOrNull(i)
+                                when {
+                                    item != null -> RoundControl(item, ctl.isOn(item), editing, unit, backdrop, { remove(item) }) { onToggle(item) }
+                                    editing && i == first.size -> AddCircle(unit) { adding = !adding }
+                                    else -> Spacer(Modifier.size(unit))
+                                }
+                            }
+                        }
+                        FocusPill(ctl, backdrop, big, unit) { modes = !modes }
+                    }
+                    CapsuleSlider(ctl.brightness, Glyph.Sun, SunYellow, backdrop, unit, big) { v ->
+                        if (!ctl.applyBrightness(v)) {
+                            ctl.requestWriteSettings()
+                            false
+                        } else true
+                    }
+                    CapsuleSlider(ctl.volume, Glyph.Speaker, SystemBlue, backdrop, unit, big) { v -> ctl.applyVolume(v); true }
+                }
+                if (modes) ModePicker(ctl, backdrop) { modes = false }
+
+                val cells: List<Control?> = rest + if (editing && first.size == 2) listOf(null) else emptyList()
+                cells.chunked(4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        row.forEach { item ->
+                            if (item == null) AddCircle(unit) { adding = !adding }
+                            else RoundControl(item, ctl.isOn(item), editing, unit, backdrop, { remove(item) }) { onToggle(item) }
                         }
                     }
                 }
-            }
-            if (editing && adding) {
-                AddPicker(list, backdrop) { added ->
-                    settings.updateControls(settings.controls + added.id)
-                    adding = false
+                if (editing && adding) {
+                    AddPicker(list, backdrop) { added ->
+                        settings.updateControls(settings.controls + added.id)
+                        adding = false
+                    }
                 }
             }
-            AssistantBar(ctl, backdrop, accent) { c.closeOverlay() }
-            Spacer(Modifier.height(4.dp))
         }
     }
 }
 
+/** "+" per modificare i comandi (✓ per finire) e, a destra, l'assistente (in modifica: lo stile). */
 @Composable
-private fun Header(ctl: SystemControls, editing: Boolean, backdrop: Backdrop, onStyle: () -> Unit, onEdit: () -> Unit) {
-    val now by produceState(LocalDateTime.now()) {
-        while (true) {
-            val t = LocalDateTime.now()
-            delay(t.until(t.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1), ChronoUnit.MILLIS) + 50)
-            value = LocalDateTime.now()
-        }
-    }
-    val locale = Locale.getDefault()
-    val ctx = LocalContext.current
-    val is24 = android.text.format.DateFormat.is24HourFormat(ctx)
-    val time = now.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm", locale))
-    val date = now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale)).replaceFirstChar { it.titlecase(locale) }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
-            BasicText(time, style = vetroText(54.sp, FontWeight.Light))
-            BasicText(date, style = vetroText(16.sp, FontWeight.Medium, Color.White.copy(alpha = 0.85f)))
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (ctl.charging) GlyphIcon(Glyph.Bolt, CellGreen, 14.dp)
-                BasicText("${ctl.battery}%", style = vetroText(14.sp, FontWeight.SemiBold))
-                Spacer(Modifier.width(4.dp))
-                GlyphIcon(Glyph.Battery, Color.White, 22.dp)
-            }
-            Spacer(Modifier.height(8.dp))
-            Row {
-                if (editing) {
-                    GlassButton("Stile", backdrop, onClick = onStyle)
-                    Spacer(Modifier.width(8.dp))
-                }
-                GlassButton(if (editing) "Fine" else "Modifica", backdrop, bold = editing, onClick = onEdit)
-            }
-        }
+private fun TopButtons(editing: Boolean, backdrop: Backdrop, onEdit: () -> Unit, onRight: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        SmallGlassCircle(if (editing) Glyph.Check else Glyph.Add, backdrop, onEdit)
+        SmallGlassCircle(if (editing) Glyph.Gear else Glyph.Sparkle, backdrop, onRight)
     }
 }
 
 @Composable
-private fun ConnectivityModule(ctl: SystemControls, backdrop: Backdrop, size: Dp, accent: Color) {
-    Box(
-        Modifier.size(size).glass(backdrop, RoundedRectangle(30.dp), GlassStyle.Control).blockTaps(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                RoundToggle(Glyph.Plane, ctl.airplane, PlaneOrange) { ctl.openAirplane() }
-                RoundToggle(Glyph.Cellular, ctl.cellular, CellGreen) { ctl.openCellular() }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                RoundToggle(Glyph.Wifi, ctl.wifi, accent) { ctl.openWifi() }
-                RoundToggle(Glyph.Bluetooth, ctl.bluetooth, accent) { ctl.openBluetooth() }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoundToggle(glyph: Glyph, on: Boolean, color: Color, onClick: () -> Unit) {
+private fun SmallGlassCircle(glyph: Glyph, backdrop: Backdrop, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(54.dp)
-            .clip(CircleShape)
-            .background(if (on) color else Color.White.copy(alpha = 0.16f))
-            .clickable(onClick = onClick),
+            .size(38.dp)
+            .glass(backdrop, CircleShape, GlassStyle.ControlRound)
+            .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { GlyphIcon(glyph, Color.White, 24.dp) }
+    ) { GlyphIcon(glyph, Color.White, 18.dp) }
+}
+
+/** Riga di stato: connessioni a sinistra, batteria a destra. */
+@Composable
+private fun StatusRow(ctl: SystemControls) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (ctl.cellular) {
+            GlyphIcon(Glyph.Cellular, Color.White, 16.dp)
+            Spacer(Modifier.width(8.dp))
+        }
+        if (ctl.wifi) GlyphIcon(Glyph.Wifi, Color.White, 17.dp)
+        if (ctl.airplane) GlyphIcon(Glyph.Plane, PlaneOrange, 16.dp)
+        Spacer(Modifier.weight(1f))
+        if (ctl.charging) {
+            GlyphIcon(Glyph.Bolt, CellGreen, 13.dp)
+            Spacer(Modifier.width(2.dp))
+        }
+        BasicText("${ctl.battery}%", style = vetroText(15.sp, FontWeight.Medium))
+        Spacer(Modifier.width(5.dp))
+        BatteryGauge(ctl.battery / 100f, ctl.charging)
+    }
 }
 
 @Composable
-private fun MediaModule(media: MediaHub, backdrop: Backdrop, size: Dp) {
+fun BatteryGauge(level: Float, charging: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(27.dp, 13.dp)) {
+        val body = Size(size.width - 3.dp.toPx(), size.height)
+        drawRoundRect(Color.White.copy(alpha = 0.35f), size = body, cornerRadius = CornerRadius(4.dp.toPx()))
+        val fill = (body.width - 4.dp.toPx()) * level.coerceIn(0.05f, 1f)
+        drawRoundRect(
+            if (charging) CellGreen else if (level < 0.2f) SilentRed else Color.White,
+            topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
+            size = Size(fill, body.height - 4.dp.toPx()),
+            cornerRadius = CornerRadius(2.5.dp.toPx()),
+        )
+        drawRoundRect(
+            Color.White.copy(alpha = 0.4f),
+            topLeft = Offset(body.width + 1.dp.toPx(), size.height * 0.32f),
+            size = Size(2.dp.toPx(), size.height * 0.36f),
+            cornerRadius = CornerRadius(1.dp.toPx()),
+        )
+    }
+}
+
+/** Connessioni: tre cerchi grandi (aereo, Bluetooth, Wi-Fi) e quattro piccoli. */
+@Composable
+private fun ConnectivityModule(ctl: SystemControls, backdrop: Backdrop, size: Dp) {
+    val pad = size * 0.085f
+    val inner = (size - pad * 2 - 10.dp) / 2
+    Box(
+        Modifier.size(size).glass(backdrop, RoundedRectangle(size * 0.21f), GlassStyle.Control).blockTaps().padding(pad),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ConnCircle(Glyph.Plane, ctl.airplane, PlaneOrange, inner) { ctl.openAirplane() }
+                ConnCircle(Glyph.Bluetooth, ctl.bluetooth, SystemBlue, inner) { ctl.openBluetooth() }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ConnCircle(Glyph.Wifi, ctl.wifi, SystemBlue, inner) { ctl.openWifi() }
+                val small = (inner - 6.dp) / 2
+                Column(Modifier.size(inner), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ConnCircle(Glyph.Cellular, ctl.cellular, CellGreen, small) { ctl.openCellular() }
+                        ConnCircle(Glyph.Nfc, ctl.nfc, SystemBlue, small) { ctl.toggle(Control.Nfc) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ConnCircle(Glyph.Location, ctl.location, SystemBlue, small) { ctl.toggle(Control.Location) }
+                        ConnCircle(Glyph.Hotspot, false, CellGreen, small) { ctl.toggle(Control.Hotspot) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnCircle(glyph: Glyph, on: Boolean, color: Color, size: Dp, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(if (on) color else Color.White.copy(alpha = 0.14f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { GlyphIcon(glyph, Color.White, size * 0.44f) }
+}
+
+/** Musica: copertina, uscita audio, titolo ("Non in riproduzione") e comandi. */
+@Composable
+private fun MediaModule(c: HomeController, media: MediaHub, backdrop: Backdrop, size: Dp) {
     val ctx = LocalContext.current
     val granted = Notifs.connected || Notifs.hasAccess(ctx)
-    Box(Modifier.size(size).glass(backdrop, RoundedRectangle(30.dp), GlassStyle.Control).blockTaps()) {
-        Column(Modifier.fillMaxSize().padding(14.dp)) {
+    Box(Modifier.size(size).glass(backdrop, RoundedRectangle(size * 0.21f), GlassStyle.Control).blockTaps()) {
+        Column(Modifier.fillMaxSize().padding(size * 0.09f)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                AlbumArt(
-                    media.art,
-                    Modifier.size(52.dp).clickable {
-                        if (!granted) Notifs.requestAccess(ctx) else media.openPlayer()
-                    },
-                )
+                val artMod = Modifier.size(size * 0.3f).clickable {
+                    if (!granted) c.overlay = Overlay.NotifHelp else media.openPlayer()
+                }
+                if (media.art != null) AlbumArt(media.art, artMod)
+                else Box(artMod.clip(RoundedRectangle(12.dp)).background(Color.White.copy(alpha = 0.12f)))
                 Spacer(Modifier.weight(1f))
                 if (Build.VERSION.SDK_INT >= 34) {
                     Box(
-                        Modifier.size(32.dp).clip(CircleShape).clickable {
+                        Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable {
                             runCatching { android.media.MediaRouter2.getInstance(ctx).showSystemOutputSwitcher() }
                         },
                         contentAlignment = Alignment.Center,
-                    ) { GlyphIcon(Glyph.Output, Color.White, 22.dp) }
+                    ) { GlyphIcon(Glyph.Output, Color.White, 18.dp) }
                 }
             }
             Spacer(Modifier.weight(1f))
             BasicText(
-                media.title ?: if (granted) "Niente in riproduzione" else "Collega la musica",
-                style = vetroText(14.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                media.title ?: "Non in riproduzione",
+                style = vetroText(14.sp, FontWeight.SemiBold),
+                maxLines = if (media.title == null) 2 else 1, overflow = TextOverflow.Ellipsis,
             )
-            BasicText(
-                if (granted) media.artist ?: " " else "Tocca la copertina",
-                style = vetroText(12.sp, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                MediaButton(Glyph.Prev, 20.dp) { media.previous() }
-                MediaButton(if (media.playing) Glyph.Pause else Glyph.Play, 24.dp) { media.playPause() }
-                MediaButton(Glyph.Next, 20.dp) { media.next() }
+            val artist = media.artist
+            if (media.title != null && artist != null) {
+                BasicText(artist, style = vetroText(13.sp, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                val dim = if (media.title == null) 0.55f else 1f
+                Box(Modifier.graphicsLayer { alpha = dim }) { MediaButton(Glyph.Prev, 20.dp) { media.previous() } }
+                MediaButton(if (media.playing) Glyph.Pause else Glyph.Play, 28.dp) {
+                    if (!granted) c.overlay = Overlay.NotifHelp else media.playPause()
+                }
+                Box(Modifier.graphicsLayer { alpha = dim }) { MediaButton(Glyph.Next, 20.dp) { media.next() } }
             }
         }
     }
 }
 
-/** Cursore verticale grande (luminosità, volume). [onChange] restituisce false se il valore non è stato applicato. */
+/** Cursore verticale a capsula (luminosità, volume). [onChange] restituisce false se il valore non è stato applicato. */
 @Composable
-private fun VerticalSlider(value: Float, glyph: Glyph, backdrop: Backdrop, width: Dp, height: Dp, onChange: (Float) -> Boolean) {
+private fun CapsuleSlider(
+    value: Float,
+    glyph: Glyph,
+    glyphOn: Color,
+    backdrop: Backdrop,
+    width: Dp,
+    height: Dp,
+    onChange: (Float) -> Boolean,
+) {
     var local by remember { mutableStateOf<Float?>(null) }
-    val v = local ?: value
+    val v = (local ?: value).coerceIn(0f, 1f)
     Box(
         Modifier
             .size(width, height)
-            .glass(backdrop, RoundedRectangle(28.dp), GlassStyle.Control)
-            .clip(RoundedRectangle(28.dp))
+            .glass(backdrop, Capsule(), GlassStyle.Control)
+            .clip(Capsule())
             .pointerInput(Unit) {
                 detectTapGestures { p ->
                     val nv = (1f - p.y / size.height).coerceIn(0f, 1f)
@@ -333,106 +419,135 @@ private fun VerticalSlider(value: Float, glyph: Glyph, backdrop: Backdrop, width
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .fillMaxHeight(v.coerceIn(0f, 1f))
-                .background(Color.White.copy(alpha = 0.92f))
+                .fillMaxHeight(v)
+                .background(Color.White.copy(alpha = 0.88f))
         )
         GlyphIcon(
             glyph,
-            if (v > 0.12f) Color(0xFF3A3A40) else Color.White,
-            24.dp,
-            Modifier.align(Alignment.BottomCenter).offset(y = (-16).dp),
+            if (v > 0.16f) glyphOn else Color.White,
+            26.dp,
+            Modifier.align(Alignment.BottomCenter).offset(y = -(width * 0.3f)),
         )
     }
 }
 
+private fun modeGlyph(m: RingMode) = when (m) {
+    RingMode.Ring -> Glyph.Bell
+    RingMode.Vibrate -> Glyph.Vibrate
+    RingMode.Silent -> Glyph.BellOff
+    RingMode.Dnd -> Glyph.Moon
+}
+
+private fun modeTitle(m: RingMode) = when (m) {
+    RingMode.Ring -> "Suoneria"
+    RingMode.Vibrate -> "Vibrazione"
+    RingMode.Silent -> "Silenzioso"
+    RingMode.Dnd -> "Non disturbare"
+}
+
+/** Colore della modalità (null = nessun colore speciale). */
+private fun modeColor(m: RingMode): Color? = when (m) {
+    RingMode.Ring, RingMode.Vibrate -> null
+    RingMode.Silent -> SilentRed
+    RingMode.Dnd -> FocusPurple
+}
+
+/** Pillola delle modalità (come la Full immersion di iPhone): suoneria, vibrazione, silenzioso, non disturbare. */
 @Composable
-private fun RingModeModule(ctl: SystemControls, backdrop: Backdrop, size: Dp, accent: Color) {
+private fun FocusPill(ctl: SystemControls, backdrop: Backdrop, width: Dp, height: Dp, onClick: () -> Unit) {
+    val mode = ctl.ringMode
+    val active = mode == RingMode.Dnd
+    Row(
+        Modifier
+            .size(width, height)
+            .then(
+                if (active) Modifier.clip(Capsule()).background(FocusPurple.copy(alpha = 0.85f))
+                else Modifier.glass(backdrop, Capsule(), GlassStyle.Control)
+            )
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .padding(start = height * 0.18f, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(height * 0.56f).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)),
+            contentAlignment = Alignment.Center,
+        ) { GlyphIcon(modeGlyph(mode), modeColor(mode) ?: OnGlyph, height * 0.3f) }
+        Spacer(Modifier.width(10.dp))
+        BasicText(
+            modeTitle(mode),
+            Modifier.weight(1f),
+            style = vetroText(15.sp, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        GlyphIcon(Glyph.UpDown, Color.White.copy(alpha = 0.75f), 15.dp)
+    }
+}
+
+/** Scelta della modalità, sotto la pillola. */
+@Composable
+private fun ModePicker(ctl: SystemControls, backdrop: Backdrop, onDone: () -> Unit) {
     Column(
         Modifier
-            .size(size)
-            .glass(backdrop, RoundedRectangle(30.dp), GlassStyle.Control)
+            .fillMaxWidth()
+            .glass(backdrop, RoundedRectangle(26.dp), GlassStyle.Panel)
             .blockTaps()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+            .padding(vertical = 6.dp),
     ) {
-        BasicText("Modalità", style = vetroText(15.sp, FontWeight.Bold))
-        for ((mode, pair) in listOf(
-            RingMode.Ring to (Glyph.Bell to "Suoneria"),
-            RingMode.Vibrate to (Glyph.Vibrate to "Vibrazione"),
-            RingMode.Silent to (Glyph.BellOff to "Silenzioso"),
-            RingMode.Dnd to (Glyph.Moon to "Non disturbare"),
-        )) {
-            val on = ctl.ringMode == mode
+        for (m in RingMode.entries) {
+            val on = ctl.ringMode == m
             Row(
-                Modifier.fillMaxWidth().clip(RoundedRectangle(10.dp)).clickable { ctl.applyRingMode(mode) }.padding(vertical = 3.dp),
+                Modifier.fillMaxWidth().clickable { ctl.applyRingMode(m); onDone() }.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(24.dp).clip(CircleShape).background(if (on) accent else Color.White.copy(alpha = 0.14f)),
+                    Modifier.size(30.dp).clip(CircleShape).background(if (on) modeColor(m) ?: SystemBlue else Color.White.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
-                ) { GlyphIcon(pair.first, Color.White, 14.dp) }
-                Spacer(Modifier.width(8.dp))
-                BasicText(
-                    pair.second,
-                    style = vetroText(13.sp, if (on) FontWeight.SemiBold else FontWeight.Normal, if (on) Color.White else Color.White.copy(alpha = 0.75f)),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                ) { GlyphIcon(modeGlyph(m), Color.White, 16.dp) }
+                Spacer(Modifier.width(12.dp))
+                BasicText(modeTitle(m), Modifier.weight(1f), style = vetroText(16.sp, if (on) FontWeight.SemiBold else FontWeight.Normal))
+                if (on) GlyphIcon(Glyph.Check, Color.White, 16.dp)
             }
         }
     }
 }
 
+/** Comando tondo senza etichetta; acceso = cerchio bianco con il simbolo scuro. */
 @Composable
-private fun ToggleTile(
+private fun RoundControl(
     item: Control,
     on: Boolean,
     editing: Boolean,
     size: Dp,
     backdrop: Backdrop,
-    accent: Color,
     onRemove: () -> Unit,
     onClick: () -> Unit,
 ) {
     Box(Modifier.size(size)) {
-        Column(
+        Box(
             Modifier
                 .matchParentSize()
                 .then(
-                    if (on) Modifier.clip(RoundedRectangle(24.dp)).background(accent)
-                    else Modifier.glass(backdrop, RoundedRectangle(24.dp), GlassStyle.Control)
+                    if (on) Modifier.clip(CircleShape).background(if (item == Control.Dnd) FocusPurple else OnFill)
+                    else Modifier.glass(backdrop, CircleShape, GlassStyle.ControlRound)
                 )
-                .clickable(interactionSource = null, indication = null) { if (editing) onRemove() else onClick() }
-                .padding(6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .clickable(interactionSource = null, indication = null) { if (editing) onRemove() else onClick() },
+            contentAlignment = Alignment.Center,
         ) {
-            GlyphIcon(controlGlyph(item), Color.White, 24.dp)
-            Spacer(Modifier.height(5.dp))
-            BasicText(
-                item.title,
-                style = vetroText(10.5.sp, FontWeight.Medium, align = TextAlign.Center),
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+            GlyphIcon(controlGlyph(item), if (on && item != Control.Dnd) OnGlyph else Color.White, size * 0.38f)
         }
-        if (editing) MinusBadge(Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp).size(22.dp))
+        if (editing) MinusBadge(Modifier.align(Alignment.TopStart).offset((-4).dp, (-4).dp).size(22.dp))
     }
 }
 
 @Composable
-private fun AddTile(size: Dp, onClick: () -> Unit) {
-    Column(
+private fun AddCircle(size: Dp, onClick: () -> Unit) {
+    Box(
         Modifier
             .size(size)
-            .clip(RoundedRectangle(24.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedRectangle(24.dp))
+            .clip(CircleShape)
+            .border(1.5.dp, Color.White.copy(alpha = 0.45f), CircleShape)
             .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        GlyphIcon(Glyph.Plus, Color.White, 24.dp)
-        Spacer(Modifier.height(5.dp))
-        BasicText("Aggiungi", style = vetroText(10.5.sp, FontWeight.Medium))
-    }
+        contentAlignment = Alignment.Center,
+    ) { GlyphIcon(Glyph.Add, Color.White, size * 0.34f) }
 }
 
 @Composable
@@ -445,9 +560,9 @@ private fun AddPicker(present: List<Control>, backdrop: Backdrop, onAdd: (Contro
             .blockTaps()
             .padding(vertical = 6.dp)
     ) {
-        BasicText("Aggiungi un comando", style = vetroText(15.sp, FontWeight.Bold), modifier = Modifier.padding(16.dp, 8.dp))
+        BasicText("Aggiungi un controllo", style = vetroText(15.sp, FontWeight.Bold), modifier = Modifier.padding(16.dp, 8.dp))
         if (missing.isEmpty()) {
-            BasicText("Hai già tutti i comandi.", style = vetroText(13.sp, color = Color.White.copy(alpha = 0.7f)), modifier = Modifier.padding(16.dp, 8.dp))
+            BasicText("Hai già tutti i controlli.", style = vetroText(13.sp, color = Color.White.copy(alpha = 0.7f)), modifier = Modifier.padding(16.dp, 8.dp))
         }
         missing.forEach { item ->
             Row(
@@ -457,29 +572,8 @@ private fun AddPicker(present: List<Control>, backdrop: Backdrop, onAdd: (Contro
                 GlyphIcon(controlGlyph(item), Color.White, 20.dp)
                 Spacer(Modifier.width(14.dp))
                 BasicText(item.title, Modifier.weight(1f), style = vetroText(15.sp))
-                GlyphIcon(Glyph.Plus, Color(0xFF30D158), 20.dp)
+                GlyphIcon(Glyph.Plus, CellGreen, 20.dp)
             }
         }
-    }
-}
-
-@Composable
-private fun AssistantBar(ctl: SystemControls, backdrop: Backdrop, accent: Color, onLaunched: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(54.dp)
-            .glass(backdrop, Capsule(), GlassStyle.Control)
-            .clickable(interactionSource = null, indication = null) { if (ctl.openAssistant(false)) onLaunched() }
-            .padding(start = 18.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlyphIcon(Glyph.Sparkle, accent, 20.dp)
-        Spacer(Modifier.width(10.dp))
-        BasicText("Chiedi all'assistente…", Modifier.weight(1f), style = vetroText(16.sp, color = Color.White.copy(alpha = 0.7f)))
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).clickable { if (ctl.openAssistant(true)) onLaunched() },
-            contentAlignment = Alignment.Center,
-        ) { GlyphIcon(Glyph.Mic, Color.White, 20.dp) }
     }
 }

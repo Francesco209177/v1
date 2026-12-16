@@ -121,7 +121,12 @@ class ScreenshotTest {
         pm.addResolveInfoForIntent(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR), cal)
     }
 
-    private fun prepare(welcomed: Boolean = true, iconStyle: String? = null, widgetSet: String? = null) {
+    private fun prepare(
+        welcomed: Boolean = true,
+        iconStyle: String? = null,
+        widgetSet: String? = null,
+        activity: Class<out android.app.Activity> = MainActivity::class.java,
+    ) {
         ctx.getSharedPreferences("vetro", Context.MODE_PRIVATE).edit().apply {
             putBoolean("welcomed", welcomed)
             if (iconStyle != null) putString("icon_style", iconStyle)
@@ -131,7 +136,7 @@ class ScreenshotTest {
             .putString("city", "Milano").putInt("temp", 21).putInt("code", 1).putBoolean("day", true)
             .putInt("max", 24).putInt("min", 14).putLong("updated", System.currentTimeMillis()).commit()
         installFakeApps()
-        ActivityScenario.launch(MainActivity::class.java)
+        ActivityScenario.launch(activity)
         // Le icone "tremano" all'infinito in modifica: il tempo avanza solo a mano.
         rule.mainClock.autoAdvance = false
         val model = (ctx as VetroApplication).model
@@ -217,6 +222,16 @@ class ScreenshotTest {
         settle()
         settle()
         shot("10-libreria-elenco")
+    }
+
+    @Test
+    fun lockScreen() {
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            app.vetro.launcher.data.Notifs.counts.putAll(mapOf("com.whatsapp" to 3, "com.google.android.gm" to 2, "com.instagram.android" to 1))
+        }
+        prepare(activity = LockActivity::class.java)
+        shot("11-schermata-blocco")
+        app.vetro.launcher.data.Notifs.counts.clear()
     }
 
     @Test

@@ -157,6 +157,7 @@ private fun BoxScope.TodayWidget(c: HomeController, backdrop: Backdrop, rect: Re
             delay(15 * 60_000L)
         }
     }
+    AskLocationOnce(c, perm)
     val today by rememberToday()
     val locale = Locale.getDefault()
     val dateText = remember(today) {
@@ -190,7 +191,7 @@ private fun BoxScope.TodayWidget(c: HomeController, backdrop: Backdrop, rect: Re
                     BasicText(
                         when {
                             info != null -> "${WeatherRepository.describe(info.code)}, ${info.city}"
-                            status == WeatherStatus.NeedsPermission -> "Tocca per il meteo"
+                            status == WeatherStatus.NeedsPermission -> "Attiva posizione"
                             status == WeatherStatus.NoLocation -> "Posizione non disponibile"
                             status == WeatherStatus.Error -> "Nessuna connessione"
                             else -> "Caricamento…"
@@ -209,6 +210,20 @@ private fun BoxScope.TodayWidget(c: HomeController, backdrop: Backdrop, rect: Re
             WidgetChip(Glyph.Alarm, alarmText, enabled = !c.editMode) { ctl.openAlarms() }
             Spacer(Modifier.height(6.dp))
             WidgetChip(Glyph.Sparkle, "Chiedi all'assistente", accent, enabled = !c.editMode) { ctl.openAssistant(false) }
+        }
+    }
+}
+
+/** Al primo avvio (dopo il benvenuto) chiede una volta la posizione per il meteo, come fa iPhone. */
+@Composable
+private fun AskLocationOnce(c: HomeController, perm: androidx.activity.compose.ManagedActivityResultLauncher<String, Boolean>) {
+    val repo = c.model.weather
+    val status = repo.status
+    val welcomed = c.model.settings.welcomed
+    LaunchedEffect(status, welcomed) {
+        if (welcomed && status == WeatherStatus.NeedsPermission && !repo.askedPermission) {
+            repo.askedPermission = true
+            runCatching { perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
         }
     }
 }
@@ -239,7 +254,7 @@ private fun BoxScope.MediaWidget(c: HomeController, backdrop: Backdrop) {
     val media = c.model.media
     val granted = Notifs.connected || Notifs.hasAccess(ctx)
     WidgetSurface(c, backdrop, onClick = {
-        if (!granted) Notifs.requestAccess(ctx)
+        if (!granted) c.overlay = Overlay.NotifHelp
         else if (!media.openPlayer()) c.model.controls.open(
             Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
         )
@@ -248,14 +263,23 @@ private fun BoxScope.MediaWidget(c: HomeController, backdrop: Backdrop) {
             AlbumArt(media.art, Modifier.fillMaxHeight().aspectRatio(1f))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                BasicText(
-                    media.title ?: if (granted) "Niente in riproduzione" else "Musica",
-                    style = vetroText(12.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                BasicText(
-                    if (!granted) "Tocca per collegare" else media.artist ?: " ",
-                    style = vetroText(10.5.sp, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                val title = media.title
+                if (title == null && granted) {
+                    // Come su iPhone: "Non in riproduzione", su due righe se serve.
+                    BasicText(
+                        "Non in riproduzione",
+                        style = vetroText(12.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.85f)), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    BasicText(
+                        title ?: "Musica",
+                        style = vetroText(12.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    BasicText(
+                        if (!granted) "Da collegare" else media.artist ?: " ",
+                        style = vetroText(10.5.sp, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     MediaButton(Glyph.Prev, 16.dp, !c.editMode, pad = 6.dp) { media.previous() }
@@ -434,6 +458,7 @@ private fun BoxScope.WeatherSquare(c: HomeController, backdrop: Backdrop, rect: 
             delay(15 * 60_000L)
         }
     }
+    AskLocationOnce(c, perm)
     val info = repo.info
     val status = repo.status
     val shape = RoundedRectangle(26.dp)
@@ -465,7 +490,7 @@ private fun BoxScope.WeatherSquare(c: HomeController, backdrop: Backdrop, rect: 
             BasicText(
                 when {
                     info != null -> WeatherRepository.describe(info.code)
-                    status == WeatherStatus.NeedsPermission -> "Tocca per il meteo"
+                    status == WeatherStatus.NeedsPermission -> "Attiva posizione"
                     status == WeatherStatus.NoLocation -> "Posizione non disponibile"
                     status == WeatherStatus.Error -> "Nessuna connessione"
                     else -> "Caricamento…"

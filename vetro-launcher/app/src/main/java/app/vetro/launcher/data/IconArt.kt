@@ -463,14 +463,26 @@ object IconArt {
         }
     }
 
-    val Maps = AppArt("Mappe", Color(0xFFF4F0E4), Color(0xFFEAE3D2), Color.White) {
-        fill(ink(0xFF9ADB8A, 0.3f), path { m(0f, 0f); l(0.58f, 0f); l(0.40f, 0.36f); l(0f, 0.52f); z() })
-        fill(ink(0xFF86C8F5, 0.45f), path { m(0.58f, 1f); l(1f, 0.50f); l(1f, 1f); z() })
-        line(cut(0xFFFFFFFF, 0xFF636366), -0.1f, 0.68f, 1.1f, 0.27f, 0.085f, StrokeCap.Butt)
-        line(ink(0xFFFFC83D, 0.75f), 0.28f, 1.1f, 0.74f, -0.1f, 0.10f, StrokeCap.Butt)
-        stroke(ink(0xFF0A84FF), path { m(0.15f, 0.82f); l(0.46f, 0.66f); l(0.58f, 0.37f) }, 0.05f)
-        circle(ink(0xFFFF3B30), 0.58f, 0.31f, 0.068f)
-        circle(cut(0xFFFFFFFF), 0.58f, 0.31f, 0.026f)
+    val Maps = AppArt("Mappe", Color(0xFFF8F4EA), Color(0xFFEAE3D1), Color(0xFF8FD3FF)) {
+        // Parco in alto a sinistra e acqua in basso a destra.
+        fill(ink(0xFF9ED987, 0.3f), path { m(0f, 0f); l(0.5f, 0f); c(0.44f, 0.19f, 0.27f, 0.33f, 0f, 0.4f); z() })
+        fill(ink(0xFF86CAF6, 0.3f), path { m(1f, 0.6f); c(0.8f, 0.64f, 0.67f, 0.79f, 0.63f, 1f); l(1f, 1f); z() })
+        // Strade bianche.
+        val road = ink(Color.White, 0.5f, Color(0xFF6E6E74))
+        stroke(road, path { m(-0.05f, 0.74f); q(0.42f, 0.6f, 1.05f, 0.52f) }, 0.05f)
+        stroke(road, path { m(0.3f, -0.05f); q(0.37f, 0.45f, 0.18f, 1.05f) }, 0.045f)
+        // Superstrada gialla con il bordo più scuro.
+        val hw = path { m(0.4f, 1.06f); c(0.52f, 0.66f, 0.7f, 0.42f, 1.06f, 0.17f) }
+        stroke(ink(0xFFE2A925, 0.75f, 0xFFB8861C), hw, 0.105f)
+        stroke(ink(0xFFFFD660, 0.75f, 0xFFF2C14E), hw, 0.075f)
+        // Posizione attuale: disco blu con la freccia di navigazione.
+        val cx = 0.655f; val cy = 0.355f
+        circle(cut(0xFFFFFFFF), cx, cy, 0.16f)
+        circle(grad(0xFF3D9BFF, 0xFF0A63E8, cy - 0.13f, cy + 0.13f), cx, cy, 0.13f)
+        val k = 0.075f
+        turn(45f, cx, cy) {
+            fill(cut(0xFFFFFFFF), path { m(cx, cy - k); l(cx + 0.74f * k, cy + 0.86f * k); l(cx, cy + 0.42f * k); l(cx - 0.74f * k, cy + 0.86f * k); z() })
+        }
     }
 
     val Store = AppArt("Store", Color(0xFF2FD0FF), Color(0xFF1666F0), Color(0xFF64B5FF)) {

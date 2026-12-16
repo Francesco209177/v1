@@ -62,6 +62,8 @@ data class GlassStyle(
         val Module = GlassStyle(6.dp, 16.dp, 30.dp, Color.White.copy(alpha = 0.10f), Color(0xCC2C2C31), shadow = false)
         /** Moduli del Centro di Controllo: vetro più smerigliato. */
         val Control = GlassStyle(20.dp, 14.dp, 26.dp, Color.White.copy(alpha = 0.12f), Color(0xCC2C2C31), shadow = false)
+        /** Pulsanti tondi del Centro di Controllo: meno sfocati, i colori dietro si vedono rifratti. */
+        val ControlRound = GlassStyle(9.dp, 20.dp, 30.dp, Color.White.copy(alpha = 0.10f), Color(0xCC2C2C31), shadow = false)
         val Menu = GlassStyle(24.dp, 14.dp, 26.dp, Color(0x731C1C1E), Color(0xF01C1C1E))
         val Panel = GlassStyle(30.dp, 18.dp, 34.dp, Color(0x8C1C1C1E), Color(0xF21C1C1E))
     }

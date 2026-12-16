@@ -42,6 +42,9 @@ class LauncherSettings(context: Context) {
     /** Colore d'accento (indice in [AccentColors]). */
     var accent by mutableStateOf(sp.getInt("accent", 0))
         private set
+    /** Schermata di blocco di Vetro sopra quella di sistema (si attiva a schermo spento). */
+    var lockScreen by mutableStateOf(sp.getBoolean("lock_screen", false))
+        private set
     /** Comandi rapidi del Centro di Controllo, in ordine. */
     var controls by mutableStateOf(
         sp.getString("controls", null)?.split(',')?.filter { it.isNotBlank() } ?: DEFAULT_CONTROLS
@@ -60,10 +63,12 @@ class LauncherSettings(context: Context) {
     fun updateGlassClarity(v: Float) { glassClarity = v; sp.edit().putFloat("glass_clarity", v).apply() }
     fun updateGlassBlur(v: Float) { glassBlur = v; sp.edit().putFloat("glass_blur", v).apply() }
     fun updateAccent(v: Int) { accent = v; sp.edit().putInt("accent", v).apply() }
+    fun updateLockScreen(v: Boolean) { lockScreen = v; sp.edit().putBoolean("lock_screen", v).apply() }
     fun updateControls(v: List<String>) { controls = v; sp.edit().putString("controls", v.joinToString(",")).apply() }
 
     companion object {
-        val DEFAULT_CONTROLS = listOf("torch", "rotation", "dnd", "dark", "nfc", "saver", "record", "qr")
+        /** Come nel Centro di Controllo di iPhone: rotazione e duplica schermo, poi torcia, timer, calcolatrice, fotocamera, QR. */
+        val DEFAULT_CONTROLS = listOf("rotation", "cast", "torch", "timer", "calc", "camera", "qr", "record")
     }
 }
 

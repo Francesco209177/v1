@@ -5,8 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuffColorFilter
@@ -74,8 +72,8 @@ class IconCache(private val context: Context) {
     }
 
     /** Disegna un Drawable qualsiasi (es. icona di una scorciatoia) con la stessa maschera. */
-    suspend fun renderDrawable(d: Drawable, size: Int): ImageBitmap =
-        withContext(dispatcher) { render(d, size, IconLook(IconStyle.Default)).asImageBitmap() }
+    suspend fun renderDrawable(d: Drawable, size: Int, look: IconLook = IconLook(IconStyle.Default)): ImageBitmap =
+        withContext(dispatcher) { render(d, size, look).asImageBitmap() }
 
     fun evictPackage(pkg: String) {
         lru.snapshot().keys.filter { it.startsWith("$pkg/") }.forEach { lru.remove(it) }
@@ -87,8 +85,8 @@ class IconCache(private val context: Context) {
         when (look.style) {
             IconStyle.Default -> drawDefault(c, d, size)
             IconStyle.Dark -> drawDark(c, d, size)
-            IconStyle.Clear -> drawGlyph(c, d, size, Color.WHITE, whiten(Color.WHITE))
-            IconStyle.Tinted -> drawGlyph(c, d, size, look.tint, whiten(look.tint))
+            IconStyle.Clear -> drawGlyph(c, d, size, Color.WHITE)
+            IconStyle.Tinted -> drawGlyph(c, d, size, look.tint)
         }
         return applyMask(out)
     }
@@ -117,6 +115,18 @@ class IconCache(private val context: Context) {
 
     /** Stile scuro: solo il simbolo a colori; la UI ci mette dietro un vetro fumé. */
     private fun drawDark(c: Canvas, d: Drawable, size: Int) {
+        if ((d is AdaptiveIconDrawable && opaqueForeground(d)) || (d !is AdaptiveIconDrawable && isFullBleed(d))) {
+            // Icona "piena" (immagine fino ai bordi): simbolo colorato sul vetro scuro, oppure l'immagine scurita.
+            val g = analyze(d, size)
+            if (g.picture) {
+                val bmp = Bitmap.createBitmap(g.px, size, size, Bitmap.Config.ARGB_8888)
+                c.drawBitmap(bmp, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                    colorFilter = PorterDuffColorFilter(0x38000000, PorterDuff.Mode.SRC_ATOP)
+                })
+                bmp.recycle()
+            } else drawAlpha(c, g.alpha, size, accentOf(g.bg))
+            return
+        }
         if (d is AdaptiveIconDrawable) {
             val fg = d.foreground ?: return
             val filter = if (isLightGlyph(fg)) PorterDuffColorFilter(accent(d.background), PorterDuff.Mode.SRC_IN) else null
@@ -129,34 +139,112 @@ class IconCache(private val context: Context) {
     }
 
     /** Stili Vetro/Tonalità: solo il simbolo (bianco o colorato); il vetro lo disegna la UI. */
-    private fun drawGlyph(c: Canvas, d: Drawable, size: Int, color: Int, matrix: ColorFilter) {
-        if (d is AdaptiveIconDrawable) {
-            val mono = if (Build.VERSION.SDK_INT >= 33) d.monochrome else null
-            if (mono != null) {
-                mono.drawLayer(c, size, PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN))
-            } else {
-                d.foreground?.drawLayer(c, size, matrix)
-            }
-        } else {
-            val pad = (size * 0.18f).toInt()
-            val m = d.mutate()
-            m.colorFilter = matrix
-            m.setBounds(pad, pad, size - pad, size - pad)
-            m.draw(c)
-            m.colorFilter = null
-        }
+    private fun drawGlyph(c: Canvas, d: Drawable, size: Int, color: Int) {
+        val mono = if (Build.VERSION.SDK_INT >= 33 && d is AdaptiveIconDrawable) d.monochrome else null
+        if (mono != null) mono.drawLayer(c, size, PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN))
+        else drawContrastGlyph(c, d, size, color)
     }
 
-    /** Porta i colori verso il bianco (o verso [tint]) mantenendo le sfumature. */
-    private fun whiten(tint: Int): ColorFilter {
-        val r = Color.red(tint) / 255f
-        val g = Color.green(tint) / 255f
-        val b = Color.blue(tint) / 255f
-        val k = 0.45f
-        fun row(t: Float) = floatArrayOf(t * k * 0.299f, t * k * 0.587f, t * k * 0.114f, 0f, t * 140f)
-        return ColorMatrixColorFilter(
-            ColorMatrix(row(r) + row(g) + row(b) + floatArrayOf(0f, 0f, 0f, 0.95f, 0f))
-        )
+    /** Pixel dell'icona intera, quanto ogni punto si stacca dallo sfondo, e colore medio dello sfondo. */
+    private class Glyph(val px: IntArray, val alpha: FloatArray, val picture: Boolean, val bg: Int)
+
+    /**
+     * Ricava il simbolo di un'icona qualsiasi: è ciò che si stacca dallo sfondo. Lo sfondo si stima
+     * dai bordi (anche se è sfumato) e ciò che gli somiglia diventa trasparente, così non restano
+     * riquadri pieni e slavati. Se quasi tutto si stacca, l'icona è un'immagine (giochi, foto).
+     */
+    private fun analyze(d: Drawable, n: Int): Glyph {
+        val full = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        drawDefault(Canvas(full), d, n)
+        val px = IntArray(n * n)
+        full.getPixels(px, 0, n, 0, 0, n, n)
+        full.recycle()
+
+        // Colore dello sfondo nei quattro angoli (mediana di due strisce lungo i bordi), poi interpolato.
+        val m = maxOf(1, (n * 0.08f).toInt())
+        val half = n / 2
+        fun corner(left: Boolean, top: Boolean): FloatArray {
+            val rs = ArrayList<Float>(); val gs = ArrayList<Float>(); val bs = ArrayList<Float>()
+            val x0 = if (left) m else n - 1 - m
+            val y0 = if (top) m else n - 1 - m
+            fun add(x: Int, y: Int) {
+                val p = px[y * n + x]
+                rs += Color.red(p) / 255f; gs += Color.green(p) / 255f; bs += Color.blue(p) / 255f
+            }
+            for (k in 0 until maxOf(1, half - m)) {
+                add(if (left) m + k else n - 1 - m - k, y0)
+                add(x0, if (top) m + k else n - 1 - m - k)
+            }
+            rs.sort(); gs.sort(); bs.sort()
+            return floatArrayOf(rs[rs.size / 2], gs[gs.size / 2], bs[bs.size / 2])
+        }
+        val tl = corner(true, true); val tr = corner(false, true)
+        val bl = corner(true, false); val br = corner(false, false)
+
+        val alpha = FloatArray(n * n)
+        val bgc = FloatArray(3)
+        var covered = 0
+        for (y in 0 until n) {
+            val v = y / (n - 1f)
+            for (x in 0 until n) {
+                val u = x / (n - 1f)
+                val p = px[y * n + x]
+                val r = Color.red(p) / 255f; val g = Color.green(p) / 255f; val b = Color.blue(p) / 255f
+                for (ch in 0..2) {
+                    val top = tl[ch] + (tr[ch] - tl[ch]) * u
+                    val bot = bl[ch] + (br[ch] - bl[ch]) * u
+                    bgc[ch] = top + (bot - top) * v
+                }
+                val dl = kotlin.math.abs(luma(r, g, b) - luma(bgc[0], bgc[1], bgc[2]))
+                val dr = r - bgc[0]; val dg = g - bgc[1]; val db = b - bgc[2]
+                val dist = kotlin.math.sqrt((dr * dr + dg * dg + db * db) / 3f)
+                val a = smooth(0.07f, 0.28f, maxOf(dl, 0.7f * dist)) * (Color.alpha(p) / 255f)
+                alpha[y * n + x] = a
+                if (a > 0.5f) covered++
+            }
+        }
+        val picture = covered > n * n * 0.5f
+        if (picture) {
+            // Immagine: si usa la luminosità (le parti chiare restano, quelle scure spariscono).
+            for (i in 0 until n * n) {
+                val p = px[i]
+                val l = luma(Color.red(p) / 255f, Color.green(p) / 255f, Color.blue(p) / 255f)
+                alpha[i] = smooth(0.18f, 0.9f, l) * 0.9f * (Color.alpha(p) / 255f)
+            }
+        }
+        fun avg(ch: Int) = ((tl[ch] + tr[ch] + bl[ch] + br[ch]) / 4f * 255f).toInt()
+        return Glyph(px, alpha, picture, Color.rgb(avg(0), avg(1), avg(2)))
+    }
+
+    private fun luma(r: Float, g: Float, b: Float) = 0.2126f * r + 0.7152f * g + 0.0722f * b
+
+    private fun smooth(e0: Float, e1: Float, x: Float): Float {
+        val t = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+
+    /** Disegna il simbolo [alpha] in tinta unita [color]. */
+    private fun drawAlpha(c: Canvas, alpha: FloatArray, n: Int, color: Int) {
+        val rgb = color and 0x00FFFFFF
+        val out = IntArray(n * n) { i -> ((alpha[i] * 0.95f * 255f).toInt().coerceIn(0, 255) shl 24) or rgb }
+        val glyph = Bitmap.createBitmap(out, n, n, Bitmap.Config.ARGB_8888)
+        c.drawBitmap(glyph, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+        glyph.recycle()
+    }
+
+    private fun drawContrastGlyph(c: Canvas, d: Drawable, size: Int, color: Int) =
+        drawAlpha(c, analyze(d, size).alpha, size, color)
+
+    /** true se il primo piano dell'icona adattiva copre tutto (è un'immagine, non un simbolo). */
+    private fun opaqueForeground(d: AdaptiveIconDrawable): Boolean {
+        val fg = d.foreground ?: return false
+        val n = 24
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        fg.drawLayer(Canvas(b), n)
+        var solid = 0
+        for (y in 0 until n) for (x in 0 until n) if (Color.alpha(b.getPixel(x, y)) > 230) solid++
+        b.recycle()
+        return solid > n * n * 0.9f
     }
 
     /** true se il simbolo è chiaro e poco saturo (es. bianco su fondo colorato). */
@@ -194,6 +282,11 @@ class IconCache(private val context: Context) {
                 Color.rgb(r / (n * n), g / (n * n), bl / (n * n))
             }
         }
+        return accentOf(raw)
+    }
+
+    /** Un colore schiarito per stare bene sul nero (bianco se è quasi grigio). */
+    private fun accentOf(raw: Int): Int {
         val hsv = FloatArray(3)
         Color.colorToHSV(raw, hsv)
         if (hsv[1] < 0.15f) return Color.WHITE
