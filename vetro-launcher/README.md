@@ -4,9 +4,9 @@ Launcher (app Home) per Android 12+ con un'interfaccia originale in stile "vetro
 Funziona senza sblocco del bootloader e senza root. È pensato per Redmi Note 14 Pro 5G (HyperOS, Android 16)
 e Xiaomi 11T Pro (Android 14).
 
-| Home | Meteo e Calendario | Centro di Controllo | Centro Notifiche | Schermata di blocco | Libreria app | Icone |
-|---|---|---|---|---|---|---|
-| ![](docs/1-home.jpg) | ![](docs/2-meteo-calendario.jpg) | ![](docs/3-centro-controllo.jpg) | ![](docs/7-notifiche.jpg) | ![](docs/6-blocco.jpg) | ![](docs/4-libreria.jpg) | ![](docs/5-icone.jpg) |
+| Home | Meteo e Calendario | Centro di Controllo | Centro Notifiche | Schermata di blocco | Personalizza blocco | Libreria app | Icone |
+|---|---|---|---|---|---|---|---|
+| ![](docs/1-home.jpg) | ![](docs/2-meteo-calendario.jpg) | ![](docs/3-centro-controllo.jpg) | ![](docs/7-notifiche.jpg) | ![](docs/6-blocco.jpg) | ![](docs/8-blocco-editor.jpg) | ![](docs/4-libreria.jpg) | ![](docs/5-icone.jpg) |
 
 ## Cosa fa
 
@@ -16,6 +16,7 @@ e Xiaomi 11T Pro (Android 14).
   spazio e RAM), oppure *Meteo* e *Calendario* quadrati con gli eventi di oggi. Senza permessi i widget spiegano
   cosa fare invece di mostrare valori vuoti.
 - **Sfondi a seta** (Seta, Lilla, Cipria) disegnati in codice, applicabili anche alla schermata di blocco.
+- **Simboli con angoli arrotondati** (play, pausa, avanti, indietro, freccia, fulmine).
 - **Libreria app** a categorie e, toccando la ricerca, elenco alfabetico con indice A–Z da scorrere.
 - **Icone di sistema ridisegnate** (Telefono, Messaggi, Fotocamera, Foto, Impostazioni, Orologio, Meteo, Note,
   Calcolatrice, File, Mappe e altre, più WhatsApp, Instagram e Google Foto, 37 in tutto): disegni con profondità in stile vetro
@@ -33,9 +34,18 @@ e Xiaomi 11T Pro (Android 14).
 - **Centro Notifiche** (scorri in giù dall'alto a sinistra): data e ora, notifiche raggruppate per
   app in pile che si aprono con un tocco, scorri di lato per cancellarne una, "Cancella tutto", tocca per aprire.
   Serve l'accesso alle notifiche: finché manca, il Centro Notifiche spiega come attivarlo.
-- **Schermata di blocco** (attiva di serie, si spegne da Personalizza → Home; dal benvenuto la provi subito): data, orologio grande, meteo, musica, riepilogo
-  delle notifiche (solo quante e da quali app), torcia e fotocamera; si sblocca scorrendo in alto. Si apre
-  sopra quella di sistema quando spegni lo schermo: PIN, impronta e sequenza restano quelli del telefono.
+- **Schermata di blocco** (attiva di serie, si spegne da Personalizza → Home; dal benvenuto la provi subito): data
+  con meteo, ora con **numeri di vetro** (lo sfondo si vede dentro le cifre, con bordo luminoso), fino a 3 widget
+  rotondi (batteria, meteo, sveglia, calendario, spazio), musica, riepilogo delle notifiche (solo quante e da quali
+  app) e due pulsanti in basso; si sblocca scorrendo in alto. Si apre sopra quella di sistema quando spegni lo
+  schermo: PIN, impronta e sequenza restano quelli del telefono.
+- **Personalizza la schermata di blocco**: tieni premuto sulla schermata di blocco (o Personalizza → Home →
+  "Personalizza la schermata di blocco"). Prima scegli lo sfondo scorrendo le schede, poi "Personalizza":
+  tocca l'ora per vetro o pieno, spessore, **dimensione** e **altezza** dei numeri e colore (oppure "−"/"+" o due
+  dita sull'ora); tocca la data per il meteo, il riquadro sotto per i widget, i pulsanti in basso per cambiarli
+  ("−" li toglie, "+" li aggiunge: torcia, fotocamera, silenzioso, non disturbare); scorri di lato per il filtro
+  dello sfondo (Naturale, Scuro, Sfocato, Bianco e nero, Vivace) e "Cambia sfondo" per sfondi o una tua foto.
+  "Annulla" lascia tutto com'era, "Fine" salva.
 - **Personalizza**: stile icone, sfondi originali (Orbite, Onda, Perla, Viola…) o foto, stile dei moduli
   (Vetro liquido, Smerigliato, Neo scuro, Contorno), trasparenza e sfumatura del vetro, colore d'accento.
 - Modalità modifica con icone che tremano, trascinamento tra pagine e nel dock, ricerca.

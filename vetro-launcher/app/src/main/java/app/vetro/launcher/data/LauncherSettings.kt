@@ -45,6 +45,9 @@ class LauncherSettings(context: Context) {
     /** Schermata di blocco di Vetro sopra quella di sistema (si attiva a schermo spento). */
     var lockScreen by mutableStateOf(sp.getBoolean("lock_screen", true))
         private set
+    /** Aspetto della schermata di blocco (orologio, widget, pulsanti, filtro, sfondo). */
+    var lockStyle by mutableStateOf(LockStyle.load(sp))
+        private set
     /** Comandi rapidi del Centro di Controllo, in ordine. */
     var controls by mutableStateOf(
         sp.getString("controls", null)?.split(',')?.filter { it.isNotBlank() } ?: DEFAULT_CONTROLS
@@ -64,6 +67,7 @@ class LauncherSettings(context: Context) {
     fun updateGlassBlur(v: Float) { glassBlur = v; sp.edit().putFloat("glass_blur", v).apply() }
     fun updateAccent(v: Int) { accent = v; sp.edit().putInt("accent", v).apply() }
     fun updateLockScreen(v: Boolean) { lockScreen = v; sp.edit().putBoolean("lock_screen", v).apply() }
+    fun updateLockStyle(v: LockStyle) { lockStyle = v; sp.edit().also { v.save(it) }.apply() }
     fun updateControls(v: List<String>) { controls = v; sp.edit().putString("controls", v.joinToString(",")).apply() }
 
     companion object {

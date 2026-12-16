@@ -194,9 +194,10 @@ private fun DrawScope.waves(base: List<Color>, bands: List<Color>) {
 
 @Composable
 fun Wallpaper(spec: String, modifier: Modifier = Modifier) {
-    if (spec.startsWith("photo")) {
+    if (spec.startsWith("photo") || spec.startsWith("lockphoto")) {
         val ctx = LocalContext.current
-        val img by produceState<ImageBitmap?>(null, spec) { value = WallpaperStore.loadPhoto(ctx) }
+        val lock = spec.startsWith("lockphoto")
+        val img by produceState<ImageBitmap?>(null, spec) { value = WallpaperStore.loadPhoto(ctx, lock) }
         Box(modifier.background(Color.Black)) {
             img?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
@@ -207,9 +208,9 @@ fun Wallpaper(spec: String, modifier: Modifier = Modifier) {
 }
 
 object WallpaperStore {
-    private fun file(ctx: Context) = File(ctx.filesDir, "wallpaper.jpg")
+    private fun file(ctx: Context, lock: Boolean = false) = File(ctx.filesDir, if (lock) "wallpaper_lock.jpg" else "wallpaper.jpg")
 
-    suspend fun importPhoto(ctx: Context, uri: Uri, maxW: Int, maxH: Int): Boolean = withContext(Dispatchers.IO) {
+    suspend fun importPhoto(ctx: Context, uri: Uri, maxW: Int, maxH: Int, lock: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val src = ImageDecoder.createSource(ctx.contentResolver, uri)
             val bmp = ImageDecoder.decodeBitmap(src) { dec, info, _ ->
@@ -220,13 +221,13 @@ object WallpaperStore {
                 )
                 dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
-            file(ctx).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            file(ctx, lock).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
             true
         }.getOrDefault(false)
     }
 
-    suspend fun loadPhoto(ctx: Context): ImageBitmap? = withContext(Dispatchers.IO) {
-        runCatching { BitmapFactory.decodeFile(file(ctx).path)?.asImageBitmap() }.getOrNull()
+    suspend fun loadPhoto(ctx: Context, lock: Boolean = false): ImageBitmap? = withContext(Dispatchers.IO) {
+        runCatching { BitmapFactory.decodeFile(file(ctx, lock).path)?.asImageBitmap() }.getOrNull()
     }
 
     /** Applica lo stesso sfondo anche al sistema (schermata di blocco e Home di sistema). */

@@ -127,18 +127,21 @@ class ScreenshotTest {
         widgetSet: String? = null,
         activity: Class<out android.app.Activity> = MainActivity::class.java,
         weather: Boolean = true,
+        intent: Intent? = null,
+        prefs: android.content.SharedPreferences.Editor.() -> Unit = {},
     ) {
         ctx.getSharedPreferences("vetro", Context.MODE_PRIVATE).edit().apply {
             putBoolean("welcomed", welcomed)
             if (iconStyle != null) putString("icon_style", iconStyle)
             if (widgetSet != null) putString("widget_set", widgetSet)
+            prefs()
         }.commit()
         if (!weather) ctx.getSharedPreferences("vetro_weather", Context.MODE_PRIVATE).edit().clear().commit()
         else ctx.getSharedPreferences("vetro_weather", Context.MODE_PRIVATE).edit()
             .putString("city", "Milano").putInt("temp", 21).putInt("code", 1).putBoolean("day", true)
             .putInt("max", 24).putInt("min", 14).putLong("updated", System.currentTimeMillis()).commit()
         installFakeApps()
-        ActivityScenario.launch(activity)
+        if (intent != null) ActivityScenario.launch<android.app.Activity>(intent) else ActivityScenario.launch(activity)
         // Le icone "tremano" all'infinito in modifica: il tempo avanza solo a mano.
         rule.mainClock.autoAdvance = false
         val model = (ctx as VetroApplication).model
@@ -234,6 +237,48 @@ class ScreenshotTest {
         prepare(activity = LockActivity::class.java)
         shot("11-schermata-blocco")
         app.vetro.launcher.data.Notifs.counts.clear()
+    }
+
+    private fun tap(tag: String) {
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag(tag).performClick()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        settle()
+    }
+
+    @Test
+    fun lockTall() {
+        prepare(activity = LockActivity::class.java) {
+            putFloat("lock_stretch", 1f)
+            putFloat("lock_size", 0.62f)
+            putInt("lock_weight", 3)
+            putString("lock_widgets", "weather,battery,alarm")
+            putString("lock_wallpaper", "preset:7")
+        }
+        shot("15-blocco-numeri-alti")
+    }
+
+    @Test
+    fun lockEditor() {
+        val i = Intent(ctx, LockActivity::class.java).putExtra(LockActivity.EXTRA_EDIT, true)
+        prepare(intent = i)
+        shot("16-blocco-editor")
+        tap("lock-clock")
+        settle()
+        shot("17-blocco-carattere")
+        tap("lockglass-1")
+        settle()
+        shot("18-blocco-carattere-pieno")
+    }
+
+    @Test
+    fun lockGallery() {
+        prepare(activity = LockActivity::class.java)
+        rule.onRoot().performTouchInput { longClick(Offset(width * 0.5f, height * 0.6f)) }
+        settle()
+        settle()
+        shot("19-blocco-galleria")
     }
 
     @Test

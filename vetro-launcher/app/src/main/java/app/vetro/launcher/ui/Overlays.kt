@@ -877,13 +877,18 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                         ) { if (notifAccess) Notifs.requestAccess(ctx) else c.overlay = Overlay.NotifHelp }
                         ToggleRow(
                             "Schermata di blocco Vetro",
-                            "Ora grande, notifiche, torcia e fotocamera",
+                            "Ora di vetro, widget, notifiche, torcia e fotocamera",
                             s.lockScreen,
                         ) {
                             s.updateLockScreen(it)
                             if (it) c.overlay = Overlay.LockHelp
                         }
                         if (s.lockScreen) {
+                            SheetButton("Personalizza la schermata di blocco", cfg.accent) {
+                                c.closeOverlay()
+                                LockActivity.edit(ctx)
+                            }
+                            Spacer(Modifier.height(8.dp))
                             SheetButton("Permessi e prova della schermata di blocco") { c.overlay = Overlay.LockHelp }
                             Spacer(Modifier.height(6.dp))
                         }
@@ -913,7 +918,7 @@ private fun CustomizeSheet(c: HomeController, m: HomeMetrics, backdrop: Backdrop
                         }
                         Spacer(Modifier.height(14.dp))
                         BasicText(
-                            "Vetro 0.8 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
+                            "Vetro 0.9 · Home in stile vetro liquido\nCarattere Inter (SIL Open Font License)",
                             style = vetroText(12.sp, color = Color.White.copy(alpha = 0.5f), align = TextAlign.Center),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -959,7 +964,7 @@ private fun PanelStylePreview(st: PanelStyle, selected: Boolean, accent: Color) 
 }
 
 @Composable
-private fun SegmentedTabs(tabs: List<String>, selected: Int, tagPrefix: String = "tab", onSelect: (Int) -> Unit) {
+internal fun SegmentedTabs(tabs: List<String>, selected: Int, tagPrefix: String = "tab", onSelect: (Int) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -987,7 +992,7 @@ private fun SegmentedTabs(tabs: List<String>, selected: Int, tagPrefix: String =
 }
 
 @Composable
-private fun PercentSlider(title: String, value: Float, accent: Color, modifier: Modifier = Modifier, onChange: (Float) -> Unit) {
+internal fun PercentSlider(title: String, value: Float, accent: Color, modifier: Modifier = Modifier, onChange: (Float) -> Unit) {
     Column(modifier) {
         Row {
             BasicText(title, Modifier.weight(1f), style = vetroText(13.sp, FontWeight.SemiBold), maxLines = 1)
@@ -1019,7 +1024,7 @@ private fun PercentSlider(title: String, value: Float, accent: Color, modifier: 
 
 /** Sfera di colore della tavolozza; null = arcobaleno (colore personalizzato). */
 @Composable
-private fun ColorSphere(color: Color?, selected: Boolean, onClick: () -> Unit) {
+internal fun ColorSphere(color: Color?, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .size(36.dp)
@@ -1035,14 +1040,14 @@ private fun ColorSphere(color: Color?, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Spacer(Modifier.height(20.dp))
     BasicText(text.uppercase(), style = vetroText(12.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.55f)))
     Spacer(Modifier.height(8.dp))
 }
 
 @Composable
-private fun WallpaperThumb(name: String, selected: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun WallpaperThumb(name: String, selected: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
@@ -1057,7 +1062,7 @@ private fun WallpaperThumb(name: String, selected: Boolean, onClick: () -> Unit,
 }
 
 @Composable
-private fun SheetButton(text: String, color: Color = Color.White, onClick: () -> Unit) {
+internal fun SheetButton(text: String, color: Color = Color.White, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -1070,7 +1075,7 @@ private fun SheetButton(text: String, color: Color = Color.White, onClick: () ->
 }
 
 @Composable
-private fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

@@ -220,29 +220,28 @@ fun DrawScope.drawGlyph(g: Glyph, color: Color) {
             }
         }
         Glyph.Speaker -> {
-            val sp = Path().apply {
-                moveTo(0.1f * s, 0.38f * s); lineTo(0.28f * s, 0.38f * s); lineTo(0.5f * s, 0.18f * s)
-                lineTo(0.5f * s, 0.82f * s); lineTo(0.28f * s, 0.62f * s); lineTo(0.1f * s, 0.62f * s); close()
-            }
+            val sp = roundedPolygon(
+                listOf(p(0.1f, 0.38f), p(0.28f, 0.38f), p(0.5f, 0.18f), p(0.5f, 0.82f), p(0.28f, 0.62f), p(0.1f, 0.62f)),
+                0.04f * s,
+            )
             drawPath(sp, color)
             drawArc(color, -45f, 90f, false, p(0.42f, 0.32f), Size(0.36f * s, 0.36f * s), style = stroke)
             drawArc(color, -45f, 90f, false, p(0.34f, 0.18f), Size(0.64f * s, 0.64f * s), style = stroke)
         }
         Glyph.Play -> {
-            val t = Path().apply { moveTo(0.26f * s, 0.12f * s); lineTo(0.88f * s, 0.5f * s); lineTo(0.26f * s, 0.88f * s); close() }
-            drawPath(t, color)
+            // Triangolo con gli angoli smussati, leggermente spostato a destra (centro ottico).
+            drawPath(roundedPolygon(listOf(p(0.24f, 0.1f), p(0.9f, 0.5f), p(0.24f, 0.9f)), 0.1f * s), color)
         }
         Glyph.Pause -> {
-            drawRoundRect(color, p(0.22f, 0.12f), Size(0.2f * s, 0.76f * s), CornerRadius(0.05f * s))
-            drawRoundRect(color, p(0.58f, 0.12f), Size(0.2f * s, 0.76f * s), CornerRadius(0.05f * s))
+            drawRoundRect(color, p(0.2f, 0.12f), Size(0.22f * s, 0.76f * s), CornerRadius(0.08f * s))
+            drawRoundRect(color, p(0.58f, 0.12f), Size(0.22f * s, 0.76f * s), CornerRadius(0.08f * s))
         }
         Glyph.Next, Glyph.Prev -> {
+            // Due triangoli smussati che si toccano, come i comandi della musica su iPhone.
             val flip = g == Glyph.Prev
-            fun x(v: Float) = if (flip) (1f - v) * s else v * s
-            val t1 = Path().apply { moveTo(x(0.06f), 0.2f * s); lineTo(x(0.48f), 0.5f * s); lineTo(x(0.06f), 0.8f * s); close() }
-            val t2 = Path().apply { moveTo(x(0.46f), 0.2f * s); lineTo(x(0.88f), 0.5f * s); lineTo(x(0.46f), 0.8f * s); close() }
-            drawPath(t1, color); drawPath(t2, color)
-            drawRect(color, Offset(if (flip) 0.04f * s else 0.86f * s, 0.2f * s), Size(0.1f * s, 0.6f * s))
+            fun q(x: Float, y: Float) = p(if (flip) 1f - x else x, y)
+            drawPath(roundedPolygon(listOf(q(0.04f, 0.2f), q(0.52f, 0.5f), q(0.04f, 0.8f)), 0.07f * s), color)
+            drawPath(roundedPolygon(listOf(q(0.48f, 0.2f), q(0.96f, 0.5f), q(0.48f, 0.8f)), 0.07f * s), color)
         }
         Glyph.Mic -> {
             drawRoundRect(color, p(0.36f, 0.08f), Size(0.28f * s, 0.5f * s), CornerRadius(0.14f * s))
@@ -338,18 +337,39 @@ fun DrawScope.drawGlyph(g: Glyph, color: Color) {
         }
         Glyph.Arrow -> {
             // Freccia di navigazione piena, inclinata (posizione attuale).
-            val a = Path().apply {
-                moveTo(0.88f * s, 0.12f * s); lineTo(0.12f * s, 0.46f * s); lineTo(0.48f * s, 0.52f * s)
-                lineTo(0.54f * s, 0.88f * s); close()
-            }
-            drawPath(a, color)
+            drawPath(roundedPolygon(listOf(p(0.88f, 0.12f), p(0.12f, 0.46f), p(0.48f, 0.52f), p(0.54f, 0.88f)), 0.06f * s), color)
         }
         Glyph.Bolt -> {
-            val b = Path().apply {
-                moveTo(0.56f * s, 0.06f * s); lineTo(0.2f * s, 0.56f * s); lineTo(0.48f * s, 0.56f * s)
-                lineTo(0.42f * s, 0.94f * s); lineTo(0.8f * s, 0.42f * s); lineTo(0.52f * s, 0.42f * s); close()
-            }
+            val b = roundedPolygon(
+                listOf(p(0.56f, 0.06f), p(0.2f, 0.56f), p(0.48f, 0.56f), p(0.42f, 0.94f), p(0.8f, 0.42f), p(0.52f, 0.42f)),
+                0.04f * s,
+            )
             drawPath(b, color)
         }
     }
+}
+
+/**
+ * Poligono con gli angoli smussati: ogni vertice diventa una curva di raggio circa [radius]
+ * (ridotto se i lati sono corti), come i simboli pieni di iPhone.
+ */
+fun roundedPolygon(points: List<Offset>, radius: Float): Path {
+    val n = points.size
+    val path = Path()
+    for (i in 0 until n) {
+        val prev = points[(i - 1 + n) % n]
+        val cur = points[i]
+        val next = points[(i + 1) % n]
+        val a = cur - prev
+        val b = next - cur
+        val la = a.getDistance()
+        val lb = b.getDistance()
+        val d = minOf(radius, la * 0.45f, lb * 0.45f)
+        val start = cur - a * (d / la)
+        val end = cur + b * (d / lb)
+        if (i == 0) path.moveTo(start.x, start.y) else path.lineTo(start.x, start.y)
+        path.quadraticTo(cur.x, cur.y, end.x, end.y)
+    }
+    path.close()
+    return path
 }

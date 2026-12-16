@@ -98,7 +98,7 @@
         <activity
             android:name=".LockActivity"
             android:exported="false"
-            android:launchMode="singleInstance"
+            android:launchMode="singleTask"
             android:taskAffinity="app.vetro.launcher.lock"
             android:excludeFromRecents="true"
             android:showWhenLocked="true"
