@@ -125,7 +125,7 @@ export function salvaReport(casa: string, r: ReportGiorno): void {
  * Le barre di un titolo per quei giorni, più due sedute prima (servono alle medie e alla «chiusura di ieri»): quelle
  * salvate, settimana per settimana, e quelle di oggi che la prova o il desk tengono da parte.
  */
-function barreDi(d: DeskReport, titolo: string, giorni: string[], fuso: string): Barra[] {
+export function barreDi(d: Pick<DeskReport, "casa" | "barre">, titolo: string, giorni: string[], fuso: string): Barra[] {
   const primo = giorni[0]!;
   const ultimo = giorni.at(-1)!;
   const tutte: Barra[] = [];

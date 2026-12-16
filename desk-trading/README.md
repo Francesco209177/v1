@@ -572,6 +572,7 @@ Finché non ci sono abbastanza minuti per calcolare una regola, quella regola no
 | barre salvate | `dati/barre/` (fuori da git) |
 | i report di fine giornata | `~/.desk-trading/report/AAAA-MM-GG.json` (e `~/.desk-trading-nasdaq/report/`): solo risultati |
 | le copie delle regole di prima | `~/.desk-trading/regole-di-prima/` (e `~/.desk-trading-nasdaq/regole-di-prima/`) |
+| le occasioni mancate e gli indizi (`bun run occasioni`) | `~/.desk-trading/occasioni.txt`; le notizie scaricate in `~/.desk-trading-nasdaq/notizie/` |
 | il sito: segreti, link aperti, strategia di ogni giorno, report già mandati | `~/.desk-trading-sito/` (`segreti.json` 600, `codici.json`, `strategie.json`, `report-mandati.json`) |
 | il desk di Tokyo (`bun run tokyo …`) | `REGOLE.tokyo.md`, `dati/barre-tokyo/`, `~/.desk-trading-tokyo/` (tutti fuori da git) |
 | il desk del Nasdaq (`bun run nasdaq …`) | `REGOLE.nasdaq.md`, `dati/barre-nasdaq/`, `~/.desk-trading-nasdaq/` con i segreti del suo bot (tutti fuori da git) |

@@ -26,6 +26,7 @@
     "stato": "bun run src/servizio.ts stato",
     "prove": "bun run src/prove.ts",
     "sito": "bun run src/sito.ts",
-    "report": "bun run src/report.ts"
+    "report": "bun run src/report.ts",
+    "occasioni": "bun run ricerca/occasioni.ts"
   }
 }

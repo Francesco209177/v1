@@ -11,6 +11,11 @@ const STORICO = "https://eodhd.com/api/intraday/";
 const GIORNALIERO = "https://eodhd.com/api/eod/";
 /** Il valore di adesso (con il ritardo che la fonte dichiara) di uno o più strumenti: qui serve solo per gli indici. */
 const ISTANTANEA = "https://eodhd.com/api/real-time/";
+/** Le notizie di un titolo, con data, titoli collegati e tono. Per i titoli di Milano la fonte risponde «simbolo non trovato». */
+const NOTIZIE = "https://eodhd.com/api/news";
+const NOTIZIE_PER_PAGINA = 1000;
+/** La fonte non va oltre questo spostamento: per andare più indietro si stringe il periodo. */
+const NOTIZIE_SPOSTAMENTO_MAX = 9000;
 /** Lo storico al minuto si chiede al massimo per 120 giorni alla volta. */
 const GIORNI_PER_RICHIESTA = 100;
 const PAUSA_SE_TROPPE_MS = 2 * MINUTO;
@@ -69,6 +74,50 @@ export function leggiStoriche(corpo: string, titolo: string): Barra[] {
     barre.push({ t: (t as number) * 1000, o: o as number, h: h as number, l: l as number, c: c as number, v: v as number });
   }
   return validaBarre(barre, titolo);
+}
+
+/** Una giornata intera di un titolo, coi prezzi ufficiali di fine giornata: apertura, massimo, minimo, chiusura. */
+export interface Giornaliera {
+  giorno: string;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+}
+
+/** Le giornate come le dà «eod». Una riga senza i quattro prezzi, o coi prezzi che non stanno insieme, non c'è. */
+export function leggiGiornaliere(corpo: string, titolo: string): Giornaliera[] {
+  const fuori: Giornaliera[] = [];
+  for (const r of elenco(corpo, titolo) as Record<string, unknown>[]) {
+    const giorno = typeof r?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null;
+    const [o, h, l, c] = [r?.open, r?.high, r?.low, r?.close].map((x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : null));
+    if (!giorno || o == null || h == null || l == null || c == null) continue;
+    if (h < Math.max(o, c, l) || l > Math.min(o, c, h)) continue;
+    fuori.push({ giorno, o, h, l, c });
+  }
+  return fuori.sort((x, y) => (x.giorno < y.giorno ? -1 : x.giorno > y.giorno ? 1 : 0));
+}
+
+/** Una notizia, ridotta a quello che serve: quando è uscita, i titoli a cui la fonte la collega e il suo tono. */
+export interface Notizia {
+  /** in millisecondi */
+  t: number;
+  simboli: string[];
+  /** il tono secondo la fonte, da -1 a 1; null se non lo dà */
+  polarita: number | null;
+}
+
+/** Le notizie come le dà «news»: del testo non si tiene niente. */
+export function leggiNotizie(corpo: string, titolo: string): Notizia[] {
+  const fuori: Notizia[] = [];
+  for (const r of elenco(corpo, titolo) as Record<string, unknown>[]) {
+    const t = typeof r?.date === "string" ? Date.parse(r.date) : Number.NaN;
+    if (!Number.isFinite(t)) continue;
+    const simboli = Array.isArray(r.symbols) ? r.symbols.filter((s): s is string => typeof s === "string") : [];
+    const p = (r.sentiment as Record<string, unknown> | undefined)?.polarity;
+    fuori.push({ t, simboli, polarita: typeof p === "number" && Number.isFinite(p) ? p : null });
+  }
+  return fuori;
 }
 
 /** Il valore di un indice come lo dà la fonte: t in millisecondi, l'ora a cui si riferisce il valore. */
@@ -176,6 +225,30 @@ export class FonteEodhd implements FonteConStorico {
     const s = altri.length ? `&s=${altri.map(encodeURIComponent).join(",")}` : "";
     const corpo = await this.chiedi(`${ISTANTANEA}${encodeURIComponent(primo!)}?fmt=json${s}&api_token=${encodeURIComponent(this.chiave)}`, "Indici del mondo");
     return leggiIstantanee(corpo);
+  }
+
+  /** Le giornate intere tra due giorni (compresi), coi prezzi ufficiali. Per Milano ci sono, a differenza dei minuti. */
+  async giornaliere(titolo: string, da: string, a: string): Promise<Giornaliera[]> {
+    const { storico } = mercatoDi(titolo);
+    const corpo = await this.chiedi(`${GIORNALIERO}${encodeURIComponent(storico)}?from=${da}&to=${a}&period=d&fmt=json&api_token=${encodeURIComponent(this.chiave)}`, titolo);
+    return leggiGiornaliere(corpo, titolo).filter((g) => g.giorno >= da && g.giorno <= a);
+  }
+
+  /** Le notizie tra due giorni (compresi), pagina per pagina. */
+  async notizie(titolo: string, da: string, a: string): Promise<Notizia[]> {
+    const { storico } = mercatoDi(titolo);
+    const tutte: Notizia[] = [];
+    for (let spostamento = 0; spostamento <= NOTIZIE_SPOSTAMENTO_MAX; spostamento += NOTIZIE_PER_PAGINA) {
+      const corpo = await this.chiedi(
+        `${NOTIZIE}?s=${encodeURIComponent(storico)}&from=${da}&to=${a}&limit=${NOTIZIE_PER_PAGINA}&offset=${spostamento}&fmt=json&api_token=${encodeURIComponent(this.chiave)}`,
+        titolo,
+        TEMPO_STORICO_MS,
+      );
+      const pagina = leggiNotizie(corpo, titolo);
+      tutte.push(...pagina);
+      if (pagina.length < NOTIZIE_PER_PAGINA) break;
+    }
+    return tutte;
   }
 
   /** La chiusura ufficiale di una giornata passata (un numero solo, non i minuti), oppure null se la fonte non ce l'ha. */

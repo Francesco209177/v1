@@ -154,3 +154,32 @@ tecnico, e alla chiusura si chiude tutto. Dice come sarebbero finite (obiettivo,
 guadagnato o perso tolta una stima minima dei costi, e **quanto tempo si sarebbe rimasti dentro**. Poi prova tutte le
 uscite dello studio sugli stessi segnali (anche A15 e A30: obiettivo 0,5%, stop 3%, fuori comunque dopo 15 o 30
 minuti). Una giornata sola non basta a giudicare una regola: serve a vedere da vicino.
+
+## Occasioni mancate e indizi (Milano e Nasdaq)
+
+```
+bun run occasioni                 # il testo a schermo, in ~/.desk-trading/occasioni.txt e per email
+bun run occasioni --senza-email
+```
+
+Non cambia né le regole né la strategia: guarda il passato e scrive **solo fatti, in percentuale** (nessun prezzo,
+nessuna proposta). Due parti per ogni desk:
+
+- **la prova**: nei giorni della prova automatica, ogni titolo della lista che dall'apertura è arrivato a +1% (long) o
+  a −1% (short) prima della chiusura del desk è un'occasione. Per ognuna dice se la prova l'ha presa e, se no, perché:
+  il segnale c'era ma è stato rifiutato (posizioni piene o un altro limite) o scartato dal gestore, la prova non era
+  ancora accesa, il prezzo era fermo prima del movimento, oppure la strategia non ha dato nessun segnale. Le 10 più
+  grandi tra le mancate hanno accanto i loro indizi;
+- **gli indizi**, sugli ultimi tre mesi: com'era andato il giorno prima (su o giù di almeno il 2%, chiuso vicino al
+  massimo o al minimo), il salto all'apertura (almeno l'1%), la prima mezz'ora (almeno lo 0,5%: allora l'esito si guarda
+  da lì in poi), il mercato (per Milano Wall Street dopo la chiusura di Milano; per il Nasdaq il salto medio dei titoli
+  della lista), le notizie specifiche sul titolo nella notte e il loro tono. Per ognuno: quante volte dopo è arrivato
+  prima +1% o −1%, contro il solito. ✓ vuol dire che la differenza (almeno 5 punti) c'è in tutte e due le metà del
+  periodo; «pochi» che i casi sono meno di 30.
+
+I dati: i minuti salvati sul computer, il registro della prova, e dalla fonte (EODHD, con la chiave già salvata) i
+prezzi ufficiali di fine giornata di Milano (lo storico al minuto di Milano la fonte non ce l'ha) e le notizie dei
+titoli americani (per quelli di Milano la fonte risponde «simbolo non trovato»). Le notizie si tengono in
+`~/.desk-trading-nasdaq/notizie/`: la prima volta ci vuole qualche minuto, poi si chiedono solo gli ultimi giorni. Per
+avere tre mesi di minuti del Nasdaq: `bun run nasdaq scarica`. L'email parte all'indirizzo dell'email del sito
+(`bun run sito email` la prepara).
