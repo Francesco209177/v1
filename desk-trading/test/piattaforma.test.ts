@@ -524,12 +524,15 @@ describe("La piattaforma si guarda; l'unico tasto chiede al desk di chiudere le 
     expect(html).not.toMatch(/https?:\/\/(?!127\.0\.0\.1)/);
     soloIlTasto(html);
     expect(html).not.toMatch(/<canvas|webgl|getContext/i);
-    // I tasti: «Chiudi posizioni aperte» e, nella conferma, «Annulla» e «Sì, chiudi tutto». Nient'altro.
+    // I tasti che fanno qualcosa: «Chiudi posizioni aperte» e, nella conferma, «Annulla» e «Sì, chiudi tutto». Gli altri
+    // cambiano solo cosa si guarda (le due schermate, M e N, il tema, la pastiglia del desk solo): nessuno chiama il
+    // computer, perché le richieste restano le due di soloIlTasto. Nient'altro.
     expect(html.match(/el\("button"[^)]*\)/g)).toEqual(['el("button", { type: "button" }, "Chiudi posizioni aperte")']);
-    expect(html.match(/<button[^>]*>[^<]*<\/button>/g)).toEqual([
-      '<button type="button" class="annulla" id="confermaNo">Annulla</button>',
-      '<button type="button" class="si" id="confermaSi">Sì, chiudi tutto</button>',
+    expect(html.match(/<button[^>]*>/g)!.map((b) => / (data-vai|data-desk|id)="([^"]+)"/.exec(b)?.slice(1).join("="))).toEqual([
+      "data-vai=oggi", "data-desk=milano", "data-desk=nasdaq", "data-vai=indici", "id=tema", "id=soloChip", "id=confermaNo", "id=confermaSi",
     ]);
+    expect(html).toContain('<button type="button" class="annulla" id="confermaNo">Annulla</button>');
+    expect(html).toContain('<button type="button" class="si" id="confermaSi">Sì, chiudi tutto</button>');
   });
 
   test("il tasto: solo dalla pagina stessa, solo col desk acceso e la borsa aperta, una richiesta alla volta", async () => {

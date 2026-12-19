@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -34,7 +35,9 @@ import java.util.Locale;
  */
 public class Principale extends Activity {
     static final int PORTA = 4180;
-    private static final int FONDO = 0xff0b0f1a, TESTO = 0xffe6e9f2, TESTO2 = 0xff9aa3b8, VERDE = 0xff1fa99b, GIALLO = 0xfff5b942;
+    /** gli stessi colori della pagina (src/telefono.html): fondo quasi nero, vetro scuro, ciano e verde acqua, giallo SIMULAZIONE */
+    private static final int FONDO = 0xff05070b, SUPERFICIE = 0xff0b0f19, BORDO = 0x24ffffff, TESTO = 0xffe6edf7, TESTO2 = 0xff9aa7bb,
+            TESTO3 = 0xff64748b, CIANO = 0xff00f0ff, VERDE = 0xff2dd4bf, GIALLO = 0xfffbbf24, ROSSO = 0xfffb7185;
     private static final long RIPROVA_MS = 10_000;
 
     private SharedPreferences preferenze;
@@ -146,6 +149,70 @@ public class Principale extends Activity {
         return Math.round(x * getResources().getDisplayMetrics().density);
     }
 
+    /** un rettangolo arrotondato: il «vetro» delle carte e dei tasti della pagina */
+    private GradientDrawable forma(int fondo, int bordo, int raggio) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fondo);
+        if (bordo != 0) g.setStroke(dp(1), bordo);
+        g.setCornerRadius(dp(raggio));
+        return g;
+    }
+
+    /** il tasto principale: pieno, dal ciano al verde acqua, come il tasto acceso della barra della pagina */
+    private Button tastoPieno(String scritta) {
+        Button b = new Button(this);
+        b.setText(scritta);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(FONDO);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {CIANO, VERDE});
+        g.setCornerRadius(dp(14));
+        b.setBackground(g);
+        b.setMinHeight(dp(52));
+        return b;
+    }
+
+    /** il tasto secondario: vetro scuro con il bordo sottile */
+    private Button tastoVetro(String scritta) {
+        Button b = new Button(this);
+        b.setText(scritta);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        b.setTextColor(TESTO);
+        b.setBackground(forma(SUPERFICIE, 0x3dffffff, 14));
+        b.setMinHeight(dp(52));
+        return b;
+    }
+
+    /** la pastiglia gialla «● SIMULAZIONE», come in alto nella pagina */
+    private TextView pastiglia() {
+        TextView t = new TextView(this);
+        t.setText("●  SIMULAZIONE");
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setLetterSpacing(0.16f);
+        t.setTextColor(GIALLO);
+        t.setPadding(dp(14), dp(6), dp(14), dp(6));
+        t.setBackground(forma(0x1ffbbf24, 0x8cfbbf24, 999));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.bottomMargin = dp(18);
+        t.setLayoutParams(p);
+        return t;
+    }
+
+    /** una carta di vetro, con dentro i testi */
+    private LinearLayout carta() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(18), dp(18), dp(18), dp(6));
+        c.setBackground(forma(SUPERFICIE, BORDO, 18));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.bottomMargin = dp(16);
+        c.setLayoutParams(p);
+        return c;
+    }
+
     private LinearLayout colonna() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -168,27 +235,35 @@ public class Principale extends Activity {
         orologio.removeCallbacks(riprova);
         if (pagina != null) pagina.stopLoading();
         LinearLayout c = colonna();
-        c.addView(testo("08/18/28", 30, TESTO, true));
-        c.addView(testo("SIMULAZIONE · la piattaforma del computer di casa, in diretta. Non dà ordini.", 14, GIALLO, false));
-        c.addView(testo("1. Sul computer apri dal menu «Desk · anche sul telefono».\n"
+        c.addView(testo("08/18/28", 32, TESTO, true));
+        c.addView(pastiglia());
+        c.addView(testo("La piattaforma del computer di casa, in diretta. Non dà ordini.", 15, TESTO2, false));
+        LinearLayout passi = carta();
+        passi.addView(testo("COME COLLEGARSI", 12, TESTO3, true));
+        passi.addView(testo("1. Sul computer apri dal menu «Desk · anche sul telefono».\n"
                 + "    Oppure, nel terminale: cd ~/v1/desk-trading && bun run piattaforma-telefono\n"
                 + "2. Il computer ti dice l'indirizzo da scrivere, per esempio 192.168.1.20\n"
                 + "3. Scrivilo qui sotto. Telefono e computer devono essere sulla stessa Wi-Fi.", 15, TESTO2, false));
+        c.addView(passi);
         final EditText campo = new EditText(this);
         campo.setText(prima);
         campo.setHint("192.168.1.20");
-        campo.setHintTextColor(0xff5b6478);
+        campo.setHintTextColor(TESTO3);
         campo.setTextColor(TESTO);
         campo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        campo.setTypeface(Typeface.MONOSPACE);
+        campo.setPadding(dp(16), dp(14), dp(16), dp(14));
+        campo.setBackground(forma(SUPERFICIE, 0x8000f0ff, 14));
         campo.setSingleLine(true);
         campo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         campo.setImeOptions(EditorInfo.IME_ACTION_GO);
         c.addView(campo);
-        if (problema != null) c.addView(testo(problema, 14, 0xfff0544a, false));
-        Button vai = new Button(this);
-        vai.setText("Collegati");
-        vai.setTextColor(0xffffffff);
-        vai.setBackgroundColor(VERDE);
+        if (problema != null) {
+            TextView t = testo(problema, 14, ROSSO, false);
+            t.setPadding(0, dp(10), 0, 0);
+            c.addView(t);
+        }
+        Button vai = tastoPieno("Collegati");
         final Runnable collega = new Runnable() {
             @Override
             public void run() {
@@ -227,17 +302,24 @@ public class Principale extends Activity {
         orologio.postDelayed(riprova, RIPROVA_MS);
         if (giaQui) return;
         LinearLayout c = colonna();
-        c.addView(testo("Non trovo la piattaforma", 24, TESTO, true));
-        c.addView(testo("Indirizzo: " + indirizzo + "\n(" + perche + ")", 14, TESTO2, false));
-        c.addView(testo("Controlla che:\n"
-                + "• il computer sia acceso e la piattaforma aperta con «Desk · anche sul telefono» (oppure, nel terminale: bun run piattaforma-telefono);\n"
+        c.addView(testo("08/18/28", 18, TESTO3, true));
+        c.addView(testo("Non trovo la piattaforma", 26, TESTO, true));
+        c.addView(pastiglia());
+        LinearLayout dove = carta();
+        dove.addView(testo("INDIRIZZO", 12, TESTO3, true));
+        TextView scritto = testo(indirizzo, 18, CIANO, false);
+        scritto.setTypeface(Typeface.MONOSPACE);
+        dove.addView(scritto);
+        dove.addView(testo("(" + perche + ")", 13, ROSSO, false));
+        c.addView(dove);
+        LinearLayout controlla = carta();
+        controlla.addView(testo("CONTROLLA CHE", 12, TESTO3, true));
+        controlla.addView(testo("• il computer sia acceso e la piattaforma aperta con «Desk · anche sul telefono» (oppure, nel terminale: bun run piattaforma-telefono);\n"
                 + "• il telefono sia sulla stessa Wi-Fi del computer;\n"
-                + "• l'indirizzo sia quello che il computer ti ha scritto.\n\n"
-                + "Riprovo da solo ogni 10 secondi.", 15, TESTO2, false));
-        Button ancora = new Button(this);
-        ancora.setText("Riprova adesso");
-        ancora.setTextColor(0xffffffff);
-        ancora.setBackgroundColor(VERDE);
+                + "• l'indirizzo sia quello che il computer ti ha scritto.", 15, TESTO2, false));
+        c.addView(controlla);
+        c.addView(testo("Riprovo da solo ogni 10 secondi.", 14, TESTO3, false));
+        Button ancora = tastoPieno("Riprova adesso");
         ancora.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -245,8 +327,7 @@ public class Principale extends Activity {
                 if (pagina != null) pagina.loadUrl(base() + "/");
             }
         });
-        Button cambia = new Button(this);
-        cambia.setText("Cambia indirizzo");
+        Button cambia = tastoVetro("Cambia indirizzo");
         cambia.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
