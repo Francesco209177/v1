@@ -14,4 +14,6 @@ Description: Desk - la piattaforma dei desk di trading (SIMULAZIONE)
  mondo: un programma a parte che li chiede alla fonte del desk e li scrive in
  un file su questo computer. Con "anche sul telefono" si vede anche dall'app
  Desk sul telefono, sulla stessa Wi-Fi di casa.
+ Il comando desk-piattaforma strategia-milano applica il profilo sperimentale
+ Slancio tramite metti.ts, fuori orario, con copia delle regole di prima.
  Serve il progetto desk-trading in ~/v1/desk-trading e bun.

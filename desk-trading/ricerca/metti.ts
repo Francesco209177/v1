@@ -8,6 +8,7 @@
 import { ambienteNasdaq } from "../src/nasdaq.ts";
 import { casaDesk, fileRegole } from "../src/percorsi.ts";
 import { metti, rimettiPrima } from "../src/strategia.ts";
+import { SLANCIO_SCELTA, SLANCIO_IDEA } from "../src/slancio.ts";
 import { INGRESSI, testoRegole, USCITE } from "./candidate.ts";
 
 // Il sito («Cambia strategia») usa le stesse funzioni: src/strategia.ts.
@@ -26,6 +27,11 @@ if (import.meta.main) {
       process.exit(0);
     }
     const [nome, codice, modo] = argomenti;
+    if (!desk && nome === SLANCIO_SCELTA.ingresso && codice === "S" && modo === "insieme") {
+      const { copia } = metti(file, casaDesk(), SLANCIO_SCELTA);
+      console.log(SLANCIO_IDEA + " Stop e obiettivo 1%, uscita a tempo 60 minuti. Regole e limiti precedenti salvati in " + copia);
+      process.exit(0);
+    }
     const ingresso = INGRESSI.find((i) => i.nome === nome);
     const uscita = USCITE.find((u) => u.codice === codice);
     if (!ingresso || !uscita || (modo !== "long" && modo !== "short" && modo !== "insieme")) {

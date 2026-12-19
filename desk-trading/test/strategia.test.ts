@@ -56,7 +56,7 @@ describe("La strategia: le voci del menu dello studio", () => {
     // la seconda nello stesso millesimo: due copie, in ordine
     metti(d.regole, d.casa, { ingresso: "rottura-60", uscita: "D", modo: "insieme" }, new Date(NY_SERA));
     expect(sceltaDi(readFileSync(d.regole, "utf8"))).toEqual({ ingresso: "rottura-60", uscita: "D", modo: "insieme" });
-    expect(readdirSync(cartellaCopie(d.casa))).toEqual(["2026-12-14T22-30-00-000Z.md", "2026-12-14T22-30-00-001Z.md"]);
+    expect(readdirSync(cartellaCopie(d.casa)).sort()).toEqual(["2026-12-14T22-30-00-000Z.md", "2026-12-14T22-30-00-001Z.md"]);
     // indietro: l'ultima copia, cioè le regole di prima
     rimettiPrima(d.regole, d.casa);
     expect(sceltaDi(readFileSync(d.regole, "utf8"))).toEqual({ ingresso: "segue-1.5-dopo-30", uscita: "A", modo: "short" });

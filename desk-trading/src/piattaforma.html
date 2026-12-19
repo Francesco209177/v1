@@ -1851,6 +1851,9 @@ function disegnaEsperimento(ds) {
   x.titolo.textContent = info.nome + (amb ? " · " + amb.nome : "");
   x.giornate.textContent = giornate.length ? giornate.length + (giornate.length === 1 ? " giornata di prova" : " giornate di prova") : "nessuna giornata ancora";
   const rg = vuota(x.regole);
+  if (info.regole.some(r => r.nome === "slancio-30-long" || r.nome === "slancio-30-short")) {
+    rg.append(el("div", { class: "regola" }, "SLANCIO MILANO · 09:31 · una selezione di 7 titoli (427,71 € ciascuno) per movimento assoluto della prima mezz’ora. Stop 1%, obiettivo 1%, uscita dopo 60 minuti. SIMULAZIONE."));
+  }
   if (info.erroreRegole) rg.append(el("div", { class: "regola" }, "Le regole non si leggono: " + info.erroreRegole));
   for (const r of info.regole) {
     const box = el("div", { class: "regola" }, el("div", { style: "display:flex;gap:8px;align-items:center;margin-bottom:4px" }, el("span", { class: "verso " + r.verso }, r.verso.toUpperCase()), el("b", {}, r.nome)));

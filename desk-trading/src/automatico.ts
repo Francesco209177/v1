@@ -15,6 +15,7 @@ import { giornoLocale, hhmm, istante, minutiLocali, oraLocale, OrologioSpostato 
 import { type Ambiente, ambienteDi, dirBarre, dirBarreOggi, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileSimulato } from "./percorsi.ts";
 import { chiuse, type FonteConStorico, type FontePrezzi, FonteSalvata } from "./prezzi.ts";
 import type { Regole } from "./regole.ts";
+import { usaSlancio } from "./slancio.ts";
 import { regoleOppureEsci } from "./replay.ts";
 import { leggiChiaveFonte, leggiSegreti } from "./segreti.ts";
 import { daTenereSveglio, Sveglio } from "./sveglio.ts";
@@ -511,14 +512,14 @@ if (import.meta.main) {
 
     let cervello: Cervello;
     let gestore: string;
-    if (!process.argv.includes("--senza-gestore") && (console.log("Controllo che Claude Code risponda (serve al parere del gestore)…"), await gestoreRisponde(motoreClaude()))) {
+    if (!usaSlancio(regole) && !process.argv.includes("--senza-gestore") && (console.log("Controllo che Claude Code risponda (serve al parere del gestore)…"), await gestoreRisponde(motoreClaude()))) {
       cervello = new Cervello(motoreClaude());
       gestore = "Claude, su questo computer: ogni segnale passa dal suo parere";
     } else {
       const finto = new MotoreFinto();
       finto.gestore = () => ({ decisione: "proponi", perche: "prova con le regole da sole, senza il parere del gestore", fiducia: "media" });
       cervello = new Cervello(finto.motore);
-      gestore = process.argv.includes("--senza-gestore") ? "nessuno, come hai chiesto: valgono le regole da sole" : "nessuno: Claude Code su questo computer non risponde, quindi valgono le regole da sole (ogni segnale diventa una proposta)";
+      gestore = usaSlancio(regole) ? "regole matematiche Slancio, come nello studio; approvazione simulata" : process.argv.includes("--senza-gestore") ? "nessuno, come hai chiesto: valgono le regole da sole" : "nessuno: Claude Code su questo computer non risponde, quindi valgono le regole da sole (ogni segnale diventa una proposta)";
     }
 
     const telegram = new Telegram(conEtichetta(trasportoVero(segreti.token), ETICHETTA_AUTOMATICA), segreti.chat, orologio);

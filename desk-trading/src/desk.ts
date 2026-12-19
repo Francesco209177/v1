@@ -14,6 +14,7 @@ import { type FontePrezzi, Prezzi, salvaBarre } from "./prezzi.ts";
 import { Registro, type RuoloEvento } from "./registro.ts";
 import type { Regole } from "./regole.ts";
 import { caricaStato, type Giro, giornataNuova, salvaStato, type StatoDesk } from "./stato.ts";
+import { SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
 import { esamina, type SegnaleIngresso, valeAdesso } from "./tecnico.ts";
 import { type Aggiornamento, type Tasto, TASTI_PROPOSTA, type Telegram, toccoDa } from "./telegram.ts";
 import { apre, type Barra, eShort, type Lato, latoIngresso, latoUscita, type Movimento, type Posizione, type Preparazione, type Verso, versoDi } from "./tipi.ts";
@@ -450,6 +451,8 @@ export class Desk {
     // Appena finito l'intervallo l'ultimo prezzo è per forza quello di prima: si aspetta qualche minuto, come all'apertura.
     const appenaRipresa = intervallo !== null && ora >= intervallo.a && ora - intervallo.a < TOLLERANZA_APERTURA_MIN;
 
+    const slancio = usaSlancio(regole);
+    const candidati: SegnaleIngresso[] = [];
     for (const titolo of daGuardare) {
       const pos = posizioni.find((x) => x.titolo === titolo) ?? null;
       const { barre, errore } = await this.prezzi.barre(titolo, adesso);
@@ -494,7 +497,19 @@ export class Desk {
         const vuoto = this.prezzi.incompleto(titolo, adesso);
         if (vuoto) {
           if (this.accendi(`incompleto:${titolo}`)) await this.allarme("giornata_incompleta", titolo, `Su ${titolo} ${vuoto}: oggi non propongo ingressi su questo titolo. Le posizioni aperte restano sorvegliate.`);
-        } else for (const s of esame.ingressi) await this.giroIngresso(s);
+        } else for (const s of esame.ingressi) {
+          if (slancio) candidati.push(s);
+          else await this.giroIngresso(s);
+        }
+      }
+    }
+    // La scelta va fatta su tutti i titoli, prima di preparare la prima proposta.
+    if (slancio && modo === "operativo" && dopoApertura === 31 && this.accendi("slancio:scelta")) {
+      this.salva(); // anche al riavvio: una sola selezione, niente rimpiazzi o nuovi ingressi
+      candidati.sort((a, b) => b.priorita! - a.priorita! || a.titolo.localeCompare(b.titolo));
+      for (const s of candidati.slice(0, Math.min(SLANCIO_POSTI, regole.limiti.posizioniAperte))) {
+        if (+this.adesso() - (s.minuto + MINUTO) > 3 * MINUTO) break;
+        await this.giroIngresso(s);
       }
     }
   }

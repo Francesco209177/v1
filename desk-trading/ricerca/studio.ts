@@ -23,6 +23,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { valoreDi } from "../src/controllore.ts";
+import { movimentoSlancio, regolaSlancio, SLANCIO_POSTI } from "../src/slancio.ts";
 import { leggiEspressione, type Nodo, usaPosizione, Valutatore } from "../src/espressioni.ts";
 import { ambienteNasdaq } from "../src/nasdaq.ts";
 import { giornoLocale, minutiLocali } from "../src/orologio.ts";
@@ -76,6 +77,8 @@ export interface Segnali {
   titolo: number[];
   giorno: number[];
   minutiDaApertura: number[];
+  priorita?: number[];
+  sigla?: string[];
   /** La riga del segnale «madre». Di solito è la riga stessa; quando dopo quel minuto mancano dei prezzi, il desk
    *  rivede lo stesso segnale ai giri dopo, e qui ci sono righe in più (una per giro) che puntano alla prima. */
   madre: number[];
@@ -192,14 +195,18 @@ export function studiaTitolo(q: Quadro, nTitolo: number, grezze: Barra[], gruppi
       for (let i = primo; i <= ultimo; i++) {
         const tickOra = ora[i]! + 1;
         if (tickOra < apertura || tickOra >= chiusura) continue;
-        if (!(v.vero(gr.ingresso, i) && !v.vero(gr.ingresso, i - 1))) continue;
+        const slancio = regolaSlancio(gr.nome);
+        const variazione = slancio ? movimentoSlancio(finestra, i, q.regole.orari) : null;
+        if (slancio) {
+          if (variazione === null || (short ? variazione > -0.005 + 1e-12 : variazione < 0.005 - 1e-12)) continue;
+        } else if (!(v.vero(gr.ingresso, i) && !v.vero(gr.ingresso, i - 1))) continue;
         const b = finestra[i]!;
         const prezzo = b.c;
         const s = gr.segnali;
         const madre = s.tick.length;
         // Se dopo questo minuto ne mancano, il desk rivede lo stesso segnale ai giri dopo, finché il prezzo non è
         // troppo vecchio: lo prende al primo giro in cui il titolo non è più in posizione.
-        const giriInPiu = Math.min((poi[da + i]! - b.t) / MINUTO - 1, FERMA_DOPO_MS / MINUTO);
+        const giriInPiu = slancio ? 0 : Math.min((poi[da + i]! - b.t) / MINUTO - 1, FERMA_DOPO_MS / MINUTO);
         for (let ritardo = 0; ritardo <= giriInPiu && tickOra + ritardo < chiusura; ritardo++) {
           const tick = b.t + MINUTO + ritardo * MINUTO;
           const dalle = tick + RITARDO_TOCCO;
@@ -208,6 +215,10 @@ export function studiaTitolo(q: Quadro, nTitolo: number, grezze: Barra[], gruppi
           s.giorno.push(nGiorno);
           s.minutiDaApertura.push(tickOra + ritardo - apertura);
           s.madre.push(madre);
+          if (slancio) {
+            (s.priorita ??= []).push(Math.abs(variazione!));
+            (s.sigla ??= []).push(q.regole.titoli[nTitolo]!);
+          }
 
           const livelli = gr.uscite.map((u) => {
             const stop = numero(u.stop, i, prezzo);
@@ -319,7 +330,9 @@ export function inOrdine(gruppi: Gruppo[]): Ordine {
   return ordine.sort((x, y) => {
     const sx = gruppi[x.p]!.segnali;
     const sy = gruppi[y.p]!.segnali;
-    return sx.tick[x.i]! - sy.tick[y.i]! || sx.titolo[x.i]! - sy.titolo[y.i]! || x.p - y.p;
+    return sx.tick[x.i]! - sy.tick[y.i]! ||
+      (sx.priorita && sy.priorita ? sy.priorita[y.i]! - sx.priorita[x.i]! || sx.sigla![x.i]!.localeCompare(sy.sigla![y.i]!) : 0) ||
+      sx.titolo[x.i]! - sy.titolo[y.i]! || x.p - y.p;
   });
 }
 
@@ -369,6 +382,7 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
   let vinte = 0;
   let visti = 0;
   let minutiDentro = 0;
+  const sceltiSlancio = new Map<number, number>();
   for (const { p, i } of ordine) {
     if (p === 0 ? !conta0 : p === 1 ? !conta1 : !quali.includes(p)) continue;
     const gruppo = gruppi[p]!;
@@ -376,6 +390,12 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
     const e = s.esito[uscita]!;
     const tick = s.tick[i]!;
     const titolo = s.titolo[i]!;
+    if (regolaSlancio(gruppo.nome)) {
+      const giorno = s.giorno[i]!;
+      const scelti = sceltiSlancio.get(giorno) ?? 0;
+      if (scelti >= Math.min(SLANCIO_POSTI, massimo)) continue;
+      sceltiSlancio.set(giorno, scelti + 1);
+    }
     let n = 0;
     let giaDentro = false;
     for (let k = 0; k < libera.length; k++) {
