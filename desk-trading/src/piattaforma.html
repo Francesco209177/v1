@@ -782,7 +782,56 @@ canvas.giorni-storico { display: block; width: 100%; height: 270px; }
 #vistaMondo .indici-mondo { margin-top: 20px; }
 .isp-ore { gap: 10px; }
 .isp-ore span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
-.desk { scroll-margin-top: 80px; }
+.desk { scroll-margin-top: 80px; container: desk / inline-size; }
+
+/* ───────────── M e N: un desk solo. L'altro sparisce (lo nasconde una regola scritta dallo script) e questo si allarga */
+.terminale[data-lato="sinistra"] { grid-template-columns: minmax(0, 1fr) 272px; }
+.terminale[data-lato="destra"] { grid-template-columns: 272px minmax(0, 1fr); }
+body[data-solo] .esperimenti { grid-template-columns: minmax(0, 1fr); }
+body[data-solo] .tela canvas.candele { height: clamp(320px, 50vh, 600px); }
+.spina { view-transition-name: spina-terminale; }
+.barra .titolo-vista { view-transition-name: vt-titolo; }
+.barra > .sim { view-transition-name: vt-sim; }
+.solo-chip { view-transition-name: vt-solo; }
+.binario .ic.m[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--milano) 24%, transparent); border-color: var(--milano); box-shadow: 0 0 22px -4px var(--milano), inset 0 0 12px -6px var(--milano); }
+.binario .ic.n[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--nasdaq) 24%, transparent); border-color: var(--nasdaq); box-shadow: 0 0 22px -4px var(--nasdaq), inset 0 0 12px -6px var(--nasdaq); }
+.binario .ic.m[aria-pressed="true"]::after, .binario .ic.n[aria-pressed="true"]::after { content: ""; position: absolute; right: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.binario .ic.m[aria-pressed="true"]::after { background: var(--milano); box-shadow: 0 0 8px var(--milano); }
+.binario .ic.n[aria-pressed="true"]::after { background: var(--nasdaq); box-shadow: 0 0 8px var(--nasdaq); }
+body[data-solo="milano"] .binario .ic.n, body[data-solo="nasdaq"] .binario .ic.m { opacity: 0.45; }
+body[data-solo="milano"] .binario .ic.n:hover, body[data-solo="nasdaq"] .binario .ic.m:hover { opacity: 1; }
+.solo-chip { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 5px 10px 5px 11px; border-radius: 999px; white-space: nowrap; cursor: pointer;
+  color: var(--colore); border: 1px solid var(--colore); background: color-mix(in srgb, var(--colore) 13%, transparent); box-shadow: 0 0 18px -8px var(--colore); }
+.solo-chip[hidden] { display: none; }
+.solo-chip span { color: var(--testo2); font-weight: 700; }
+.solo-chip i { font-style: normal; font-size: 11px; opacity: 0.7; margin-left: 2px; }
+.solo-chip:hover { background: color-mix(in srgb, var(--colore) 24%, transparent); }
+.solo-chip:hover i { opacity: 1; }
+.solo-chip:focus-visible { outline: 2px solid var(--colore); outline-offset: 2px; }
+@keyframes soloViaDestra { to { opacity: 0; transform: translateX(80px) scale(0.96); filter: blur(6px); } }
+@keyframes soloViaSinistra { to { opacity: 0; transform: translateX(-80px) scale(0.96); filter: blur(6px); } }
+@keyframes soloDaDestra { from { opacity: 0; transform: translateX(80px) scale(0.96); filter: blur(6px); } }
+@keyframes soloDaSinistra { from { opacity: 0; transform: translateX(-80px) scale(0.96); filter: blur(6px); } }
+@keyframes entraSolo { from { opacity: 0.35; transform: scale(0.985); } }
+@keyframes vtVia { to { opacity: 0; } }
+@keyframes vtDentro { from { opacity: 0; } }
+@keyframes vtChip { from { opacity: 0; transform: translateX(-14px) scale(0.9); } }
+::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.32s; }
+::view-transition-group(desk-milano), ::view-transition-group(desk-nasdaq), ::view-transition-group(lab-milano), ::view-transition-group(lab-nasdaq) { overflow: clip; border-radius: 18px; }
+::view-transition-old(desk-milano), ::view-transition-new(desk-milano), ::view-transition-old(desk-nasdaq), ::view-transition-new(desk-nasdaq),
+::view-transition-old(lab-milano), ::view-transition-new(lab-milano), ::view-transition-old(lab-nasdaq), ::view-transition-new(lab-nasdaq) { height: 100%; width: 100%; object-fit: none; object-position: left top; }
+/* il desk che resta: il nuovo entra sopra il vecchio, poi il vecchio se ne va sotto (niente doppia immagine a metà) */
+::view-transition-new(desk-milano), ::view-transition-new(desk-nasdaq), ::view-transition-new(lab-milano), ::view-transition-new(lab-nasdaq) { animation: vtDentro 0.26s ease-out both; }
+::view-transition-old(desk-milano), ::view-transition-old(desk-nasdaq), ::view-transition-old(lab-milano), ::view-transition-old(lab-nasdaq) { animation: vtVia 0.2s 0.1s ease-in both; }
+::view-transition-old(vt-titolo), ::view-transition-new(vt-titolo) { height: 100%; width: auto; object-fit: none; object-position: left top; }
+::view-transition-new(vt-solo):only-child { animation: vtChip 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+::view-transition-old(vt-solo):only-child { animation: vtVia 0.2s ease-in both; }
+::view-transition-old(desk-nasdaq):only-child, ::view-transition-old(lab-nasdaq):only-child { animation: soloViaDestra 0.36s cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(desk-nasdaq):only-child, ::view-transition-new(lab-nasdaq):only-child { animation: soloDaDestra 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+::view-transition-old(desk-milano):only-child, ::view-transition-old(lab-milano):only-child { animation: soloViaSinistra 0.36s cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(desk-milano):only-child, ::view-transition-new(lab-milano):only-child { animation: soloDaSinistra 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.entra-solo { animation: entraSolo 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (max-width: 1720px) {
   .tre { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .tre > .carta:last-child { grid-column: 1 / -1; }
@@ -797,6 +846,7 @@ canvas.giorni-storico { display: block; width: 100%; height: 270px; }
 }
 @media (max-width: 1280px) {
   .terminale { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .terminale[data-lato] { grid-template-columns: minmax(0, 1fr); }
   .terminale > .spina { order: -1; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; position: static; }
   .topo, .storico-griglia, .eroe, .esperimenti { grid-template-columns: minmax(0, 1fr); }
   .collegamento span { display: none; }
@@ -828,6 +878,12 @@ canvas.giorni-storico { display: block; width: 100%; height: 270px; }
   .mini4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
+  .solo-chip { padding: 4px 8px; letter-spacing: 0.08em; gap: 4px; }
+  .solo-chip span { display: none; }
+  body[data-solo] .barra { gap: 8px; padding-right: 12px; }
+  .barra-destra { flex-shrink: 0; }
+  .titolo-vista h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body[data-solo] .barra > .sim { padding: 5px 8px; letter-spacing: 0.1em; }
   .tessere { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .tessera { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; grid-template-areas: "nome valore linea" "riga var linea" "quando quando quando"; align-items: center; gap: 1px 10px; padding: 8px 10px 8px 13px; }
   .tessera .nome { grid-area: nome; }
@@ -838,9 +894,18 @@ canvas.giorni-storico { display: block; width: 100%; height: 270px; }
   .tessera svg { grid-area: linea; margin: 0; }
   .tessera .quando { grid-area: quando; margin-top: 2px; }
 }
+/* il desk solo è largo: dentro torna la disposizione larga anche quando lo schermo è stretto */
+@container desk (min-width: 1000px) {
+  .tre { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.92fr) minmax(0, 1.18fr); }
+  .tre > .carta:last-child { grid-column: auto; }
+  .striscia { grid-template-columns: minmax(0, 1fr) repeat(6, max-content); }
+  .striscia > div:first-child { grid-column: auto; }
+  .dettagli { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) {
   .orbita i, .collegamento i, .vista > * { animation: none; }
-  ol.ordini li.nuovo, ol.flusso li.nuovo, .lampo, ul.titoli-lista li.lampo-su .pc, ul.titoli-lista li.lampo-giu .pc, .adesso.vivo i.luce, .stato-lato.vivo i, .desk.lampeggia { animation: none; }
+  ol.ordini li.nuovo, ol.flusso li.nuovo, .lampo, ul.titoli-lista li.lampo-su .pc, ul.titoli-lista li.lampo-giu .pc, .adesso.vivo i.luce, .stato-lato.vivo i, .desk.lampeggia, .entra-solo, .solo-chip { animation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   .nastro { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .nastro .scorre { animation: none; }
   .borse li.aperta i, ul.borse-mini li.aperta i, .tessera .stato.aperta i, .topo-archi .scia { animation: none; }
@@ -852,8 +917,8 @@ canvas.giorni-storico { display: block; width: 100%; height: 270px; }
 <nav class="binario" aria-label="Le schermate della piattaforma">
   <div class="logo" title="Desk · orbital command center"><div class="orbita" aria-hidden="true"><i></i><i></i></div></div>
   <button type="button" class="ic" data-vai="terminale" title="Terminale (T): Milano e Nasdaq affiancati" aria-label="Terminale"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
-  <button type="button" class="ic m" data-desk="milano" title="Milano: la sua metà del terminale, il suo nodo nella topologia, le sue operazioni nello storico" aria-label="Milano">M</button>
-  <button type="button" class="ic n" data-desk="nasdaq" title="Nasdaq: la sua metà del terminale, il suo nodo nella topologia, le sue operazioni nello storico" aria-label="Nasdaq">N</button>
+  <button type="button" class="ic m" data-desk="milano" title="Solo Milano (M): il Nasdaq sparisce da tutte le schermate. Di nuovo M per rivederli insieme" aria-label="Solo Milano" aria-pressed="false">M</button>
+  <button type="button" class="ic n" data-desk="nasdaq" title="Solo Nasdaq (N): Milano sparisce da tutte le schermate. Di nuovo N per rivederli insieme" aria-label="Solo Nasdaq" aria-pressed="false">N</button>
   <i class="sep" aria-hidden="true"></i>
   <button type="button" class="ic" data-vai="topologia" title="Topologia (G): borse → desk → regole → esiti, in diretta" aria-label="Topologia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8 15.7 7.2M8.3 13.2l7.4 3.6"/></svg></button>
   <button type="button" class="ic" data-vai="storico" title="Storico (S): tutte le operazioni chiuse, prese dal registro" aria-label="Storico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v3.8h3.8"/><path d="M12 8v4.3l2.8 1.8"/></svg></button>
@@ -869,9 +934,10 @@ canvas.giorni-storico { display: block; width: 100%; height: 270px; }
 <header class="barra">
   <div class="titolo-vista"><h1 id="titoloVista">Terminale</h1><small id="sottoVista">Milano e Nasdaq affiancati</small></div>
   <span class="sim" title="Niente è vero: portafogli simulati, nessun broker, nessun soldo">SIMULAZIONE</span>
+  <button type="button" class="solo-chip" id="soloChip" hidden title="Torna a Milano e Nasdaq insieme (Esc)"><span>solo</span> <b id="soloNome"></b> <i aria-hidden="true">✕</i></button>
   <div class="barra-destra">
     <div class="ore-barra" id="oreBarra" aria-label="Le ore delle due borse"><span><small>Milano</small><b class="milano" data-fuso="Europe/Rome">--:--:--</b></span><i></i><span><small>NY</small><b class="ny" data-fuso="America/New_York">--:--:--</b></span></div>
-    <span class="scorciatoie" title="Le scorciatoie da tastiera">T terminale · G grafo · S storico · L lab · W mondo</span>
+    <span class="scorciatoie" title="Le scorciatoie da tastiera">T terminale · G grafo · S storico · L lab · W mondo · M/N un desk solo</span>
     <div class="collegamento" id="collegamento" role="status"><i></i><span>mi collego ai desk…</span></div>
   </div>
 </header>
@@ -977,8 +1043,8 @@ canvas.giorni-storico { display: block; width: 100%; height: 270px; }
           </div>
           <div class="scena-sotto" id="scenaSotto">
             <div class="scena-legenda">
-              <span><i class="chip" style="background:var(--milano)"></i>Milano</span>
-              <span><i class="chip" style="background:var(--nasdaq)"></i>Nasdaq</span>
+              <span data-solo="milano"><i class="chip" style="background:var(--milano)"></i>Milano</span>
+              <span data-solo="nasdaq"><i class="chip" style="background:var(--nasdaq)"></i>Nasdaq</span>
               <span><i class="chip" style="background:var(--su)"></i>operazione in guadagno</span>
               <span><i class="chip" style="background:var(--giu)"></i>operazione in perdita</span>
             </div>
@@ -1236,7 +1302,7 @@ function conti(ds) {
 /** Una metà del terminale: la striscia dei numeri, il grafico, e sotto titoli, posizioni, ordini e il resto. */
 function costruisciDesk(ds) {
   const info = ds.info;
-  const sezione = el("section", { class: "desk", style: "--colore:var(--" + info.id + ")", "data-desk": info.id, "aria-label": info.nome });
+  const sezione = el("section", { class: "desk", style: "--colore:var(--" + info.id + ");view-transition-name:desk-" + info.id, "data-desk": info.id, "data-solo": info.id, "aria-label": info.nome });
   const cella = (nome, k, valuta) => el("div", {}, el("small", { class: "k" }, nome), el("b", { class: "v", "data-r": k, "data-valuta": valuta || null }, "–"));
   const striscia = el("div", { class: "carta vetro striscia", "data-r": "striscia" },
     el("div", {},
@@ -1334,7 +1400,7 @@ function inserisciDesk(ds, sezione) {
 
 function costruisciEsperimento(ds) {
   const info = ds.info;
-  const c = el("div", { class: "carta esperimento vetro", style: "--colore:var(--" + info.id + ")" });
+  const c = el("div", { class: "carta esperimento vetro", style: "--colore:var(--" + info.id + ");view-transition-name:lab-" + info.id, "data-solo": info.id });
   c.append(
     el("div", { class: "testa" }, el("i", { class: "punto" }), el("h3", { "data-x": "titolo" }, info.nome), el("span", { class: "pill", "data-x": "giornate" }, "")),
     el("div", { class: "profilo", "data-x": "profilo" }),
@@ -1547,6 +1613,7 @@ function disegnaOhlc(ds) {
 function disegnaDesk(ds) {
   // le altre schermate leggono gli stessi numeri: il terminale si ridisegna quando si torna a guardarlo
   if (VISTA !== "terminale") { ridisegnaViste(); return; }
+  if (SOLO && SOLO !== ds.id) return;
   const r = ds.el, D = ds.D, info = ds.info;
   disegnaTesta(ds);
   const cc = conti(ds);
@@ -1811,9 +1878,9 @@ function disegnaNastro() {
       for (const v of indici) voci.push(el("span", { class: "voce", "data-k": "mondo|" + v.codice }, el("i", { style: "background:var(--testo3)" }), v.nome, el("b", {}, ""), el("em", {}, "")));
     }
     for (const ds of gruppi) {
-      voci.push(el("span", { class: "gruppo", style: "color:var(--" + ds.id + ")" }, ds.info.nome.toUpperCase()));
+      voci.push(el("span", { class: "gruppo", style: "color:var(--" + ds.id + ")", "data-solo": ds.id }, ds.info.nome.toUpperCase()));
       for (const q of [...ds.quot.quotazioni].sort((a, b) => a.titolo.localeCompare(b.titolo)))
-        voci.push(el("span", { class: "voce", "data-k": ds.id + "|" + q.titolo }, el("i", { style: "background:var(--" + ds.id + ")" }), q.titolo, el("b", {}, ""), el("em", {}, "")));
+        voci.push(el("span", { class: "voce", "data-k": ds.id + "|" + q.titolo, "data-solo": ds.id }, el("i", { style: "background:var(--" + ds.id + ")" }), q.titolo, el("b", {}, ""), el("em", {}, "")));
     }
     // due copie in fila: scorrendo di metà si torna al punto di partenza senza salti
     scorre.replaceChildren(...voci, ...voci.map((x) => x.cloneNode(true)));
@@ -2677,7 +2744,7 @@ for (let i = 0; i < 70; i++) SCENA.particelle.push({ x: Math.random() * 4 - 2, y
 function datiScena() {
   const corsie = [];
   let scala = 5;
-  const lista = [...S.desk.values()];
+  const lista = [...S.desk.values()].filter((ds) => !SOLO || ds.id === SOLO);
   lista.forEach((ds, k) => {
     const info = ds.info;
     const da = minutiDi(info.seduta && info.seduta.da), a = minutiDi(info.seduta && info.seduta.a);
@@ -3180,7 +3247,7 @@ function disegnaSedute() {
       }
     }
     s.append(svg("line", { x1: oraMia, x2: oraMia, y1: 0, y2: 26, stroke: COL.testo, "stroke-width": "1.5", "vector-effect": "non-scaling-stroke", style: "filter:drop-shadow(0 0 4px " + COL.testo + ")" }));
-    return el("div", { class: "seduta", style: "--colore:var(--" + info.id + ")" },
+    return el("div", { class: "seduta", style: "--colore:var(--" + info.id + ")", "data-solo": info.id },
       el("div", { class: "chi" }, el("i", { class: "punto" }), info.nome), s,
       el("div", { class: "stato" + (aperta ? " aperta" : ""), title: testoMercato(info) }, info.mercato ? (aperta ? "aperta · " : "chiusa · ") + info.mercato.perche : ""));
   });
@@ -3227,6 +3294,7 @@ const VISTE = {
 };
 const ID_VISTA = { terminale: "vistaTerminale", topologia: "vistaTopologia", storico: "vistaStorico", lab: "vistaLab", mondo: "vistaMondo" };
 const TASTI_VISTA = { t: "terminale", g: "topologia", s: "storico", l: "lab", w: "mondo" };
+const TASTI_DESK = { m: "milano", n: "nasdaq" };
 
 /** Una schermata alla volta: le tele nascoste non hanno misura, e si ridisegnano appena si vedono. */
 function mostraVista(v) {
@@ -3236,7 +3304,7 @@ function mostraVista(v) {
   for (const [k, id] of Object.entries(ID_VISTA)) $(id).hidden = k !== v;
   for (const b of document.querySelectorAll(".binario [data-vai]")) { if (b.dataset.vai === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
   $("titoloVista").textContent = VISTE[v][0];
-  $("sottoVista").textContent = VISTE[v][1];
+  scriviSottotitolo();
   document.body.className = "vista-" + v;
   try { localStorage.setItem("desk-vista", v); } catch {}
   try { if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v); } catch {}
@@ -3248,14 +3316,80 @@ function mostraVista(v) {
   else if (v === "storico") { disegnaStorico(); if (Date.now() - ST.ultima > 5000) caricaStorico(); }
 }
 
-/** M e N nel binario: nel terminale portano alla metà di quel desk, nella topologia lo scelgono, nello storico filtrano. */
+// ───────────────────────────── M e N: un desk solo
+
+/** null: tutti e due i desk. Altrimenti l'id del desk che resta: l'altro sparisce da tutte le schermate. */
+let SOLO = null;
+const stileSolo = document.createElement("style");
+document.head.append(stileSolo);
+
+/** M e N nel binario (e sulla tastiera): resta solo quel desk; di nuovo la stessa lettera, e tornano tutti e due. */
 function scegliDesk(id) {
   if (!S.desk.has(id)) return;
-  if (VISTA === "topologia") { TOPO.scelto = id; TOPO.chiuso = false; disegnaTopo(true); return; }
-  if (VISTA === "storico") { ST.desk = id; ST.titolo = null; disegnaStorico(); return; }
-  if (VISTA !== "terminale") mostraVista("terminale");
+  cambiaSolo(SOLO === id ? null : id);
+}
+
+/** Cambia desk solo, con una transizione: l'altro desk esce di lato e quello che resta si allarga. */
+function cambiaSolo(nuovo) {
+  if (nuovo === SOLO) return;
+  const fai = () => { SOLO = nuovo; applicaSolo(); ridisegnaPerSolo(); };
+  if (!FERMO && document.startViewTransition && document.visibilityState === "visible") {
+    try { document.startViewTransition(fai); return; } catch { /* senza transizione, qui sotto */ }
+  }
+  fai();
+  if (FERMO) return;
+  // i browser senza transizioni: quello che resta entra con una piccola animazione
+  for (const x of document.querySelectorAll(".vista:not([hidden]) [data-solo]")) {
+    if (getComputedStyle(x).display === "none") continue;
+    x.classList.remove("entra-solo"); void x.offsetWidth; x.classList.add("entra-solo");
+  }
+}
+
+/** Lo stato nella pagina: chi si nasconde, i tasti accesi, la pastiglia in alto, il filtro dello storico. */
+function applicaSolo() {
+  if (SOLO && !/^[a-z0-9-]+$/.test(SOLO)) SOLO = null;
+  try { if (SOLO) localStorage.setItem("desk-solo", SOLO); else localStorage.removeItem("desk-solo"); } catch {}
+  stileSolo.textContent = SOLO ? '[data-solo]:not([data-solo="' + SOLO + '"]) { display: none !important; }' : "";
+  if (SOLO) document.body.dataset.solo = SOLO; else delete document.body.dataset.solo;
+  for (const b of document.querySelectorAll(".binario [data-desk]")) b.setAttribute("aria-pressed", String(b.dataset.desk === SOLO));
+  const ds = SOLO ? S.desk.get(SOLO) : null;
+  $("soloChip").hidden = !SOLO;
+  $("soloChip").style.setProperty("--colore", SOLO ? "var(--" + SOLO + ")" : "var(--testo2)");
+  $("soloNome").textContent = ds ? ds.info.nome : SOLO || "";
+  ST.desk = SOLO || "tutti";
+  if (ST.titolo && SOLO && !ST.titolo.startsWith(SOLO + "|")) ST.titolo = null;
+  if (SOLO) { TOPO.scelto = SOLO; TOPO.chiuso = false; }
+  latoSolo();
+  scriviSottotitolo();
+}
+
+/** Nel terminale il desk che resta prende anche il posto dell'altro; il mezzo (ore, mondo, sedute) va dalla parte libera. */
+function latoSolo() {
+  const t = $("vistaTerminale");
+  const sez = SOLO ? t.querySelector('section.desk[data-solo="' + SOLO + '"]') : null;
+  if (!sez) { delete t.dataset.lato; return; }
+  t.dataset.lato = sez.compareDocumentPosition($("spina")) & Node.DOCUMENT_POSITION_FOLLOWING ? "sinistra" : "destra";
+}
+
+function scriviSottotitolo() {
+  const ds = SOLO ? S.desk.get(SOLO) : null;
+  const nome = ds ? ds.info.nome : SOLO || "";
+  $("sottoVista").textContent = !SOLO ? VISTE[VISTA][1] : VISTA === "terminale" ? "Solo " + nome + " · tutto simulato" : VISTE[VISTA][1] + " · solo " + nome;
+}
+
+/** Dopo il cambio la schermata accesa si ridisegna con le misure nuove: dentro la transizione, così la foto «dopo» è già giusta. */
+function ridisegnaPerSolo() {
+  if (VISTA === "terminale") { for (const ds of S.desk.values()) if (ds.D && (!SOLO || ds.id === SOLO)) disegnaDesk(ds); disegnaSpina(true); }
+  else if (VISTA === "lab") for (const ds of S.desk.values()) disegnaEsperimento(ds);
+  else if (VISTA === "topologia") disegnaTopo(true);
+  else if (VISTA === "storico") disegnaStorico();
+  else if (VISTA === "mondo") disegnaSedute();
+}
+
+/** Porta alla metà di un desk nel terminale e la fa lampeggiare un attimo. */
+function richiamaDesk(id) {
   const ds = S.desk.get(id);
-  if (!ds.el) return;
+  if (!ds || !ds.el) return;
   const sez = ds.el.striscia.closest(".desk");
   sez.scrollIntoView({ behavior: FERMO ? "auto" : "smooth", block: "start" });
   sez.classList.remove("lampeggia");
@@ -3268,8 +3402,9 @@ function vaiAlTitolo(id, titolo) {
   const ds = S.desk.get(id);
   if (!ds || !ds.guarda) return;
   mostraVista("terminale");
+  if (SOLO && SOLO !== id) { SOLO = id; applicaSolo(); ridisegnaPerSolo(); }
   ds.guarda(titolo);
-  scegliDesk(id);
+  richiamaDesk(id);
 }
 
 let ridisegnoViste = 0;
@@ -3280,6 +3415,9 @@ function ridisegnaViste() {
 }
 
 function dopoPanoramica() {
+  // un desk «solo» che non c'è (più) sul PC: si torna a vederli tutti
+  if (SOLO && S.desk.size && !S.desk.has(SOLO)) { SOLO = null; applicaSolo(); ridisegnaPerSolo(); }
+  else applicaSolo();
   if (VISTA === "terminale") disegnaSpina(true);
   ridisegnaViste();
   if (VISTA === "storico") disegnaGiorniStorico();
@@ -3292,6 +3430,7 @@ function seduteMie() {
   const adesso = Date.now(), mio = minutiIn(adesso, MIO_FUSO);
   const lista = [];
   for (const ds of S.desk.values()) {
+    if (SOLO && ds.id !== SOLO) continue;
     const info = ds.info, fuso = info.fuso || ds.fuso;
     const da0 = minutiDi((info.seduta && info.seduta.da) || (info.orari && info.orari.apertura));
     const a0 = minutiDi((info.seduta && info.seduta.a) || (info.orari && info.orari.chiusura));
@@ -3612,10 +3751,10 @@ function disegnaIspettore() {
 /** Ricostruisce la topologia solo se si vede e se qualcosa è cambiato. */
 function disegnaTopo(forza) {
   if (VISTA !== "topologia") return;
-  const lista = [...S.desk.values()];
+  const lista = [...S.desk.values()].filter((ds) => !SOLO || ds.id === SOLO);
   if (!lista.length) return;
-  if (!TOPO.scelto || !S.desk.has(TOPO.scelto)) TOPO.scelto = lista[0].id;
-  const firma = [Math.floor(Date.now() / MIN), TOPO.scelto, TOPO.chiuso, document.documentElement.dataset.tema || "", ...lista.map((ds) =>
+  if (!TOPO.scelto || !lista.some((ds) => ds.id === TOPO.scelto)) TOPO.scelto = lista[0].id;
+  const firma = [Math.floor(Date.now() / MIN), SOLO, TOPO.scelto, TOPO.chiuso, document.documentElement.dataset.tema || "", ...lista.map((ds) =>
     [ds.id, ds.giorno, ds.totale, ds.D ? Math.round(conti(ds).oggi * 100) : "-", ds.info.mercato && ds.info.mercato.aperto, JSON.stringify(ds.info.chiusura || {}), S.indici ? S.indici.aggiornato : ""].join(":"))].join("|");
   if (!forza && firma === TOPO.firma) return;
   TOPO.firma = firma;
@@ -3941,6 +4080,7 @@ function agganciaStorico() {
     const b = e.target.closest && e.target.closest("button[data-v]");
     if (!b) return;
     const k = s.dataset.filtro;
+    if (k === "desk") { cambiaSolo(b.dataset.v === "tutti" ? null : b.dataset.v); return; }
     ST[k] = k === "giorni" ? Number(b.dataset.v) : b.dataset.v;
     if (k === "giorni") caricaStorico();
     disegnaStorico();
@@ -4015,7 +4155,10 @@ function agganciaTastiera() {
     const t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     const v = TASTI_VISTA[e.key.toLowerCase()];
-    if (v) { mostraVista(v); e.preventDefault(); }
+    if (v) { mostraVista(v); e.preventDefault(); return; }
+    const d = TASTI_DESK[e.key.toLowerCase()];
+    if (d) { scegliDesk(d); e.preventDefault(); return; }
+    if (e.key === "Escape" && SOLO) { cambiaSolo(null); e.preventDefault(); }
   });
 }
 
@@ -4024,6 +4167,9 @@ async function avvia() {
   $("tema").addEventListener("click", () => applicaTema(document.documentElement.dataset.tema === "chiaro" ? "scuro" : "chiaro"));
   for (const b of document.querySelectorAll(".binario [data-vai]")) b.addEventListener("click", () => mostraVista(b.dataset.vai));
   for (const b of document.querySelectorAll(".binario [data-desk]")) b.addEventListener("click", () => scegliDesk(b.dataset.desk));
+  $("soloChip").addEventListener("click", () => cambiaSolo(null));
+  try { SOLO = localStorage.getItem("desk-solo") || null; } catch {}
+  applicaSolo();
   agganciaTastiera();
   agganciaTopo();
   agganciaStorico();
