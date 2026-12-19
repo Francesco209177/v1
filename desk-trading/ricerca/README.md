@@ -185,3 +185,23 @@ titoli americani (per quelli di Milano la fonte risponde «simbolo non trovato»
 `~/.desk-trading-nasdaq/notizie/`: la prima volta ci vuole qualche minuto, poi si chiedono solo gli ultimi giorni. Per
 avere tre mesi di minuti del Nasdaq: `bun run nasdaq scarica`. L'email parte all'indirizzo dell'email del sito
 (`bun run sito email` la prepara).
+
+## Profilo sperimentale Slancio Milano
+
+```sh
+bun ricerca/metti.ts slancio-30 S insieme
+```
+
+Solo su Milano con capitale 3000 e orari 09:00–17:15, fuori orario. Una sola selezione alle 09:31:
+dalle barre chiuse dei primi 30 minuti (almeno 24, comprese la prima e l'ultima), segue il movimento
+di almeno ±0,5% rispetto all'apertura. Ordina per movimento assoluto, poi per sigla; considera i primi 7,
+senza sostituire i titoli rifiutati. Massimo 7 ingressi e 7 posizioni; 427,71 € per posizione, riserva
+per i costi della ricerca, stop e obiettivo 1%, uscita a 60 minuti e chiusura di fine giornata.
+Il comando salva l'intero file precedente, inclusi i limiti. Per ripristinarlo, scegliere la copia salvata sul sito.
+
+La prova automatica Slancio usa il gestore finto favorevole come nello studio; il controllore e il tocco simulato
+restano obbligatori. Nel desk con conferme vere rimane il gestore. Prezzi fermi, sospetti e dati incompleti
+restano soggetti ai controlli del desk. Il prezzo di proposta è l'ultima chiusura nota alle 09:31, mentre
+la ricerca iniziale usava l'apertura del minuto 31 e livelli di uscita simulati: i risultati possono differire.
+La prova automatica continua a registrare senza commissioni; i report stimano i costi come prima.
+Il profilo è disponibile anche come scelta dedicata dal sito, mentre la griglia delle 1428 combinazioni resta invariata.

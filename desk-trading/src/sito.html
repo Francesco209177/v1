@@ -770,7 +770,7 @@ function navigatore(d, mostrato) {
 /** La strategia di adesso in parole, e il cambio che aspetta la fine della giornata. */
 function inParole(s) {
   const m = S.e.menu || { ingressi: [], uscite: [] };
-  const i = m.ingressi.find((x) => x.nome === s.ingresso);
+  const i = m.slancio && m.slancio.ingresso === s.ingresso ? m.slancio : m.ingressi.find((x) => x.nome === s.ingresso);
   const u = m.uscite.find((x) => x.codice === s.uscita);
   return { ingresso: i ? i.idea : s.ingresso, uscita: u ? u.nome : s.uscita, modo: s.modo === "insieme" ? "long e short insieme" : s.modo === "long" ? "solo long" : "solo short" };
 }
@@ -805,7 +805,7 @@ function strategia(d) {
       tastoBot("Annulla", caricoRegole(d.id, "annulla"), "Annullare il cambio di strategia in attesa su " + d.nome + "?")));
   }
   if (aperto && conBot && menu) {
-    const s = S.scelte.get(d.id) || Object.assign({ ingresso: menu.ingressi[0].nome, uscita: menu.uscite[0].codice, modo: "insieme" }, st.attuale || {});
+    const s = S.scelte.get(d.id) || Object.assign({ ingresso: menu.ingressi[0].nome, uscita: menu.uscite[0].codice, modo: "insieme" }, st.attuale && menu.ingressi.some(i => i.nome === st.attuale.ingresso) ? st.attuale : {});
     S.scelte.set(d.id, s);
     const scelta = (valori, valore, cambia) => {
       const sel = el("select", {}, ...valori.map(([v, t]) => { const o = el("option", { value: v }, t); if (v === valore) o.selected = true; return o; }));
@@ -825,7 +825,10 @@ function strategia(d) {
       el("label", {}, "Verso"),
       scelta([["insieme", "long e short insieme"], ["long", "solo long"], ["short", "solo short"]], s.modo, (v) => { s.modo = v; }),
       manda,
-      el("p", { class: "nota" }, "Sono le stesse voci di «bun ricerca/metti.ts»: cambia solo la parte delle regole d'ingresso e d'uscita, titoli e limiti restano. Prima si salva una copia; il cambio si mette quando il desk ha finito la giornata, e poi la prova riparte da sola."),
+      d.id === "milano" && menu.slancio ? el("div", {},
+        el("p", { class: "idea" }, menu.slancio.idea + " Stop 1%, obiettivo 1%, fuori dopo 60 minuti. Solo simulazione."),
+        tastoBot("Attiva Slancio Milano", caricoRegole(d.id, menu.slancio), "Attivare Slancio Milano? Saranno salvati regole e limiti precedenti. 7 posti da 427,71 €; una sola selezione giornaliera.", "pieno")) : null,
+      el("p", { class: "nota" }, "Sono le stesse voci di «bun ricerca/metti.ts»: cambia solo la parte delle regole d'ingresso e d'uscita, titoli e limiti restano (tranne i tre limiti di Slancio). Prima si salva una copia; il cambio si mette quando il desk ha finito la giornata, e poi la prova riparte da sola."),
       sceltaCopia(d, st)));
   }
   return el("div", {}, ...pezzi);

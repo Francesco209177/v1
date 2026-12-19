@@ -2,6 +2,7 @@
 import { type Contesto, Valutatore } from "./espressioni.ts";
 import { giornoLocale } from "./orologio.ts";
 import { chiuse, ferma, segnaSospette } from "./prezzi.ts";
+import { movimentoSlancio, regolaSlancio, usaSlancio } from "./slancio.ts";
 import type { Regola, Regole } from "./regole.ts";
 import { type Barra, eShort, type Posizione, type Verso } from "./tipi.ts";
 
@@ -17,6 +18,8 @@ export interface SegnaleIngresso {
   prezzo: number;
   stop: number | null;
   obiettivo: number | null;
+  /** ordine dei titoli nella selezione unica Slancio */
+  priorita?: number;
 }
 
 export interface SegnaleUscita {
@@ -98,6 +101,14 @@ export function esamina(titolo: string, grezze: Barra[], regole: Regole, adesso:
   }
 
   for (const regola of regole.regole) {
+    if (usaSlancio(regole)) {
+      const m = movimentoSlancio(ctx.barre, i, regole.orari);
+      if (m !== null && +adesso >= ultima.t + MINUTO && +adesso < ultima.t + 2 * MINUTO &&
+          (regola.verso === "short" ? m <= -0.005 + 1e-12 : m >= 0.005 - 1e-12)) {
+        esame.ingressi.push({ ...segnale(titolo, regola, v, i, ultima), priorita: Math.abs(m) });
+      }
+      continue;
+    }
     // Un segnale nasce nel minuto in cui la condizione diventa vera, non in tutti quelli in cui resta vera.
     if (v.vero(regola.ingresso, i) && !v.vero(regola.ingresso, i - 1)) esame.ingressi.push(segnale(titolo, regola, v, i, ultima));
   }
@@ -106,6 +117,7 @@ export function esamina(titolo: string, grezze: Barra[], regole: Regole, adesso:
 
 /** Per /riproponi: la regola vale sui prezzi di adesso? Qui conta che sia vera, non che lo sia appena diventata. */
 export function valeAdesso(titolo: string, regola: Regola, grezze: Barra[], regole: Regole, adesso: Date): { stato: Esame["stato"]; segnale: SegnaleIngresso | null } {
+  if (regolaSlancio(regola.nome)) return { stato: "ok", segnale: null }; // la selezione unica non si ripropone
   const { stato, ultima, ctx } = guarda(grezze, regole.orari.fuso, adesso, null);
   if (!ctx || !ultima) return { stato, segnale: null };
   const v = new Valutatore(ctx);

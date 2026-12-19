@@ -92,6 +92,14 @@ Se sta altrove, scrivi il percorso in DESK_PROGETTO."
 }
 
 case "$MODO" in
+  strategia-milano)
+    if [ -z "$BUN" ] || [ ! -f "$PROGETTO/ricerca/metti.ts" ]; then
+      avvisa "Desk" "Aggiorna il progetto desk-trading e verifica che bun sia installato."
+      exit 1
+    fi
+    cd "$PROGETTO" || exit 1
+    exec "$BUN" ricerca/metti.ts slancio-30 S insieme
+    ;;
   spegni)
     spegni
     pkill -f "$INDICI" 2>/dev/null
@@ -122,7 +130,7 @@ Così la piattaforma si vede da tutta la rete di casa. Non dà ordini: col tasto
     accendiIndici
     ;;
   *)
-    echo "Uso: desk-piattaforma [telefono|spegni]" >&2
+    echo "Uso: desk-piattaforma [telefono|spegni|strategia-milano]" >&2
     exit 2
     ;;
 esac

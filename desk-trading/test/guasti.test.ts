@@ -821,7 +821,9 @@ describe("O. La prova del canale Telegram, prima di accendere il desk", () => {
 
   test("/stato in prova dice cosa manca al desk vero: le regole e la fonte dei prezzi", () => {
     const prima = process.env.DESK_REGOLE;
+    const casaPrima = process.env.DESK_HOME;
     try {
+      process.env.DESK_HOME = cartellaNuova();
       process.env.DESK_REGOLE = join(import.meta.dir, "fixtures", "REGOLE.vuoto.md");
       expect(statoPreparazione()).toBe("✋ REGOLE.md non è ancora completo (13 cose da sistemare)\n✋ La fonte dei prezzi non è ancora indicata");
       process.env.DESK_REGOLE = join(import.meta.dir, "fixtures", "REGOLE.prova.md");
@@ -829,6 +831,8 @@ describe("O. La prova del canale Telegram, prima di accendere il desk", () => {
     } finally {
       if (prima === undefined) delete process.env.DESK_REGOLE;
       else process.env.DESK_REGOLE = prima;
+      if (casaPrima === undefined) delete process.env.DESK_HOME;
+      else process.env.DESK_HOME = casaPrima;
     }
   });
 

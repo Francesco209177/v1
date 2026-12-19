@@ -650,3 +650,14 @@ per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT
 
 Uno strumento per fare pratica: non è consulenza finanziaria e i risultati di una simulazione non dicono niente su
 quelli futuri.
+
+### Profilo sperimentale Slancio Milano
+
+Dal sito, sotto **Cambia strategia** di Milano, scegliere **Attiva Slancio Milano**: la richiesta passa dal
+bot e viene applicata fuori orario salvando regole e limiti precedenti. In alternativa:
+```sh
+bun ricerca/metti.ts slancio-30 S insieme
+```
+Il programma Ubuntu 1.3.0 supporta anche `desk-piattaforma strategia-milano` (applica il profilo,
+non riavvia le prove). Dopo il cambio da terminale, fuori orario, riavviare solo la prova di Milano
+e il sito se già accesi. Il Nasdaq resta indipendente. Per dettagli e limiti, vedere `ricerca/README.md`.
