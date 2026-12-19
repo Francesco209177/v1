@@ -8,173 +8,304 @@
 try { if (localStorage.getItem("desk-tema") === "chiaro") document.documentElement.dataset.tema = "chiaro"; } catch {}
 </script>
 <style>
+/* ─────────────────────────────────────────────────────────────────────────────
+   Orbital Command Center · vetro scuro, neon solo dove serve.
+   Ciano per Milano, il long e il positivo; viola per il Nasdaq; ambra per la simulazione,
+   gli avvisi e il ramo short; corallo per le perdite e gli stop. Niente font o file da fuori:
+   se sul computer ci sono Inter, Space Grotesk o JetBrains Mono si usano, sennò quelli di sistema.
+   ───────────────────────────────────────────────────────────────────────────── */
 :root {
-  --fondo: #080b14;
-  --superficie: #0e1320;
-  --superficie2: #131a2b;
-  --superficie3: #1a2236;
+  --fondo: #05070b;
+  --superficie: #0b0f19;
+  --superficie2: #10151f;
+  --superficie3: #171d2a;
+  --vetro: rgba(11, 15, 25, 0.72);
+  --vetro2: rgba(16, 21, 33, 0.62);
   --bordo: rgba(255, 255, 255, 0.08);
   --bordo2: rgba(255, 255, 255, 0.14);
-  --testo: #e8ecf5;
-  --testo2: #a3adc2;
-  --testo3: #6d778c;
-  --su: #3d8eff;
-  --giu: #f0544a;
-  --milano: #1fa99b;
-  --nasdaq: #a979f2;
-  --avviso: #f5b942;
-  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --testo: #e6edf7;
+  --testo2: #9aa7bb;
+  --testo3: #64748b;
+  --su: #2dd4bf;
+  --giu: #fb7185;
+  --milano: #00f0ff;
+  --milano2: #2dd4bf;
+  --nasdaq: #a78bfa;
+  --nasdaq2: #8b5cf6;
+  --avviso: #fbbf24;
+  --ui: "Inter", "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+  --titoli: "Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", "Ubuntu Mono", Menlo, Consolas, monospace;
+  --bagliore: 0 0 24px -6px;
   /* quello che cambia col tema, oltre ai colori qui sopra */
   --inchiostro: 255, 255, 255;
-  --pannello: 14, 19, 32;
-  --testata: 8, 11, 20;
-  --ombra: rgba(0, 0, 0, 0.35);
-  --ombra2: rgba(0, 0, 0, 0.45);
-  --long-testo: #cfe2ff;
-  --short-testo: #ffd6d2;
-  --avviso-testo: #ffe3a6;
-  --codice: #d7def0;
-  --verde: #39d98a;
-  --carico: #c9d1e3;
-  --etichetta: #0b0f1a;
+  --pannello: 11, 15, 25;
+  --testata: 5, 7, 11;
+  --ombra: rgba(0, 0, 0, 0.45);
+  --ombra2: rgba(0, 0, 0, 0.6);
+  --long-testo: #99f6e4;
+  --short-testo: #fde68a;
+  --avviso-testo: #fde68a;
+  --codice: #cfe3f5;
+  --verde: #2dd4bf;
+  --carico: #cbd5e1;
+  --etichetta: #05070b;
   --anello: #ffffff;
-  --particelle: 160, 180, 255;
+  --particelle: 120, 225, 255;
+  --sfondo-alone1: rgba(0, 240, 255, 0.09);
+  --sfondo-alone2: rgba(139, 92, 246, 0.12);
+  --sfondo-alone3: rgba(45, 212, 191, 0.05);
   color-scheme: dark;
 }
-/* Il tema chiaro: gli stessi ruoli con i loro passi per una superficie bianca, verificati a parte
-   (blu e rosso per su e giù, verde acqua per Milano, viola per il Nasdaq). */
+/* Il tema chiaro: gli stessi ruoli, coi passi più scuri che si leggono su una superficie bianca. */
 :root[data-tema="chiaro"] {
-  --fondo: #eef1f7;
+  --fondo: #edf1f7;
   --superficie: #ffffff;
   --superficie2: #f4f6fb;
   --superficie3: #e6eaf3;
+  --vetro: rgba(255, 255, 255, 0.74);
+  --vetro2: rgba(255, 255, 255, 0.6);
   --bordo: rgba(15, 23, 42, 0.1);
   --bordo2: rgba(15, 23, 42, 0.18);
-  --testo: #111827;
-  --testo2: #4b5563;
-  --testo3: #6b7280;
-  --su: #257de0;
-  --giu: #e0403f;
-  --milano: #0f8f84;
-  --nasdaq: #b04fc0;
-  --avviso: #c98a12;
+  --testo: #0f172a;
+  --testo2: #475569;
+  --testo3: #64748b;
+  --su: #0d9488;
+  --giu: #e11d48;
+  --milano: #0891b2;
+  --milano2: #0d9488;
+  --nasdaq: #7c3aed;
+  --nasdaq2: #6d28d9;
+  --avviso: #b45309;
   --inchiostro: 15, 23, 42;
   --pannello: 255, 255, 255;
   --testata: 255, 255, 255;
   --ombra: rgba(15, 23, 42, 0.08);
   --ombra2: rgba(15, 23, 42, 0.18);
-  --long-testo: #174a8b;
-  --short-testo: #9b2320;
+  --long-testo: #115e59;
+  --short-testo: #92400e;
   --avviso-testo: #7a4a00;
-  --codice: #1f2937;
-  --verde: #16a34a;
+  --codice: #1e293b;
+  --verde: #0d9488;
   --carico: #475569;
   --etichetta: #ffffff;
-  --anello: #111827;
-  --particelle: 70, 90, 150;
+  --anello: #0f172a;
+  --particelle: 14, 116, 144;
+  --sfondo-alone1: rgba(8, 145, 178, 0.10);
+  --sfondo-alone2: rgba(124, 58, 237, 0.08);
+  --sfondo-alone3: rgba(13, 148, 136, 0.05);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--fondo); color: var(--testo); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
+html, body { margin: 0; background: var(--fondo); color: var(--testo); font: 14px/1.45 var(--ui); -webkit-font-smoothing: antialiased; }
 body { background:
-  radial-gradient(1200px 600px at 15% -10%, rgba(31, 169, 155, 0.12), transparent 60%),
-  radial-gradient(1000px 600px at 90% -10%, rgba(169, 121, 242, 0.12), transparent 60%),
-  var(--fondo); min-height: 100vh; }
+  radial-gradient(1100px 720px at 16% -10%, var(--sfondo-alone1), transparent 62%),
+  radial-gradient(1000px 720px at 94% -4%, var(--sfondo-alone2), transparent 60%),
+  radial-gradient(900px 600px at 50% 112%, var(--sfondo-alone3), transparent 60%),
+  var(--fondo); background-attachment: fixed; min-height: 100vh; }
+/* una griglia appena visibile, come il piano di una sala di controllo */
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(rgba(var(--inchiostro), 0.028) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--inchiostro), 0.028) 1px, transparent 1px);
+  background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 20%, transparent 75%); }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 button, select { font: inherit; color: inherit; }
-h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
-h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--testo2); font-weight: 600; }
-
-/* ───────── testata */
-.tema { white-space: nowrap; }
-.testata { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 22px; padding: 12px 26px;
-  background: rgba(var(--testata), 0.82); backdrop-filter: blur(14px); border-bottom: 1px solid var(--bordo); }
-.marchio { display: flex; align-items: center; gap: 12px; }
-.marchio b { font-size: 17px; letter-spacing: 0.04em; }
-.marchio span.sotto { color: var(--testo2); }
-.sim { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; padding: 4px 9px; border-radius: 999px; color: #1b1300;
-  background: linear-gradient(90deg, #f5b942, #ffd47a); box-shadow: 0 0 18px rgba(245, 185, 66, 0.35); }
-.cubo { width: 26px; height: 26px; perspective: 160px; }
-.cubo .dentro { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; animation: gira 9s linear infinite; }
-.cubo .faccia { position: absolute; inset: 0; border: 1.5px solid rgba(var(--inchiostro), 0.55); border-radius: 4px; }
-.cubo .f1 { transform: translateZ(13px); background: rgba(31, 169, 155, 0.35); }
-.cubo .f2 { transform: rotateY(180deg) translateZ(13px); background: rgba(169, 121, 242, 0.35); }
-.cubo .f3 { transform: rotateY(90deg) translateZ(13px); background: rgba(61, 142, 255, 0.3); }
-.cubo .f4 { transform: rotateY(-90deg) translateZ(13px); background: rgba(240, 84, 74, 0.3); }
-.cubo .f5 { transform: rotateX(90deg) translateZ(13px); background: rgba(var(--inchiostro), 0.12); }
-.cubo .f6 { transform: rotateX(-90deg) translateZ(13px); background: rgba(var(--inchiostro), 0.06); }
-@keyframes gira { from { transform: rotateX(-20deg) rotateY(0deg); } to { transform: rotateX(-20deg) rotateY(360deg); } }
-.orologi { display: flex; gap: 18px; margin-left: auto; }
-.orologio { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
-.orologio small { color: var(--testo3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
-.orologio b { font-family: var(--mono); font-size: 16px; font-weight: 600; }
-.collegamento { display: flex; align-items: center; gap: 8px; color: var(--testo2); font-size: 12px; min-width: 170px; justify-content: flex-end; }
-.collegamento i { width: 9px; height: 9px; border-radius: 50%; background: var(--milano); box-shadow: 0 0 0 0 rgba(31, 169, 155, 0.6); animation: battito 2s infinite; }
-.collegamento.giu i { background: var(--avviso); animation: none; }
-@keyframes battito { 0% { box-shadow: 0 0 0 0 rgba(31, 169, 155, 0.55); } 70% { box-shadow: 0 0 0 9px rgba(31, 169, 155, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 169, 155, 0); } }
-
-.pagina { max-width: 1760px; margin: 0 auto; padding: 20px 26px 60px; display: flex; flex-direction: column; gap: 22px; }
-.carta { background: linear-gradient(180deg, rgba(var(--inchiostro), 0.025), rgba(var(--inchiostro), 0.01)), var(--superficie);
-  border: 1px solid var(--bordo); border-radius: 16px; padding: 16px 18px; position: relative; }
-.carta.vetro { box-shadow: 0 20px 50px var(--ombra), inset 0 1px 0 rgba(var(--inchiostro), 0.05); }
-
-/* ───────── eroe: la scena 3D e i riassunti */
-.eroe { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; }
-.scena { padding: 0; overflow: hidden; min-height: 400px; }
-.scena canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-.scena canvas:active { cursor: grabbing; }
-.scena-testo { position: absolute; left: 20px; top: 16px; max-width: 470px; pointer-events: none; }
-.scena-testo h2 { font-size: 18px; }
-.scena-testo p { margin: 4px 0 0; color: var(--testo2); font-size: 12.5px; }
-.scena-sotto { position: absolute; left: 20px; right: 20px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
-.scena-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--testo2); }
-.scena-legenda span { display: inline-flex; align-items: center; gap: 6px; }
-.chip { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
-.riassunti { display: grid; grid-template-rows: 1fr 1fr; gap: 22px; }
-.riassunto { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; transition: transform 0.25s ease, box-shadow 0.25s ease; transform-style: preserve-3d; overflow: hidden; }
-.riassunto::before { content: ""; position: absolute; inset: 0; border-radius: 16px; padding: 1px; pointer-events: none;
-  background: linear-gradient(135deg, var(--colore), transparent 45%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.8; }
-.riassunto .nome { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; }
-.punto { width: 10px; height: 10px; border-radius: 50%; background: var(--colore); box-shadow: 0 0 12px var(--colore); display: inline-block; }
-.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--bordo2); color: var(--testo2); white-space: nowrap; }
-.pill.aperto { color: var(--testo); border-color: rgba(31, 169, 155, 0.6); background: rgba(31, 169, 155, 0.12); }
-.pill.aperto::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 8px var(--verde); }
-.pill.chiuso::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--testo3); }
-.riassunto .grande { font-family: var(--mono); font-size: 38px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.05; }
-.riassunto .sotto { color: var(--testo2); font-size: 12.5px; }
-.riassunto .cifre { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 6px; }
-.cifra { background: rgba(var(--inchiostro), 0.03); border: 1px solid var(--bordo); border-radius: 11px; padding: 8px 10px; }
-.cifra small { display: block; color: var(--testo3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
-.cifra b { font-family: var(--mono); font-size: 17px; font-weight: 600; }
-.riassunto canvas.scintilla { grid-column: 1 / -1; width: 100%; height: 54px; display: block; }
+h1, h2, h3 { margin: 0; font-family: var(--titoli); font-weight: 650; letter-spacing: -0.015em; }
+h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--testo2); font-weight: 600; font-family: var(--ui); }
+.etichetta { display: inline-flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--testo3); }
+.etichetta::before { content: ""; width: 14px; height: 2px; border-radius: 2px; background: var(--colore, var(--milano)); box-shadow: var(--bagliore) var(--colore, var(--milano)); }
 .su { color: var(--su); }
 .giu { color: var(--giu); }
 .lampo { animation: lampo 1.2s ease; }
 @keyframes lampo { 0% { text-shadow: 0 0 0 transparent; } 20% { text-shadow: 0 0 18px currentColor; } 100% { text-shadow: 0 0 0 transparent; } }
 
-/* ───────── i due desk */
-.desks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+/* ───────── la testata: marchio, schede, orologi */
+.testata { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 10px 24px;
+  background: rgba(var(--testata), 0.72); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid var(--bordo); }
+.marchio { display: flex; align-items: center; gap: 12px; flex: none; }
+.marchio .nome-desk { display: flex; flex-direction: column; line-height: 1.05; }
+.marchio .nome-desk b { font-family: var(--titoli); font-size: 18px; letter-spacing: 0.16em; font-weight: 700; }
+.marchio .nome-desk small { font-size: 9.5px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--testo3); margin-top: 3px; }
+.sim { font-size: 10.5px; font-weight: 800; letter-spacing: 0.16em; padding: 5px 11px; border-radius: 999px; color: var(--avviso-testo);
+  background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.55); box-shadow: 0 0 22px -6px rgba(251, 191, 36, 0.75), inset 0 0 12px -6px rgba(251, 191, 36, 0.8); }
+.sim::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--avviso); box-shadow: 0 0 8px var(--avviso); }
+/* il marchio: un nucleo con due orbite */
+.orbita { width: 32px; height: 32px; position: relative; perspective: 200px; }
+.orbita::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--milano) 45%, var(--nasdaq2) 100%); box-shadow: 0 0 14px -2px var(--milano); }
+.orbita i { position: absolute; inset: 1px; border-radius: 50%; border: 1.5px solid rgba(0, 240, 255, 0.6); transform-style: preserve-3d; animation: orbitaA 7s linear infinite; }
+.orbita i + i { border-color: rgba(167, 139, 250, 0.6); animation: orbitaB 9s linear infinite; }
+.orbita i::after { content: ""; position: absolute; top: -3px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; color: var(--milano); box-shadow: 0 0 8px currentColor; }
+.orbita i + i::after { color: var(--nasdaq); }
+@keyframes orbitaA { from { transform: rotateX(68deg) rotateZ(0deg); } to { transform: rotateX(68deg) rotateZ(360deg); } }
+@keyframes orbitaB { from { transform: rotateY(64deg) rotateZ(360deg); } to { transform: rotateY(64deg) rotateZ(0deg); } }
+
+.schede { display: flex; gap: 4px; padding: 4px; margin: 0 auto; border-radius: 14px; background: rgba(var(--inchiostro), 0.035); border: 1px solid var(--bordo); }
+.schede button { position: relative; display: inline-flex; align-items: baseline; gap: 8px; border: 0; background: transparent; cursor: pointer; padding: 7px 16px; border-radius: 10px;
+  color: var(--testo2); font-family: var(--titoli); font-size: 13.5px; font-weight: 600; letter-spacing: 0.01em; transition: color 0.25s, background 0.25s, box-shadow 0.25s; }
+.schede button small { font-family: var(--ui); font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--testo3); }
+.schede button:hover { color: var(--testo); }
+.schede button[aria-selected="true"] { color: var(--testo); background: linear-gradient(180deg, rgba(0, 240, 255, 0.14), rgba(139, 92, 246, 0.1)); box-shadow: inset 0 0 0 1px rgba(0, 240, 255, 0.35), 0 0 24px -8px rgba(0, 240, 255, 0.7); }
+.schede button[aria-selected="true"]::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -5px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--milano), var(--nasdaq)); box-shadow: 0 0 10px var(--milano); }
+.schede button:focus-visible { outline: 2px solid var(--milano); outline-offset: 2px; }
+
+.orologi { display: flex; align-items: center; gap: 14px; flex: none; padding: 6px 14px; border-radius: 999px; background: var(--vetro2); border: 1px solid var(--bordo);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(var(--inchiostro), 0.05); }
+.orologi .sep { width: 1px; height: 22px; background: var(--bordo2); }
+.orologio { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.orologio small { color: var(--testo3); font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; }
+.orologio b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14.5px; font-weight: 600; letter-spacing: 0.02em; }
+.orologio.milano b { color: var(--milano); text-shadow: 0 0 14px rgba(0, 240, 255, 0.35); }
+.orologio.ny b { color: var(--nasdaq); text-shadow: 0 0 14px rgba(167, 139, 250, 0.35); }
+.collegamento { display: flex; align-items: center; gap: 8px; color: var(--testo2); font-size: 11.5px; max-width: 250px; }
+.collegamento span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.collegamento i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--su); box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.6); animation: battito 2s infinite; }
+.collegamento.giu i { background: var(--avviso); animation: none; box-shadow: 0 0 8px var(--avviso); }
+@keyframes battito { 0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.55); } 70% { box-shadow: 0 0 0 9px rgba(45, 212, 191, 0); } 100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); } }
+.attrezzi { display: flex; gap: 8px; align-items: center; flex: none; }
+.tema { white-space: nowrap; }
+
+.pagina { position: relative; z-index: 1; max-width: 1880px; margin: 0 auto; padding: 18px 24px 56px; display: flex; flex-direction: column; gap: 20px; }
+.vista { display: flex; flex-direction: column; gap: 20px; }
+.vista[hidden] { display: none; }
+.vista > * { animation: entra 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.vista > *:nth-child(2) { animation-delay: 0.06s; }
+.vista > *:nth-child(3) { animation-delay: 0.12s; }
+.vista > *:nth-child(4) { animation-delay: 0.18s; }
+@keyframes entra { from { opacity: 0; transform: translateY(10px) scale(0.995); } to { opacity: 1; transform: none; } }
+
+.carta { background: var(--vetro); backdrop-filter: blur(16px) saturate(130%); -webkit-backdrop-filter: blur(16px) saturate(130%);
+  border: 1px solid var(--bordo); border-radius: 18px; padding: 16px 18px; position: relative;
+  box-shadow: inset 0 1px 0 rgba(var(--inchiostro), 0.05), 0 24px 60px -32px var(--ombra2); }
+.carta.vetro { box-shadow: inset 0 1px 0 rgba(var(--inchiostro), 0.06), 0 30px 70px -30px var(--ombra2); }
+/* il filo di luce in alto sulle carte di un desk */
+.carta[style*="--colore"]::after { content: ""; position: absolute; left: 18px; right: 18px; top: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--colore), transparent); opacity: 0.7; }
+.testa-sezione { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.testa-sezione h2 { font-size: 20px; margin-top: 4px; }
+.testa-sezione p { margin: 4px 0 0; color: var(--testo2); font-size: 12.5px; max-width: 720px; }
+
+/* ───────── Overview: la matrice orbitale e i due desk */
+.eroe { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; }
+.orbitale { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 14px; overflow: hidden; --colore: var(--milano); }
+.orbitale .legenda-orbita { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--testo2); }
+.orbitale .legenda-orbita span { display: inline-flex; align-items: center; gap: 6px; }
+.orbitale .legenda-orbita i { width: 18px; height: 2px; border-radius: 2px; }
+.matrice { position: relative; height: 470px; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(60% 80% at 34% 50%, rgba(0, 240, 255, 0.06), transparent 70%), rgba(var(--inchiostro), 0.012); border: 1px solid rgba(var(--inchiostro), 0.05); }
+.matrice canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.matrice canvas:active { cursor: grabbing; }
+.pannello-borse { position: absolute; top: 14px; right: 14px; bottom: 14px; width: 396px; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 10px;
+  border-radius: 14px; background: rgba(var(--pannello), 0.8); border: 1px solid var(--bordo); box-shadow: 0 20px 40px -24px var(--ombra2); }
+.pannello-borse .etichetta { --colore: var(--nasdaq); }
+.borse-testa, .borse li { display: grid; grid-template-columns: 10px 64px 40px minmax(0, 1fr) 58px; align-items: center; gap: 8px; }
+.borse-testa { padding: 0 8px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--testo3); }
+.borse-testa span:last-child { text-align: right; }
+.borse { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.borse li { font-size: 12px; color: var(--testo2); padding: 7px 8px; border-radius: 10px; background: rgba(var(--inchiostro), 0.025); border: 1px solid transparent; transition: background 0.3s, border-color 0.3s; }
+.borse li.aperta { background: rgba(45, 212, 191, 0.06); border-color: rgba(45, 212, 191, 0.22); }
+.borse .indice { font-family: var(--mono); font-weight: 600; text-align: right; white-space: nowrap; }
+.borse li i { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--inchiostro), 0.22); }
+.borse li b { color: var(--testo); font-weight: 600; }
+.borse .ora { font-family: var(--mono); color: var(--testo3); }
+.borse .stato { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.borse li.aperta i { background: var(--verde); box-shadow: 0 0 8px var(--verde); animation: battitoVerde 1.8s infinite; }
+.borse li.aperta .stato { color: var(--testo); }
+.borse li.pausa i { background: var(--avviso); box-shadow: 0 0 8px var(--avviso); }
+.mondo-nota { margin-top: auto; font-size: 10.5px; color: var(--testo3); }
+.ponti { display: grid; gap: 4px; }
+.ponte { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 11.5px; color: var(--testo3); padding: 6px 8px; border-radius: 10px; background: rgba(var(--inchiostro), 0.02); }
+.ponte i { height: 2px; border-radius: 2px; opacity: 0.3; }
+.ponte b { color: var(--testo2); font-weight: 600; }
+.ponte.meta i { opacity: 0.7; }
+.ponte.acceso { color: var(--testo2); }
+.ponte.acceso i { opacity: 1; box-shadow: 0 0 10px var(--milano); }
+.ponte.acceso b { color: var(--testo); }
+.matrice .hud { position: absolute; left: 16px; bottom: 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--testo3); pointer-events: none; text-transform: uppercase; }
+.matrice.stretta { height: auto; display: flex; flex-direction: column; }
+.matrice.stretta canvas { position: relative; height: 340px; }
+.matrice.stretta .pannello-borse { position: static; width: auto; margin: 0 10px 10px; }
+.matrice.stretta .hud { display: none; }
+
+/* il nastro delle sedute: quando lavorano i desk, nell'ora di chi guarda */
+.sedute { display: grid; gap: 6px; }
+.seduta { display: grid; grid-template-columns: 96px minmax(0, 1fr) 150px; align-items: center; gap: 12px; font-size: 12px; }
+.seduta .chi { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.seduta .stato { color: var(--testo2); font-size: 11.5px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seduta .stato.aperta { color: var(--testo); }
+.seduta svg { display: block; width: 100%; height: 26px; overflow: visible; }
+.sedute .ore { display: grid; grid-template-columns: 96px minmax(0, 1fr) 150px; gap: 12px; font-family: var(--mono); font-size: 10px; color: var(--testo3); }
+.sedute .ore div { display: flex; justify-content: space-between; }
+
+/* la scena 3D: il risultato di oggi come un nastro per desk */
+.scena { padding: 0; overflow: hidden; height: 300px; border-radius: 14px; border: 1px solid rgba(var(--inchiostro), 0.05); position: relative; background: rgba(var(--inchiostro), 0.012); }
+.scena canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.scena canvas:active { cursor: grabbing; }
+.scena-testo { position: absolute; left: 16px; top: 12px; right: 16px; max-width: 900px; pointer-events: none; }
+.scena-testo b { font-family: var(--titoli); font-size: 13.5px; }
+.scena-testo p { margin: 2px 0 0; color: var(--testo3); font-size: 11.5px; }
+.scena-sotto { position: absolute; left: 16px; right: 16px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.scena-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--testo2); }
+.scena-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.chip { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* le carte di Milano e del Nasdaq */
+.riassunti { display: grid; grid-template-rows: 1fr 1fr; gap: 20px; }
+.riassunto { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; transition: transform 0.25s ease, box-shadow 0.25s ease; transform-style: preserve-3d; overflow: hidden; }
+.riassunto::before { content: ""; position: absolute; inset: 0; border-radius: 18px; pointer-events: none;
+  background: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--colore) 14%, transparent), transparent 55%); }
+.riassunto > * { position: relative; }
+.r-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.riassunto .nome { display: flex; align-items: center; gap: 10px; font-family: var(--titoli); font-size: 18px; font-weight: 650; }
+.riassunto .nome small { font-family: var(--ui); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--testo3); font-weight: 700; }
+.r-cifre { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: end; }
+.r-cifre .destra { text-align: right; }
+.r-cifre .etichetta { --colore: inherit; }
+.riassunto .grande { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; margin-top: 4px;
+  text-shadow: 0 0 28px color-mix(in srgb, var(--colore) 35%, transparent); }
+.riassunto .grande::after { content: attr(data-valuta); font-size: 18px; color: var(--testo3); margin-left: 6px; letter-spacing: 0; }
+.riassunto .pl { font-size: 26px; font-weight: 600; line-height: 1.1; margin-top: 4px; }
+.riassunto .sotto { color: var(--testo3); font-size: 11.5px; margin-top: 2px; }
+.riassunto canvas.scintilla { width: 100%; height: 76px; display: block; flex: 1 1 76px; min-height: 64px; }
+.riassunto .cifre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cifra { position: relative; background: rgba(var(--inchiostro), 0.03); border: 1px solid var(--bordo); border-radius: 12px; padding: 9px 12px; overflow: hidden; }
+.cifra small { display: block; color: var(--testo3); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; }
+.cifra b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; }
+.cifra .metro { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 2px; border-radius: 2px; background: rgba(var(--inchiostro), 0.07); overflow: hidden; }
+.cifra .metro span { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--colore); box-shadow: 0 0 8px var(--colore); transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.punto { width: 10px; height: 10px; border-radius: 50%; background: var(--colore); box-shadow: 0 0 12px var(--colore); display: inline-block; flex: none; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--bordo2); color: var(--testo2); white-space: nowrap; background: rgba(var(--inchiostro), 0.02); }
+.pill.aperto { color: var(--testo); border-color: rgba(45, 212, 191, 0.5); background: rgba(45, 212, 191, 0.1); box-shadow: 0 0 18px -8px var(--su); }
+.pill.aperto::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+.pill.chiuso::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--testo3); }
+
+/* ───────── i due desk nel dettaglio */
+.titolo-sezione { display: flex; align-items: flex-end; gap: 14px; padding: 6px 4px 0; flex-wrap: wrap; }
+.titolo-sezione h2 { font-size: 22px; }
+.titolo-sezione p { margin: 0; color: var(--testo2); font-size: 13px; }
+.titolo-sezione .etichetta { width: 100%; }
+.desks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 .desk { display: flex; flex-direction: column; gap: 14px; }
 .desk-testa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 2px 4px; }
 .desk-testa h2 { font-size: 21px; display: flex; align-items: center; gap: 10px; }
-.desk-testa .fonte { color: var(--testo2); font-size: 12.5px; }
+.desk-testa .fonte { color: var(--testo3); font-size: 12px; }
 .desk-testa .destra { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-select { background: var(--superficie2); border: 1px solid var(--bordo2); border-radius: 9px; padding: 5px 9px; }
-.segmenti { display: inline-flex; background: var(--superficie2); border: 1px solid var(--bordo2); border-radius: 9px; padding: 2px; }
-.segmenti button, .tasto { background: transparent; border: 0; padding: 4px 10px; border-radius: 7px; cursor: pointer; color: var(--testo2); font-size: 12.5px; }
-.segmenti button[aria-pressed="true"] { background: var(--superficie3); color: var(--testo); box-shadow: inset 0 0 0 1px var(--bordo2); }
-.tasto { border: 1px solid var(--bordo2); background: var(--superficie2); }
-.tasto[aria-pressed="true"] { color: var(--testo); border-color: var(--colore); box-shadow: 0 0 12px -2px var(--colore); }
+select { background: rgba(var(--inchiostro), 0.04); border: 1px solid var(--bordo2); border-radius: 10px; padding: 5px 9px; color: var(--testo); }
+select option { background: var(--superficie); color: var(--testo); }
+.segmenti { display: inline-flex; background: rgba(var(--inchiostro), 0.035); border: 1px solid var(--bordo); border-radius: 10px; padding: 2px; }
+.segmenti button, .tasto { background: transparent; border: 0; padding: 4px 10px; border-radius: 8px; cursor: pointer; color: var(--testo2); font-size: 12.5px; transition: color 0.2s, background 0.2s, box-shadow 0.2s; }
+.segmenti button:hover:not(:disabled), .tasto:hover { color: var(--testo); }
+.segmenti button[aria-pressed="true"] { background: rgba(var(--inchiostro), 0.08); color: var(--testo); box-shadow: inset 0 0 0 1px var(--bordo2); }
+.tasto { border: 1px solid var(--bordo2); background: rgba(var(--inchiostro), 0.035); }
+.tasto[aria-pressed="true"] { color: var(--testo); border-color: var(--colore); box-shadow: var(--bagliore) var(--colore); }
 .grafico-testa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.grafico-testa .prezzo { font-family: var(--mono); font-size: 22px; font-weight: 650; }
+.grafico-testa .prezzo { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; }
 .grafico-testa .var { font-family: var(--mono); font-size: 13px; }
 .grafico-testa .destra { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-.legenda { display: flex; gap: 14px; flex-wrap: wrap; color: var(--testo2); font-size: 11.5px; margin: 8px 0 4px; }
+.legenda { display: flex; gap: 14px; flex-wrap: wrap; color: var(--testo3); font-size: 11.5px; margin: 8px 0 4px; }
 .legenda span { display: inline-flex; align-items: center; gap: 5px; }
 .tela { position: relative; }
 .tela canvas { display: block; width: 100%; height: 380px; }
-.fumetto { position: absolute; pointer-events: none; z-index: 5; background: rgba(var(--pannello), 0.96); border: 1px solid var(--bordo2); border-radius: 10px;
-  padding: 8px 10px; font-size: 12px; min-width: 150px; box-shadow: 0 10px 30px var(--ombra2); }
+.fumetto { position: absolute; pointer-events: none; z-index: 5; background: rgba(var(--pannello), 0.92); border: 1px solid var(--bordo2); border-radius: 12px;
+  padding: 8px 10px; font-size: 12px; min-width: 150px; box-shadow: 0 14px 34px var(--ombra2); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .fumetto b { display: block; margin-bottom: 3px; }
 .fumetto .riga { display: flex; justify-content: space-between; gap: 14px; font-family: var(--mono); }
 .fumetto .riga span:first-child { color: var(--testo2); font-family: inherit; }
@@ -182,76 +313,79 @@ select { background: var(--superficie2); border: 1px solid var(--bordo2); border
 /* il tasto «Chiudi posizioni aperte» e la sua conferma */
 .chiudi { margin-top: 10px; }
 .chiudi:empty { display: none; }
-.tasto-chiudi, .dialogo button { font-weight: 600; font-size: 13px; border-radius: 9px; padding: 8px 14px; border: 1px solid var(--giu); background: transparent; color: var(--giu); cursor: pointer; }
+.tasto-chiudi, .dialogo button { font-weight: 600; font-size: 13px; border-radius: 10px; padding: 8px 14px; border: 1px solid var(--giu); background: rgba(251, 113, 133, 0.06); color: var(--giu); cursor: pointer; transition: background 0.2s, box-shadow 0.2s; }
 .tasto-chiudi { width: 100%; }
-.tasto-chiudi:hover:not(:disabled) { background: rgba(240, 84, 74, 0.1); }
+.tasto-chiudi:hover:not(:disabled) { background: rgba(251, 113, 133, 0.14); box-shadow: var(--bagliore) var(--giu); }
 .tasto-chiudi:disabled { opacity: 0.45; cursor: default; }
 .chiudi p { margin: 6px 2px 0; font-size: 12px; color: var(--testo3); }
 .chiudi p.ok { color: var(--verde); }
 .chiudi p.no { color: var(--avviso-testo); }
-.velo { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.velo { position: fixed; inset: 0; z-index: 50; background: rgba(2, 4, 8, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .velo[hidden] { display: none; }
-.dialogo { background: var(--superficie); border: 1px solid var(--bordo2); border-radius: 14px; padding: 18px 20px; width: 100%; max-width: 460px; box-shadow: 0 20px 50px var(--ombra); }
+.dialogo { background: rgba(var(--pannello), 0.9); border: 1px solid var(--bordo2); border-radius: 18px; padding: 20px 22px; width: 100%; max-width: 470px;
+  box-shadow: 0 30px 80px var(--ombra2), 0 0 0 1px rgba(251, 113, 133, 0.15); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .dialogo h2 { margin: 0 0 8px; font-size: 18px; }
 .dialogo p { margin: 6px 0; font-size: 14px; color: var(--testo2); }
 .dialogo p.chi { color: var(--testo); font-weight: 600; }
 .dialogo .tasti { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
-.dialogo .annulla { border-color: var(--bordo2); color: var(--testo); }
-.dialogo .si { background: var(--giu); color: #fff; }
+.dialogo .annulla { border-color: var(--bordo2); color: var(--testo); background: transparent; }
+.dialogo .si { background: var(--giu); color: #fff; box-shadow: var(--bagliore) var(--giu); }
 .due { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .due > .carta { min-height: 230px; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-th { text-align: left; color: var(--testo3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 6px; border-bottom: 1px solid var(--bordo); }
+th { text-align: left; color: var(--testo3); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; padding: 6px 6px; border-bottom: 1px solid var(--bordo); }
 td { padding: 7px 6px; border-bottom: 1px solid rgba(var(--inchiostro), 0.04); }
+tbody tr { transition: background 0.2s; }
+tbody tr:hover { background: rgba(var(--inchiostro), 0.03); }
 td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.posizioni td { vertical-align: top; }
 table.posizioni .fine { color: var(--testo3); font-size: 11.5px; margin-top: 3px; font-family: inherit; }
 table.posizioni .grande { font-size: 14px; font-weight: 600; }
 small.sotto { display: block; color: var(--testo3); font-size: 11px; }
-.verso { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 5px; }
-.verso.long { color: var(--long-testo); background: rgba(61, 142, 255, 0.2); }
-.verso.short { color: var(--short-testo); background: rgba(240, 84, 74, 0.2); }
-.scroll { max-height: 290px; overflow: auto; margin-top: 8px; scrollbar-width: thin; }
+.verso { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; padding: 2px 7px; border-radius: 6px; }
+.verso.long { color: var(--long-testo); background: rgba(45, 212, 191, 0.14); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.3); }
+.verso.short { color: var(--short-testo); background: rgba(251, 191, 36, 0.13); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.3); }
+.scroll { max-height: 290px; overflow: auto; margin-top: 8px; scrollbar-width: thin; scrollbar-color: rgba(var(--inchiostro), 0.18) transparent; }
 .largo { overflow-x: auto; scrollbar-width: thin; }
-ol.ordini, ol.flusso { list-style: none; margin: 8px 0 0; padding: 0; max-height: 290px; overflow: auto; scrollbar-width: thin; perspective: 700px; }
-ol.ordini li { display: grid; grid-template-columns: 50px 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 8px; border-radius: 10px; margin-bottom: 6px;
+ol.ordini, ol.flusso { list-style: none; margin: 8px 0 0; padding: 0; max-height: 290px; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--inchiostro), 0.18) transparent; perspective: 700px; }
+ol.ordini li { display: grid; grid-template-columns: 50px 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 10px; border-radius: 12px; margin-bottom: 6px;
   background: rgba(var(--inchiostro), 0.025); border: 1px solid var(--bordo); transform-origin: top center; }
 ol.ordini li .ora { font-family: var(--mono); color: var(--testo2); font-size: 12px; }
 ol.ordini li .cosa { font-size: 12.5px; }
 ol.ordini li .cosa small { display: block; color: var(--testo3); font-size: 11.5px; }
 ol.ordini li .ris { font-family: var(--mono); font-weight: 650; text-align: right; }
 ol.ordini li.nuovo, ol.flusso li.nuovo { animation: arriva 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
-@keyframes arriva { 0% { opacity: 0; transform: rotateX(-75deg) translateY(-10px); background: rgba(245, 185, 66, 0.25); }
+@keyframes arriva { 0% { opacity: 0; transform: rotateX(-75deg) translateY(-10px); background: rgba(251, 191, 36, 0.22); }
   60% { opacity: 1; transform: rotateX(8deg); } 100% { transform: none; } }
 ol.flusso li { display: grid; grid-template-columns: 50px 18px 1fr; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(var(--inchiostro), 0.04); font-size: 12.5px; }
 ol.flusso li .ora { font-family: var(--mono); color: var(--testo3); font-size: 12px; }
 ol.flusso li .segno { text-align: center; }
 canvas.curva { display: block; width: 100%; height: 120px; margin-top: 10px; }
 .avvisi { display: flex; gap: 8px; flex-wrap: wrap; }
+.avvisi:empty { display: none; }
 /* che cosa fa il desk adesso */
-.adesso { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45;
+.adesso { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45;
   background: rgba(var(--inchiostro), 0.03); border: 1px solid var(--bordo); }
-.adesso i.luce { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--testo3); }
-.adesso.vivo i.luce { background: var(--verde); box-shadow: 0 0 0 0 rgba(57, 217, 138, 0.6); animation: battitoVerde 1.6s infinite; }
-.adesso.guasto { background: rgba(245, 185, 66, 0.08); border-color: rgba(245, 185, 66, 0.45); }
-.adesso.guasto i.luce { background: var(--avviso); }
+.adesso i.luce { flex: none; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--testo3); }
+.adesso.vivo i.luce { background: var(--verde); box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.6); animation: battitoVerde 1.6s infinite; }
+.adesso.guasto { background: rgba(251, 191, 36, 0.07); border-color: rgba(251, 191, 36, 0.4); }
+.adesso.guasto i.luce { background: var(--avviso); box-shadow: 0 0 8px var(--avviso); }
 .adesso b { font-weight: 650; }
-.adesso code { font-family: var(--mono); font-size: 12.5px; background: rgba(var(--inchiostro), 0.07); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+.adesso code { font-family: var(--mono); font-size: 12px; background: rgba(var(--inchiostro), 0.07); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 .adesso .piccolo { display: block; color: var(--testo2); font-size: 12.5px; }
-@keyframes battitoVerde { 0% { box-shadow: 0 0 0 0 rgba(57, 217, 138, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(57, 217, 138, 0); } 100% { box-shadow: 0 0 0 0 rgba(57, 217, 138, 0); } }
-.riassunto .adesso { grid-column: 1 / -1; font-size: 12.5px; padding: 7px 10px; }
+@keyframes battitoVerde { 0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(45, 212, 191, 0); } 100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); } }
+.riassunto .adesso { font-size: 12px; padding: 7px 11px; }
 
 /* le quotazioni */
 .quot-testa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .quot-testa h3 { margin: 0; }
-.quot-testa .info { color: var(--testo2); font-size: 12px; }
+.quot-testa .info { color: var(--testo3); font-size: 12px; }
 .quot-testa .destra { margin-left: auto; }
 .quot { max-height: 380px; }
 table.quot td, table.quot th { padding: 5px 6px; }
-table.quot th { position: sticky; top: 0; background: var(--superficie); z-index: 1; }
-table.quot tbody tr { cursor: pointer; transition: background 0.2s; }
-table.quot tbody tr:hover { background: rgba(var(--inchiostro), 0.04); }
-table.quot tbody tr.fuoco { background: rgba(var(--inchiostro), 0.06); box-shadow: inset 3px 0 0 var(--colore); }
+table.quot th { position: sticky; top: 0; background: rgba(var(--pannello), 0.96); z-index: 1; }
+table.quot tbody tr { cursor: pointer; }
+table.quot tbody tr.fuoco { background: color-mix(in srgb, var(--colore) 9%, transparent); box-shadow: inset 3px 0 0 var(--colore); }
 table.quot tr.vecchio td { opacity: 0.5; }
 table.quot td .segni { color: var(--testo3); font-size: 11px; margin-left: 4px; }
 table.quot td.prz { font-weight: 600; }
@@ -260,110 +394,147 @@ table.quot .misura { display: flex; align-items: center; gap: 8px; min-width: 15
 table.quot .misura small { color: var(--testo2); font-size: 11px; white-space: nowrap; }
 tr.lampo-su td.prz { animation: lampoSu 1.4s ease; }
 tr.lampo-giu td.prz { animation: lampoGiu 1.4s ease; }
-@keyframes lampoSu { 0% { background: rgba(61, 142, 255, 0.45); } 100% { background: transparent; } }
-@keyframes lampoGiu { 0% { background: rgba(240, 84, 74, 0.45); } 100% { background: transparent; } }
+@keyframes lampoSu { 0% { background: rgba(45, 212, 191, 0.4); } 100% { background: transparent; } }
+@keyframes lampoGiu { 0% { background: rgba(251, 113, 133, 0.4); } 100% { background: transparent; } }
 
 /* il nastro delle quotazioni sotto la testata */
-.nastro { position: relative; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--bordo);
-  background: rgba(var(--testata), 0.92); backdrop-filter: blur(8px); font-size: 12.5px; height: 30px; display: flex; align-items: center;
-  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.nastro { position: relative; z-index: 2; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--bordo);
+  background: rgba(var(--testata), 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-size: 12px; height: 34px; display: flex; align-items: center;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
 .nastro .scorre { display: inline-flex; gap: 0; animation: scorri var(--durata, 120s) linear infinite; will-change: transform; }
 .nastro:hover .scorre { animation-play-state: paused; }
-.nastro .voce { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-right: 1px solid rgba(var(--inchiostro), 0.05); }
-.nastro .voce i { width: 6px; height: 6px; border-radius: 50%; }
-.nastro .voce b { font-family: var(--mono); font-weight: 600; }
+.nastro .voce { display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; border-right: 1px solid rgba(var(--inchiostro), 0.05); color: var(--testo2); }
+.nastro .voce i { width: 5px; height: 5px; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+.nastro .voce b { font-family: var(--mono); font-weight: 600; color: var(--testo); }
 .nastro .voce em { font-family: var(--mono); font-style: normal; }
-.nastro .gruppo { padding: 0 12px; font-size: 11px; letter-spacing: 0.08em; font-weight: 700; color: var(--testo); }
+.nastro .gruppo { margin: 0 6px 0 14px; padding: 2px 8px; border-radius: 6px; font-size: 9.5px; letter-spacing: 0.18em; font-weight: 800; color: var(--testo); background: rgba(var(--inchiostro), 0.06); }
 .nastro .vuoto { padding: 0 20px; color: var(--testo3); }
 @keyframes scorri { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-.avviso { font-size: 12px; color: var(--avviso-testo); background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.35); padding: 3px 9px; border-radius: 999px; }
+.avviso { font-size: 12px; color: var(--avviso-testo); background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.4); padding: 3px 10px; border-radius: 999px; }
 
-/* ───────── esperimenti */
-.titolo-sezione { display: flex; align-items: baseline; gap: 12px; padding: 0 4px; }
-.titolo-sezione h2 { font-size: 21px; }
-.titolo-sezione p { margin: 0; color: var(--testo2); font-size: 13px; }
-.esperimenti { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
-.esperimento { display: flex; flex-direction: column; gap: 12px; }
+/* ───────── Strategy Lab */
+.esperimenti { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.esperimento { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
 .esperimento .testa { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.esperimento .testa h3 { color: var(--testo); font-size: 15px; text-transform: none; letter-spacing: 0; }
+.esperimento .testa h3 { color: var(--testo); font-family: var(--titoli); font-size: 17px; text-transform: none; letter-spacing: -0.01em; }
+.esperimento .testa .pill { margin-left: auto; }
+.blocco { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(var(--inchiostro), 0.018); border: 1px solid rgba(var(--inchiostro), 0.05); }
+.blocco-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.blocco-testa small { color: var(--testo3); font-size: 11px; }
+.profilo:empty { display: none; }
+.profilo { display: flex; flex-direction: column; gap: 8px; }
+.profilo .regola { border-color: rgba(251, 191, 36, 0.4); background: linear-gradient(90deg, rgba(251, 191, 36, 0.1), rgba(251, 191, 36, 0.02)); color: var(--avviso-testo); font-weight: 500; }
+.topologia svg { display: block; width: 100%; height: auto; overflow: visible; }
+.topologia text { font-family: var(--ui); }
+.topologia .codice { font-family: var(--mono); font-size: 10.5px; font-variant-ligatures: none; }
+.topologia .arco { fill: none; stroke-width: 1.6; }
+.topologia .scia { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 3 15; animation: scia 2.2s linear infinite; }
+.topologia .foglia, .topologia .ramo, .topologia .radice { transition: opacity 0.2s; }
+.topologia svg:hover .foglia { opacity: 0.55; }
+.topologia svg .foglia:hover { opacity: 1; }
+@keyframes scia { to { stroke-dashoffset: -36; } }
+details.testi { font-size: 12px; color: var(--testo2); }
+details.testi summary { cursor: pointer; color: var(--testo3); font-size: 11.5px; letter-spacing: 0.04em; padding: 2px 0; }
+details.testi summary:hover { color: var(--testo); }
+details.testi > div { display: grid; gap: 8px; margin-top: 8px; }
 .regola { background: rgba(var(--inchiostro), 0.025); border: 1px solid var(--bordo); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
 .regola .riga { display: grid; grid-template-columns: 80px 1fr; gap: 8px; padding: 2px 0; }
 .regola .riga span:first-child { color: var(--testo3); }
-.regola code { font-family: var(--mono); font-size: 12px; color: var(--codice); word-break: break-word; }
-.kpi6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-.esperimento canvas.giorni { display: block; width: 100%; height: 190px; }
-.studio { font-size: 12.5px; color: var(--testo2); background: rgba(169, 121, 242, 0.06); border: 1px dashed rgba(169, 121, 242, 0.35); border-radius: 12px; padding: 10px 12px; }
+.regola code { font-family: var(--mono); font-size: 12px; color: var(--codice); word-break: break-word; font-variant-ligatures: none; }
+.kpi6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.kpi6 .cifra { border-radius: 999px; padding: 8px 14px; text-align: center; background: linear-gradient(180deg, rgba(var(--inchiostro), 0.045), rgba(var(--inchiostro), 0.015)); }
+.kpi6 .cifra small { font-size: 9px; letter-spacing: 0.14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi6 .cifra b { font-size: 15px; white-space: nowrap; }
+.kpi6 .cifra b.su { text-shadow: 0 0 14px rgba(45, 212, 191, 0.45); }
+.kpi6 .cifra b.giu { text-shadow: 0 0 14px rgba(251, 113, 133, 0.45); }
+.esperimento canvas.giorni { display: block; width: 100%; height: 220px; }
+.esperimento .storico { max-height: 240px; margin-top: 0; }
+.esperimento .storico td, .esperimento .storico th { padding: 6px 6px; }
+.esperimento .storico th { position: sticky; top: 0; background: rgba(var(--pannello), 0.96); }
+.studio { font-size: 12.5px; color: var(--testo2); background: rgba(139, 92, 246, 0.06); border: 1px dashed rgba(139, 92, 246, 0.35); border-radius: 12px; padding: 10px 12px; }
 .studio b { color: var(--testo); }
-footer { color: var(--testo3); font-size: 12px; text-align: center; padding: 8px 0 0; }
+footer { position: relative; z-index: 1; color: var(--testo3); font-size: 11.5px; text-align: center; padding: 8px 24px 28px; max-width: 1200px; margin: 0 auto; }
 .inclina { transition: transform 0.2s ease; will-change: transform; }
 
 /* ───────── il grafico che scorre nel passato */
 .tela canvas.candele { cursor: grab; touch-action: pan-y; }
 .tela canvas.candele.tira { cursor: grabbing; }
-.tela canvas.candele:focus-visible { outline: 2px solid var(--su); outline-offset: 2px; border-radius: 6px; }
+.tela canvas.candele:focus-visible { outline: 2px solid var(--milano); outline-offset: 2px; border-radius: 6px; }
 .naviga { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-.naviga .info { color: var(--testo2); font-size: 12px; }
+.naviga .info { color: var(--testo3); font-size: 12px; }
 .naviga .info.passato { color: var(--avviso-testo); }
 .segmenti button:disabled { opacity: 0.4; cursor: default; }
 table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
 
-/* ───────── le cinque borse del mondo, nella scena */
-.mondo { position: absolute; top: 14px; right: 16px; width: 360px; pointer-events: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.scena .mondo canvas { position: static; display: block; width: 156px; height: 156px; cursor: default; }
-.mondo-testa { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--testo3); }
-.borse { list-style: none; margin: 0; padding: 6px 9px; display: grid; gap: 3px; width: 100%; background: rgba(var(--pannello), 0.6); border: 1px solid var(--bordo); border-radius: 10px; backdrop-filter: blur(6px); }
-.borse li { display: grid; grid-template-columns: 9px 62px 38px minmax(0, 1fr) 56px; align-items: center; gap: 7px; font-size: 11.5px; color: var(--testo2); }
-.borse .indice { font-family: var(--mono); font-weight: 600; text-align: right; white-space: nowrap; }
-.borse li i { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--inchiostro), 0.22); }
-.borse li b { color: var(--testo); font-weight: 600; }
-.borse .ora { font-family: var(--mono); color: var(--testo3); }
-.borse .stato { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.borse li.aperta i { background: var(--verde); animation: battitoVerde 1.8s infinite; }
-.borse li.aperta .stato { color: var(--testo); }
-.borse li.pausa i { background: var(--avviso); }
-.mondo-nota { font-size: 10px; color: var(--testo3); text-align: right; }
-.scena.con-mondo .scena-testo { max-width: min(470px, calc(100% - 410px)); }
-.mondo.stretto { display: none; }
-.borse-strette { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--testo2); }
-.borse-strette[hidden] { display: none; }
-.borse-strette span { display: inline-flex; align-items: center; gap: 5px; }
-.borse-strette i { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--inchiostro), 0.22); }
-.borse-strette b { color: var(--testo); font-weight: 600; }
-.borse-strette .aperta i { background: var(--verde); }
-.borse-strette .pausa i { background: var(--avviso); }
-.borse-strette em { font-style: normal; font-family: var(--mono); font-weight: 600; }
-
-/* ───────── gli indici del mondo */
-.indici-mondo { padding: 18px 20px 16px; }
-.indici-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 14px; }
-.indici-testa h2 { font-size: 19px; }
-.indici-testa p { margin: 4px 0 0; color: var(--testo2); font-size: 13px; max-width: 660px; }
-.zone { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr)); gap: 14px 18px; }
+/* ───────── Global Market Dispatch: gli indici del mondo */
+.indici-mondo { padding: 18px 20px 16px; --colore: var(--nasdaq); }
+.indici-testa { margin-bottom: 14px; }
+.zone { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+.zona { flex: var(--n, 3) 1 calc(var(--n, 3) * 160px); min-width: 0; }
 .zona-testa { display: flex; align-items: baseline; gap: 9px; margin: 0 2px 8px; font-size: 13px; }
-.zona-testa b { font-size: 14px; font-weight: 650; color: var(--testo); }
+.zona-testa b { font-family: var(--titoli); font-size: 14px; font-weight: 650; color: var(--testo); letter-spacing: 0.02em; }
 .zona-testa em { font-style: normal; font-family: var(--mono); font-weight: 650; }
-.zona-testa small { color: var(--testo3); font-size: 11.5px; }
+.zona-testa small { color: var(--testo3); font-size: 11px; }
 .tessere { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-.tessera { position: relative; padding: 11px 12px 10px 14px; border-radius: 12px; border: 1px solid var(--bordo); background: rgba(var(--inchiostro), 0.025); display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0; }
-.tessera::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: rgba(var(--inchiostro), 0.15); }
-.tessera.su::before { background: var(--su); }
-.tessera.giu::before { background: var(--giu); }
-.tessera .riga { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: var(--testo3); white-space: nowrap; }
-.tessera .stato i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: rgba(var(--inchiostro), 0.25); vertical-align: 0; }
+.tessera { position: relative; padding: 11px 12px 10px 13px; border-radius: 14px; border: 1px solid var(--bordo); display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0;
+  background: linear-gradient(180deg, rgba(var(--inchiostro), 0.04), rgba(var(--inchiostro), 0.012)); transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s; }
+.tessera:hover { transform: translateY(-2px); border-color: var(--bordo2); box-shadow: 0 14px 30px -18px var(--ombra2); }
+.tessera::before { content: ""; position: absolute; left: 12px; right: 12px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(var(--inchiostro), 0.25), transparent); }
+.tessera.su::before { background: linear-gradient(90deg, transparent, var(--su), transparent); }
+.tessera.giu::before { background: linear-gradient(90deg, transparent, var(--giu), transparent); }
+.tessera .riga { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10.5px; color: var(--testo3); white-space: nowrap; letter-spacing: 0.04em; }
+.tessera .stato i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; background: rgba(var(--inchiostro), 0.25); vertical-align: 1px; }
 .tessera .stato.aperta { color: var(--testo); }
-.tessera .stato.aperta i { background: var(--verde); animation: battitoVerde 1.8s infinite; }
-.tessera .nome { font-size: 13.5px; font-weight: 650; letter-spacing: -0.01em; color: var(--testo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tessera .valore { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--testo); white-space: nowrap; }
-.tessera .var { font-family: var(--mono); font-size: 13px; font-weight: 650; white-space: nowrap; }
+.tessera .stato.aperta i { background: var(--verde); box-shadow: 0 0 6px var(--verde); animation: battitoVerde 1.8s infinite; }
+.tessera .nome { font-size: 13px; font-weight: 650; letter-spacing: -0.01em; color: var(--testo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tessera .valore { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 600; color: var(--testo); white-space: nowrap; }
+.tessera .var { font-family: var(--mono); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
 .tessera .var small { font-weight: 500; color: var(--testo3); margin-left: 6px; }
-.tessera svg { display: block; width: 100%; height: auto; margin: 4px 0 2px; }
-.tessera .quando { font-size: 11px; color: var(--testo3); }
+.tessera svg { display: block; width: 100%; height: auto; margin: 4px 0 2px; overflow: visible; }
+.tessera svg .linea { filter: drop-shadow(0 0 3px currentColor); }
+.tessera .quando { font-size: 10.5px; color: var(--testo3); }
 .tessera.vuota .valore, .tessera.vuota .var { color: var(--testo3); }
 .indici-nota { margin-top: 10px; font-size: 11.5px; color: var(--testo3); }
+.indici-nota .avviso { display: inline-block; margin-bottom: 6px; }
+.aggiornata { font-size: 13.5px; color: var(--avviso-testo); background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.4); padding: 10px 14px; border-radius: 14px; box-shadow: var(--bagliore) rgba(251, 191, 36, 0.6); }
+.aggiornata code { font-family: var(--mono); }
 /* Sul telefono la versione semplice è a un tocco. */
 .tasto.semplice { display: none; text-decoration: none; }
-@media (max-width: 760px) { .tasto.semplice { display: inline-flex; align-items: center; } }
+
+@media (max-width: 1500px) {
+  .testata { gap: 12px; }
+  .orologi { gap: 10px; padding: 6px 12px; }
+  .collegamento { max-width: 170px; }
+  .schede button small { display: none; }
+  .pannello-borse { width: 360px; }
+}
+@media (max-width: 1280px) {
+  .eroe, .desks, .esperimenti { grid-template-columns: minmax(0, 1fr); }
+  .riassunti { grid-template-rows: auto; grid-template-columns: 1fr 1fr; }
+  .marchio .nome-desk small, .collegamento span { display: none; }
+  .kpi6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .testata { flex-wrap: wrap; }
+  .schede { order: 3; width: 100%; justify-content: center; }
+  .orologi { margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .tasto.semplice { display: inline-flex; align-items: center; }
+  .pagina { padding: 14px 12px 40px; }
+  .scena { height: 360px; }
+  .riassunti, .due { grid-template-columns: minmax(0, 1fr); }
+  .riassunto .grande { font-size: 32px; }
+  .riassunto .nome { flex-wrap: wrap; }
+  .pill { white-space: normal; }
+  .kpi6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .orologi .orologio:nth-of-type(3), .orologi .sep:nth-of-type(2) { display: none; }
+  .orologi { padding: 5px 10px; }
+  .seduta, .sedute .ore { grid-template-columns: 74px minmax(0, 1fr); }
+  .seduta .stato, .sedute .ore > :last-child { display: none; }
+  .attrezzi .tema { padding: 4px 8px; }
+}
 @media (max-width: 560px) {
   .tessere { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .tessera { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; grid-template-areas: "nome valore linea" "riga var linea" "quando quando quando"; align-items: center; gap: 1px 10px; padding: 8px 10px 8px 13px; }
@@ -374,98 +545,116 @@ table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
   .tessera .var small { display: none; }
   .tessera svg { grid-area: linea; margin: 0; }
   .tessera .quando { grid-area: quando; margin-top: 2px; }
-}
-.indici-nota .avviso { display: inline-block; margin-bottom: 6px; }
-.aggiornata { font-size: 13.5px; color: var(--avviso-testo); background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.4); padding: 10px 14px; border-radius: 12px; }
-.aggiornata code { font-family: var(--mono); }
-
-@media (max-width: 1280px) {
-  .eroe, .desks, .esperimenti { grid-template-columns: minmax(0, 1fr); }
-  .riassunti { grid-template-rows: auto; grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 760px) {
-  .scena { min-height: 560px; }
-  .riassunto { grid-template-columns: minmax(0, 1fr) auto; }
-  .riassunto .nome { flex-wrap: wrap; }
-  .pill { white-space: normal; }
-  .riassunti, .due { grid-template-columns: minmax(0, 1fr); }
-  .riassunto .cifre, .kpi6 { grid-template-columns: repeat(2, 1fr); }
-  .orologi .orologio:nth-child(3) { display: none; }
-  .testata { flex-wrap: wrap; }
+  .marchio .nome-desk { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cubo .dentro, .collegamento i { animation: none; }
+  .orbita i, .collegamento i, .vista > * { animation: none; }
   ol.ordini li.nuovo, ol.flusso li.nuovo, .lampo, tr.lampo-su td.prz, tr.lampo-giu td.prz, .adesso.vivo i.luce { animation: none; }
-  .nastro { overflow-x: auto; mask-image: none; }
+  .nastro { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .nastro .scorre { animation: none; }
-  .borse li.aperta i, .tessera .stato.aperta i { animation: none; }
+  .borse li.aperta i, .tessera .stato.aperta i, .topologia .scia { animation: none; }
+  .tessera:hover { transform: none; }
 }
 </style>
 </head>
 <body>
 <header class="testata">
   <div class="marchio">
-    <div class="cubo" aria-hidden="true"><div class="dentro"><i class="faccia f1"></i><i class="faccia f2"></i><i class="faccia f3"></i><i class="faccia f4"></i><i class="faccia f5"></i><i class="faccia f6"></i></div></div>
-    <div><b>DESK</b> <span class="sotto">· la mia piattaforma di trading</span></div>
+    <div class="orbita" aria-hidden="true"><i></i><i></i></div>
+    <div class="nome-desk"><b>DESK</b><small>orbital command center</small></div>
     <span class="sim" title="Niente è vero: portafogli simulati, nessun broker, nessun soldo">SIMULAZIONE</span>
   </div>
+  <nav class="schede" role="tablist" aria-label="Le due viste della piattaforma">
+    <button type="button" role="tab" id="schedaOverview" data-vai="overview" aria-selected="true" aria-controls="vistaOverview">◎ Overview <small>Orbital</small></button>
+    <button type="button" role="tab" id="schedaLab" data-vai="lab" aria-selected="false" aria-controls="vistaLab">⌬ Strategy Lab <small>Esperimenti</small></button>
+  </nav>
   <div class="orologi">
-    <div class="orologio"><small>Milano</small><b id="oraMilano">--:--:--</b></div>
-    <div class="orologio"><small>New York</small><b id="oraNY">--:--:--</b></div>
-    <div class="orologio"><small>Da te</small><b id="oraMia">--:--:--</b></div>
+    <div class="orologio milano"><small>Milano</small><b id="oraMilano">--:--:--</b></div>
+    <i class="sep"></i>
+    <div class="orologio ny"><small>New York</small><b id="oraNY">--:--:--</b></div>
+    <i class="sep"></i>
+    <div class="orologio"><small>Locale</small><b id="oraMia">--:--:--</b></div>
+    <i class="sep"></i>
+    <div class="collegamento" id="collegamento" role="status"><i></i><span>mi collego ai desk…</span></div>
   </div>
-  <button class="tasto tema" id="tema" type="button" title="Passa dal tema scuro a quello chiaro e ritorno">☀ Tema chiaro</button>
-  <a class="tasto semplice" href="/telefono" title="Solo l'essenziale: risultato, posizioni, operazioni, indici">Versione semplice</a>
-  <div class="collegamento" id="collegamento" role="status"><i></i><span>mi collego ai desk…</span></div>
+  <div class="attrezzi">
+    <button class="tasto tema" id="tema" type="button" title="Passa dal tema scuro a quello chiaro e ritorno">☀ Tema chiaro</button>
+    <a class="tasto semplice" href="/telefono" title="Solo l'essenziale: risultato, posizioni, operazioni, indici">Versione semplice</a>
+  </div>
 </header>
-<div class="nastro" id="nastro" aria-label="Quotazioni in diretta dei titoli seguiti dai due desk"><div class="scorre" id="scorre"><span class="vuoto">Aspetto i prezzi dai desk…</span></div></div>
+<div class="nastro" id="nastro" aria-label="Gli indici del mondo e le quotazioni in diretta dei titoli seguiti dai due desk"><div class="scorre" id="scorre"><span class="vuoto">Aspetto i prezzi dai desk…</span></div></div>
 
 <div class="pagina">
   <div class="aggiornata" id="aggiornata" role="status" hidden>È arrivata una versione nuova della piattaforma, ma è ancora accesa quella di prima. Chiudi questa finestra e riaprila dal menu («Desk · piattaforma»); dal terminale: Ctrl-C e poi <code>bun run piattaforma</code>.</div>
-  <section class="eroe">
-    <div class="carta scena vetro">
-      <canvas id="scena" aria-label="Scena 3D: il risultato minuto per minuto di Milano e del Nasdaq, e le operazioni chiuse"></canvas>
-      <div class="scena-testo">
-        <h2>La giornata in 3D</h2>
-        <p>Per ogni desk, il nastro è il risultato di oggi minuto per minuto, dall'apertura alla chiusura. Ogni colonna è un'operazione chiusa: in su se ha guadagnato, in giù se ha perso. Trascina per girare, doppio clic per tornare dritto. Il mappamondo guarda dove è giorno: le cinque borse più grandi del mondo si accendono quando sono aperte, e accanto c'è come va il loro indice.</p>
-      </div>
-      <div class="mondo" id="mondo" aria-label="Le cinque borse più grandi del mondo e quando sono aperte">
-        <canvas id="globo" aria-hidden="true"></canvas>
-        <div class="mondo-testa">Le 5 borse più grandi del mondo</div>
-        <ol class="borse" id="borse"></ol>
-        <div class="mondo-nota" id="mondoNota"></div>
-      </div>
-      <div class="scena-sotto" id="scenaSotto">
-      <div class="borse-strette" id="borseStrette" hidden aria-label="Le cinque borse più grandi del mondo e quando sono aperte"></div>
-      <div class="scena-legenda">
-        <span><i class="chip" style="background:var(--milano)"></i>Milano</span>
-        <span><i class="chip" style="background:var(--nasdaq)"></i>Nasdaq</span>
-        <span><i class="chip" style="background:var(--su)"></i>operazione in guadagno</span>
-        <span><i class="chip" style="background:var(--giu)"></i>operazione in perdita</span>
-      </div>
-      </div>
-    </div>
-    <div class="riassunti" id="riassunti"></div>
-  </section>
 
-  <section class="carta indici-mondo" aria-label="Gli indici delle borse del mondo">
-    <div class="indici-testa">
-      <div>
-        <h2>Come vanno le borse del mondo</h2>
-        <p>Gli indici principali di America, Europa e Asia: il valore, quanto sono sopra o sotto la chiusura di ieri e la linea della giornata (la tratteggiata è ieri). Solo da guardare: i desk non li usano.</p>
+  <div class="vista" id="vistaOverview" role="tabpanel" aria-labelledby="schedaOverview">
+    <section class="eroe">
+      <div class="carta orbitale vetro">
+        <div class="testa-sezione">
+          <div>
+            <span class="etichetta">Orbital Global Matrix</span>
+            <h2>Il mondo adesso: dove è giorno e chi è aperto</h2>
+          </div>
+          <div class="legenda-orbita">
+            <span><i style="background:linear-gradient(90deg,var(--milano),var(--nasdaq))"></i>Milano ↔ New York</span>
+            <span><i style="background:var(--avviso)"></i>verso l'Asia</span>
+            <span><i style="background:var(--verde);height:8px;width:8px;border-radius:50%"></i>borsa aperta</span>
+          </div>
+        </div>
+        <div class="matrice" id="matrice">
+          <canvas id="globo" role="img" aria-label="Il mappamondo: dove è giorno, le cinque borse più grandi del mondo e gli archi tra Milano e New York, accesi quando le borse sono aperte. Trascina per girarlo."></canvas>
+          <div class="pannello-borse" id="mondo" aria-label="Le cinque borse più grandi del mondo e quando sono aperte">
+            <span class="etichetta">Le 5 borse più grandi del mondo</span>
+            <div class="borse-testa" aria-hidden="true"><span></span><span>borsa</span><span>ora</span><span>stato</span><span>indice</span></div>
+            <ol class="borse" id="borse"></ol>
+            <span class="etichetta" style="margin-top:6px">Ponti di seduta</span>
+            <div class="ponti" id="ponti"></div>
+            <div class="mondo-nota" id="mondoNota"></div>
+          </div>
+          <div class="hud" id="hud"></div>
+        </div>
+        <div class="sedute" id="sedute" aria-label="Quando lavorano i due desk oggi, nell'ora di chi guarda"></div>
+        <div class="scena">
+          <canvas id="scena" aria-label="Scena 3D: il risultato minuto per minuto di Milano e del Nasdaq, e le operazioni chiuse"></canvas>
+          <div class="scena-testo">
+            <b>Session Ribbon · la giornata in 3D</b>
+            <p>Il nastro è il risultato di oggi minuto per minuto, ogni colonna un'operazione chiusa. Trascina per girare, doppio clic per tornare dritto.</p>
+          </div>
+          <div class="scena-sotto" id="scenaSotto">
+            <div class="scena-legenda">
+              <span><i class="chip" style="background:var(--milano)"></i>Milano</span>
+              <span><i class="chip" style="background:var(--nasdaq)"></i>Nasdaq</span>
+              <span><i class="chip" style="background:var(--su)"></i>operazione in guadagno</span>
+              <span><i class="chip" style="background:var(--giu)"></i>operazione in perdita</span>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="zone" id="indiciZone"></div>
-    <div class="indici-nota" id="indiciNota">Leggo gli indici…</div>
-  </section>
+      <div class="riassunti" id="riassunti"></div>
+    </section>
 
-  <main class="desks" id="desks"></main>
+    <section class="carta indici-mondo vetro" aria-label="Gli indici delle borse del mondo">
+      <div class="testa-sezione indici-testa">
+        <div>
+          <span class="etichetta">Global Market Dispatch</span>
+          <h2>Come vanno le borse del mondo</h2>
+          <p>Gli indici principali di America, Europa e Asia: il valore, quanto sono sopra o sotto la chiusura di ieri e la linea della giornata (la tratteggiata è ieri). Solo da guardare: i desk non li usano.</p>
+        </div>
+      </div>
+      <div class="zone" id="indiciZone"></div>
+      <div class="indici-nota" id="indiciNota">Leggo gli indici…</div>
+    </section>
 
-  <div class="titolo-sezione"><h2>Gli esperimenti in corso</h2><p>Le regole che i desk stanno provando, giornata dopo giornata, e l'ultimo studio sul passato.</p></div>
-  <section class="esperimenti" id="esperimenti"></section>
+    <div class="titolo-sezione"><span class="etichetta">Trading Floor</span><h2>I due desk, minuto per minuto</h2><p>Candele, quotazioni, posizioni, ordini e tutto quello che fa il desk.</p></div>
+    <main class="desks" id="desks"></main>
+  </div>
 
-  <footer>SIMULAZIONE · la piattaforma legge i file che i desk scrivono mentre lavorano e si aggiorna da sola ogni 3 secondi. Le quotazioni sono le barre al minuto che legge il desk; gli indici del mondo li scrive in un file un programma a parte («bun run indici»): la pagina non chiama nessuna fonte di prezzi. Non dà ordini: l'unico tasto che arriva ai desk è «Chiudi posizioni aperte», che manda una richiesta al desk acceso; il desk le chiude coi controlli di sempre.</footer>
+  <div class="vista" id="vistaLab" role="tabpanel" aria-labelledby="schedaLab" hidden>
+    <div class="titolo-sezione" style="--colore:var(--nasdaq)"><span class="etichetta">Strategy Lab · Esperimenti</span><h2>Le regole in prova, giornata dopo giornata</h2><p>Le regole che i desk stanno provando, come lavorano, quanto hanno fatto e l'ultimo studio sul passato.</p></div>
+    <section class="esperimenti" id="esperimenti"></section>
+  </div>
 </div>
+<footer>SIMULAZIONE · la piattaforma legge i file che i desk scrivono mentre lavorano e si aggiorna da sola ogni 3 secondi. Le quotazioni sono le barre al minuto che legge il desk; gli indici del mondo li scrive in un file un programma a parte («bun run indici»): la pagina non chiama nessuna fonte di prezzi. Non dà ordini: l'unico tasto che arriva ai desk è «Chiudi posizioni aperte», che manda una richiesta al desk acceso; il desk le chiude coi controlli di sempre.</footer>
 
 <div class="velo" id="conferma" hidden>
   <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="confermaTitolo">
@@ -485,7 +674,7 @@ const CSS = getComputedStyle(document.documentElement);
 const C = (n) => CSS.getPropertyValue("--" + n).trim();
 const COL = {};
 function leggiColori() {
-  for (const k of ["su", "giu", "milano", "nasdaq", "testo", "testo2", "testo3", "avviso", "verde", "superficie", "inchiostro", "pannello", "particelle", "carico", "etichetta", "anello"]) COL[k] = C(k);
+  for (const k of ["su", "giu", "milano", "milano2", "nasdaq", "nasdaq2", "testo", "testo2", "testo3", "avviso", "verde", "superficie", "inchiostro", "pannello", "particelle", "carico", "etichetta", "anello"]) COL[k] = C(k);
   COL.bordo = ink(0.08);
 }
 /** Le velature: bianche sul tema scuro, scure sul tema chiaro. */
@@ -788,17 +977,18 @@ function costruisciDesk(ds) {
 function costruisciRiassunto(ds) {
   const info = ds.info;
   const c = el("div", { class: "carta riassunto vetro inclina", style: "--colore:var(--" + info.id + ")" });
+  const cifra = (nome, k, metro) => el("div", { class: "cifra" }, el("small", {}, nome), el("b", { "data-q": k }, "–"), metro ? el("i", { class: "metro" }, el("span", { "data-q": metro })) : null);
   c.append(
-    el("div", {}, el("div", { class: "nome" }, el("i", { class: "punto" }), info.nome, el("span", { class: "pill chiuso", "data-q": "mercato" }, "…")),
-      el("div", { class: "grande", "data-q": "patrimonio" }, "–"), el("div", { class: "sotto", "data-q": "patrimonioSotto" }, "")),
-    el("div", { style: "text-align:right" }, el("small", { style: "color:var(--testo3);text-transform:uppercase;letter-spacing:.06em;font-size:11px" }, "oggi"),
-      el("div", { class: "num", style: "font-size:26px;font-weight:650", "data-q": "oggi" }, "–"), el("div", { class: "sotto", "data-q": "oggiSotto" }, "")),
+    el("div", { class: "r-testa" },
+      el("div", { class: "nome" }, el("i", { class: "punto" }), info.nome, el("small", {}, "desk · " + (info.valuta === "$" ? "USD" : "EUR"))),
+      el("span", { class: "pill chiuso", "data-q": "mercato" }, "…")),
+    el("div", { class: "r-cifre" },
+      el("div", {}, el("span", { class: "etichetta" }, "Capitale simulato"), el("div", { class: "grande", "data-q": "patrimonio", "data-valuta": info.valuta }, "–")),
+      el("div", { class: "destra" }, el("span", { class: "etichetta" }, "P&L oggi"), el("div", { class: "num pl", "data-q": "oggi" }, "–")),
+      el("div", { class: "sotto", "data-q": "patrimonioSotto" }, ""),
+      el("div", { class: "sotto destra", "data-q": "oggiSotto" }, "")),
     el("canvas", { class: "scintilla", "data-q": "scintilla", role: "img", "aria-label": "Il risultato di oggi minuto per minuto" }),
-    el("div", { class: "cifre" },
-      el("div", { class: "cifra" }, el("small", {}, "posizioni"), el("b", { "data-q": "posizioni" }, "–")),
-      el("div", { class: "cifra" }, el("small", {}, "ordini oggi"), el("b", { "data-q": "ordini" }, "–")),
-      el("div", { class: "cifra" }, el("small", {}, "vinte oggi"), el("b", { "data-q": "vinte" }, "–")),
-      el("div", { class: "cifra" }, el("small", {}, "segnali"), el("b", { "data-q": "segnali" }, "–"))),
+    el("div", { class: "cifre" }, cifra("Posizioni", "posizioni", "metroPosizioni"), cifra("Ordini oggi", "ordini"), cifra("Win rate", "vinte", "metroVinte"), cifra("Segnali", "segnali")),
     el("div", { class: "adesso", "data-q": "adesso" }, el("i", { class: "luce" }), el("div", {}, "…")));
   const q = {};
   for (const x of c.querySelectorAll("[data-q]")) q[x.dataset.q] = x;
@@ -812,10 +1002,18 @@ function costruisciEsperimento(ds) {
   const c = el("div", { class: "carta esperimento vetro", style: "--colore:var(--" + info.id + ")" });
   c.append(
     el("div", { class: "testa" }, el("i", { class: "punto" }), el("h3", { "data-x": "titolo" }, info.nome), el("span", { class: "pill", "data-x": "giornate" }, "")),
-    el("div", { "data-x": "regole" }),
+    el("div", { class: "profilo", "data-x": "profilo" }),
+    el("div", { class: "blocco" },
+      el("div", { class: "blocco-testa" }, el("span", { class: "etichetta" }, "Rule Topology Engine"), el("small", {}, "la strategia → i rami long e short → quando entra, esce, stop e target")),
+      el("div", { class: "topologia", "data-x": "topologia" }),
+      el("details", { class: "testi" }, el("summary", {}, "Il testo completo delle regole"), el("div", { "data-x": "regole" }))),
     el("div", { class: "kpi6", "data-x": "kpi" }),
-    el("div", { class: "tela" }, el("canvas", { class: "giorni", "data-x": "giorni", role: "img", "aria-label": "Il risultato di ogni giornata di prova e il totale" }), el("div", { class: "fumetto", "data-x": "fumetto", hidden: true })),
-    el("div", { class: "scroll", "data-x": "tabella", style: "max-height:220px" }),
+    el("div", { class: "blocco" },
+      el("div", { class: "blocco-testa" }, el("span", { class: "etichetta" }, "Performance"), el("small", {}, "barre: ogni giornata · area: il totale")),
+      el("div", { class: "tela" }, el("canvas", { class: "giorni", "data-x": "giorni", role: "img", "aria-label": "Il risultato di ogni giornata di prova e il totale" }), el("div", { class: "fumetto", "data-x": "fumetto", hidden: true }))),
+    el("div", { class: "blocco" },
+      el("div", { class: "blocco-testa" }, el("span", { class: "etichetta" }, "Storico delle giornate")),
+      el("div", { class: "scroll storico", "data-x": "tabella" })),
     el("div", { class: "studio", "data-x": "studio" }));
   const x = {};
   for (const e of c.querySelectorAll("[data-x]")) x[e.dataset.x] = e;
@@ -947,7 +1145,7 @@ function disegnaCollegamento() {
   const c = $("collegamento");
   const giu = S.errori > 2;
   c.classList.toggle("giu", giu);
-  c.lastChild.textContent = giu ? "non riesco a leggere i desk: resto sull'ultima fotografia" : S.ultimaLettura ? "collegato · letto alle " + ore(Intl.DateTimeFormat().resolvedOptions().timeZone, true).format(new Date(S.ultimaLettura)) : "mi collego ai desk…";
+  c.lastChild.textContent = giu ? "non riesco a leggere i desk: resto sull'ultima fotografia" : S.ultimaLettura ? "collegato · live sync " + ore(Intl.DateTimeFormat().resolvedOptions().timeZone, true).format(new Date(S.ultimaLettura)) : "mi collego ai desk…";
 }
 
 function testoMercato(info) {
@@ -973,13 +1171,15 @@ function disegnaDesk(ds) {
   anima(q.patrimonio, cc.patrimonio, (x) => (x == null ? "–" : soldi(x)));
   q.patrimonioSotto.textContent = cc.patrimonio == null ? "nessun portafoglio nel registro" : "patrimonio simulato in " + (info.valuta === "$" ? "dollari" : "euro") + (info.capitale ? " · partito da " + soldi(info.capitale) : "");
   anima(q.oggi, cc.oggi, (x) => freccia(x) + conSegno(x));
-  q.oggi.className = "num " + classe(cc.oggi);
+  q.oggi.className = "num pl " + classe(cc.oggi);
   q.oggiSotto.textContent = "incassato " + conSegno(cc.incassato) + " · in corso " + conSegno(cc.inCorso);
   q.posizioni.textContent = D.posizioni.length + (info.posizioniMassime ? " / " + info.posizioniMassime : "");
+  q.metroPosizioni.style.width = (info.posizioniMassime ? Math.min(100, (D.posizioni.length / info.posizioniMassime) * 100) : D.posizioni.length ? 100 : 0) + "%";
   const chiuse = D.ordini.filter((o) => o.uscita);
   q.ordini.textContent = D.ordini.length - chiuse.length + " ↗ · " + chiuse.length + " ↘";
   const vinte = chiuse.filter((o) => o.risultato > 0).length;
-  q.vinte.textContent = chiuse.length ? vinte + " su " + chiuse.length : "–";
+  q.vinte.textContent = chiuse.length ? Math.round((vinte / chiuse.length) * 100) + "% · " + vinte + "/" + chiuse.length : "–";
+  q.metroVinte.style.width = (chiuse.length ? (vinte / chiuse.length) * 100 : 0) + "%";
   q.segnali.textContent = n0.format(D.segnaliN);
   disegnaScintilla(ds);
 
@@ -1799,12 +1999,13 @@ function disegnaLinea(ctx, w, h, punti, colore, { zero = true, pad = 6, area = t
     for (const p of punti) ctx.lineTo(x(p[0]), y(p[1]));
     ctx.lineTo(x(punti.at(-1)[0]), y(0)); ctx.closePath(); ctx.fill();
   }
-  ctx.strokeStyle = colore; ctx.lineWidth = 2; ctx.lineJoin = "round";
+  ctx.strokeStyle = colore; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.shadowColor = colore; ctx.shadowBlur = 12;
   ctx.beginPath();
   punti.forEach((p, i) => (i ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1]))));
   ctx.stroke();
   const ult = punti.at(-1);
-  ctx.fillStyle = colore; ctx.beginPath(); ctx.arc(x(ult[0]), y(ult[1]), 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = colore; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(x(ult[0]), y(ult[1]), 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.strokeStyle = colore + "55"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x(ult[0]), y(ult[1]), 7, 0, Math.PI * 2); ctx.stroke();
   return { x, y, t0, t1 };
 }
 
@@ -1850,16 +2051,17 @@ function disegnaEsperimento(ds) {
   const amb = info.diretta ? info.ambiti.find((a) => a.id === info.diretta.ambito) : null;
   x.titolo.textContent = info.nome + (amb ? " · " + amb.nome : "");
   x.giornate.textContent = giornate.length ? giornate.length + (giornate.length === 1 ? " giornata di prova" : " giornate di prova") : "nessuna giornata ancora";
-  const rg = vuota(x.regole);
+  const rg = vuota(x.regole), pr = vuota(x.profilo);
   if (info.regole.some(r => r.nome === "slancio-30-long" || r.nome === "slancio-30-short")) {
-    rg.append(el("div", { class: "regola" }, "SLANCIO MILANO · 09:31 · una selezione di 7 titoli (427,71 € ciascuno) per movimento assoluto della prima mezz’ora. Stop 1%, obiettivo 1%, uscita dopo 60 minuti. SIMULAZIONE."));
+    pr.append(el("div", { class: "regola" }, "SLANCIO MILANO · 09:31 · una selezione di 7 titoli (427,71 € ciascuno) per movimento assoluto della prima mezz’ora. Stop 1%, obiettivo 1%, uscita dopo 60 minuti. SIMULAZIONE."));
   }
-  if (info.erroreRegole) rg.append(el("div", { class: "regola" }, "Le regole non si leggono: " + info.erroreRegole));
+  if (info.erroreRegole) pr.append(el("div", { class: "regola" }, "Le regole non si leggono: " + info.erroreRegole));
   for (const r of info.regole) {
     const box = el("div", { class: "regola" }, el("div", { style: "display:flex;gap:8px;align-items:center;margin-bottom:4px" }, el("span", { class: "verso " + r.verso }, r.verso.toUpperCase()), el("b", {}, r.nome)));
     for (const [k, nome] of ETICHETTE) if (r.testo[k]) box.append(el("div", { class: "riga" }, el("span", {}, nome), el("code", {}, r.testo[k])));
     rg.append(box);
   }
+  disegnaTopologia(ds);
   const tot = giornate.reduce((s, g) => s + g.risultato, 0);
   const ch = giornate.reduce((s, g) => s + g.chiuse, 0);
   const vi = giornate.reduce((s, g) => s + g.vinte, 0);
@@ -1871,7 +2073,7 @@ function disegnaEsperimento(ds) {
   const cifra = (nome, valore, cl) => kpi.append(el("div", { class: "cifra" }, el("small", {}, nome), el("b", { class: cl || "" }, valore)));
   cifra("risultato", freccia(tot) + conSegno(tot), classe(tot));
   cifra("media al giorno", giornate.length ? conSegno(tot / giornate.length) : "–", classe(tot));
-  cifra("vinte", ch ? Math.round((vi / ch) * 100) + "%" : "–");
+  cifra("vinte %", ch ? Math.round((vi / ch) * 100) + "%" : "–");
   cifra("long", conSegno(lg), classe(lg));
   cifra("short", conSegno(sh), classe(sh));
   cifra("minuti dentro", durata == null ? "–" : n0.format(durata));
@@ -1893,6 +2095,81 @@ function disegnaEsperimento(ds) {
   } else st.append(document.createTextNode("Nessuno studio salvato per questo desk: «bun ricerca/studio.ts" + (info.id === "nasdaq" ? " nasdaq" : "") + "» lo scrive qui."));
 }
 
+/** Le regole come un grafo: la strategia a sinistra, un ramo per regola (long ciano, short ambra), e le foglie: quando entra, quando esce, lo stop e il target. */
+const FOGLIE = [["ingresso", "ENTRA"], ["uscita", "ESCE"], ["stop", "STOP"], ["obiettivo", "TARGET"], ["importo", "IMPORTO"]];
+let grafi = 0;
+const corto = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+function scritta(attr, testo) {
+  const t = svg("text", attr);
+  t.textContent = testo;
+  return t;
+}
+function disegnaTopologia(ds) {
+  const box = vuota(ds.x.topologia), info = ds.info, regole = info.regole || [];
+  if (!regole.length) { box.append(el("div", { class: "vuoto", style: "padding:14px" }, info.erroreRegole ? "Le regole non si leggono: il grafo torna quando il file è a posto." : "Nessuna regola in prova.")); return; }
+  const W = 760, RIGA = 30, STACCO = 18, SOPRA = 10;
+  const colDesk = C(info.id), id = "g" + ++grafi;
+  const rami = regole.map((r) => ({ r, short: r.verso === "short", foglie: FOGLIE.filter(([k]) => r.testo && r.testo[k]) }));
+  let y = SOPRA;
+  for (const g of rami) { g.y0 = y; g.h = Math.max(1, g.foglie.length) * RIGA; g.yc = g.y0 + g.h / 2; y += g.h + STACCO; }
+  const H = y - STACCO + SOPRA, yRadice = (SOPRA + H - SOPRA) / 2;
+  const s = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Il grafo delle regole di " + info.nome });
+  const defs = svg("defs");
+  s.append(defs);
+  const sfumatura = (k, da, a) => {
+    const g = svg("linearGradient", { id: id + k, x1: "0", x2: "1", y1: "0", y2: "0" });
+    g.append(svg("stop", { offset: "0", "stop-color": da }), svg("stop", { offset: "1", "stop-color": a }));
+    defs.append(g);
+    return "url(#" + id + k + ")";
+  };
+  const bagliore = (c) => "filter:drop-shadow(0 0 5px " + c + "88)";
+  const archi = svg("g"), nodi = svg("g");
+  s.append(archi, nodi);
+  const curva = (x1, y1, x2, y2) => "M" + x1 + " " + y1 + " C" + (x1 + (x2 - x1) * 0.55) + " " + y1 + " " + (x2 - (x2 - x1) * 0.55) + " " + y2 + " " + x2 + " " + y2;
+  // la radice: il desk e i suoi limiti
+  const RX = 8, RW = 168, RH = 82, NX = 236, NW = 184, NH = 46, FX = 478, FW = W - 478 - 4, FH = 24;
+  rami.forEach((g, i) => {
+    const colRamo = g.short ? COL.avviso : COL.su;
+    const d = curva(RX + RW, yRadice, NX, g.yc);
+    const tinta = sfumatura("r" + i, colDesk, colRamo);
+    archi.append(svg("path", { d, class: "arco", stroke: tinta, opacity: "0.75", style: bagliore(colRamo) }), svg("path", { d, class: "scia", stroke: colRamo, opacity: "0.9" }));
+    g.foglie.forEach(([k], j) => {
+      const yf = g.y0 + j * RIGA + RIGA / 2;
+      const colFoglia = k === "stop" ? COL.giu : k === "obiettivo" ? COL.su : k === "importo" ? COL.testo2 : colRamo;
+      const df = curva(NX + NW, g.yc, FX, yf);
+      archi.append(svg("path", { d: df, class: "arco", stroke: colFoglia, opacity: "0.45" }), svg("path", { d: df, class: "scia", stroke: colFoglia, opacity: "0.7", style: "animation-delay:" + (-0.37 * j).toFixed(2) + "s" }));
+      const f = svg("g", { class: "foglia" });
+      const testo = String(g.r.testo[k]).replace(/\s+/g, " ").trim();
+      const titolo = svg("title");
+      titolo.textContent = g.r.nome + " · " + (ETICHETTE.find((e) => e[0] === k) || [k, k])[1] + ": " + testo;
+      f.append(titolo,
+        svg("rect", { x: FX, y: yf - FH / 2, width: FW, height: FH, rx: 8, fill: colFoglia + "12", stroke: colFoglia + "66" }),
+        svg("rect", { x: FX + 1, y: yf - FH / 2 + 1, width: 62, height: FH - 2, rx: 7, fill: colFoglia + "1f" }),
+        scritta({ x: FX + 32, y: yf + 3.5, "text-anchor": "middle", fill: colFoglia, "font-size": "9.5", "font-weight": "800", "letter-spacing": "1.2" }, FOGLIE.find((e) => e[0] === k)[1]),
+        scritta({ x: FX + 72, y: yf + 3.8, fill: COL.testo, class: "codice" }, corto(testo, Math.floor((FW - 80) / 6.4))));
+      nodi.append(f);
+    });
+    // il ramo: long o short, col nome della regola
+    const r = svg("g", { class: "ramo" });
+    r.append(svg("rect", { x: NX, y: g.yc - NH / 2, width: NW, height: NH, rx: 12, fill: colRamo + "16", stroke: colRamo + "aa", style: bagliore(colRamo) }),
+      svg("circle", { cx: NX + 14, cy: g.yc - 8, r: 3.2, fill: colRamo }),
+      scritta({ x: NX + 24, y: g.yc - 4.5, fill: colRamo, "font-size": "10", "font-weight": "800", "letter-spacing": "1.6" }, g.short ? "SHORT" : "LONG"),
+      scritta({ x: NX + 12, y: g.yc + 13, fill: COL.testo, "font-size": "12", "font-weight": "600" }, corto(g.r.nome, 24)));
+    nodi.append(r);
+  });
+  const radice = svg("g", { class: "radice" });
+  const sotto = [regole.length + (regole.length === 1 ? " regola" : " regole") + " · " + n0.format(info.titoli || 0) + " titoli",
+    (info.capitale ? "capitale " + n0.format(info.capitale) + " " + info.valuta : "capitale –") + (info.posizioniMassime ? " · max " + info.posizioniMassime : "")];
+  radice.append(svg("rect", { x: RX, y: yRadice - RH / 2, width: RW, height: RH, rx: 14, fill: colDesk + "14", stroke: colDesk + "aa", style: bagliore(colDesk) }),
+    scritta({ x: RX + 14, y: yRadice - 19, fill: COL.testo3, "font-size": "9", "font-weight": "800", "letter-spacing": "1.8" }, "STRATEGIA"),
+    scritta({ x: RX + 14, y: yRadice + 1, fill: colDesk, "font-size": "16", "font-weight": "700" }, info.nome.toUpperCase()),
+    scritta({ x: RX + 14, y: yRadice + 18, fill: COL.testo2, "font-size": "10" }, sotto[0]),
+    scritta({ x: RX + 14, y: yRadice + 31, fill: COL.testo3, "font-size": "10" }, sotto[1]),
+    svg("circle", { cx: RX + RW, cy: yRadice, r: 4, fill: colDesk, style: bagliore(colDesk) }));
+  nodi.append(radice);
+  box.append(s);
+}
+
 function disegnaGiorni(ds) {
   const giornate = ds.info.giornate || [];
   const { ctx, w, h } = tela(ds.x.giorni);
@@ -1912,27 +2189,36 @@ function disegnaGiorni(ds) {
   ctx.font = "11px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "right";
   for (const v of tacche(lo, hi, 4)) {
     const yy = Math.round(y(v)) + 0.5;
-    ctx.strokeStyle = v === 0 ? ink(0.25) : ink(0.05); ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(w - destra, yy); ctx.stroke();
+    ctx.strokeStyle = v === 0 ? ink(0.22) : ink(0.05); ctx.setLineDash(v === 0 ? [] : [2, 4]); ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(w - destra, yy); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = COL.testo3; ctx.fillText(conSegno(v), sinistra - 6, yy);
   }
+  const colore = C(ds.id);
+  // il totale: un'area che sfuma verso lo zero
+  const area = ctx.createLinearGradient(0, sopra, 0, sopra + ph);
+  area.addColorStop(0, colore + "38"); area.addColorStop(1, colore + "00");
+  ctx.fillStyle = area; ctx.beginPath(); ctx.moveTo(x(0), y(0));
+  punti.forEach((p, i) => ctx.lineTo(x(i), y(p.cum)));
+  ctx.lineTo(x(punti.length - 1), y(0)); ctx.closePath(); ctx.fill();
+  // una barra per giornata, che si accende verso la punta
   punti.forEach((p, i) => {
     const y0 = y(0), y1 = y(p.r);
-    ctx.fillStyle = p.r >= 0 ? COL.su : COL.giu;
+    const col = p.r >= 0 ? COL.su : COL.giu;
+    const g = ctx.createLinearGradient(0, y1, 0, y0);
+    g.addColorStop(0, col + "f0"); g.addColorStop(1, col + "30");
+    ctx.fillStyle = g; ctx.shadowColor = col; ctx.shadowBlur = 12;
     const top = Math.min(y0, y1), alt = Math.max(1, Math.abs(y1 - y0));
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x(i) - bw / 2, top, bw, alt, p.r >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]); else ctx.rect(x(i) - bw / 2, top, bw, alt);
+    if (ctx.roundRect) ctx.roundRect(x(i) - bw / 2, top, bw, alt, p.r >= 0 ? [5, 5, 1, 1] : [1, 1, 5, 5]); else ctx.rect(x(i) - bw / 2, top, bw, alt);
     ctx.fill();
   });
-  const colore = C(ds.id);
-  ctx.strokeStyle = colore; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = colore; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.shadowColor = colore; ctx.shadowBlur = 14; ctx.beginPath();
   punti.forEach((p, i) => (i ? ctx.lineTo(x(i), y(p.cum)) : ctx.moveTo(x(i), y(p.cum))));
-  ctx.stroke();
-  for (let i = 0; i < punti.length; i++) { ctx.fillStyle = colore; ctx.strokeStyle = COL.superficie; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x(i), y(punti[i].cum), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  ctx.stroke(); ctx.shadowBlur = 0;
+  for (let i = 0; i < punti.length; i++) { ctx.fillStyle = COL.superficie; ctx.strokeStyle = colore; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x(i), y(punti[i].cum), 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = COL.testo3;
   const ogni = Math.max(1, Math.ceil(44 / slot));
   punti.forEach((p, i) => { if (i % ogni === 0) ctx.fillText(giornoBreve(p.g.giorno), x(i), h - 6); });
-  ctx.textAlign = "left"; ctx.fillStyle = COL.testo2;
-  ctx.fillText("barre: ogni giornata · linea: il totale", sinistra + 4, sopra + 2);
   ds.vistaGiorni = { punti, x, slot, sinistra };
 }
 
@@ -1991,15 +2277,10 @@ function disegnaScena(adesso) {
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   // la scena sta sotto il testo e sopra la legenda: su un telefono il testo va su più righe
   const testo = cv.parentElement.querySelector(".scena-testo");
-  const sopra = Math.max(96, testo ? testo.offsetTop + testo.offsetHeight + 24 : 96);
-  const sotto = Math.max(40, $("scenaSotto").offsetHeight + 30), alto = Math.max(120, h - sopra - sotto);
-  const dist = 4.6, f = Math.min(w * 0.95, alto * 2.3);
-  // col mappamondo in alto a destra, la scena si sposta un po' a sinistra
-  const conMondo = w >= 660;
-  cv.parentElement.classList.toggle("con-mondo", conMondo);
-  $("mondo").classList.toggle("stretto", !conMondo);
-  if ($("borseStrette").hidden !== conMondo) $("borseStrette").hidden = conMondo;
-  const cx = w * (conMondo ? 0.46 : 0.54), cyy = sopra + alto * 0.66;
+  const sopra = Math.max(60, testo ? testo.offsetTop + testo.offsetHeight + 8 : 60);
+  const sotto = Math.max(30, $("scenaSotto").offsetHeight + 14), alto = Math.max(120, h - sopra - sotto);
+  const dist = 4.6, f = Math.min(w * 0.95, alto * 2.2);
+  const cx = w * 0.53, cyy = sopra + alto * 0.6;
   const P = (x, y, z) => {
     const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
     const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
@@ -2022,7 +2303,7 @@ function disegnaScena(adesso) {
   for (let i = 0; i <= 8; i++) {
     const u = i / 8;
     const a = P(X(u), 0, -1.25), b = P(X(u), 0, 1.25);
-    ctx.strokeStyle = i === 0 || i === 8 ? ink(0.18) : ink(0.06);
+    ctx.strokeStyle = i === 0 || i === 8 ? ink(0.16) : ink(0.05);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   }
   for (const z of [-1.25, 0, 1.25]) {
@@ -2234,7 +2515,7 @@ function disegnaIndici() {
     const conValore = qui.filter((v) => variazione(v) != null);
     const media = conValore.length ? conValore.reduce((t, v) => t + variazione(v), 0) / conValore.length : null;
     const quando = qui.some((v) => v.aperta) ? "aperta adesso" : conValore.some((v) => giornoIn(v.t, v.fuso) === giornoIn(ora, v.fuso)) ? "chiusa oggi" : conValore.length ? "ultima seduta" : "";
-    return el("div", { class: "zona" },
+    return el("div", { class: "zona", style: "--n:" + qui.length },
       el("div", { class: "zona-testa", title: conValore.length ? "media di " + conValore.map((v) => v.nome + " " + pct(variazione(v))).join(", ") : null },
         el("b", {}, z), media != null ? el("em", { class: classe(media) }, freccia(media) + pct(media)) : null, el("small", {}, quando)),
       el("div", { class: "tessere" }, ...qui.map((v) => tesseraIndice(v, ora))));
@@ -2257,6 +2538,15 @@ function disegnaBorse() {
     const senzaFeste = mondo.filter((b) => !b.feste).map((b) => b.nome);
     $("mondoNota").textContent = "ora del posto · orari normali" + (senzaFeste.length ? " · " + senzaFeste.join(", ") + ": feste non segnate" : "");
   }
+  const aperta = (ids) => ids.some((id) => { const b = mondo.find((x) => x.id === id); return b && statoBorsa(b, ora).k === "aperta"; });
+  $("ponti").replaceChildren(...ARCHI.map((a) => {
+    const qui = aperta(a.qui), la = aperta(a.la);
+    const k = qui && la ? "acceso" : qui || la ? "meta" : "spento";
+    return el("div", { class: "ponte " + k, title: "L'arco sul mappamondo: acceso se sono aperte tutte e due le borse" },
+      el("i", { style: "background:linear-gradient(90deg,var(--" + a.c1 + "),var(--" + a.c2 + "))" }),
+      el("span", {}, el("b", {}, a.da + " ↔ " + a.a)),
+      el("span", {}, k === "acceso" ? "acceso · aperte tutte e due" : k === "meta" ? "a metà · aperta " + (qui ? a.da : a.a) : "spento · chiuse"));
+  }));
   mondo.forEach((b, i) => {
     const li = lista.children[i], s = statoBorsa(b, ora);
     li.className = s.k;
@@ -2267,76 +2557,216 @@ function disegnaBorse() {
     li.children[4].textContent = d != null ? pct(d) : "";
     li.children[4].className = "indice " + classe(d);
   });
-  const strette = $("borseStrette");
-  vuota(strette).append(...mondo.map((b) => {
-    const s = statoBorsa(b, ora), d = variazione(indiceDi(b));
-    return el("span", { class: s.k, title: s.testo }, el("i"), el("b", {}, b.nome), s.breve, d != null ? el("em", { class: classe(d) }, pct(d)) : null);
-  }));
 }
 
-/** Il mappamondo: guarda dove è giorno, segue la scena quando la giri, e le borse aperte pulsano. */
+/** Gli archi tra le borse: Milano e New York si accendono quando le sedute sono aperte; verso l'Asia restano più tenui. */
+const ARCHI = [
+  { da: "Milano", a: "New York", c1: "milano", c2: "nasdaq", qui: ["euronext"], la: ["nyse", "nasdaq"], forza: 1, alto: 0.42 },
+  { da: "Milano", a: "Shanghai", c1: "milano", c2: "avviso", qui: ["euronext"], la: ["shanghai"], forza: 0.6, alto: 0.22 },
+  { da: "New York", a: "Tokyo", c1: "nasdaq", c2: "avviso", qui: ["nyse", "nasdaq"], la: ["tokyo"], forza: 0.6, alto: 0.22 },
+];
+const GLOBO = { spinta: 0, trascina: null };
+/** Un punto della Terra come vettore: x verso Greenwich all'equatore, z verso il polo nord. */
+const vettore = (lat, lon) => [Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD)];
+
+/** Il mappamondo olografico: dove è giorno, le borse aperte che pulsano, e gli archi accesi dalle sedute. Si gira trascinandolo. */
 function disegnaGlobo(adesso) {
   const cv = $("globo");
   if (!cv || !cv.offsetWidth) return;
+  const matrice = $("matrice"), largo = matrice.offsetWidth >= 820;
+  if (matrice.classList.contains("stretta") === largo) matrice.classList.toggle("stretta", !largo);
   const { ctx, w, h } = tela(cv);
-  const r = Math.min(w, h) / 2 - 12, cx = w / 2, cy = h / 2;
-  const ora = Date.now(), s = sole(ora);
-  const lon0 = (s.lon - 10 + (SCENA.yaw + 0.5) * 60) * RAD, lat0 = 24 * RAD;
+  const lato = largo ? $("mondo").offsetWidth + 28 : 0;
+  const cx = (w - lato) / 2, cy = h / 2;
+  const r = Math.max(60, Math.min((w - lato) * 0.33, h * 0.37));
+  const ora = Date.now(), s = sole(ora), t = FERMO ? 0 : adesso;
+  const lon0 = (-32 + 20 * Math.sin(t / 16000) + GLOBO.spinta) * RAD, lat0 = 30 * RAD;
   const sL = Math.sin(lon0), cL = Math.cos(lon0), sl0 = Math.sin(lat0), cl0 = Math.cos(lat0);
   const sS = Math.sin(s.lat * RAD), cS = Math.cos(s.lat * RAD), sSl = Math.sin(s.lon * RAD), cSl = Math.cos(s.lon * RAD);
-  const proietta = (sf, cf, sl, cl) => {
+  // da seno e coseno di latitudine e longitudine al disegno; «alto» solleva il punto sopra la superficie
+  const proietta = (sf, cf, sl, cl, alto = 1) => {
     const cd = cl * cL + sl * sL, sd = sl * cL - cl * sL;
-    return { x: cx + cf * sd * r, y: cy - (cl0 * sf - sl0 * cf * cd) * r, z: sl0 * sf + cl0 * cf * cd, luce: sf * sS + cf * cS * (cl * cSl + sl * sSl) };
+    const z = sl0 * sf + cl0 * cf * cd;
+    return { x: cx + cf * sd * r * alto, y: cy - (cl0 * sf - sl0 * cf * cd) * r * alto, z, luce: sf * sS + cf * cS * (cl * cSl + sl * sSl), vede: z > 0 || alto * Math.sqrt(Math.max(0, 1 - z * z)) > 1 };
   };
-  // l'alone e la sfera
-  const alone = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.22);
-  alone.addColorStop(0, COL.su + "50"); alone.addColorStop(1, COL.su + "00");
-  ctx.fillStyle = alone; ctx.beginPath(); ctx.arc(cx, cy, r * 1.22, 0, Math.PI * 2); ctx.fill();
-  const sfera = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-  sfera.addColorStop(0, ink(0.1)); sfera.addColorStop(1, ink(0.02));
+  const daVettore = (v, alto) => { const cf = Math.hypot(v[0], v[1]) || 1e-9; return proietta(v[2], cf, v[1] / cf, v[0] / cf, alto); };
+  const cMilano = C("milano"), cNasdaq = C("nasdaq");
+
+  // le orbite: la metà dietro prima della sfera, quella davanti dopo
+  const orbite = [
+    { rx: r * 1.34, ry: r * 0.3, rot: -0.32, colore: cMilano, passo: 1 / 5200, fase: 0, tratto: [] },
+    { rx: r * 1.2, ry: r * 0.5, rot: 0.52, colore: cNasdaq, passo: -1 / 7400, fase: 2, tratto: [2, 7] },
+  ];
+  const orbita = (o, davanti) => {
+    ctx.save(); ctx.setLineDash(o.tratto); ctx.strokeStyle = o.colore + (davanti ? "70" : "30"); ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.ellipse(cx, cy, o.rx, o.ry, o.rot, davanti ? 0 : Math.PI, davanti ? Math.PI : 2 * Math.PI); ctx.stroke(); ctx.restore();
+    for (let k = 0; k < 2; k++) {
+      const a = o.fase + k * Math.PI + t * o.passo * Math.PI * 2;
+      if (Math.sin(a) > 0 !== davanti) continue;
+      const x = cx + o.rx * Math.cos(a) * Math.cos(o.rot) - o.ry * Math.sin(a) * Math.sin(o.rot);
+      const y = cy + o.rx * Math.cos(a) * Math.sin(o.rot) + o.ry * Math.sin(a) * Math.cos(o.rot);
+      ctx.fillStyle = o.colore; ctx.shadowColor = o.colore; ctx.shadowBlur = davanti ? 12 : 0; ctx.globalAlpha = davanti ? 1 : 0.4;
+      ctx.beginPath(); ctx.arc(x, y, davanti ? 2.6 : 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    }
+  };
+  // l'alone
+  const alone = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.5);
+  alone.addColorStop(0, cMilano + "2a"); alone.addColorStop(0.45, cNasdaq + "10"); alone.addColorStop(1, cMilano + "00");
+  ctx.fillStyle = alone; ctx.beginPath(); ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2); ctx.fill();
+  for (const o of orbite) orbita(o, false);
+  // la sfera di vetro, con l'atmosfera sul bordo
+  const sfera = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.42, r * 0.05, cx, cy, r);
+  sfera.addColorStop(0, cMilano + "24"); sfera.addColorStop(0.55, pan(0.55)); sfera.addColorStop(1, pan(0.82));
   ctx.fillStyle = sfera; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = ink(0.16); ctx.lineWidth = 1; ctx.stroke();
+  const bordo = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.02);
+  bordo.addColorStop(0, cMilano + "00"); bordo.addColorStop(1, cMilano + "38");
+  ctx.fillStyle = bordo; ctx.fill();
+  ctx.strokeStyle = cMilano + "70"; ctx.lineWidth = 1.2; ctx.shadowColor = cMilano; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
+  // paralleli e meridiani
+  ctx.strokeStyle = cMilano + "16"; ctx.lineWidth = 1;
+  const linea = (punti) => { ctx.beginPath(); let su = false; for (const p of punti) { if (p.z <= 0) { su = false; continue; } su ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); su = true; } ctx.stroke(); };
+  for (let lat = -60; lat <= 60; lat += 30) { const pts = []; for (let lon = -180; lon <= 180; lon += 6) pts.push(daVettore(vettore(lat, lon), 1)); linea(pts); }
+  for (let lon = -180; lon < 180; lon += 30) { const pts = []; for (let lat = -84; lat <= 84; lat += 6) pts.push(daVettore(vettore(lat, lon), 1)); linea(pts); }
   // le terre: punti accesi dove è giorno, spenti dove è notte
+  const punto = Math.max(1.5, r / 150);
   ctx.fillStyle = "rgb(" + COL.particelle + ")";
   for (const [sf, cf, sl, cl] of PUNTI_TERRA) {
     const p = proietta(sf, cf, sl, cl);
     if (p.z <= 0) continue;
     const giorno = p.luce > 0.05 ? 1 : p.luce > -0.12 ? (p.luce + 0.12) / 0.17 : 0;
-    ctx.globalAlpha = (0.2 + 0.72 * giorno) * (0.3 + 0.7 * p.z);
-    ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6);
+    ctx.globalAlpha = (0.14 + 0.78 * giorno) * (0.25 + 0.75 * p.z);
+    ctx.fillRect(p.x - punto / 2, p.y - punto / 2, punto, punto);
   }
   ctx.globalAlpha = 1;
-  // le borse
+  // le borse: aperte, in pausa o chiuse
   const mondo = (S.pan && S.pan.mondo) || [];
   const stati = new Map(mondo.map((b) => [b.id, statoBorsa(b, ora).k]));
+  const statoDi = (ids) => (ids.some((id) => stati.get(id) === "aperta") ? "aperta" : ids.some((id) => stati.get(id) === "pausa") ? "pausa" : "chiusa");
+  const luogo = (nome) => LUOGHI.find((l) => l.nome === nome);
+  // gli archi, sollevati sopra la superficie: più luce se tutte e due le sedute sono aperte
+  for (const [n, arco] of ARCHI.entries()) {
+    const A = luogo(arco.da), B = luogo(arco.a);
+    const va = vettore(A.lat, A.lon), vb = vettore(B.lat, B.lon);
+    const om = Math.acos(Math.max(-1, Math.min(1, va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2]))), so = Math.sin(om) || 1e-9;
+    const aperte = (statoDi(arco.qui) === "aperta") + (statoDi(arco.la) === "aperta");
+    const luce = arco.forza * (aperte === 2 ? 1 : aperte === 1 ? 0.55 : 0.2);
+    const pts = [];
+    for (let i = 0; i <= 64; i++) {
+      const k = i / 64, a1 = Math.sin((1 - k) * om) / so, a2 = Math.sin(k * om) / so;
+      pts.push(daVettore([a1 * va[0] + a2 * vb[0], a1 * va[1] + a2 * vb[1], a1 * va[2] + a2 * vb[2]], 1 + arco.alto * (0.25 + om / Math.PI) * Math.sin(Math.PI * k)));
+    }
+    const c1 = C(arco.c1), c2 = C(arco.c2);
+    const g = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[64].x, pts[64].y);
+    g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.strokeStyle = g; ctx.lineWidth = 0.8 + 1.8 * luce; ctx.globalAlpha = 0.25 + 0.75 * luce; ctx.shadowColor = c1; ctx.shadowBlur = 16 * luce; ctx.lineCap = "round";
+    ctx.beginPath();
+    let su = false;
+    for (const p of pts) { if (!p.vede) { su = false; continue; } su ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); su = true; }
+    ctx.stroke(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    // l'impulso che corre lungo l'arco, nei due versi quando è acceso
+    if (!FERMO && luce > 0.45) {
+      for (const verso of [1, -1]) {
+        const f = (((adesso / 2600 + n * 0.33) % 1) + 1) % 1, k0 = verso > 0 ? f : 1 - f;
+        for (let j = 0; j < 7; j++) {
+          const kk = k0 - verso * j * 0.012;
+          if (kk < 0 || kk > 1) continue;
+          const p = pts[Math.round(kk * 64)];
+          if (!p.vede) continue;
+          ctx.globalAlpha = (1 - j / 7) * luce;
+          ctx.fillStyle = verso > 0 ? c2 : c1; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = j ? 0 : 14;
+          ctx.beginPath(); ctx.arc(p.x, p.y, j ? 2.2 - j * 0.2 : 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+        if (aperte < 2) break;
+      }
+    }
+  }
+  // i fari delle borse, coi nomi e il loro indice
   for (const l of LUOGHI) {
-    const k = l.borse.map((id) => stati.get(id)).includes("aperta") ? "aperta" : l.borse.map((id) => stati.get(id)).includes("pausa") ? "pausa" : "chiusa";
-    const p = proietta(Math.sin(l.lat * RAD), Math.cos(l.lat * RAD), Math.sin(l.lon * RAD), Math.cos(l.lon * RAD));
+    const k = statoDi(l.borse);
+    const v = vettore(l.lat, l.lon), p = daVettore(v, 1), q = daVettore(v, 1.1);
     if (p.z <= 0.03) continue;
-    const col = k === "aperta" ? COL.verde : k === "pausa" ? COL.avviso : ink(0.5);
+    const col = k === "aperta" ? COL.verde : k === "pausa" ? COL.avviso : ink(0.45);
+    ctx.globalAlpha = 0.5 + 0.5 * p.z;
     if (k === "aperta" && !FERMO) {
       const f = (adesso % 1800) / 1800;
       ctx.globalAlpha = (1 - f) * p.z; ctx.strokeStyle = COL.verde; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 3 + f * 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3 + f * 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.5 + 0.5 * p.z;
     }
-    ctx.globalAlpha = 0.45 + 0.55 * p.z;
-    ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = k === "aperta" ? 12 : 0;
-    ctx.beginPath(); ctx.arc(p.x, p.y, k === "chiusa" ? 2.6 : 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.shadowColor = col; ctx.shadowBlur = k === "aperta" ? 10 : 0;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, k === "chiusa" ? 2.6 : 3.6, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.font = "600 10px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-    const aDestra = p.x < cx + r * 0.25;
     const d = variazione(indiceDi(mondo.find((b) => b.id === l.borse[0])));
-    const parte = d != null && k !== "chiusa" ? " " + pct(d) : "";
-    const lungo = ctx.measureText(l.nome + parte).width;
-    // dentro il disegno: se a destra non ci sta va a sinistra, e viceversa
-    let x0 = aDestra ? p.x + 7 : p.x - 7 - lungo;
-    if (x0 + lungo > w - 2) x0 = p.x - 7 - lungo;
-    if (x0 < 2) x0 = Math.min(p.x + 7, w - 2 - lungo);
-    ctx.fillStyle = k === "chiusa" ? COL.testo3 : COL.testo;
-    ctx.fillText(l.nome, x0, p.y);
-    if (parte) { ctx.fillStyle = d >= 0 ? COL.su : COL.giu; ctx.fillText(parte, x0 + ctx.measureText(l.nome).width, p.y); }
+    const parte = d != null && k !== "chiusa" ? pct(d) : "";
+    ctx.font = "600 11px " + C("ui").split(",").slice(0, 3).join(","); ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    const ln = ctx.measureText(l.nome).width, lp = parte ? ctx.measureText(parte).width + 8 : 0, lw = ln + lp + 18;
+    let x0 = p.x >= cx ? q.x + 8 : q.x - 8 - lw;
+    x0 = Math.max(4, Math.min(w - lato - lw - 4, x0));
+    const y0 = q.y - 10;
+    ctx.fillStyle = pan(0.78); arrotondato(ctx, x0, y0, lw, 20, 10); ctx.fill();
+    ctx.strokeStyle = col === COL.verde ? COL.verde + "77" : ink(0.14); ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = k === "chiusa" ? COL.testo2 : COL.testo; ctx.fillText(l.nome, x0 + 9, y0 + 10.5);
+    if (parte) { ctx.fillStyle = d >= 0 ? COL.su : COL.giu; ctx.fillText(parte, x0 + 9 + ln + 8, y0 + 10.5); }
     ctx.globalAlpha = 1;
   }
+  for (const o of orbite) orbita(o, true);
+}
+
+/** Il nastro delle sedute: la giornata di chi guarda, da mezzanotte a mezzanotte; quando lavora ogni desk, dov'è adesso e il risultato di oggi dentro la seduta. */
+function disegnaSedute() {
+  const box = $("sedute");
+  const lista = [...S.desk.values()];
+  if (!box || !lista.length || $("vistaOverview").hidden) return;
+  const adesso = Date.now(), d = new Date(adesso), oraMia = minutiIn(adesso, MIO_FUSO) + d.getSeconds() / 60;
+  const righe = lista.map((ds) => {
+    const info = ds.info, fuso = info.fuso || ds.fuso, colore = C(info.id);
+    const scarto = (((minutiIn(adesso, MIO_FUSO) - minutiIn(adesso, fuso)) % 1440) + 1440) % 1440;
+    const apre = minutiDi(info.orari && info.orari.apertura), chiude = minutiDi(info.orari && info.orari.chiusura);
+    const aperta = Boolean(info.mercato && info.mercato.aperto);
+    const s = svg("svg", { viewBox: "0 0 1440 26", preserveAspectRatio: "none", "aria-hidden": "true" });
+    s.append(svg("rect", { x: 0, y: 11, width: 1440, height: 4, rx: 2, fill: ink(0.06) }));
+    for (let hh = 0; hh <= 24; hh += 3) s.append(svg("line", { x1: hh * 60, x2: hh * 60, y1: 7, y2: 19, stroke: ink(0.12), "vector-effect": "non-scaling-stroke" }));
+    if (apre != null && chiude != null) {
+      const da = (apre + scarto) % 1440, a = (chiude + scarto) % 1440;
+      for (const [x1, x2] of da < a ? [[da, a]] : [[da, 1440], [0, a]])
+        s.append(svg("rect", { x: x1, y: 3, width: Math.max(1, x2 - x1), height: 20, rx: 3, fill: colore + (aperta ? "30" : "16"), stroke: colore + (aperta ? "bb" : "55"), "vector-effect": "non-scaling-stroke" }));
+      // il risultato di oggi, minuto per minuto, dentro la seduta
+      const c = ds.segueDiretta ? ds.curva : [];
+      if (c.length > 1) {
+        const max = Math.max(1e-9, ...c.map((x) => Math.abs(x[1]))), passo = Math.max(1, Math.floor(c.length / 240));
+        let pezzo = [], prima = -1;
+        const chiudi = () => { if (pezzo.length > 1) s.append(svg("polyline", { points: pezzo.join(" "), fill: "none", stroke: colore, "stroke-width": "1.6", "vector-effect": "non-scaling-stroke", style: "filter:drop-shadow(0 0 3px " + colore + ")" })); pezzo = []; };
+        for (let i = 0; i < c.length; i += passo) {
+          const x = minutiIn(c[i][0], MIO_FUSO);
+          if (x < prima) chiudi();
+          prima = x;
+          pezzo.push(x + "," + (13 - (c[i][1] / max) * 7).toFixed(1));
+        }
+        chiudi();
+      }
+    }
+    s.append(svg("line", { x1: oraMia, x2: oraMia, y1: 0, y2: 26, stroke: COL.testo, "stroke-width": "1.5", "vector-effect": "non-scaling-stroke", style: "filter:drop-shadow(0 0 4px " + COL.testo + ")" }));
+    return el("div", { class: "seduta", style: "--colore:var(--" + info.id + ")" },
+      el("div", { class: "chi" }, el("i", { class: "punto" }), info.nome), s,
+      el("div", { class: "stato" + (aperta ? " aperta" : ""), title: testoMercato(info) }, info.mercato ? (aperta ? "aperta · " : "chiusa · ") + info.mercato.perche : ""));
+  });
+  const tacche = [];
+  for (let hh = 0; hh <= 24; hh += 3) tacche.push(el("span", {}, String(hh).padStart(2, "0")));
+  box.replaceChildren(...righe, el("div", { class: "ore" }, el("span"), el("div", {}, ...tacche), el("span", { style: "text-align:right" }, "la tua ora")));
+}
+
+/** Overview o Strategy Lab: le tele nascoste non hanno misura, e si ridisegnano appena si vedono. */
+function mostraVista(v) {
+  const lab = v === "lab";
+  $("vistaOverview").hidden = lab;
+  $("vistaLab").hidden = !lab;
+  for (const b of document.querySelectorAll("[data-vai]")) { const qui = b.dataset.vai === (lab ? "lab" : "overview"); b.setAttribute("aria-selected", String(qui)); b.tabIndex = qui ? 0 : -1; }
+  try { localStorage.setItem("desk-vista", lab ? "lab" : "overview"); } catch {}
+  for (const ds of S.desk.values()) { if (lab) disegnaEsperimento(ds); else if (ds.D) disegnaDesk(ds); }
+  if (!lab) { disegnaSedute(); if (FERMO) disegnaScena(0); }
 }
 
 function avviaScena() {
@@ -2353,8 +2783,13 @@ function avviaScena() {
   cv.addEventListener("pointerup", lascia);
   cv.addEventListener("pointercancel", lascia);
   cv.addEventListener("dblclick", () => { SCENA.spinta = 0; SCENA.pitch = 0.42; if (FERMO) { SCENA.yaw = -0.5; disegnaScena(0); } });
-  const ciclo = (t) => { disegnaScena(t); requestAnimationFrame(ciclo); };
-  if (FERMO) { disegnaScena(0); setInterval(() => disegnaScena(0), 3000); } else requestAnimationFrame(ciclo);
+  const globo = $("globo");
+  globo.addEventListener("pointerdown", (e) => { GLOBO.trascina = { x: e.clientX, spinta: GLOBO.spinta }; globo.setPointerCapture(e.pointerId); });
+  globo.addEventListener("pointermove", (e) => { if (!GLOBO.trascina) return; GLOBO.spinta = GLOBO.trascina.spinta - (e.clientX - GLOBO.trascina.x) * 0.35; if (FERMO) disegnaScena(0); });
+  for (const tipo of ["pointerup", "pointercancel"]) globo.addEventListener(tipo, () => { GLOBO.trascina = null; });
+  globo.addEventListener("dblclick", () => { GLOBO.spinta = 0; if (FERMO) disegnaScena(0); });
+  const ciclo = (t) => { if (!$("vistaOverview").hidden) disegnaScena(t); requestAnimationFrame(ciclo); };
+  if (FERMO) { disegnaScena(0); setInterval(() => { if (!$("vistaOverview").hidden) disegnaScena(0); }, 3000); } else requestAnimationFrame(ciclo);
 }
 
 // ───────────────────────────── orologi e cicli
@@ -2365,6 +2800,9 @@ function orologi() {
   $("oraNY").textContent = ore("America/New_York", true).format(ora);
   $("oraMia").textContent = ore(Intl.DateTimeFormat().resolvedOptions().timeZone, true).format(ora);
   disegnaBorse();
+  disegnaSedute();
+  const s = sole(ora.getTime());
+  $("hud").textContent = "sole a picco · " + n2.format(Math.abs(s.lat)) + "° " + (s.lat >= 0 ? "N" : "S") + " · " + n2.format(Math.abs(((s.lon + 540) % 360) - 180)) + "° " + (((s.lon + 540) % 360) - 180 >= 0 ? "E" : "O") + " · trascina per girare";
 }
 
 /** Scuro o chiaro: si ricorda la scelta e ridisegna tutto coi colori nuovi. */
@@ -2374,6 +2812,7 @@ function applicaTema(tema) {
   leggiColori();
   $("tema").textContent = tema === "chiaro" ? "☾ Tema scuro" : "☀ Tema chiaro";
   disegnaIndici();
+  disegnaSedute();
   for (const ds of S.desk.values()) {
     if (ds.eventi) ds.D = deriva(ds);
     if (ds.D) disegnaDesk(ds);
@@ -2384,6 +2823,17 @@ function applicaTema(tema) {
 async function avvia() {
   $("tema").textContent = document.documentElement.dataset.tema === "chiaro" ? "☾ Tema scuro" : "☀ Tema chiaro";
   $("tema").addEventListener("click", () => applicaTema(document.documentElement.dataset.tema === "chiaro" ? "scuro" : "chiaro"));
+  const schede = [...document.querySelectorAll("[data-vai]")];
+  for (const b of schede) b.addEventListener("click", () => mostraVista(b.dataset.vai));
+  schede[0].parentElement.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const dopo = schede[(schede.findIndex((b) => b.getAttribute("aria-selected") === "true") + 1) % schede.length];
+    mostraVista(dopo.dataset.vai);
+    dopo.focus();
+  });
+  let vista = "overview";
+  try { vista = location.hash === "#lab" ? "lab" : localStorage.getItem("desk-vista") || "overview"; } catch {}
+  mostraVista(vista);
   orologi();
   setInterval(orologi, 1000);
   avviaScena();
