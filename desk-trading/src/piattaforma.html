@@ -390,10 +390,16 @@ details.testi > div { display: grid; gap: 8px; margin-top: 8px; }
 .regola .riga { display: grid; grid-template-columns: 80px 1fr; gap: 8px; padding: 2px 0; }
 .regola .riga span:first-child { color: var(--testo3); }
 .regola code { font-family: var(--mono); font-size: 12px; color: var(--codice); word-break: break-word; font-variant-ligatures: none; }
-.kpi6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.kpi6 .cifra { border-radius: 999px; padding: 8px 14px; text-align: center; background: linear-gradient(180deg, rgba(var(--inchiostro), 0.045), rgba(var(--inchiostro), 0.015)); }
-.kpi6 .cifra small { font-size: 9px; letter-spacing: 0.14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kpi6 .cifra b { font-size: 15px; white-space: nowrap; }
+/* le sei cifre della prova: il nome sopra, il numero sotto. Quante per riga lo decide la larghezza della carta (non
+   della finestra): sei se c'è posto, altrimenti tre per riga, e due quando la carta è stretta. */
+.kpi6-box { container-type: inline-size; }
+.kpi6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@container (min-width: 900px) { .kpi6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@container (max-width: 360px) { .kpi6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi6 .cifra { min-width: 0; display: flex; flex-direction: column; gap: 5px; border: 1px solid var(--bordo); border-radius: 14px; padding: 10px 14px 11px;
+  background: linear-gradient(180deg, rgba(var(--inchiostro), 0.045), rgba(var(--inchiostro), 0.015)); }
+.kpi6 .cifra small { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--testo3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi6 .cifra b { display: block; font-family: var(--mono); font-size: 18px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi6 .cifra b.su { text-shadow: 0 0 14px rgba(45, 212, 191, 0.45); }
 .kpi6 .cifra b.giu { text-shadow: 0 0 14px rgba(251, 113, 133, 0.45); }
 .esperimento canvas.giorni { display: block; width: 100%; height: 220px; }
@@ -850,7 +856,6 @@ body[data-solo="milano"] .binario .ic.n:hover, body[data-solo="nasdaq"] .binario
   .terminale > .spina { order: -1; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; position: static; }
   .topo, .storico-griglia, .eroe, .esperimenti { grid-template-columns: minmax(0, 1fr); }
   .collegamento span { display: none; }
-  .kpi6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .striscia-storico { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1000px) {
@@ -872,7 +877,7 @@ body[data-solo="milano"] .binario .ic.n:hover, body[data-solo="nasdaq"] .binario
   .scena { height: 360px; }
   .due { grid-template-columns: minmax(0, 1fr); }
   .pill { white-space: normal; }
-  .kpi6, .striscia-storico, .dt-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .striscia-storico, .dt-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .seduta, .sedute .ore { grid-template-columns: 74px minmax(0, 1fr); }
   .seduta .stato, .sedute .ore > :last-child { display: none; }
   .mini4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1408,7 +1413,7 @@ function costruisciEsperimento(ds) {
       el("div", { class: "blocco-testa" }, el("span", { class: "etichetta" }, "Rule Topology Engine"), el("small", {}, "la strategia → i rami long e short → quando entra, esce, stop e target")),
       el("div", { class: "topologia", "data-x": "topologia" }),
       el("details", { class: "testi" }, el("summary", {}, "Il testo completo delle regole"), el("div", { "data-x": "regole" }))),
-    el("div", { class: "kpi6", "data-x": "kpi" }),
+    el("div", { class: "kpi6-box" }, el("div", { class: "kpi6", "data-x": "kpi" })),
     el("div", { class: "blocco" },
       el("div", { class: "blocco-testa" }, el("span", { class: "etichetta" }, "Performance"), el("small", {}, "barre: ogni giornata · area: il totale")),
       el("div", { class: "tela" }, el("canvas", { class: "giorni", "data-x": "giorni", role: "img", "aria-label": "Il risultato di ogni giornata di prova e il totale" }), el("div", { class: "fumetto", "data-x": "fumetto", hidden: true }))),
