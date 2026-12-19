@@ -118,14 +118,8 @@ h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.14em; color
 .lampo { animation: lampo 1.2s ease; }
 @keyframes lampo { 0% { text-shadow: 0 0 0 transparent; } 20% { text-shadow: 0 0 18px currentColor; } 100% { text-shadow: 0 0 0 transparent; } }
 
-/* ───────── la testata: marchio, schede, orologi */
-.testata { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 10px 24px;
-  background: rgba(var(--testata), 0.72); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid var(--bordo); }
-.marchio { display: flex; align-items: center; gap: 12px; flex: none; }
-.marchio .nome-desk { display: flex; flex-direction: column; line-height: 1.05; }
-.marchio .nome-desk b { font-family: var(--titoli); font-size: 18px; letter-spacing: 0.16em; font-weight: 700; }
-.marchio .nome-desk small { font-size: 9.5px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--testo3); margin-top: 3px; }
-.sim { font-size: 10.5px; font-weight: 800; letter-spacing: 0.16em; padding: 5px 11px; border-radius: 999px; color: var(--avviso-testo);
+/* ───────── il binario a sinistra: le schermate, i due desk, il tema */
+.sim { font-size: 10.5px; font-weight: 800; letter-spacing: 0.16em; padding: 5px 11px; border-radius: 999px; color: var(--avviso-testo); white-space: nowrap;
   background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.55); box-shadow: 0 0 22px -6px rgba(251, 191, 36, 0.75), inset 0 0 12px -6px rgba(251, 191, 36, 0.8); }
 .sim::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--avviso); box-shadow: 0 0 8px var(--avviso); }
 /* il marchio: un nucleo con due orbite */
@@ -138,34 +132,51 @@ h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.14em; color
 @keyframes orbitaA { from { transform: rotateX(68deg) rotateZ(0deg); } to { transform: rotateX(68deg) rotateZ(360deg); } }
 @keyframes orbitaB { from { transform: rotateY(64deg) rotateZ(360deg); } to { transform: rotateY(64deg) rotateZ(0deg); } }
 
-.schede { display: flex; gap: 4px; padding: 4px; margin: 0 auto; border-radius: 14px; background: rgba(var(--inchiostro), 0.035); border: 1px solid var(--bordo); }
-.schede button { position: relative; display: inline-flex; align-items: baseline; gap: 8px; border: 0; background: transparent; cursor: pointer; padding: 7px 16px; border-radius: 10px;
-  color: var(--testo2); font-family: var(--titoli); font-size: 13.5px; font-weight: 600; letter-spacing: 0.01em; transition: color 0.25s, background 0.25s, box-shadow 0.25s; }
-.schede button small { font-family: var(--ui); font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--testo3); }
-.schede button:hover { color: var(--testo); }
-.schede button[aria-selected="true"] { color: var(--testo); background: linear-gradient(180deg, rgba(0, 240, 255, 0.14), rgba(139, 92, 246, 0.1)); box-shadow: inset 0 0 0 1px rgba(0, 240, 255, 0.35), 0 0 24px -8px rgba(0, 240, 255, 0.7); }
-.schede button[aria-selected="true"]::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -5px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--milano), var(--nasdaq)); box-shadow: 0 0 10px var(--milano); }
-.schede button:focus-visible { outline: 2px solid var(--milano); outline-offset: 2px; }
+.binario { position: fixed; z-index: 40; left: 12px; top: 12px; bottom: 12px; width: 68px; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 14px 0 12px;
+  border-radius: 22px; background: var(--vetro); border: 1px solid var(--bordo); backdrop-filter: blur(16px) saturate(130%); -webkit-backdrop-filter: blur(16px) saturate(130%);
+  box-shadow: inset 0 1px 0 rgba(var(--inchiostro), 0.05), 0 24px 60px -30px var(--ombra2); }
+.binario .logo { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 4px; }
+.binario .ic { position: relative; width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 14px; border: 1px solid transparent; background: transparent;
+  color: var(--testo2); cursor: pointer; text-decoration: none; font-family: var(--titoli); font-weight: 700; font-size: 17px; transition: color 0.2s, background 0.2s, box-shadow 0.2s, border-color 0.2s; }
+.binario .ic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.binario .ic:hover { color: var(--testo); background: rgba(var(--inchiostro), 0.06); }
+.binario .ic[aria-current="page"] { color: #05070b; background: linear-gradient(135deg, var(--milano), var(--milano2)); box-shadow: 0 8px 26px -6px rgba(0, 240, 255, 0.55); }
+.binario .ic[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--milano); box-shadow: 0 0 10px var(--milano); }
+.binario .ic.m { color: var(--milano); border-color: color-mix(in srgb, var(--milano) 34%, transparent); }
+.binario .ic.n { color: var(--nasdaq); border-color: color-mix(in srgb, var(--nasdaq) 34%, transparent); }
+.binario .ic.m:hover { background: color-mix(in srgb, var(--milano) 12%, transparent); }
+.binario .ic.n:hover { background: color-mix(in srgb, var(--nasdaq) 12%, transparent); }
+.binario .ic:focus-visible { outline: 2px solid var(--milano); outline-offset: 2px; }
+.binario .sep { width: 30px; height: 1px; flex: none; background: var(--bordo2); margin: 3px 0; }
+.binario .semplice { display: none; }
+.binario .vsim { margin-top: auto; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; font-weight: 800; letter-spacing: 0.3em; color: var(--avviso-testo);
+  padding: 12px 6px; border-radius: 999px; border: 1px solid rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.08); box-shadow: 0 0 22px -8px rgba(251, 191, 36, 0.7); }
 
-.orologi { display: flex; align-items: center; gap: 14px; flex: none; padding: 6px 14px; border-radius: 999px; background: var(--vetro2); border: 1px solid var(--bordo);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(var(--inchiostro), 0.05); }
-.orologi .sep { width: 1px; height: 22px; background: var(--bordo2); }
-.orologio { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
-.orologio small { color: var(--testo3); font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; }
-.orologio b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14.5px; font-weight: 600; letter-spacing: 0.02em; }
-.orologio.milano b { color: var(--milano); text-shadow: 0 0 14px rgba(0, 240, 255, 0.35); }
-.orologio.ny b { color: var(--nasdaq); text-shadow: 0 0 14px rgba(167, 139, 250, 0.35); }
-.collegamento { display: flex; align-items: center; gap: 8px; color: var(--testo2); font-size: 11.5px; max-width: 250px; }
+/* ───────── la barra in alto: che schermata è, le ore, il collegamento */
+.corpo { margin-left: 92px; position: relative; z-index: 1; padding-bottom: 40px; min-height: 100vh; display: flex; flex-direction: column; }
+.barra { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px; padding: 12px 22px 12px 16px;
+  background: rgba(var(--testata), 0.72); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid var(--bordo); }
+.titolo-vista { min-width: 0; }
+.titolo-vista h1 { font-size: 19px; line-height: 1.15; }
+.titolo-vista small { display: block; color: var(--testo2); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barra-destra { margin-left: auto; display: flex; gap: 10px; align-items: center; min-width: 0; }
+.ore-barra, .scorciatoie, .collegamento { display: flex; align-items: center; gap: 10px; padding: 7px 13px; border-radius: 999px; background: var(--vetro2); border: 1px solid var(--bordo); white-space: nowrap; }
+.ore-barra { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ore-barra small { font-family: var(--ui); color: var(--testo3); font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; margin-right: 6px; }
+.ore-barra i { width: 1px; height: 16px; background: var(--bordo2); }
+.ore-barra .milano { color: var(--milano); }
+.ore-barra .ny { color: var(--nasdaq); }
+.vista-terminale .ore-barra { display: none; }
+.scorciatoie { font-family: var(--mono); font-size: 11px; color: var(--testo3); }
+.collegamento { color: var(--testo2); font-size: 12px; max-width: 290px; }
 .collegamento span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .collegamento i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--su); box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.6); animation: battito 2s infinite; }
 .collegamento.giu i { background: var(--avviso); animation: none; box-shadow: 0 0 8px var(--avviso); }
 @keyframes battito { 0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.55); } 70% { box-shadow: 0 0 0 9px rgba(45, 212, 191, 0); } 100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); } }
-.attrezzi { display: flex; gap: 8px; align-items: center; flex: none; }
-.tema { white-space: nowrap; }
 
-.pagina { position: relative; z-index: 1; max-width: 1880px; margin: 0 auto; padding: 18px 24px 56px; display: flex; flex-direction: column; gap: 20px; }
-.vista { display: flex; flex-direction: column; gap: 20px; }
-.vista[hidden] { display: none; }
+.pagina { position: relative; z-index: 1; width: 100%; max-width: 2200px; padding: 16px 22px 30px 16px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.vista { display: flex; flex-direction: column; gap: 16px; }
+.vista[hidden] { display: none !important; }
 .vista > * { animation: entra 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .vista > *:nth-child(2) { animation-delay: 0.06s; }
 .vista > *:nth-child(3) { animation-delay: 0.12s; }
@@ -247,47 +258,16 @@ h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.14em; color
 .scena-legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .chip { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 
-/* le carte di Milano e del Nasdaq */
-.riassunti { display: grid; grid-template-rows: 1fr 1fr; gap: 20px; }
-.riassunto { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; transition: transform 0.25s ease, box-shadow 0.25s ease; transform-style: preserve-3d; overflow: hidden; }
-.riassunto::before { content: ""; position: absolute; inset: 0; border-radius: 18px; pointer-events: none;
-  background: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--colore) 14%, transparent), transparent 55%); }
-.riassunto > * { position: relative; }
-.r-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.riassunto .nome { display: flex; align-items: center; gap: 10px; font-family: var(--titoli); font-size: 18px; font-weight: 650; }
-.riassunto .nome small { font-family: var(--ui); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--testo3); font-weight: 700; }
-.r-cifre { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: end; }
-.r-cifre .destra { text-align: right; }
-.r-cifre .etichetta { --colore: inherit; }
-.riassunto .grande { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; margin-top: 4px;
-  text-shadow: 0 0 28px color-mix(in srgb, var(--colore) 35%, transparent); }
-.riassunto .grande::after { content: attr(data-valuta); font-size: 18px; color: var(--testo3); margin-left: 6px; letter-spacing: 0; }
-.riassunto .pl { font-size: 26px; font-weight: 600; line-height: 1.1; margin-top: 4px; }
-.riassunto .sotto { color: var(--testo3); font-size: 11.5px; margin-top: 2px; }
-.riassunto canvas.scintilla { width: 100%; height: 76px; display: block; flex: 1 1 76px; min-height: 64px; }
-.riassunto .cifre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.cifra { position: relative; background: rgba(var(--inchiostro), 0.03); border: 1px solid var(--bordo); border-radius: 12px; padding: 9px 12px; overflow: hidden; }
-.cifra small { display: block; color: var(--testo3); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; }
-.cifra b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; }
-.cifra .metro { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 2px; border-radius: 2px; background: rgba(var(--inchiostro), 0.07); overflow: hidden; }
-.cifra .metro span { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--colore); box-shadow: 0 0 8px var(--colore); transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .punto { width: 10px; height: 10px; border-radius: 50%; background: var(--colore); box-shadow: 0 0 12px var(--colore); display: inline-block; flex: none; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--bordo2); color: var(--testo2); white-space: nowrap; background: rgba(var(--inchiostro), 0.02); }
 .pill.aperto { color: var(--testo); border-color: rgba(45, 212, 191, 0.5); background: rgba(45, 212, 191, 0.1); box-shadow: 0 0 18px -8px var(--su); }
 .pill.aperto::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 8px var(--verde); }
 .pill.chiuso::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--testo3); }
-
 /* ───────── i due desk nel dettaglio */
 .titolo-sezione { display: flex; align-items: flex-end; gap: 14px; padding: 6px 4px 0; flex-wrap: wrap; }
 .titolo-sezione h2 { font-size: 22px; }
 .titolo-sezione p { margin: 0; color: var(--testo2); font-size: 13px; }
 .titolo-sezione .etichetta { width: 100%; }
-.desks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-.desk { display: flex; flex-direction: column; gap: 14px; }
-.desk-testa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 2px 4px; }
-.desk-testa h2 { font-size: 21px; display: flex; align-items: center; gap: 10px; }
-.desk-testa .fonte { color: var(--testo3); font-size: 12px; }
-.desk-testa .destra { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 select { background: rgba(var(--inchiostro), 0.04); border: 1px solid var(--bordo2); border-radius: 10px; padding: 5px 9px; color: var(--testo); }
 select option { background: var(--superficie); color: var(--testo); }
 .segmenti { display: inline-flex; background: rgba(var(--inchiostro), 0.035); border: 1px solid var(--bordo); border-radius: 10px; padding: 2px; }
@@ -342,24 +322,8 @@ table.posizioni td { vertical-align: top; }
 table.posizioni .fine { color: var(--testo3); font-size: 11.5px; margin-top: 3px; font-family: inherit; }
 table.posizioni .grande { font-size: 14px; font-weight: 600; }
 small.sotto { display: block; color: var(--testo3); font-size: 11px; }
-.verso { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; padding: 2px 7px; border-radius: 6px; }
-.verso.long { color: var(--long-testo); background: rgba(45, 212, 191, 0.14); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.3); }
-.verso.short { color: var(--short-testo); background: rgba(251, 191, 36, 0.13); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.3); }
 .scroll { max-height: 290px; overflow: auto; margin-top: 8px; scrollbar-width: thin; scrollbar-color: rgba(var(--inchiostro), 0.18) transparent; }
 .largo { overflow-x: auto; scrollbar-width: thin; }
-ol.ordini, ol.flusso { list-style: none; margin: 8px 0 0; padding: 0; max-height: 290px; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--inchiostro), 0.18) transparent; perspective: 700px; }
-ol.ordini li { display: grid; grid-template-columns: 50px 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 10px; border-radius: 12px; margin-bottom: 6px;
-  background: rgba(var(--inchiostro), 0.025); border: 1px solid var(--bordo); transform-origin: top center; }
-ol.ordini li .ora { font-family: var(--mono); color: var(--testo2); font-size: 12px; }
-ol.ordini li .cosa { font-size: 12.5px; }
-ol.ordini li .cosa small { display: block; color: var(--testo3); font-size: 11.5px; }
-ol.ordini li .ris { font-family: var(--mono); font-weight: 650; text-align: right; }
-ol.ordini li.nuovo, ol.flusso li.nuovo { animation: arriva 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
-@keyframes arriva { 0% { opacity: 0; transform: rotateX(-75deg) translateY(-10px); background: rgba(251, 191, 36, 0.22); }
-  60% { opacity: 1; transform: rotateX(8deg); } 100% { transform: none; } }
-ol.flusso li { display: grid; grid-template-columns: 50px 18px 1fr; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(var(--inchiostro), 0.04); font-size: 12.5px; }
-ol.flusso li .ora { font-family: var(--mono); color: var(--testo3); font-size: 12px; }
-ol.flusso li .segno { text-align: center; }
 canvas.curva { display: block; width: 100%; height: 120px; margin-top: 10px; }
 .avvisi { display: flex; gap: 8px; flex-wrap: wrap; }
 .avvisi:empty { display: none; }
@@ -374,8 +338,6 @@ canvas.curva { display: block; width: 100%; height: 120px; margin-top: 10px; }
 .adesso code { font-family: var(--mono); font-size: 12px; background: rgba(var(--inchiostro), 0.07); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 .adesso .piccolo { display: block; color: var(--testo2); font-size: 12.5px; }
 @keyframes battitoVerde { 0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(45, 212, 191, 0); } 100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); } }
-.riassunto .adesso { font-size: 12px; padding: 7px 11px; }
-
 /* le quotazioni */
 .quot-testa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .quot-testa h3 { margin: 0; }
@@ -396,20 +358,6 @@ tr.lampo-su td.prz { animation: lampoSu 1.4s ease; }
 tr.lampo-giu td.prz { animation: lampoGiu 1.4s ease; }
 @keyframes lampoSu { 0% { background: rgba(45, 212, 191, 0.4); } 100% { background: transparent; } }
 @keyframes lampoGiu { 0% { background: rgba(251, 113, 133, 0.4); } 100% { background: transparent; } }
-
-/* il nastro delle quotazioni sotto la testata */
-.nastro { position: relative; z-index: 2; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--bordo);
-  background: rgba(var(--testata), 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-size: 12px; height: 34px; display: flex; align-items: center;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
-.nastro .scorre { display: inline-flex; gap: 0; animation: scorri var(--durata, 120s) linear infinite; will-change: transform; }
-.nastro:hover .scorre { animation-play-state: paused; }
-.nastro .voce { display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; border-right: 1px solid rgba(var(--inchiostro), 0.05); color: var(--testo2); }
-.nastro .voce i { width: 5px; height: 5px; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
-.nastro .voce b { font-family: var(--mono); font-weight: 600; color: var(--testo); }
-.nastro .voce em { font-family: var(--mono); font-style: normal; }
-.nastro .gruppo { margin: 0 6px 0 14px; padding: 2px 8px; border-radius: 6px; font-size: 9.5px; letter-spacing: 0.18em; font-weight: 800; color: var(--testo); background: rgba(var(--inchiostro), 0.06); }
-.nastro .vuoto { padding: 0 20px; color: var(--testo3); }
-@keyframes scorri { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 .avviso { font-size: 12px; color: var(--avviso-testo); background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.4); padding: 3px 10px; border-radius: 999px; }
 
@@ -455,7 +403,6 @@ details.testi > div { display: grid; gap: 8px; margin-top: 8px; }
 .studio { font-size: 12.5px; color: var(--testo2); background: rgba(139, 92, 246, 0.06); border: 1px dashed rgba(139, 92, 246, 0.35); border-radius: 12px; padding: 10px 12px; }
 .studio b { color: var(--testo); }
 footer { position: relative; z-index: 1; color: var(--testo3); font-size: 11.5px; text-align: center; padding: 8px 24px 28px; max-width: 1200px; margin: 0 auto; }
-.inclina { transition: transform 0.2s ease; will-change: transform; }
 
 /* ───────── il grafico che scorre nel passato */
 .tela canvas.candele { cursor: grab; touch-action: pan-y; }
@@ -501,39 +448,384 @@ table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
 .aggiornata code { font-family: var(--mono); }
 /* Sul telefono la versione semplice è a un tocco. */
 .tasto.semplice { display: none; text-decoration: none; }
+/* ───────── Terminale: Milano a sinistra, il Nasdaq a destra, in mezzo le ore e le sedute */
+.terminale { display: grid; grid-template-columns: minmax(0, 1fr) 272px minmax(0, 1fr); gap: 16px; align-items: start; }
+.terminale > .desk { min-width: 0; }
+.desk { display: flex; flex-direction: column; gap: 14px; }
+.desk.lampeggia { animation: richiamo 1.1s ease; }
+@keyframes richiamo { 0%, 100% { filter: none; } 30% { filter: drop-shadow(0 0 18px var(--colore)); } }
+.striscia { display: grid; grid-template-columns: minmax(0, 1fr) repeat(6, max-content); padding: 0; overflow: hidden; border-left: 3px solid var(--colore); }
+.striscia > div { padding: 12px 13px 11px; border-left: 1px solid var(--bordo); min-width: 0; }
+.striscia > div:first-child { border-left: 0; padding-left: 16px; }
+.striscia .chi { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.striscia .nome-lato { font-family: var(--titoli); font-size: 22px; font-weight: 700; letter-spacing: 0.05em; color: var(--colore); text-transform: uppercase; line-height: 1.1;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--colore) 45%, transparent); }
+.striscia small.k { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--testo3); white-space: nowrap; }
+.striscia b.v { display: block; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; margin-top: 5px; white-space: nowrap; }
+.striscia b.v[data-valuta]::after { content: " " attr(data-valuta); font-size: 12px; color: var(--testo3); }
+.striscia b.v small { font-size: 12px; color: var(--testo3); font-weight: 500; }
+.stato-lato { display: flex; align-items: flex-start; gap: 7px; margin-top: 5px; font-size: 11.5px; color: var(--testo2); min-width: 0; }
+.stato-lato span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+.stato-lato i { flex: none; margin-top: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--testo3); }
+.stato-lato.vivo i { background: var(--verde); animation: battitoVerde 1.6s infinite; }
+.stato-lato.guasto { color: var(--avviso-testo); }
+.stato-lato.guasto i { background: var(--avviso); box-shadow: 0 0 8px var(--avviso); }
+.striscia.guasto { border-color: rgba(251, 191, 36, 0.5); }
 
+.grafico { padding: 0; overflow: hidden; }
+.grafico-testa { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--bordo); }
+.schede-titoli { display: flex; gap: 3px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.schede-titoli::-webkit-scrollbar { display: none; }
+.schede-titoli button { border: 0; background: transparent; color: var(--testo2); font-family: var(--mono); font-size: 12.5px; font-weight: 600; padding: 6px 11px; border-radius: 9px;
+  cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: color 0.2s, background 0.2s; }
+.schede-titoli button:hover { color: var(--testo); background: rgba(var(--inchiostro), 0.05); }
+.schede-titoli button[aria-pressed="true"] { color: #05070b; background: var(--colore); box-shadow: 0 6px 20px -8px var(--colore); }
+.schede-titoli button i { width: 6px; height: 6px; border-radius: 50%; background: var(--avviso); box-shadow: 0 0 6px var(--avviso); }
+.schede-titoli button i.long { background: var(--su); box-shadow: 0 0 6px var(--su); }
+.schede-titoli button[aria-pressed="true"] i { box-shadow: none; background: #05070b; }
+.grafico-testa .attrezzi { display: flex; align-items: center; gap: 6px; flex: none; }
+.grafico-testa select { font-size: 11.5px; padding: 4px 7px; border-radius: 999px; }
+.distintivo { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 7px; letter-spacing: 0.03em; white-space: nowrap; }
+.distintivo:empty { display: none; }
+.distintivo.long { color: var(--long-testo); background: rgba(45, 212, 191, 0.12); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.45); }
+.distintivo.short { color: var(--short-testo); background: rgba(251, 191, 36, 0.1); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.5); }
+.tasto.segui { padding: 4px 9px; font-size: 12px; border-radius: 999px; }
+.ohlc { display: flex; gap: 6px 16px; align-items: baseline; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; padding: 9px 16px 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.ohlc small { color: var(--testo3); margin-right: 5px; }
+.ohlc .destra { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--testo2); font-family: var(--ui); font-size: 12px; }
+.grafico .tela { padding: 2px 4px 0 8px; }
+.tela canvas.candele { height: clamp(300px, 44vh, 500px); }
+.grafico .naviga { padding: 6px 12px 9px; margin-top: 0; border-top: 1px solid var(--bordo); }
+.naviga .legenda { margin: 0 0 0 auto; font-size: 11px; gap: 10px; }
+
+.tre { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.92fr) minmax(0, 1.18fr); gap: 14px; }
+.tre > .carta { min-height: 300px; padding: 14px 14px 12px; display: flex; flex-direction: column; }
+.testa-carta { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; min-width: 0; flex-wrap: wrap; }
+.testa-carta h3 { margin: 0; }
+.testa-carta h2 { font-size: 17px; display: inline; margin-right: 10px; }
+.testa-carta small { color: var(--testo2); font-size: 12.5px; }
+.testa-carta .conta { font-family: var(--mono); font-size: 12px; color: var(--testo2); white-space: nowrap; }
+.testa-carta select { font-size: 11px; padding: 2px 6px; border-radius: 8px; }
+ul.titoli-lista { list-style: none; margin: 0; padding: 0; overflow: auto; max-height: 300px; scrollbar-width: thin; scrollbar-color: rgba(var(--inchiostro), 0.18) transparent; }
+ul.titoli-lista li { display: grid; grid-template-columns: minmax(0, 1fr) 30px 54px 38px; align-items: center; gap: 7px; padding: 6px 6px; border-radius: 8px; cursor: pointer; font-size: 12.5px; }
+ul.titoli-lista li:hover { background: rgba(var(--inchiostro), 0.04); }
+ul.titoli-lista li b { font-family: var(--mono); font-weight: 650; white-space: nowrap; flex: none; }
+ul.titoli-lista li b + small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+ul.titoli-lista li.fuoco { background: color-mix(in srgb, var(--colore) 11%, transparent); box-shadow: inset 2px 0 0 var(--colore); }
+ul.titoli-lista li.vecchio { opacity: 0.55; }
+ul.titoli-lista .pc { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+ul.titoli-lista li.lampo-su .pc { animation: lampoSu 1.4s ease; border-radius: 4px; }
+ul.titoli-lista li.lampo-giu .pc { animation: lampoGiu 1.4s ease; border-radius: 4px; }
+.barretta { position: relative; height: 4px; border-radius: 3px; background: rgba(var(--inchiostro), 0.07); }
+.barretta span { position: absolute; top: -1px; height: 6px; border-radius: 3px; }
+.barretta::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(var(--inchiostro), 0.2); }
+.segnale { font-family: var(--mono); font-size: 10px; text-align: center; padding: 2px 5px; border-radius: 6px; color: var(--testo3); background: rgba(var(--inchiostro), 0.04); white-space: nowrap; }
+.segnale.in { color: var(--avviso-testo); font-weight: 700; background: rgba(251, 191, 36, 0.14); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.42); }
+.segnale.vicino { color: var(--avviso-testo); background: rgba(251, 191, 36, 0.08); }
+.segnale.oltre { color: var(--testo2); background: rgba(var(--inchiostro), 0.07); }
+.quot-nota { margin-top: auto; padding-top: 8px; color: var(--testo3); font-size: 11px; }
+
+.posizioni-carte { overflow: auto; max-height: 300px; scrollbar-width: thin; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pos-carta { border: 1px solid color-mix(in srgb, var(--colore) 45%, transparent); border-radius: 14px; padding: 11px 13px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--colore) 9%, transparent), transparent 70%); }
+.pos-testa { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.pos-testa b.t { font-family: var(--mono); font-size: 15px; }
+.pos-testa .r { margin-left: auto; font-family: var(--mono); font-size: 15px; font-weight: 650; white-space: nowrap; }
+.pos-righe { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin-top: 9px; font-size: 12.5px; }
+.pos-righe > span:nth-child(odd) { color: var(--testo3); }
+.pos-righe > span:nth-child(even) { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pos-righe small { color: var(--testo3); }
+.posti { display: flex; gap: 6px; margin-top: auto; padding-top: 10px; flex-wrap: wrap; }
+.posti i { width: 26px; height: 20px; border-radius: 6px; border: 1px dashed var(--bordo2); }
+.posti i.pieno { border: 1px solid var(--colore); background: color-mix(in srgb, var(--colore) 22%, transparent); box-shadow: 0 0 12px -4px var(--colore); }
+
+ol.ordini, ol.flusso { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--inchiostro), 0.18) transparent; perspective: 700px; }
+ol.ordini li { display: grid; grid-template-columns: 36px minmax(40px, auto) 48px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 7px 4px; border-bottom: 1px solid rgba(var(--inchiostro), 0.04);
+  font-size: 12.5px; transform-origin: top center; }
+ol.ordini li .ora { font-family: var(--mono); color: var(--testo2); font-size: 12px; }
+ol.ordini li b { font-family: var(--mono); font-weight: 650; white-space: nowrap; }
+ol.ordini li .cosa { color: var(--testo2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ol.ordini li .ris { font-family: var(--mono); font-weight: 650; text-align: right; white-space: nowrap; }
+ol.ordini li.ieri { opacity: 0.55; }
+ol.ordini li.nuovo, ol.flusso li.nuovo { animation: arriva 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.2); }
+@keyframes arriva { 0% { opacity: 0; transform: rotateX(-75deg) translateY(-10px); background: rgba(251, 191, 36, 0.22); }
+  60% { opacity: 1; transform: rotateX(8deg); } 100% { transform: none; } }
+ol.flusso li { display: grid; grid-template-columns: 50px 18px 1fr; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(var(--inchiostro), 0.04); font-size: 12.5px; }
+ol.flusso li .ora { font-family: var(--mono); color: var(--testo3); font-size: 12px; }
+ol.flusso li .segno { text-align: center; }
+.verso { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; padding: 2px 5px; border-radius: 6px; text-align: center; }
+.verso.long { color: var(--long-testo); background: rgba(45, 212, 191, 0.14); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.3); }
+.verso.short { color: var(--short-testo); background: rgba(251, 191, 36, 0.13); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.3); }
+.dettagli { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; }
+.dettagli > .carta { display: flex; flex-direction: column; gap: 10px; }
+.dettagli .fonte { color: var(--testo3); font-size: 11.5px; }
+
+/* la colonna in mezzo: le ore, il mappamondo, le sedute, le borse */
+.spina { position: sticky; top: 74px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.spina .carta { padding: 14px 16px; }
+.ore-spina small { color: var(--testo3); font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.ore-spina b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+.ore-spina .grande { display: block; font-size: 36px; color: var(--milano); text-shadow: 0 0 26px rgba(0, 240, 255, 0.35); letter-spacing: -0.01em; line-height: 1.12; margin: 4px 0 12px; }
+.ore-spina .ny { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--bordo); }
+.ore-spina .ny b { font-size: 21px; color: var(--nasdaq); text-shadow: 0 0 18px rgba(167, 139, 250, 0.3); }
+.ore-spina .altre { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; font-family: var(--mono); font-size: 11.5px; color: var(--testo3); }
+.ore-spina .altre b { color: var(--testo2); font-weight: 500; }
+.ore-spina .tua { margin-top: 8px; font-size: 11.5px; color: var(--testo3); }
+.ore-spina .tua b { color: var(--testo); }
+.globo-mini { padding: 0 !important; height: 214px; overflow: hidden; }
+.globo-mini canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.globo-mini canvas:active { cursor: grabbing; }
+.sedute-v .testa-carta b { color: var(--avviso-testo); font-size: 12px; letter-spacing: 0.08em; }
+.colonne-sedute { position: relative; height: 290px; margin: 6px 0 4px 30px; }
+.colonne-sedute .h { position: absolute; left: -30px; font-family: var(--mono); font-size: 10px; color: var(--testo3); transform: translateY(-50%); }
+.colonne-sedute .riga { position: absolute; left: 0; right: 0; height: 1px; background: rgba(var(--inchiostro), 0.05); }
+.colonne-sedute .blocco { position: absolute; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--colore) 70%, transparent); overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--colore) 26%, transparent), color-mix(in srgb, var(--colore) 10%, transparent)); display: flex; align-items: center; justify-content: center; }
+.colonne-sedute .blocco.chiusa { opacity: 0.55; background: color-mix(in srgb, var(--colore) 8%, transparent); }
+.colonne-sedute .blocco .fatto { position: absolute; left: 0; right: 0; top: 0; background: color-mix(in srgb, var(--colore) 18%, transparent); }
+.colonne-sedute .blocco span { position: relative; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10.5px; font-weight: 800; letter-spacing: 0.22em; color: var(--colore); }
+.colonne-sedute .blocco em { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-style: normal; font-family: var(--mono); font-size: 10px; font-weight: 600; }
+.colonne-sedute .ora-ora { position: absolute; left: -8px; right: -2px; height: 2px; background: var(--avviso); box-shadow: 0 0 10px var(--avviso); border-radius: 2px; }
+.colonne-sedute .ora-ora::before { content: ""; position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--avviso); }
+ul.borse-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+ul.borse-mini li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 9px; font-size: 13px; }
+ul.borse-mini li i { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--inchiostro), 0.25); }
+ul.borse-mini li.aperta i { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+ul.borse-mini li.pausa i { background: var(--avviso); }
+ul.borse-mini li small { font-family: var(--mono); color: var(--testo2); font-size: 11.5px; white-space: nowrap; }
+
+/* il nastro in fondo alla pagina */
+.nastro { position: fixed; left: 92px; right: 280px; bottom: 0; z-index: 35; overflow: hidden; white-space: nowrap; border-top: 1px solid var(--bordo);
+  background: rgba(var(--testata), 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-size: 12px; height: 36px; display: flex; align-items: center;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent); mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent); }
+.nastro .scorre { display: inline-flex; gap: 0; animation: scorri var(--durata, 120s) linear infinite; will-change: transform; }
+.nastro:hover .scorre { animation-play-state: paused; }
+.nastro .voce { display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; border-right: 1px solid rgba(var(--inchiostro), 0.05); color: var(--testo2); }
+.nastro .voce i { width: 5px; height: 5px; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+.nastro .voce b { font-family: var(--mono); font-weight: 600; color: var(--testo); }
+.nastro .voce em { font-family: var(--mono); font-style: normal; }
+.nastro .gruppo { margin: 0 6px 0 14px; padding: 2px 8px; border-radius: 6px; font-size: 9.5px; letter-spacing: 0.18em; font-weight: 800; color: var(--testo); background: rgba(var(--inchiostro), 0.06); }
+.nastro .vuoto { padding: 0 20px; color: var(--testo3); }
+@keyframes scorri { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.piede-sim { position: fixed; right: 0; bottom: 0; z-index: 36; width: 280px; height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: rgba(var(--testata), 0.94); border-top: 1px solid var(--bordo); border-left: 1px solid var(--bordo); color: var(--avviso-testo);
+  font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; }
+.piede-sim i { width: 7px; height: 7px; border-radius: 50%; background: var(--avviso); box-shadow: 0 0 8px var(--avviso); }
+
+/* ───────── Topologia: borse → desk → regole → esiti */
+.topo { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; align-items: start; }
+.topo.senza-ispettore { grid-template-columns: minmax(0, 1fr); }
+.topo.senza-ispettore .ispettore { display: none; }
+.topo-campo { padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+  background-image: radial-gradient(rgba(var(--inchiostro), 0.07) 1px, transparent 1px); background-size: 22px 22px; }
+.topo-colonne, .topo-banda { display: grid; grid-template-columns: minmax(170px, 0.82fr) minmax(240px, 1.18fr) minmax(210px, 1fr) minmax(210px, 1fr); column-gap: clamp(34px, 4.2vw, 76px); }
+.topo-colonne span { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--testo3); }
+.topo-colonne b { font-family: var(--mono); color: var(--testo2); margin-right: 4px; }
+.topo-grafo { position: relative; }
+.topo-archi { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.topo-archi .arco { fill: none; stroke-width: 1.6; }
+.topo-archi .scia { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 3 15; animation: scia 2.2s linear infinite; }
+.topo-bande { position: relative; display: flex; flex-direction: column; gap: 34px; padding: 6px 0 4px; }
+.topo-banda { align-items: center; }
+.topo-banda .pila { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.nodo { position: relative; border-radius: 16px; border: 1px solid var(--bordo2); background: rgba(var(--pannello), 0.82); padding: 12px 14px; min-width: 0;
+  box-shadow: inset 0 1px 0 rgba(var(--inchiostro), 0.05), 0 18px 40px -26px var(--ombra2); }
+.nodo .tipo { display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase; color: var(--testo3); white-space: nowrap; overflow: hidden; }
+.nodo .tipo i { flex: none; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 0; }
+.nodo h4 { margin: 6px 0 0; font-family: var(--titoli); font-size: 17px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nodo .riga { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--testo2); margin-top: 4px; }
+.nodo .riga b { font-family: var(--mono); font-weight: 600; }
+.nodo.spento { opacity: 0.55; }
+.nodo.desk-nodo { cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.nodo.desk-nodo:hover { border-color: color-mix(in srgb, var(--colore) 60%, transparent); }
+.nodo.desk-nodo.scelto { border-color: var(--colore); box-shadow: 0 0 0 1px var(--colore), 0 0 40px -12px var(--colore), 0 18px 40px -26px var(--ombra2); }
+.nodo.desk-nodo.scelto::before { content: "selezionato"; position: absolute; left: 18px; top: -10px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase;
+  padding: 2px 9px; border-radius: 6px; background: var(--colore); color: #05070b; }
+.nodo .cima { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 6px; }
+.nodo .cima h4 { margin: 0; }
+.nodo .cima span { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+.nodo .soldi { font-family: var(--mono); font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; white-space: nowrap; }
+.nodo .soldi small { font-size: 15px; color: var(--testo3); margin-left: 4px; }
+.nodo canvas.linea { display: block; width: 100%; height: 64px; margin: 6px 0 8px; }
+.mini4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mini4 > div { border: 1px solid var(--bordo); border-radius: 10px; padding: 6px 8px; background: rgba(var(--inchiostro), 0.025); min-width: 0; }
+.mini4 small { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--testo3); }
+.mini4 b { font-family: var(--mono); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.gettoni { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.gettoni span { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--bordo2); color: var(--testo2); background: rgba(var(--inchiostro), 0.03); white-space: nowrap; }
+.nodo .barra-tempo { height: 5px; border-radius: 4px; background: rgba(var(--inchiostro), 0.08); margin-top: 10px; overflow: hidden; }
+.nodo .barra-tempo span { display: block; height: 100%; border-radius: 4px; background: var(--colore); box-shadow: 0 0 10px var(--colore); }
+.esiti-barre { display: flex; gap: 4px; margin-top: 10px; }
+.esiti-barre i { flex: 1; height: 5px; border-radius: 3px; max-width: 40px; }
+.nodo .nota { font-size: 12.5px; color: var(--testo2); margin-top: 6px; }
+.porta { position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--colore, var(--testo3)); box-shadow: 0 0 8px var(--colore, transparent); }
+.porta.in { left: -4px; }
+.porta.out { right: -4px; }
+.topo-giornata { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--bordo); background: rgba(var(--pannello), 0.78); }
+.topo-giornata .testa-carta { margin: 0; }
+.corsie { position: relative; display: grid; gap: 8px; }
+.corsia { position: relative; height: 18px; border-radius: 9px; background: rgba(var(--inchiostro), 0.04); }
+.corsia .seduta-barra { position: absolute; top: 0; bottom: 0; border-radius: 9px; background: color-mix(in srgb, var(--colore) 22%, transparent); border: 1px solid color-mix(in srgb, var(--colore) 55%, transparent); }
+.corsia .seduta-barra .fatto { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: color-mix(in srgb, var(--colore) 32%, transparent); }
+.corsia .chi-corsia { position: absolute; left: 8px; top: 1px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--colore); pointer-events: none; }
+.corsia .ordine { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; border: 2px solid var(--superficie); cursor: pointer; padding: 0; }
+.corsia .ordine.entrata { background: var(--superficie); border-color: var(--colore); }
+.corsie .adesso-linea { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--avviso); box-shadow: 0 0 10px var(--avviso); pointer-events: none; }
+.corsie .adesso-linea b { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--avviso); color: #05070b; }
+.ore-asse { position: relative; height: 14px; font-family: var(--mono); font-size: 10.5px; color: var(--testo3); }
+.ore-asse span { position: absolute; transform: translateX(-50%); }
+.ispettore { position: sticky; top: 74px; display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; max-height: calc(100vh - 124px); overflow: auto; scrollbar-width: thin; }
+.isp-testa { display: flex; align-items: center; gap: 12px; }
+.isp-testa .lettera { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-family: var(--titoli); font-size: 19px; font-weight: 800; color: #05070b; background: var(--colore); box-shadow: 0 8px 24px -8px var(--colore); }
+.isp-testa h2 { font-size: 20px; }
+.isp-testa small { display: block; color: var(--testo2); font-size: 12px; }
+.isp-testa button { margin-left: auto; width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--bordo2); background: transparent; color: var(--testo2); cursor: pointer; font-size: 14px; }
+.isp-grande { font-family: var(--mono); font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+.isp-grande small { font-size: 18px; color: var(--testo3); margin-left: 6px; }
+.isp-sotto { font-size: 12.5px; color: var(--testo2); margin-top: 4px; }
+.ispettore canvas.isp-linea { display: block; width: 100%; height: 130px; }
+.isp-ore { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--testo3); margin-top: 2px; }
+.ispettore .mini4 b { font-size: 17px; }
+.ispettore .mini4 > div { padding: 9px 10px; }
+.isp-blocco { border-top: 1px solid var(--bordo); padding-top: 12px; display: grid; gap: 8px; }
+.isp-blocco h3 { margin: 0 0 2px; }
+.isp-riga { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.isp-riga .ora { font-family: var(--mono); color: var(--testo3); font-size: 12px; }
+.isp-riga .ora.prossimo { color: var(--avviso-testo); }
+.isp-riga .cosa { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isp-riga .cosa i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+.isp-riga .ris { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; color: var(--testo2); }
+.esposizione { height: 6px; border-radius: 4px; background: rgba(var(--inchiostro), 0.08); overflow: hidden; }
+.esposizione span { display: block; height: 100%; background: var(--colore); box-shadow: 0 0 10px var(--colore); border-radius: 4px; }
+.isp-tasti { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; padding-top: 6px; }
+.isp-tasti button { font-family: var(--titoli); font-weight: 650; font-size: 14px; padding: 12px; border-radius: 12px; cursor: pointer; }
+.isp-tasti .lab { border: 0; color: #05070b; background: linear-gradient(135deg, var(--milano), var(--milano2)); box-shadow: 0 10px 28px -10px var(--milano); }
+.isp-tasti .tasto-chiudi { width: auto; font-size: 14px; }
+.isp-nota { font-size: 11.5px; color: var(--testo3); margin: 0; }
+
+/* ───────── Storico: tutte le operazioni chiuse */
+.filtri { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.filtri .segmenti { padding: 3px; border-radius: 12px; }
+.filtri .segmenti button { padding: 6px 13px; font-size: 13px; border-radius: 9px; }
+.filtri .segmenti button[aria-pressed="true"] { background: color-mix(in srgb, var(--milano) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--milano) 50%, transparent); color: var(--testo); }
+.cerca { min-width: 220px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--bordo2); background: rgba(var(--inchiostro), 0.035); color: var(--testo); font: inherit; font-size: 13px; }
+.cerca:focus { outline: 2px solid color-mix(in srgb, var(--milano) 60%, transparent); outline-offset: 1px; }
+.striscia-storico { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0; overflow: hidden; }
+.striscia-storico > div { padding: 14px 18px; border-left: 1px solid var(--bordo); min-width: 0; }
+.striscia-storico > div:first-child { border-left: 0; }
+.striscia-storico small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--testo3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.striscia-storico b { display: block; font-family: var(--mono); font-size: 25px; font-weight: 600; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.striscia-storico b small { display: inline; font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--testo3); margin-left: 6px; }
+.storico-griglia { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(360px, 1fr); gap: 16px; align-items: start; }
+.storico-griglia .colonna { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.legenda-esiti { display: flex; gap: 12px; font-size: 12px; color: var(--testo2); }
+.legenda-esiti span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda-esiti i { width: 10px; height: 8px; border-radius: 2px; }
+i.vinta { background: var(--su); }
+i.persa { background: var(--giu); }
+i.pari { background: rgba(var(--inchiostro), 0.25); }
+.titoli-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; max-height: 420px; overflow: auto; scrollbar-width: thin; padding: 2px; }
+.tit { text-align: left; font: inherit; color: inherit; border: 1px solid var(--bordo); border-radius: 14px; padding: 11px 12px 10px; background: rgba(var(--inchiostro), 0.025); cursor: pointer;
+  display: flex; flex-direction: column; gap: 3px; min-width: 0; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; }
+.tit:hover { border-color: var(--bordo2); background: rgba(var(--inchiostro), 0.045); }
+.tit.scelto { border-color: var(--colore); box-shadow: 0 0 0 1px var(--colore), 0 0 30px -12px var(--colore); background: color-mix(in srgb, var(--colore) 7%, transparent); }
+.tit .r1, .tit .r2 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; white-space: nowrap; }
+.tit .r1 b { font-family: var(--mono); font-size: 15px; color: var(--colore); }
+.tit .r1 b::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--colore); margin-right: 7px; vertical-align: 2px; }
+.tit .r1 span { font-family: var(--mono); font-size: 13.5px; font-weight: 600; }
+.tit .r2 { font-size: 12px; color: var(--testo2); }
+.tit .vinte { height: 3px; border-radius: 3px; background: rgba(var(--inchiostro), 0.08); margin-top: 6px; overflow: hidden; }
+.tit .vinte span { display: block; height: 100%; background: var(--colore); }
+.tit .seq { display: flex; gap: 3px; margin-top: 7px; }
+.tit .seq i { flex: 1; height: 6px; border-radius: 2px; max-width: 30px; }
+.tit.suggerimento { cursor: default; border-style: dashed; color: var(--testo2); font-size: 13px; align-items: center; justify-content: center; text-align: center; }
+.tabella-op { max-height: 620px; overflow: auto; scrollbar-width: thin; }
+.tabella-op table { font-size: 13px; }
+.tabella-op th { position: sticky; top: 0; z-index: 1; background: rgba(var(--pannello), 0.97); white-space: nowrap; }
+.tabella-op td { white-space: nowrap; padding: 8px 8px; }
+.tabella-op td.t, .tabella-op td.ora { font-family: var(--mono); }
+.tabella-op td.ora { color: var(--testo2); }
+.tabella-op td.t { font-weight: 650; }
+.tabella-op td.regola { color: var(--testo2); max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.tabella-op tr.giorno td { padding: 14px 8px 6px; font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--testo2); border-bottom: 1px solid var(--bordo); }
+.tabella-op tr.giorno td span { font-family: var(--mono); letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--testo3); margin-left: 12px; }
+.tabella-op tbody tr.op { cursor: pointer; }
+.tabella-op tr.op.evidenza { background: color-mix(in srgb, var(--colore) 8%, transparent); box-shadow: inset 3px 0 0 var(--colore); }
+.punto-desk { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--colore); }
+.motivo { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 6px; color: var(--testo2); background: rgba(var(--inchiostro), 0.06); }
+.motivo.stop { color: var(--giu); background: rgba(251, 113, 133, 0.12); }
+.motivo.obiettivo { color: var(--su); background: rgba(45, 212, 191, 0.12); }
+.chip-evidenza { font-size: 12px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--bordo2); background: rgba(var(--inchiostro), 0.03); color: var(--testo); cursor: pointer; }
+.altre-op { margin: 10px 0 0; color: var(--testo3); font-size: 12px; text-align: center; }
+.dettaglio-titolo { display: flex; flex-direction: column; gap: 12px; }
+.dt-testa { display: flex; align-items: center; gap: 12px; }
+.dt-testa .lettera { min-width: 52px; height: 52px; padding: 0 8px; border-radius: 14px; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 800; color: #05070b; background: var(--colore); box-shadow: 0 8px 24px -8px var(--colore); }
+.dt-testa h2 { font-size: 21px; }
+.dt-testa small { display: block; color: var(--testo2); font-size: 12.5px; }
+.dt-testa .destra { margin-left: auto; text-align: right; }
+.dt-testa .destra b { display: block; font-family: var(--mono); font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+.dt-testa .destra small { color: var(--testo3); }
+canvas.prezzo-storico { display: block; width: 100%; height: 300px; }
+.dt-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--testo2); }
+.dt-legenda .destra { margin-left: auto; color: var(--testo3); }
+.dt-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dt-kpi > div { border: 1px solid var(--bordo); border-radius: 12px; padding: 9px 11px; background: rgba(var(--inchiostro), 0.025); min-width: 0; }
+.dt-kpi small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--testo3); }
+.dt-kpi b { display: block; font-family: var(--mono); font-size: 16px; font-weight: 600; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-kpi span { display: block; font-size: 11.5px; color: var(--testo2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uscite-barra { display: flex; height: 8px; border-radius: 5px; overflow: hidden; gap: 2px; }
+.uscite-barra i { display: block; height: 100%; }
+.uscite-nomi { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11.5px; flex-wrap: wrap; }
+canvas.giorni-storico { display: block; width: 100%; height: 270px; }
+.naviga select.giorno { font-size: 11.5px; padding: 4px 8px; border-radius: 999px; max-width: 200px; }
+#vistaMondo .eroe { grid-template-columns: minmax(0, 1fr); }
+#vistaMondo .indici-mondo { margin-top: 20px; }
+.isp-ore { gap: 10px; }
+.isp-ore span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.desk { scroll-margin-top: 80px; }
+@media (max-width: 1720px) {
+  .tre { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tre > .carta:last-child { grid-column: 1 / -1; }
+  .striscia { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .striscia > div:first-child { grid-column: 1 / -1; }
+  .dettagli { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 1500px) {
-  .testata { gap: 12px; }
-  .orologi { gap: 10px; padding: 6px 12px; }
   .collegamento { max-width: 170px; }
-  .schede button small { display: none; }
-  .pannello-borse { width: 360px; }
+  .scorciatoie { display: none; }
+  .topo { grid-template-columns: minmax(0, 1fr) 340px; }
 }
 @media (max-width: 1280px) {
-  .eroe, .desks, .esperimenti { grid-template-columns: minmax(0, 1fr); }
-  .riassunti { grid-template-rows: auto; grid-template-columns: 1fr 1fr; }
-  .marchio .nome-desk small, .collegamento span { display: none; }
+  .terminale { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .terminale > .spina { order: -1; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; position: static; }
+  .topo, .storico-griglia, .eroe, .esperimenti { grid-template-columns: minmax(0, 1fr); }
+  .collegamento span { display: none; }
   .kpi6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .striscia-storico { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 980px) {
-  .testata { flex-wrap: wrap; }
-  .schede { order: 3; width: 100%; justify-content: center; }
-  .orologi { margin-left: auto; }
+@media (max-width: 1000px) {
+  .terminale { grid-template-columns: minmax(0, 1fr); }
+  .ore-barra { display: none; }
+  .topo-campo { overflow-x: auto; }
 }
 @media (max-width: 760px) {
-  .tasto.semplice { display: inline-flex; align-items: center; }
+  .binario { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 62px; flex-direction: row; justify-content: space-around; padding: 6px 8px; border-radius: 18px 18px 0 0; }
+  .binario .logo, .binario .vsim, .binario .sep, .binario .ic.m, .binario .ic.n { display: none; }
+  .binario .ic.semplice { display: inline-flex; }
+  .corpo { margin-left: 0; padding-bottom: 70px; }
+  .terminale > .spina { order: 1; }
+  .spina .globo-mini, .spina .sedute-v, .nastro { display: none; }
+  .tre { grid-template-columns: minmax(0, 1fr); }
+  .tre > .carta:last-child { grid-column: auto; }
+  .piede-sim { display: none; }
   .pagina { padding: 14px 12px 40px; }
   .scena { height: 360px; }
-  .riassunti, .due { grid-template-columns: minmax(0, 1fr); }
-  .riassunto .grande { font-size: 32px; }
-  .riassunto .nome { flex-wrap: wrap; }
+  .due { grid-template-columns: minmax(0, 1fr); }
   .pill { white-space: normal; }
-  .kpi6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .orologi .orologio:nth-of-type(3), .orologi .sep:nth-of-type(2) { display: none; }
-  .orologi { padding: 5px 10px; }
+  .kpi6, .striscia-storico, .dt-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .seduta, .sedute .ore { grid-template-columns: 74px minmax(0, 1fr); }
   .seduta .stato, .sedute .ore > :last-child { display: none; }
-  .attrezzi .tema { padding: 4px 8px; }
+  .mini4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
   .tessere { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -545,49 +837,112 @@ table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
   .tessera .var small { display: none; }
   .tessera svg { grid-area: linea; margin: 0; }
   .tessera .quando { grid-area: quando; margin-top: 2px; }
-  .marchio .nome-desk { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .orbita i, .collegamento i, .vista > * { animation: none; }
-  ol.ordini li.nuovo, ol.flusso li.nuovo, .lampo, tr.lampo-su td.prz, tr.lampo-giu td.prz, .adesso.vivo i.luce { animation: none; }
+  ol.ordini li.nuovo, ol.flusso li.nuovo, .lampo, ul.titoli-lista li.lampo-su .pc, ul.titoli-lista li.lampo-giu .pc, .adesso.vivo i.luce, .stato-lato.vivo i, .desk.lampeggia { animation: none; }
   .nastro { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .nastro .scorre { animation: none; }
-  .borse li.aperta i, .tessera .stato.aperta i, .topologia .scia { animation: none; }
+  .borse li.aperta i, ul.borse-mini li.aperta i, .tessera .stato.aperta i, .topo-archi .scia { animation: none; }
   .tessera:hover { transform: none; }
 }
 </style>
 </head>
 <body>
-<header class="testata">
-  <div class="marchio">
-    <div class="orbita" aria-hidden="true"><i></i><i></i></div>
-    <div class="nome-desk"><b>DESK</b><small>orbital command center</small></div>
-    <span class="sim" title="Niente è vero: portafogli simulati, nessun broker, nessun soldo">SIMULAZIONE</span>
-  </div>
-  <nav class="schede" role="tablist" aria-label="Le due viste della piattaforma">
-    <button type="button" role="tab" id="schedaOverview" data-vai="overview" aria-selected="true" aria-controls="vistaOverview">◎ Overview <small>Orbital</small></button>
-    <button type="button" role="tab" id="schedaLab" data-vai="lab" aria-selected="false" aria-controls="vistaLab">⌬ Strategy Lab <small>Esperimenti</small></button>
-  </nav>
-  <div class="orologi">
-    <div class="orologio milano"><small>Milano</small><b id="oraMilano">--:--:--</b></div>
-    <i class="sep"></i>
-    <div class="orologio ny"><small>New York</small><b id="oraNY">--:--:--</b></div>
-    <i class="sep"></i>
-    <div class="orologio"><small>Locale</small><b id="oraMia">--:--:--</b></div>
-    <i class="sep"></i>
+<nav class="binario" aria-label="Le schermate della piattaforma">
+  <div class="logo" title="Desk · orbital command center"><div class="orbita" aria-hidden="true"><i></i><i></i></div></div>
+  <button type="button" class="ic" data-vai="terminale" title="Terminale (T): Milano e Nasdaq affiancati" aria-label="Terminale"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
+  <button type="button" class="ic m" data-desk="milano" title="Milano: la sua metà del terminale, il suo nodo nella topologia, le sue operazioni nello storico" aria-label="Milano">M</button>
+  <button type="button" class="ic n" data-desk="nasdaq" title="Nasdaq: la sua metà del terminale, il suo nodo nella topologia, le sue operazioni nello storico" aria-label="Nasdaq">N</button>
+  <i class="sep" aria-hidden="true"></i>
+  <button type="button" class="ic" data-vai="topologia" title="Topologia (G): borse → desk → regole → esiti, in diretta" aria-label="Topologia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8 15.7 7.2M8.3 13.2l7.4 3.6"/></svg></button>
+  <button type="button" class="ic" data-vai="storico" title="Storico (S): tutte le operazioni chiuse, prese dal registro" aria-label="Storico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v3.8h3.8"/><path d="M12 8v4.3l2.8 1.8"/></svg></button>
+  <button type="button" class="ic" data-vai="lab" title="Strategy Lab (L): le regole in prova, giornata dopo giornata" aria-label="Strategy Lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v6L5.3 18.2A1.5 1.5 0 0 0 6.6 20.5h10.8a1.5 1.5 0 0 0 1.3-2.3L13.5 9.5v-6"/><path d="M7.8 14.5h8.4"/></svg></button>
+  <button type="button" class="ic" data-vai="mondo" title="Mondo (W): il mappamondo, la giornata in 3D e gli indici delle borse" aria-label="Mondo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.4 2.4 3.4 5.2 3.4 8.2s-1 5.8-3.4 8.2c-2.4-2.4-3.4-5.2-3.4-8.2s1-5.8 3.4-8.2z"/></svg></button>
+  <i class="sep" aria-hidden="true"></i>
+  <button type="button" class="ic" id="tema" title="Passa al tema chiaro" aria-label="Tema chiaro o scuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg></button>
+  <a class="ic semplice" href="/telefono" title="Versione semplice: risultato, posizioni, operazioni, indici" aria-label="Versione semplice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="2.4"/><path d="M11 17.5h2"/></svg></a>
+  <span class="vsim" title="Niente è vero: portafogli simulati, nessun broker, nessun soldo">SIMULAZIONE</span>
+</nav>
+
+<div class="corpo">
+<header class="barra">
+  <div class="titolo-vista"><h1 id="titoloVista">Terminale</h1><small id="sottoVista">Milano e Nasdaq affiancati</small></div>
+  <span class="sim" title="Niente è vero: portafogli simulati, nessun broker, nessun soldo">SIMULAZIONE</span>
+  <div class="barra-destra">
+    <div class="ore-barra" id="oreBarra" aria-label="Le ore delle due borse"><span><small>Milano</small><b class="milano" data-fuso="Europe/Rome">--:--:--</b></span><i></i><span><small>NY</small><b class="ny" data-fuso="America/New_York">--:--:--</b></span></div>
+    <span class="scorciatoie" title="Le scorciatoie da tastiera">T terminale · G grafo · S storico · L lab · W mondo</span>
     <div class="collegamento" id="collegamento" role="status"><i></i><span>mi collego ai desk…</span></div>
   </div>
-  <div class="attrezzi">
-    <button class="tasto tema" id="tema" type="button" title="Passa dal tema scuro a quello chiaro e ritorno">☀ Tema chiaro</button>
-    <a class="tasto semplice" href="/telefono" title="Solo l'essenziale: risultato, posizioni, operazioni, indici">Versione semplice</a>
-  </div>
 </header>
-<div class="nastro" id="nastro" aria-label="Gli indici del mondo e le quotazioni in diretta dei titoli seguiti dai due desk"><div class="scorre" id="scorre"><span class="vuoto">Aspetto i prezzi dai desk…</span></div></div>
 
 <div class="pagina">
   <div class="aggiornata" id="aggiornata" role="status" hidden>È arrivata una versione nuova della piattaforma, ma è ancora accesa quella di prima. Chiudi questa finestra e riaprila dal menu («Desk · piattaforma»); dal terminale: Ctrl-C e poi <code>bun run piattaforma</code>.</div>
 
-  <div class="vista" id="vistaOverview" role="tabpanel" aria-labelledby="schedaOverview">
+  <section class="vista terminale" id="vistaTerminale" aria-label="Terminale: Milano e Nasdaq affiancati">
+    <aside class="spina" id="spina" aria-label="Le ore, il mondo e le sedute">
+      <div class="carta ore-spina">
+        <small>Milano</small>
+        <b class="grande" data-fuso="Europe/Rome">--:--:--</b>
+        <div class="ny"><small>New York</small><b data-fuso="America/New_York">--:--:--</b></div>
+        <div class="altre"><span>TYO <b data-fuso="Asia/Tokyo" data-breve>--:--</b></span><span>SHA <b data-fuso="Asia/Shanghai" data-breve>--:--</b></span><span>LON <b data-fuso="Europe/London" data-breve>--:--</b></span></div>
+        <div class="tua" id="tuaOra" hidden>la tua ora <b data-fuso="mio">--:--:--</b></div>
+      </div>
+      <div class="carta globo-mini"><canvas id="globoMini" role="img" aria-label="Il mappamondo: dove è giorno, le borse aperte e l'arco tra Milano e New York. Trascina per girarlo."></canvas></div>
+      <div class="carta sedute-v">
+        <div class="testa-carta"><h3>Sedute</h3><b class="num" id="seduteOra">ora --:--</b></div>
+        <div class="colonne-sedute" id="seduteV" aria-label="Quando sono aperte le borse dei due desk, nell'ora di chi guarda"></div>
+      </div>
+      <div class="carta borse-spina"><ul class="borse-mini" id="borseMini" aria-label="Le borse del mondo: aperta o chiusa, e quando cambia"></ul></div>
+    </aside>
+  </section>
+
+  <section class="vista" id="vistaTopologia" aria-label="Topologia: borse, desk, regole ed esiti" hidden>
+    <div class="topo" id="topo">
+      <div class="carta vetro topo-campo">
+        <div class="topo-colonne" aria-hidden="true"><span><b>01</b> Borse</span><span><b>02</b> Desk</span><span><b>03</b> Regole</span><span><b>04</b> Esiti di oggi</span></div>
+        <div class="topo-grafo" id="topoGrafo"><svg class="topo-archi" id="topoArchi" aria-hidden="true"></svg><div class="topo-bande" id="topoBande"><div class="vuoto">Mi collego ai desk…</div></div></div>
+        <div class="topo-giornata" id="topoGiornata" aria-label="La giornata: le sedute e gli ordini di oggi, nell'ora di chi guarda"></div>
+      </div>
+      <aside class="carta vetro ispettore" id="ispettore" aria-label="Il desk selezionato"></aside>
+    </div>
+  </section>
+
+  <section class="vista" id="vistaStorico" aria-label="Storico: tutte le operazioni chiuse" hidden>
+    <div class="filtri" role="toolbar" aria-label="Quali operazioni guardare">
+      <div class="segmenti" data-filtro="desk"><button type="button" data-v="tutti" aria-pressed="true">Tutti</button><button type="button" data-v="milano" aria-pressed="false">Milano</button><button type="button" data-v="nasdaq" aria-pressed="false">Nasdaq</button></div>
+      <div class="segmenti" data-filtro="giorni"><button type="button" data-v="1" aria-pressed="false" title="L'ultima giornata registrata">Oggi</button><button type="button" data-v="5" aria-pressed="true">5 g</button><button type="button" data-v="30" aria-pressed="false">30 g</button><button type="button" data-v="250" aria-pressed="false" title="Tutte le giornate registrate (fino a 250)">Tutto</button></div>
+      <div class="segmenti" data-filtro="verso"><button type="button" data-v="tutti" aria-pressed="true">Long e short</button><button type="button" data-v="long" aria-pressed="false">Long</button><button type="button" data-v="short" aria-pressed="false">Short</button></div>
+      <input type="search" id="stCerca" class="cerca" placeholder="⌕ cerca titolo…" aria-label="Cerca un titolo" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="carta striscia-storico" id="stKpi"></div>
+    <div class="storico-griglia">
+      <div class="colonna">
+        <div class="carta">
+          <div class="testa-carta"><div><h2>Titoli coinvolti</h2><small id="stTitoliSotto"></small></div><span class="legenda-esiti"><span><i class="vinta"></i>vinta</span><span><i class="persa"></i>persa</span><span><i class="pari"></i>pari</span></span></div>
+          <div class="titoli-griglia" id="stTitoli"></div>
+        </div>
+        <div class="carta">
+          <div class="testa-carta"><div><h2>Operazioni</h2><small id="stOpSotto"></small></div><span id="stEvidenza"></span></div>
+          <div class="tabella-op" id="stOperazioni"><div class="vuoto">Leggo il registro…</div></div>
+        </div>
+      </div>
+      <div class="colonna">
+        <div class="carta dettaglio-titolo" id="stDettaglio"><div class="vuoto">Tocca un titolo per vederne i prezzi e le operazioni.</div></div>
+        <div class="carta">
+          <div class="testa-carta"><h2>Risultato per giorno</h2><span class="legenda-esiti" id="stGiorniLegenda"></span></div>
+          <div class="tela"><canvas id="stGiorni" class="giorni-storico" role="img" aria-label="Il risultato di ogni giornata, desk per desk"></canvas><div class="fumetto" id="stFumetto" hidden></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="vista" id="vistaLab" aria-label="Strategy Lab" hidden>
+    <div class="titolo-sezione" style="--colore:var(--nasdaq)"><span class="etichetta">Strategy Lab · Esperimenti</span><h2>Le regole in prova, giornata dopo giornata</h2><p>Le regole che i desk stanno provando, come lavorano, quanto hanno fatto e l'ultimo studio sul passato.</p></div>
+    <section class="esperimenti" id="esperimenti"></section>
+  </section>
+
+  <section class="vista" id="vistaMondo" aria-label="Il mondo adesso" hidden>
     <section class="eroe">
       <div class="carta orbitale vetro">
         <div class="testa-sezione">
@@ -630,7 +985,6 @@ table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
           </div>
         </div>
       </div>
-      <div class="riassunti" id="riassunti"></div>
     </section>
 
     <section class="carta indici-mondo vetro" aria-label="Gli indici delle borse del mondo">
@@ -644,17 +998,13 @@ table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
       <div class="zone" id="indiciZone"></div>
       <div class="indici-nota" id="indiciNota">Leggo gli indici…</div>
     </section>
-
-    <div class="titolo-sezione"><span class="etichetta">Trading Floor</span><h2>I due desk, minuto per minuto</h2><p>Candele, quotazioni, posizioni, ordini e tutto quello che fa il desk.</p></div>
-    <main class="desks" id="desks"></main>
-  </div>
-
-  <div class="vista" id="vistaLab" role="tabpanel" aria-labelledby="schedaLab" hidden>
-    <div class="titolo-sezione" style="--colore:var(--nasdaq)"><span class="etichetta">Strategy Lab · Esperimenti</span><h2>Le regole in prova, giornata dopo giornata</h2><p>Le regole che i desk stanno provando, come lavorano, quanto hanno fatto e l'ultimo studio sul passato.</p></div>
-    <section class="esperimenti" id="esperimenti"></section>
-  </div>
+  </section>
 </div>
 <footer>SIMULAZIONE · la piattaforma legge i file che i desk scrivono mentre lavorano e si aggiorna da sola ogni 3 secondi. Le quotazioni sono le barre al minuto che legge il desk; gli indici del mondo li scrive in un file un programma a parte («bun run indici»): la pagina non chiama nessuna fonte di prezzi. Non dà ordini: l'unico tasto che arriva ai desk è «Chiudi posizioni aperte», che manda una richiesta al desk acceso; il desk le chiude coi controlli di sempre.</footer>
+</div>
+
+<div class="nastro" id="nastro" aria-label="Gli indici del mondo e le quotazioni in diretta dei titoli seguiti dai due desk"><div class="scorre" id="scorre"><span class="vuoto">Aspetto i prezzi dai desk…</span></div></div>
+<div class="piede-sim" title="Niente è vero: portafogli simulati, nessun broker, nessun soldo"><i></i>SIMULAZIONE · nessun ordine vero</div>
 
 <div class="velo" id="conferma" hidden>
   <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="confermaTitolo">
@@ -666,6 +1016,7 @@ table.posizioni .pct { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
     <div class="tasti"><button type="button" class="annulla" id="confermaNo">Annulla</button><button type="button" class="si" id="confermaSi">Sì, chiudi tutto</button></div>
   </div>
 </div>
+
 
 <script>
 "use strict";
@@ -785,6 +1136,7 @@ function tacche(min, max, quante) {
 // ───────────────────────────── lo stato della pagina
 
 const S = { pan: null, ora: Date.now(), desk: new Map(), errori: 0, ultimaLettura: 0, indici: null, perIndice: new Map() };
+let VISTA = "terminale";
 
 function nuovoDesk(info) {
   return {
@@ -835,7 +1187,7 @@ function deriva(ds) {
         const m = d.movimento;
         if (!m) break;
         const uscita = m.risultato != null;
-        const o = { id: m.idOperazione || (m.ts + m.titolo + m.lato), ts: m.ts, titolo: m.titolo, verso: m.verso === "short" ? "short" : "long", uscita, quantita: m.quantita, prezzo: m.prezzo, risultato: m.risultato, motivo: m.motivo || "", stop: d.stop, obiettivo: d.obiettivo };
+        const o = { id: m.idOperazione || (m.ts + m.titolo + m.lato), ts: m.ts, titolo: m.titolo, verso: m.verso === "short" ? "short" : "long", uscita, quantita: m.quantita, prezzo: m.prezzo, risultato: m.risultato, motivo: m.motivo || "", regola: m.regola || "", stop: d.stop, obiettivo: d.obiettivo };
         D.ordini.push(o);
         D.ultimoOrdine = o;
         D.flusso.push({ id: "o" + o.id, ts: m.ts, segno: uscita ? "●" : o.verso === "short" ? "▼" : "▲", colore: uscita ? (m.risultato >= 0 ? COL.su : COL.giu) : o.verso === "short" ? COL.giu : COL.su,
@@ -879,123 +1231,106 @@ function conti(ds) {
   return { incassato, inCorso, oggi: incassato + inCorso, patrimonio, valore };
 }
 
-// ───────────────────────────── costruzione della pagina
+// ───────────────────────────── costruzione della pagina: una metà del terminale per desk
 
+/** Una metà del terminale: la striscia dei numeri, il grafico, e sotto titoli, posizioni, ordini e il resto. */
 function costruisciDesk(ds) {
   const info = ds.info;
-  const colore = "var(--" + info.id + ")";
-  const sezione = el("section", { class: "desk", style: "--colore:" + colore });
-  const testa = el("div", { class: "desk-testa" },
-    el("h2", {}, el("i", { class: "punto" }), info.nome),
-    el("span", { class: "pill chiuso", "data-r": "mercato" }, "…"),
-    el("span", { class: "fonte", "data-r": "fonte" }, ""),
-    el("div", { class: "destra" }, el("select", { "data-r": "giorno", "aria-label": "La giornata da guardare" })));
-  const adesso = el("div", { class: "adesso", "data-r": "adesso", role: "status" }, el("i", { class: "luce" }), el("div", {}, "Mi collego al desk…"));
+  const sezione = el("section", { class: "desk", style: "--colore:var(--" + info.id + ")", "data-desk": info.id, "aria-label": info.nome });
+  const cella = (nome, k, valuta) => el("div", {}, el("small", { class: "k" }, nome), el("b", { class: "v", "data-r": k, "data-valuta": valuta || null }, "–"));
+  const striscia = el("div", { class: "carta vetro striscia", "data-r": "striscia" },
+    el("div", {},
+      el("div", { class: "chi" }, el("span", { class: "nome-lato" }, info.nome)),
+      el("div", { class: "stato-lato", "data-r": "stato", role: "status" }, el("i"), el("span", {}, "mi collego al desk…"))),
+    cella("Patrimonio", "patrimonio", info.valuta), cella("Oggi", "oggi"), cella("Posizioni", "posN"), cella("Ordini", "ordiniN"), cella("Win", "vinte"), cella("Segnali", "segnali"));
   const avvisi = el("div", { class: "avvisi", "data-r": "avvisi" });
-  const tf = el("div", { class: "segmenti", role: "group", "aria-label": "Una candela ogni" });
-  for (const [m, t] of [[1, "1 min"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 ora"]]) tf.append(el("button", { type: "button", "data-tf": String(m), "aria-pressed": String(m === 1) }, t));
-  const grafico = el("div", { class: "carta vetro" },
+  const tf = el("select", { "data-r": "tf", "aria-label": "Una candela ogni", title: "Una candela ogni" });
+  for (const [m, t] of [[1, "1 min"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 ora"]]) tf.append(el("option", { value: String(m) }, t));
+  const grafico = el("div", { class: "carta vetro grafico" },
     el("div", { class: "grafico-testa" },
-      el("select", { "data-r": "titolo", "aria-label": "Il titolo nel grafico" }),
-      el("span", { class: "prezzo", "data-r": "prezzo" }, "–"),
-      el("span", { class: "var", "data-r": "var" }, ""),
-      el("div", { class: "destra" }, tf, el("button", { class: "tasto", type: "button", "data-r": "segui", "aria-pressed": "true", title: "Il grafico salta da solo sul titolo dell'ultimo ordine" }, "◎ Segui gli ordini"))),
-    el("div", { class: "legenda" },
-      el("span", {}, el("i", { class: "chip", style: "background:var(--su)" }), "candela in salita"),
-      el("span", {}, el("i", { class: "chip", style: "background:var(--giu)" }), "in discesa"),
-      el("span", {}, "▲ entrata long · ▼ entrata short"),
-      el("span", {}, "◆ uscita (col risultato)"),
-      el("span", {}, "○ segnale"),
-      el("span", {}, "- - - stop e obiettivo")),
+      el("div", { class: "schede-titoli", "data-r": "schede", role: "group", "aria-label": "I titoli con una posizione o un ordine oggi" }),
+      el("div", { class: "attrezzi" },
+        el("span", { class: "distintivo", "data-r": "distintivo" }),
+        el("select", { "data-r": "titolo", "aria-label": "Tutti i titoli: quello da guardare nel grafico", title: "Tutti i titoli (● posizione aperta, ◆ ordini oggi)" }),
+        tf,
+        el("button", { class: "tasto segui", type: "button", "data-r": "segui", "aria-pressed": "true", title: "Il grafico salta da solo sul titolo dell'ultimo ordine" }, "◎ Segui"))),
+    el("div", { class: "ohlc", "data-r": "ohlc" }),
     el("div", { class: "tela" }, el("canvas", { class: "candele", "data-r": "candele", tabindex: "0", role: "img", "aria-label": "Candele del titolo a fuoco: trascina, o usa le frecce, per andare indietro e avanti nel tempo" }), el("div", { class: "fumetto", "data-r": "fumetto", hidden: true })),
     el("div", { class: "naviga" },
+      el("select", { class: "giorno", "data-r": "giorno", "aria-label": "La giornata da guardare", title: "La giornata da guardare: la diretta o una delle giornate registrate" }),
       el("div", { class: "segmenti", role: "group", "aria-label": "Scorri il grafico nel tempo" },
         el("button", { type: "button", "data-r": "giornoPrima", title: "Va alla fine del giorno prima" }, "⏮ giorno prima"),
         el("button", { type: "button", "data-r": "indietro", title: "Indietro nel tempo", "aria-label": "Indietro nel tempo" }, "◀"),
         el("button", { type: "button", "data-r": "avanti", title: "Avanti nel tempo", "aria-label": "Avanti nel tempo" }, "▶"),
         el("button", { type: "button", "data-r": "vaiAdesso", title: "Torna agli ultimi prezzi" }, "adesso ⏭")),
-      el("span", { class: "info", "data-r": "vista", "aria-live": "polite" }, "")));
-  const ordineQuot = el("div", { class: "segmenti", role: "group", "aria-label": "Ordina le quotazioni" });
-  for (const [k, t] of [["mossi", "più mossi"], ["vicini", "vicini al segnale"], ["az", "A–Z"]]) ordineQuot.append(el("button", { type: "button", "data-o": k, "aria-pressed": String(k === "mossi") }, t));
-  const quotazioni = el("div", { class: "carta vetro" },
-    el("div", { class: "quot-testa" }, el("h3", {}, "Quotazioni in diretta"), el("span", { class: "info", "data-r": "quotInfo" }, ""), el("div", { class: "destra" }, ordineQuot)),
-    el("div", { class: "scroll quot", "data-r": "quot" }, el("div", { class: "vuoto" }, "Aspetto i prezzi…")));
-  const posizioni = el("div", { class: "carta" }, el("h3", {}, "Posizioni aperte"), el("div", { class: "scroll", "data-r": "posizioni" }), el("div", { class: "chiudi", "data-r": "chiudi" }));
-  const ordini = el("div", { class: "carta" }, el("h3", {}, "Ordini di oggi"), el("ol", { class: "ordini", "data-r": "ordini" }));
-  const stat = el("div", { class: "carta" }, el("h3", {}, "Statistiche dal minuto in su"), el("div", { class: "largo", "data-r": "stat" }),
+      el("span", { class: "info", "data-r": "vista", "aria-live": "polite" }, ""),
+      el("span", { class: "legenda" }, el("span", {}, el("b", { class: "su" }, "▲"), " long"), el("span", {}, el("b", { style: "color:var(--avviso)" }, "▼"), " short"), el("span", {}, "◆ uscita"), el("span", {}, "○ segnale"))));
+  const ordineQuot = el("select", { "data-r": "ordineQuot", "aria-label": "Ordina i titoli" });
+  for (const [k, t] of [["mossi", "più mossi"], ["vicini", "vicini al segnale"], ["az", "A–Z"]]) ordineQuot.append(el("option", { value: k }, t));
+  const quotazioni = el("div", { class: "carta" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "Titoli in diretta"), ordineQuot),
+    el("ul", { class: "titoli-lista", "data-r": "quot", "aria-label": "I titoli seguiti: prezzo, da ieri e quanto manca al segnale" }, el("li", { class: "vuoto", style: "display:block" }, "Aspetto i prezzi…")),
+    el("div", { class: "quot-nota", "data-r": "quotInfo" }, ""));
+  const posizioni = el("div", { class: "carta" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "Posizioni aperte"), el("span", { class: "conta", "data-r": "posConta" }, "")),
+    el("div", { class: "posizioni-carte", "data-r": "posizioni" }),
+    el("div", { class: "posti", "data-r": "posti", title: "I posti per le posizioni: pieni quelli occupati" }),
+    el("div", { class: "chiudi", "data-r": "chiudi" }));
+  const ordini = el("div", { class: "carta" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "Ordini di oggi"), el("span", { class: "conta", "data-r": "ordiniConta", title: "entrate ↗ e uscite ↘" }, "")),
+    el("ol", { class: "ordini", "data-r": "ordini" }));
+  const adesso = el("div", { class: "carta" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "Che cosa fa adesso"), el("span", { class: "fonte", "data-r": "fonte" }, "")),
+    el("div", { class: "adesso", "data-r": "adesso", role: "status" }, el("i", { class: "luce" }), el("div", {}, "Mi collego al desk…")),
+    el("h3", {}, "Statistiche dal minuto in su"),
+    el("div", { class: "largo", "data-r": "stat" }),
     el("div", { class: "tela" }, el("canvas", { class: "curva", "data-r": "curva", role: "img", "aria-label": "Il risultato di oggi minuto per minuto" }), el("div", { class: "fumetto", "data-r": "fumettoCurva", hidden: true })));
   const flusso = el("div", { class: "carta" }, el("h3", {}, "Cosa sta facendo il desk"), el("ol", { class: "flusso", "data-r": "flusso" }));
-  sezione.append(testa, adesso, avvisi, grafico, quotazioni, el("div", { class: "due" }, posizioni, ordini), el("div", { class: "due" }, stat, flusso));
+  sezione.append(striscia, avvisi, grafico, el("div", { class: "tre" }, quotazioni, posizioni, ordini), el("div", { class: "dettagli" }, adesso, flusso));
   const r = {};
   for (const x of sezione.querySelectorAll("[data-r]")) r[x.dataset.r] = x;
-  r.tf = tf;
   ds.el = r;
 
+  /** Un titolo nel grafico, scelto a mano: il grafico smette di seguire gli ordini. */
+  const guarda = (titolo) => {
+    if (!titolo) return;
+    ds.titolo = titolo;
+    ds.segui = false;
+    r.segui.setAttribute("aria-pressed", "false");
+    ricarica(ds, true);
+    if (ds.quot) disegnaQuotazioni(ds);
+  };
+  ds.guarda = guarda;
   r.giorno.addEventListener("change", () => {
-    const g = r.giorno.value;
-    const [ambito, giorno] = g.split("|");
+    const [ambito, giorno] = r.giorno.value.split("|");
     const ultimo = info.diretta;
     ds.segueDiretta = Boolean(ultimo && ultimo.ambito === ambito && ultimo.giorno === giorno);
     Object.assign(ds, { ambito, giorno });
     ricarica(ds);
   });
-  r.titolo.addEventListener("change", () => { ds.titolo = r.titolo.value; ds.segui = false; r.segui.setAttribute("aria-pressed", "false"); ricarica(ds, true); });
+  r.titolo.addEventListener("change", () => guarda(r.titolo.value));
+  r.schede.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button[data-t]"); if (b) guarda(b.dataset.t); });
   r.segui.addEventListener("click", () => { ds.segui = !ds.segui; r.segui.setAttribute("aria-pressed", String(ds.segui)); if (ds.segui) { ds.fineVista = null; ricarica(ds, true); } });
   r.giornoPrima.addEventListener("click", () => giornoPrima(ds));
   r.indietro.addEventListener("click", () => scorri(ds, Math.max(1, Math.round((ds.vistaCandele ? ds.vistaCandele.n : 40) / 2))));
   r.avanti.addEventListener("click", () => scorri(ds, -Math.max(1, Math.round((ds.vistaCandele ? ds.vistaCandele.n : 40) / 2))));
   r.vaiAdesso.addEventListener("click", () => { ds.fineVista = null; disegnaCandele(ds); });
-  tf.addEventListener("click", (e) => {
-    const m = Number(e.target.dataset && e.target.dataset.tf);
-    if (!m) return;
-    ds.tf = m;
-    for (const b of tf.children) b.setAttribute("aria-pressed", String(Number(b.dataset.tf) === m));
-    disegnaCandele(ds);
-  });
-  ordineQuot.addEventListener("click", (e) => {
-    const k = e.target.dataset && e.target.dataset.o;
-    if (!k) return;
-    ds.ordineQuot = k;
-    for (const b of ordineQuot.children) b.setAttribute("aria-pressed", String(b.dataset.o === k));
-    disegnaQuotazioni(ds);
-  });
-  // un clic su una riga porta il titolo nel grafico a candele
-  r.quot.addEventListener("click", (e) => {
-    const riga = e.target.closest && e.target.closest("tr[data-t]");
-    if (!riga) return;
-    ds.titolo = riga.dataset.t;
-    ds.segui = false;
-    r.segui.setAttribute("aria-pressed", "false");
-    ricarica(ds, true);
-    disegnaQuotazioni(ds);
-  });
+  tf.addEventListener("change", () => { ds.tf = Number(tf.value) || 1; disegnaCandele(ds); });
+  ordineQuot.addEventListener("change", () => { ds.ordineQuot = ordineQuot.value; disegnaQuotazioni(ds); });
+  // un clic su un titolo, una posizione o un ordine porta quel titolo nel grafico a candele
+  for (const box of [r.quot, r.posizioni, r.ordini]) box.addEventListener("click", (e) => { const x = e.target.closest && e.target.closest("[data-t]"); if (x) guarda(x.dataset.t); });
   agganciaFumettoCandele(ds);
   agganciaFumettoCurva(ds);
   return sezione;
 }
 
-function costruisciRiassunto(ds) {
-  const info = ds.info;
-  const c = el("div", { class: "carta riassunto vetro inclina", style: "--colore:var(--" + info.id + ")" });
-  const cifra = (nome, k, metro) => el("div", { class: "cifra" }, el("small", {}, nome), el("b", { "data-q": k }, "–"), metro ? el("i", { class: "metro" }, el("span", { "data-q": metro })) : null);
-  c.append(
-    el("div", { class: "r-testa" },
-      el("div", { class: "nome" }, el("i", { class: "punto" }), info.nome, el("small", {}, "desk · " + (info.valuta === "$" ? "USD" : "EUR"))),
-      el("span", { class: "pill chiuso", "data-q": "mercato" }, "…")),
-    el("div", { class: "r-cifre" },
-      el("div", {}, el("span", { class: "etichetta" }, "Capitale simulato"), el("div", { class: "grande", "data-q": "patrimonio", "data-valuta": info.valuta }, "–")),
-      el("div", { class: "destra" }, el("span", { class: "etichetta" }, "P&L oggi"), el("div", { class: "num pl", "data-q": "oggi" }, "–")),
-      el("div", { class: "sotto", "data-q": "patrimonioSotto" }, ""),
-      el("div", { class: "sotto destra", "data-q": "oggiSotto" }, "")),
-    el("canvas", { class: "scintilla", "data-q": "scintilla", role: "img", "aria-label": "Il risultato di oggi minuto per minuto" }),
-    el("div", { class: "cifre" }, cifra("Posizioni", "posizioni", "metroPosizioni"), cifra("Ordini oggi", "ordini"), cifra("Win rate", "vinte", "metroVinte"), cifra("Segnali", "segnali")),
-    el("div", { class: "adesso", "data-q": "adesso" }, el("i", { class: "luce" }), el("div", {}, "…")));
-  const q = {};
-  for (const x of c.querySelectorAll("[data-q]")) q[x.dataset.q] = x;
-  ds.q = q;
-  inclinabile(c);
-  return c;
+/** Milano a sinistra della colonna delle ore, gli altri desk a destra. */
+function inserisciDesk(ds, sezione) {
+  const spina = $("spina");
+  if (spina.previousElementSibling) spina.parentElement.append(sezione);
+  else spina.before(sezione);
 }
+
 
 function costruisciEsperimento(ds) {
   const info = ds.info;
@@ -1022,17 +1357,6 @@ function costruisciEsperimento(ds) {
   return c;
 }
 
-/** Le carte si inclinano verso il mouse: un po' di profondità, niente di più. */
-function inclinabile(c) {
-  if (FERMO) return;
-  c.addEventListener("pointermove", (e) => {
-    const r = c.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    c.style.transform = "perspective(1000px) rotateX(" + (-y * 5).toFixed(2) + "deg) rotateY(" + (x * 7).toFixed(2) + "deg) translateZ(4px)";
-  });
-  c.addEventListener("pointerleave", () => { c.style.transform = ""; });
-}
-
 // ───────────────────────────── i dati: solo letture (l'unica eccezione è il tasto «Chiudi posizioni aperte», più su)
 
 async function prendi(indirizzo) {
@@ -1052,8 +1376,7 @@ async function leggiPanoramica() {
     if (!ds) {
       ds = nuovoDesk(info);
       S.desk.set(info.id, ds);
-      $("desks").append(costruisciDesk(ds));
-      $("riassunti").append(costruisciRiassunto(ds));
+      inserisciDesk(ds, costruisciDesk(ds));
       $("esperimenti").append(costruisciEsperimento(ds));
       ds.info = info;
       riempiGiorni(ds);
@@ -1071,6 +1394,7 @@ async function leggiPanoramica() {
     disegnaAdesso(ds);
     if (ds.D) disegnaTastoChiusura(ds);
   }
+  dopoPanoramica();
 }
 
 function riempiGiorni(ds) {
@@ -1085,7 +1409,7 @@ function riempiGiorni(ds) {
 
 async function ricarica(ds, soloTitolo) {
   if (!ds.giorno) return;
-  if (!soloTitolo) Object.assign(ds, { eventi: [], totale: 0, barre: {}, curva: [], primaLettura: true, visti: new Set(), vistiFlusso: new Set(), quot: null, prezziPrima: new Map(), storia: new Map(), fineVista: null });
+  if (!soloTitolo) Object.assign(ds, { eventi: [], totale: 0, barre: {}, curva: [], primaLettura: true, disegnato: false, visti: new Set(), vistiFlusso: new Set(), quot: null, prezziPrima: new Map(), storia: new Map(), fineVista: null });
   await aggiorna(ds, true);
   if (!soloTitolo) await leggiQuotazioni(ds);
 }
@@ -1152,36 +1476,92 @@ function testoMercato(info) {
   return (info.mercato.aperto ? "borsa aperta · " : "borsa chiusa · ") + info.mercato.perche;
 }
 
+const NOMI_BORSA = { MILANO: "Euronext", NASDAQ: "Nasdaq", NYSE: "NYSE", TOKYO: "Borsa di Tokyo" };
+const nomeBorsa = (info) => NOMI_BORSA[info.borsa] || info.borsa || info.nome;
+/** Il nome della strategia dai nomi delle regole: «slancio-30-long» e «slancio-30-short» fanno «Slancio 30». */
+function strategiaDi(info) {
+  const nomi = [...new Set((info.regole || []).map((r) => r.nome.replace(/-(long|short)$/i, "")))];
+  if (!nomi.length) return "";
+  const s = nomi.length === 1 ? nomi[0] : nomi.length + " regole";
+  return (s.charAt(0).toUpperCase() + s.slice(1)).replace(/[-_]+/g, " ");
+}
+/** Quando esce una posizione aperta: dopo i minuti scritti nella sua regola d'uscita, o al più tardi a fine giornata. */
+function uscitaDi(ds, p) {
+  if (!ds.segueDiretta) return null;
+  const regola = (ds.info.regole || []).find((r) => r.nome === p.regola);
+  const m = regola && regola.testo && /minuti_in_posizione\s*>=?\s*(\d+)/.exec(regola.testo.uscita || "");
+  if (m && p.apertaAlle) {
+    const alle = p.apertaAlle + Number(m[1]) * MIN;
+    const tra = Math.round((alle - Date.now()) / MIN);
+    return { alle, tra, durata: Number(m[1]), testo: tra > 0 ? "esce tra " + tra + " min · alle " + hhmm(alle, ds.fuso) : "esce al prossimo minuto" };
+  }
+  const chiude = ds.info.orari && ds.info.orari.chiusura;
+  return chiude ? { alle: null, tra: null, durata: null, testo: "esce al più tardi alle " + chiude } : null;
+}
+
 function disegnaTesta(ds) {
   const info = ds.info, r = ds.el;
-  for (const pill of [r.mercato, ds.q.mercato]) {
-    pill.className = "pill " + (info.mercato.aperto ? "aperto" : "chiuso");
-    pill.textContent = testoMercato(info);
-  }
+  if (!r) return;
   const amb = info.ambiti.find((a) => a.id === ds.ambito);
-  r.fonte.textContent = ds.giorno ? "SIMULAZIONE · " + (amb ? amb.nome : ds.ambito) + " · " + ds.giorno + (ds.segueDiretta ? " · in diretta" : "") : "SIMULAZIONE · nessuna giornata ancora";
+  r.fonte.textContent = ds.giorno ? (amb ? amb.nome : ds.ambito) + " · " + ds.giorno + (ds.segueDiretta ? " · in diretta" : "") : "nessuna giornata ancora";
+}
+
+/** Le schede sopra il grafico: prima i titoli con una posizione aperta, poi quelli con un ordine oggi. */
+function disegnaSchede(ds) {
+  const D = ds.D, box = ds.el.schede;
+  const aperte = new Map(D.posizioni.map((p) => [p.titolo, p.verso === "short" ? "short" : "long"]));
+  const conOrdini = [...new Set([...D.ordini].reverse().map((o) => o.titolo))].filter((t) => !aperte.has(t));
+  const lista = [...aperte.keys(), ...conOrdini].slice(0, 8);
+  if (ds.titolo && !lista.includes(ds.titolo)) lista.push(ds.titolo);
+  const firma = lista.join(",") + "|" + [...aperte].join(",") + "|" + ds.titolo;
+  if (box._firma === firma) return;
+  box._firma = firma;
+  box.replaceChildren(...lista.map((t) => el("button", { type: "button", "data-t": t, "aria-pressed": String(t === ds.titolo), title: aperte.has(t) ? "Posizione " + aperte.get(t) + " aperta" : conOrdini.includes(t) ? "Ordini oggi" : "Scelto a mano" },
+    aperte.has(t) ? el("i", { class: aperte.get(t) }) : null, t)));
+}
+
+/** La riga sopra le candele: apertura, massimo, minimo e ultimo prezzo di oggi, e quando esce la posizione. */
+function disegnaOhlc(ds) {
+  const r = ds.el, titolo = ds.titolo, barre = ds.barre[titolo] || [], u = ds.ultimi[titolo];
+  const pos = ds.D ? ds.D.posizioni.find((p) => p.titolo === titolo) : null;
+  const short = pos && pos.verso === "short";
+  r.distintivo.className = "distintivo" + (pos ? (short ? " short" : " long") : "");
+  r.distintivo.textContent = pos ? (short ? "SHORT" : "LONG") + " aperta" + (pos.apertaAlle ? " " + hhmm(pos.apertaAlle, ds.fuso) : "") : "";
+  if (!barre.length) { r.ohlc.replaceChildren(el("b", {}, titolo || "–"), el("small", {}, "nessun prezzo in questa giornata")); return; }
+  let hi = -Infinity, lo = Infinity;
+  for (const b of barre) { hi = Math.max(hi, b[2]); lo = Math.min(lo, b[3]); }
+  const apre = u && u[2] ? u[2] : barre[0][1], ultimo = u ? u[1] : barre.at(-1)[4];
+  const daApertura = (ultimo / apre - 1) * 100;
+  const voce = (k, v, cl) => el("span", { class: cl || null }, el("small", {}, k), prezzo(v));
+  const parti = [el("b", { style: "font-size:14px;margin-right:4px" }, titolo), voce("A", apre), voce("M", hi), voce("m", lo), voce("C", ultimo, classe(daApertura)),
+    el("span", { class: classe(daApertura) }, freccia(daApertura) + pct(daApertura) + " dall'apertura")];
+  if (pos && pos.prezzoCarico) {
+    const d = (ultimo / pos.prezzoCarico - 1) * 100 * (short ? -1 : 1);
+    parti.push(el("span", { class: classe(d), title: "Lo scostamento dal prezzo d'entrata, col segno di chi guadagna" }, pct(d) + " dall'entrata"));
+  }
+  const esce = pos ? uscitaDi(ds, pos) : null;
+  parti.push(el("span", { class: "destra" }, esce ? esce.testo : ""));
+  r.ohlc.replaceChildren(...parti);
 }
 
 function disegnaDesk(ds) {
+  // le altre schermate leggono gli stessi numeri: il terminale si ridisegna quando si torna a guardarlo
+  if (VISTA !== "terminale") { ridisegnaViste(); return; }
   const r = ds.el, D = ds.D, info = ds.info;
   disegnaTesta(ds);
   const cc = conti(ds);
-  // riassunto in alto
-  const q = ds.q;
-  anima(q.patrimonio, cc.patrimonio, (x) => (x == null ? "–" : soldi(x)));
-  q.patrimonioSotto.textContent = cc.patrimonio == null ? "nessun portafoglio nel registro" : "patrimonio simulato in " + (info.valuta === "$" ? "dollari" : "euro") + (info.capitale ? " · partito da " + soldi(info.capitale) : "");
-  anima(q.oggi, cc.oggi, (x) => freccia(x) + conSegno(x));
-  q.oggi.className = "num pl " + classe(cc.oggi);
-  q.oggiSotto.textContent = "incassato " + conSegno(cc.incassato) + " · in corso " + conSegno(cc.inCorso);
-  q.posizioni.textContent = D.posizioni.length + (info.posizioniMassime ? " / " + info.posizioniMassime : "");
-  q.metroPosizioni.style.width = (info.posizioniMassime ? Math.min(100, (D.posizioni.length / info.posizioniMassime) * 100) : D.posizioni.length ? 100 : 0) + "%";
+  anima(r.patrimonio, cc.patrimonio, (x) => (x == null ? "–" : soldi(x)));
+  r.patrimonio.parentElement.title = cc.patrimonio == null ? "nessun portafoglio nel registro" : "patrimonio simulato in " + (info.valuta === "$" ? "dollari" : "euro") + (info.capitale ? " · partito da " + soldi(info.capitale) : "");
+  anima(r.oggi, cc.oggi, (x) => freccia(x) + conSegno(x));
+  r.oggi.className = "v " + classe(cc.oggi);
+  r.oggi.parentElement.title = "incassato " + conSegno(cc.incassato) + " · in corso " + conSegno(cc.inCorso);
+  r.posN.replaceChildren(String(D.posizioni.length), info.posizioniMassime ? el("small", {}, " / " + info.posizioniMassime) : "");
   const chiuse = D.ordini.filter((o) => o.uscita);
-  q.ordini.textContent = D.ordini.length - chiuse.length + " ↗ · " + chiuse.length + " ↘";
+  r.ordiniN.replaceChildren(String(D.ordini.length - chiuse.length) + "↗ ", el("small", {}, chiuse.length + "↘"));
+  r.ordiniN.parentElement.title = "entrate ↗ e uscite ↘ di oggi";
   const vinte = chiuse.filter((o) => o.risultato > 0).length;
-  q.vinte.textContent = chiuse.length ? Math.round((vinte / chiuse.length) * 100) + "% · " + vinte + "/" + chiuse.length : "–";
-  q.metroVinte.style.width = (chiuse.length ? (vinte / chiuse.length) * 100 : 0) + "%";
-  q.segnali.textContent = n0.format(D.segnaliN);
-  disegnaScintilla(ds);
+  r.vinte.replaceChildren(chiuse.length ? Math.round((vinte / chiuse.length) * 100) + "%" : "–", chiuse.length ? el("small", {}, " " + vinte + "/" + chiuse.length) : "");
+  r.segnali.textContent = n0.format(D.segnaliN);
 
   // avvisi
   const av = vuota(r.avvisi);
@@ -1191,7 +1571,7 @@ function disegnaDesk(ds) {
   const fermiAperti = D.posizioni.filter((p) => D.fermi.has(p.titolo)).map((p) => p.titolo);
   if (fermiAperti.length) av.append(el("span", { class: "avviso" }, "⚠ prezzi fermi su una posizione aperta: " + fermiAperti.join(", ")));
 
-  // scelta del titolo
+  // tutti i titoli nel menu
   const s = r.titolo;
   const conPosizione = new Set(D.posizioni.map((p) => p.titolo));
   const conOrdini = new Set(D.ordini.map((o) => o.titolo));
@@ -1203,7 +1583,9 @@ function disegnaDesk(ds) {
     s._firma = firma;
   }
   s.value = ds.titolo;
+  r.tf.value = String(ds.tf);
 
+  disegnaSchede(ds);
   disegnaCandele(ds);
   disegnaPosizioni(ds);
   disegnaTastoChiusura(ds);
@@ -1212,7 +1594,9 @@ function disegnaDesk(ds) {
   disegnaFlusso(ds);
   disegnaAdesso(ds);
   if (ds.quot) disegnaQuotazioni(ds);
+  ds.disegnato = true;
 }
+
 
 // ───────────────────────────── adesso, quotazioni e nastro
 
@@ -1260,7 +1644,7 @@ function misura(ds, q) {
 }
 
 function disegnaAdesso(ds) {
-  if (!ds.el || !ds.q) return;
+  if (!ds.el) return;
   const info = ds.info, aperto = info.mercato && info.mercato.aperto;
   const chi = ds.ambito === "vivo" ? "il desk dal vivo" : "la prova automatica";
   const adesso = Date.now();
@@ -1313,9 +1697,20 @@ function disegnaAdesso(ds) {
     testo = [el("b", {}, "Borsa chiusa: " + info.mercato.perche + ". "), finita ? "La giornata di oggi è finita: qui sotto c'è tutto quello che ha fatto." : "Qui sotto c'è l'ultima giornata registrata, del " + info.diretta.giorno + "."];
     corto = "borsa chiusa · " + info.mercato.perche;
   }
-  for (const [box, contenuto] of [[ds.el.adesso, testo], [ds.q.adesso, [corto]]]) {
-    box.className = "adesso " + tipo;
-    box.lastChild.replaceChildren(...contenuto.filter((x) => x !== ""));
+  ds.el.adesso.className = "adesso " + tipo;
+  ds.el.adesso.lastChild.replaceChildren(...testo.filter((x) => x !== ""));
+  // la riga di stato nella striscia del desk
+  const stato = ds.el.stato;
+  if (stato) {
+    const guasto = tipo === "guasto";
+    const passato = !guasto && !ds.segueDiretta;
+    // «chiude alle 16:00 (22:00 da te)» diventa «chiude 22:00»: nella striscia conta l'ora di chi guarda
+    const perche = String(info.mercato.perche || "").replace(/^(chiude|apre) alle (\d\d:\d\d)(?: \((\d\d:\d\d) da te\))?$/, (_, v, a, b) => v + " " + (b || a));
+    const chi = [nomeBorsa(info), strategiaDi(info)].filter(Boolean).join(" · ");
+    stato.className = "stato-lato " + tipo;
+    stato.lastChild.textContent = guasto || passato ? corto : chi + " · " + (info.mercato.aperto ? perche : "chiusa · " + perche);
+    stato.title = corto;
+    ds.el.striscia.classList.toggle("guasto", guasto);
   }
 }
 
@@ -1356,50 +1751,51 @@ function righello(ds, m) {
   return s;
 }
 
+/** I titoli in diretta, compatti: nome e prezzo, dove sta da ieri, la variazione e quanto manca al segnale. */
 function disegnaQuotazioni(ds) {
   const box = ds.el.quot, v = ds.quot;
   if (!v) return;
   const D = ds.D;
   const aperte = new Map((D ? D.posizioni : []).map((p) => [p.titolo, p.verso === "short" ? "short" : "long"]));
-  const conSegnale = D ? D.segnali : new Map();
   const adesso = Date.now(), aperto = ds.info.mercato && ds.info.mercato.aperto && ds.segueDiretta;
   const sg = soglie(ds);
   const righe = v.quotazioni.map((q) => ({ q, m: misura(ds, q) }));
+  const daIeri = (x) => x.m.daIeri ?? (x.q.prezzo / x.q.apertura - 1) * 100;
   const chiave = {
-    mossi: (a, b) => Math.abs(b.m.daIeri ?? (b.q.prezzo / b.q.apertura - 1) * 100) - Math.abs(a.m.daIeri ?? (a.q.prezzo / a.q.apertura - 1) * 100),
+    mossi: (a, b) => Math.abs(daIeri(b)) - Math.abs(daIeri(a)),
     vicini: (a, b) => (a.m.vicina ? (a.m.vicina.oltre ? 1e6 : a.m.vicina.manca) : 2e6) - (b.m.vicina ? (b.m.vicina.oltre ? 1e6 : b.m.vicina.manca) : 2e6),
     az: (a, b) => a.q.titolo.localeCompare(b.q.titolo),
   }[ds.ordineQuot] || (() => 0);
   righe.sort((a, b) => (aperte.has(b.q.titolo) - aperte.has(a.q.titolo)) || chiave(a, b));
-  const tab = el("table", { class: "quot" }, el("thead", {}, el("tr", {},
-    el("th", {}, "titolo"), el("th", { class: "n" }, "prezzo"), el("th", { class: "n" }, "da ieri"),
-    sg.length ? el("th", {}, "verso il segnale") : null, el("th", {}, "oggi"), el("th", { class: "n" }, "ora"))));
-  const corpo = el("tbody");
-  for (const { q, m } of righe) {
+  // la barretta: il centro è la chiusura di ieri; la scala arriva un po' oltre la soglia più lontana
+  const R = sg.length ? Math.max(...sg.map((x) => Math.abs(x.livello))) * 1.6 : Math.max(1, ...righe.map((x) => Math.abs(daIeri(x)) || 0));
+  const su = righe.filter((x) => daIeri(x) > 0.004).length, giu = righe.filter((x) => daIeri(x) < -0.004).length;
+  ds.el.quotInfo.textContent = v.quotazioni.length
+    ? n0.format(v.quotazioni.length) + " titoli · " + su + " sopra ieri, " + giu + " sotto" + (v.senzaPrezzo.length ? " · " + v.senzaPrezzo.length + " senza prezzo" : "") + " · prezzi al minuto, gli stessi del desk"
+    : "";
+  if (!v.quotazioni.length) { box.replaceChildren(el("li", { class: "vuoto", style: "display:block" }, v.senzaPrezzo.length ? "Nessun prezzo di oggi ancora: arrivano appena il desk li legge." : "Nessun titolo da mostrare.")); return; }
+  const voci = [];
+  for (const x of righe) {
+    const { q, m } = x, d = daIeri(x);
     const prima = ds.prezziPrima.get(q.titolo);
     const lampo = prima != null && prima !== q.prezzo ? (q.prezzo > prima ? "lampo-su" : "lampo-giu") : "";
     const vecchio = aperto && adesso - (q.t + MIN) > 3 * MIN;
     const verso = aperte.get(q.titolo);
-    const segnali = conSegnale.get(q.titolo);
     const cls = [lampo, vecchio ? "vecchio" : "", q.titolo === ds.titolo ? "fuoco" : ""].filter(Boolean).join(" ");
-    corpo.append(el("tr", { "data-t": q.titolo, class: cls || null, title: "Clic: il titolo va nel grafico a candele" },
-      el("td", {}, el("b", {}, q.titolo), verso ? el("span", { class: "verso " + verso, style: "margin-left:6px" }, verso.toUpperCase()) : null,
-        segnali ? el("span", { class: "segni" }, "○ " + segnali.length + (segnali.length === 1 ? " segnale" : " segnali")) : null),
-      el("td", { class: "n prz" }, prezzo(q.prezzo)),
-      el("td", { class: "n " + classe(m.daIeri ?? 0) }, m.daIeri == null ? "–" : freccia(m.daIeri) + pct(m.daIeri)),
-      sg.length ? el("td", {}, el("div", { class: "misura" }, righello(ds, m),
-        el("small", {}, !m.vicina ? "–" : m.vicina.oltre ? "oltre la soglia " + m.vicina.verso : "manca " + n2.format(m.vicina.manca) + "% al " + m.vicina.verso))) : null,
-      el("td", {}, lineetta(q.linea, q.ieri)),
-      el("td", { class: "n", style: "color:var(--testo2)" }, hhmm(q.t, ds.fuso) + (vecchio ? " ⏸" : ""))));
+    const largo = (Math.min(R, Math.abs(d)) / R) * 50;
+    let segnale = el("span", { class: "segnale" }, "–");
+    if (verso) segnale = el("span", { class: "segnale in", title: "Posizione " + verso + " aperta" }, verso === "short" ? "IN ▼" : "IN ▲");
+    else if (m.vicina && m.vicina.oltre) segnale = el("span", { class: "segnale oltre", title: "Ha già passato la soglia " + m.vicina.verso }, "oltre");
+    else if (m.vicina) segnale = el("span", { class: "segnale" + (m.vicina.manca < 0.5 ? " vicino" : ""), title: "Gli manca " + n2.format(m.vicina.manca) + "% alla soglia " + m.vicina.verso }, n2.format(m.vicina.manca) + "%");
+    voci.push(el("li", { "data-t": q.titolo, class: cls || null, title: q.titolo + " · " + prezzo(q.prezzo) + " alle " + hhmm(q.t, ds.fuso) + (vecchio ? " (fermo)" : "") + " · clic: nel grafico" },
+      el("span", { style: "min-width:0;display:flex;gap:7px;align-items:baseline;overflow:hidden" }, el("b", {}, q.titolo), el("small", { style: "color:var(--testo3);font-family:var(--mono);font-size:11px" }, prezzo(q.prezzo))),
+      el("span", { class: "barretta", "aria-hidden": "true" }, el("span", { style: (d >= 0 ? "left:50%" : "right:50%") + ";width:" + largo.toFixed(1) + "%;background:" + (d >= 0 ? "var(--su)" : "var(--giu)") })),
+      el("span", { class: "pc " + classe(d) }, pct(d)),
+      segnale));
   }
-  tab.append(corpo);
-  const su = righe.filter((x) => (x.m.daIeri ?? 0) > 0.004).length, giu = righe.filter((x) => (x.m.daIeri ?? 0) < -0.004).length;
-  ds.el.quotInfo.textContent = v.quotazioni.length
-    ? n0.format(v.quotazioni.length) + " titoli · " + su + " sopra ieri, " + giu + " sotto" + (v.senzaPrezzo.length ? " · " + v.senzaPrezzo.length + " ancora senza prezzo" : "") + " · prezzi al minuto, gli stessi che legge il desk"
-    : "";
-  if (!v.quotazioni.length) { box.replaceChildren(el("div", { class: "vuoto" }, v.senzaPrezzo.length ? "Nessun prezzo di oggi ancora: arrivano appena il desk li legge." : "Nessun titolo da mostrare.")); return; }
-  box.replaceChildren(tab);
+  box.replaceChildren(...voci);
 }
+
 
 /** Il nastro in alto: tutti i titoli dei due desk, che scorrono. Si ricostruisce solo se cambia l'elenco. */
 function disegnaNastro() {
@@ -1437,35 +1833,40 @@ function disegnaNastro() {
   }
 }
 
+/** Le posizioni aperte come carte, e i posti liberi e occupati. */
 function disegnaPosizioni(ds) {
-  const D = ds.D, box = vuota(ds.el.posizioni);
+  const D = ds.D, info = ds.info, box = vuota(ds.el.posizioni), posti = vuota(ds.el.posti);
+  const max = info.posizioniMassime || 0;
+  ds.el.posConta.textContent = D.posizioni.length + (max ? " / " + max + " posti" : "");
+  for (let i = 0; i < max; i++) posti.append(el("i", { class: i < D.posizioni.length ? "pieno" : null }));
   if (!D.posizioni.length) { box.append(el("div", { class: "vuoto" }, "Nessuna posizione aperta.")); return; }
   const fine = ds.curva.length ? ds.curva.at(-1)[0] + MIN : S.ora;
-  // due righe per posizione: titolo e risultato in corso sopra, i dettagli sotto; così sta anche in una colonna stretta
-  const tab = el("table", { class: "posizioni" }, el("thead", {}, el("tr", {}, el("th", {}, "titolo"), el("th", { class: "n" }, "in corso"))));
-  const corpo = el("tbody");
   for (const p of D.posizioni) {
     const u = ds.ultimi[p.titolo];
     const px = u ? u[1] : p.prezzoCarico;
-    const r = p.quantita * (px - p.prezzoCarico) * (p.verso === "short" ? -1 : 1);
+    const short = p.verso === "short";
+    const r = p.quantita * (px - p.prezzoCarico) * (short ? -1 : 1);
     // lo scostamento dal prezzo di carico, col segno di chi guadagna: uno short in guadagno è in più
-    const pct = p.prezzoCarico ? ((px - p.prezzoCarico) / p.prezzoCarico) * 100 * (p.verso === "short" ? -1 : 1) : 0;
+    const d = p.prezzoCarico ? ((px - p.prezzoCarico) / p.prezzoCarico) * 100 * (short ? -1 : 1) : 0;
     const minuti = p.apertaAlle ? Math.max(0, Math.round((fine - p.apertaAlle) / MIN)) : null;
-    const dettagli = [n0.format(p.quantita) + " a " + prezzo(p.prezzoCarico) + " → ora " + prezzo(px)];
-    if (p.stop != null) dettagli.push("stop " + prezzo(p.stop));
-    if (p.obiettivo != null) dettagli.push("obiettivo " + prezzo(p.obiettivo));
-    corpo.append(el("tr", {},
-      el("td", {},
-        el("div", {}, el("b", {}, p.titolo), " ", el("span", { class: "verso " + (p.verso === "short" ? "short" : "long") }, p.verso === "short" ? "SHORT" : "LONG")),
-        el("div", { class: "fine" }, dettagli.join(" · "))),
-      el("td", { class: "n" },
-        el("div", { class: "grande " + classe(r) }, freccia(r) + conSegno(r)),
-        el("div", { class: "pct " + classe(pct), title: "Lo scostamento dal prezzo di carico" }, conSegno(pct) + "%"),
-        el("div", { class: "fine" }, minuti == null ? "" : "da " + n0.format(minuti) + " min"))));
+    const esce = uscitaDi(ds, p);
+    const riga = (k, v, cl) => [el("span", {}, k), el("span", { class: cl || null }, v)];
+    const righe = [
+      ...riga("entrata", prezzo(p.prezzoCarico)),
+      ...riga("quantità", n0.format(p.quantita) + " · " + soldi(p.quantita * p.prezzoCarico) + " " + info.valuta),
+    ];
+    if (p.stop != null) righe.push(...riga("stop", prezzo(p.stop), "giu"));
+    if (p.obiettivo != null) righe.push(...riga("target", prezzo(p.obiettivo), "su"));
+    const esceAlle = !esce ? "" : esce.alle ? hhmm(esce.alle, ds.fuso) : "entro " + (ds.info.orari ? ds.info.orari.chiusura : "fine");
+    righe.push(...riga("orari", (p.apertaAlle ? hhmm(p.apertaAlle, ds.fuso) : "–") + (esceAlle ? " → " + esceAlle : "")));
+    righe.push(...riga("ora", pct(d), classe(d)));
+    box.append(el("div", { class: "pos-carta", "data-t": p.titolo, title: "Clic: il titolo va nel grafico" + (minuti == null ? "" : " · dentro da " + minuti + " min") + (esce ? " · " + esce.testo : "") + " · adesso " + prezzo(px) + (p.regola ? " · regola " + p.regola : "") },
+      el("div", { class: "pos-testa" }, el("b", { class: "t" }, p.titolo), el("span", { class: "verso " + (short ? "short" : "long") }, short ? "SHORT" : "LONG"),
+        el("span", { class: "r " + classe(r) }, conSegno(r))),
+      el("div", { class: "pos-righe" }, ...righe)));
   }
-  tab.append(corpo);
-  box.append(tab);
 }
+
 
 // ───────────────────────────── il tasto «Chiudi posizioni aperte»
 
@@ -1478,9 +1879,13 @@ const oraMia = (t) => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit",
  * C'è solo quando si segue la diretta di oggi e ci sono posizioni. Non chiude niente da sé: dopo la conferma manda una
  * richiesta al desk acceso, che le chiude al suo prossimo minuto.
  */
-function disegnaTastoChiusura(ds) {
-  const box = vuota(ds.el.chiudi), info = ds.info, D = ds.D;
-  if (!D || !D.posizioni.length || !ds.segueDiretta || ds.giorno !== info.oggi) return;
+/**
+ * C'è solo quando si segue la diretta di oggi e ci sono posizioni. Non chiude niente da sé: dopo la conferma manda una
+ * richiesta al desk acceso, che le chiude al suo prossimo minuto. Lo stesso tasto sta nel terminale e nell'ispettore della topologia.
+ */
+function tastoChiusura(ds) {
+  const info = ds.info, D = ds.D;
+  if (!D || !D.posizioni.length || !ds.segueDiretta || ds.giorno !== info.oggi) return null;
   const c = info.chiusura || { acceso: false, chiesta: null };
   const aperto = Boolean(info.mercato && info.mercato.aperto);
   const esito = TASTO.esiti.get(info.id);
@@ -1494,9 +1899,22 @@ function disegnaTastoChiusura(ds) {
   const tasto = el("button", { type: "button", class: "tasto-chiudi" }, "Chiudi posizioni aperte");
   tasto.disabled = !(c.acceso && aperto && !c.chiesta && !inVolo);
   tasto.addEventListener("click", () => apriConferma(ds));
-  box.append(tasto);
-  if (nota) box.append(nota);
+  return { tasto, nota };
 }
+
+function disegnaTastoChiusura(ds) {
+  const t = tastoChiusura(ds);
+  if (ds.el) vuota(ds.el.chiudi).append(...(t ? [t.tasto, t.nota].filter(Boolean) : []));
+  // nell'ispettore il tasto c'è sempre, spento se non c'è niente da chiudere
+  const box = $("ispChiudi"), nota = $("ispChiudiNota");
+  if (!box || box.dataset.desk !== ds.id) return;
+  const t2 = tastoChiusura(ds);
+  if (t2) box.replaceChildren(t2.tasto);
+  else box.replaceChildren(el("button", { type: "button", class: "tasto-chiudi", disabled: true, title: "Nessuna posizione aperta da chiudere" }, "Chiudi posizioni"));
+  nota.replaceChildren(...(t2 && t2.nota ? [...t2.nota.childNodes] : [ds.segueDiretta ? "Il tasto manda una richiesta al desk acceso: le chiude coi controlli di sempre." : "Stai riguardando una giornata passata."]));
+  nota.className = "isp-nota" + (t2 && t2.nota && t2.nota.className ? " " + t2.nota.className : "");
+}
+
 
 function apriConferma(ds) {
   TASTO.daChiudere = ds.info.id;
@@ -1540,31 +1958,38 @@ document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("co
 /** Un'entrata è ancora in corso finché non arriva un'uscita dello stesso titolo dopo di lei. */
 const chiusaDopo = (ds, o) => ds.D.ordini.some((x) => x.uscita && x.titolo === o.titolo && x.ts >= o.ts);
 const MOTIVI = { stop: "allo stop", obiettivo: "all'obiettivo", regola: "per la regola d'uscita", chiusura: "alla chiusura", emergenza: "d'emergenza", a_mano: "dalla piattaforma" };
+/** Come è uscita un'operazione, in una parola. */
+const MOTIVI_BREVI = { stop: "stop", obiettivo: "target", regola: "regola", chiusura: "fine seduta", emergenza: "emergenza", a_mano: "a mano" };
 function disegnaOrdini(ds) {
   const lista = ds.el.ordini;
   const ordini = [...ds.D.ordini].reverse();
+  const entrate = ordini.filter((o) => !o.uscita).length;
+  ds.el.ordiniConta.textContent = ordini.length ? entrate + "↗ " + (ordini.length - entrate) + "↘" : "";
   vuota(lista);
-  if (!ordini.length) { lista.append(el("li", { class: "vuoto", style: "display:block;border:0;background:none" }, "Ancora nessun ordine oggi.")); return; }
+  if (!ordini.length) { lista.append(el("li", { class: "vuoto", style: "display:block;border:0" }, "Ancora nessun ordine oggi.")); return; }
   for (const o of ordini) {
-    const nuovo = !ds.primaLettura && !ds.visti.has(o.id);
+    const nuovo = ds.disegnato && !ds.visti.has(o.id);
     ds.visti.add(o.id);
     const azione = o.uscita
       ? (o.verso === "short" ? "Ricompra " : "Vende ") + o.titolo + " " + (MOTIVI[o.motivo] || "")
       : (o.verso === "short" ? "Vende allo scoperto " : "Compra ") + o.titolo;
-    lista.append(el("li", { class: nuovo ? "nuovo" : "" },
+    const dettagli = n0.format(o.quantita) + " a " + prezzo(o.prezzo) + (o.uscita ? "" : o.stop != null ? " · stop " + prezzo(o.stop) + (o.obiettivo != null ? " · obiettivo " + prezzo(o.obiettivo) : "") : "");
+    lista.append(el("li", { class: nuovo ? "nuovo" : null, "data-t": o.titolo, title: azione + " · " + dettagli + (o.regola ? " · regola " + o.regola : "") + " · clic: nel grafico" },
       el("span", { class: "ora" }, hhmm(o.ts, ds.fuso)),
-      el("span", { class: "cosa" }, el("span", { class: "verso " + o.verso }, o.verso.toUpperCase()), " ", azione,
-        el("small", {}, (o.uscita ? "chiusura · " : "apertura · ") + n0.format(o.quantita) + " a " + prezzo(o.prezzo) + (o.uscita ? "" : o.stop != null ? " · stop " + prezzo(o.stop) + (o.obiettivo != null ? " · obiettivo " + prezzo(o.obiettivo) : "") : ""))),
-      el("span", { class: "ris " + (o.uscita ? classe(o.risultato) : "") }, o.uscita ? freccia(o.risultato) + conSegno(o.risultato) : chiusaDopo(ds, o) ? "chiusa" : "in corso")));
+      el("b", {}, o.titolo),
+      el("span", { class: "verso " + o.verso }, o.verso.toUpperCase()),
+      el("span", { class: "cosa" }, o.uscita ? (MOTIVI_BREVI[o.motivo] || o.motivo || "uscita") : "entra"),
+      el("span", { class: "ris " + (o.uscita ? classe(o.risultato) : "") }, o.uscita ? conSegno(o.risultato) : chiusaDopo(ds, o) ? "chiusa" : "aperta")));
   }
 }
+
 
 function disegnaFlusso(ds) {
   const lista = vuota(ds.el.flusso);
   const ultimi = ds.D.flusso.slice(-60).reverse();
   if (!ultimi.length) { lista.append(el("li", { class: "vuoto", style: "display:block;border:0" }, "Niente ancora: il desk aspetta i primi segnali.")); return; }
   for (const f of ultimi) {
-    const nuovo = !ds.primaLettura && !ds.vistiFlusso.has(f.id);
+    const nuovo = ds.disegnato && !ds.vistiFlusso.has(f.id);
     ds.vistiFlusso.add(f.id);
     lista.append(el("li", { class: nuovo ? "nuovo" : "" }, el("span", { class: "ora" }, hhmm(f.ts, ds.fuso)), el("span", { class: "segno", style: "color:" + f.colore }, f.segno), el("span", {}, f.testo)));
   }
@@ -1649,11 +2074,7 @@ function disegnaCandele(ds) {
   const { ctx, w, h } = tela(cv);
   const titolo = ds.titolo;
   const grezze = ds.barre[titolo] || [];
-  const u = ds.ultimi[titolo];
-  ds.el.prezzo.textContent = u ? prezzo(u[1]) : grezze.length ? prezzo(grezze.at(-1)[4]) : "–";
-  const variaz = u && u[2] ? ((u[1] - u[2]) / u[2]) * 100 : null;
-  ds.el.var.textContent = variaz == null ? "" : freccia(variaz) + (variaz >= 0 ? "+" : "−") + n2.format(Math.abs(variaz)) + "% dall'apertura";
-  ds.el.var.className = "var " + classe(variaz || 0);
+  disegnaOhlc(ds);
   ds.vistaCandele = null;
   // un titolo nuovo si guarda da adesso
   if (ds.vistaTitolo !== titolo) { ds.vistaTitolo = titolo; ds.fineVista = null; }
@@ -1664,7 +2085,7 @@ function disegnaCandele(ds) {
     disegnaVista(ds);
     return;
   }
-  const destra = 72, sotto = 24, sopra = 8, sinistra = 6;
+  const destra = 84, sotto = 24, sopra = 8, sinistra = 6;
   const pw = w - destra - sinistra, ph = h - sotto - sopra;
   const passoMin = 8;
   const n = Math.max(12, Math.min(tutte.length, Math.floor(pw / passoMin)));
@@ -1710,7 +2131,7 @@ function disegnaCandele(ds) {
   const ogni = Math.max(1, Math.ceil(70 / cw));
   for (let i = 0; i < viste.length; i += ogni) {
     ctx.fillStyle = COL.testo3;
-    ctx.fillText(hhmm(viste[i].t, ds.fuso), x(i), h - 7);
+    ctx.fillText(hhmm(viste[i].t, ds.fuso), Math.max(sinistra + 16, x(i)), h - 7);
   }
   // dove comincia una giornata nuova: una riga tratteggiata
   const giornate = inizi.length > 1 || !oggiVisto;
@@ -1738,12 +2159,23 @@ function disegnaCandele(ds) {
       ctx.save(); ctx.setLineDash(tratteggio); ctx.strokeStyle = colore; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(sinistra, yy); ctx.lineTo(sinistra + pw, yy); ctx.stroke(); ctx.restore();
       ctx.fillStyle = colore; arrotondato(ctx, sinistra + pw + 2, yy - 9, destra - 4, 18, 4); ctx.fill();
-      ctx.fillStyle = colore === COL.carico ? COL.superficie : COL.etichetta; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 10.5px system-ui";
+      ctx.fillStyle = colore === COL.carico || colore === COL.avviso ? COL.superficie : COL.etichetta; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 10.5px system-ui";
       ctx.fillText(etichetta, sinistra + pw + destra / 2, yy);
     };
-    linea(pos.stop, COL.giu, [5, 4], "stop " + prezzo(pos.stop));
-    linea(pos.obiettivo, COL.su, [5, 4], "obiet. " + prezzo(pos.obiettivo));
-    linea(pos.prezzoCarico, COL.carico, [], "carico");
+    // le zone: dall'entrata in poi, verde fino all'obiettivo e rossa fino allo stop
+    const ent = D.ordini.filter((o) => o.titolo === titolo && !o.uscita).at(-1);
+    const i0 = ent ? indice(ent.ts - MIN) : -1;
+    const x0 = i0 >= 0 ? x(i0) : sinistra;
+    const zona = (a, b, col) => {
+      if (a == null || b == null) return;
+      const ya = y(Math.min(hi, Math.max(lo, a))), yb = y(Math.min(hi, Math.max(lo, b)));
+      ctx.fillStyle = col; ctx.fillRect(x0, Math.min(ya, yb), sinistra + pw - x0, Math.abs(yb - ya));
+    };
+    zona(pos.prezzoCarico, pos.obiettivo, COL.su + "14");
+    zona(pos.prezzoCarico, pos.stop, COL.giu + "14");
+    linea(pos.stop, COL.giu, [5, 4], "STP " + prezzo(pos.stop));
+    linea(pos.obiettivo, COL.su, [5, 4], "TGT " + prezzo(pos.obiettivo));
+    linea(pos.prezzoCarico, COL.avviso, [], "IN " + prezzo(pos.prezzoCarico));
   }
   // candele
   const corpo = Math.max(1, Math.min(14, cw * 0.66));
@@ -1772,11 +2204,13 @@ function disegnaCandele(ds) {
       if (!o.uscita) {
         const giu = o.verso === "short";
         const yy = giu ? y(b.h) - 12 : y(b.l) + 12;
-        ctx.fillStyle = giu ? COL.giu : COL.su; ctx.strokeStyle = COL.superficie; ctx.lineWidth = 1.5;
+        ctx.fillStyle = giu ? COL.avviso : COL.su; ctx.strokeStyle = COL.superficie; ctx.lineWidth = 1.5;
         ctx.beginPath();
         if (giu) { ctx.moveTo(xx - 7, yy - 6); ctx.lineTo(xx + 7, yy - 6); ctx.lineTo(xx, yy + 5); }
         else { ctx.moveTo(xx - 7, yy + 6); ctx.lineTo(xx + 7, yy + 6); ctx.lineTo(xx, yy - 5); }
         ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.font = "700 9.5px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = giu ? "bottom" : "top";
+        ctx.fillStyle = giu ? COL.avviso : COL.su; ctx.fillText(giu ? "SHORT" : "LONG", xx, giu ? yy - 8 : yy + 8);
       } else {
         const yy = y(o.prezzo);
         ctx.fillStyle = o.risultato >= 0 ? COL.su : COL.giu; ctx.strokeStyle = COL.anello; ctx.lineWidth = 1.5;
@@ -2007,12 +2441,6 @@ function disegnaLinea(ctx, w, h, punti, colore, { zero = true, pad = 6, area = t
   ctx.fillStyle = colore; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(x(ult[0]), y(ult[1]), 3.5, 0, Math.PI * 2); ctx.fill();
   ctx.shadowBlur = 0; ctx.strokeStyle = colore + "55"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x(ult[0]), y(ult[1]), 7, 0, Math.PI * 2); ctx.stroke();
   return { x, y, t0, t1 };
-}
-
-function disegnaScintilla(ds) {
-  const { ctx, w, h } = tela(ds.q.scintilla);
-  if (!ds.curva.length) { ctx.fillStyle = COL.testo3; ctx.font = "12px system-ui"; ctx.fillText("la curva di oggi compare alla prima operazione", 4, h / 2 + 4); return; }
-  disegnaLinea(ctx, w, h, ds.curva, C(ds.id));
 }
 
 function disegnaCurva(ds) {
@@ -2570,13 +2998,16 @@ const GLOBO = { spinta: 0, trascina: null };
 const vettore = (lat, lon) => [Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD)];
 
 /** Il mappamondo olografico: dove è giorno, le borse aperte che pulsano, e gli archi accesi dalle sedute. Si gira trascinandolo. */
-function disegnaGlobo(adesso) {
-  const cv = $("globo");
+function disegnaGlobo(adesso, mini) {
+  const cv = mini ? $("globoMini") : $("globo");
   if (!cv || !cv.offsetWidth) return;
-  const matrice = $("matrice"), largo = matrice.offsetWidth >= 820;
-  if (matrice.classList.contains("stretta") === largo) matrice.classList.toggle("stretta", !largo);
+  let lato = 0;
+  if (!mini) {
+    const matrice = $("matrice"), largo = matrice.offsetWidth >= 820;
+    if (matrice.classList.contains("stretta") === largo) matrice.classList.toggle("stretta", !largo);
+    lato = largo ? $("mondo").offsetWidth + 28 : 0;
+  }
   const { ctx, w, h } = tela(cv);
-  const lato = largo ? $("mondo").offsetWidth + 28 : 0;
   const cx = (w - lato) / 2, cy = h / 2;
   const r = Math.max(60, Math.min((w - lato) * 0.33, h * 0.37));
   const ora = Date.now(), s = sole(ora), t = FERMO ? 0 : adesso;
@@ -2699,6 +3130,7 @@ function disegnaGlobo(adesso) {
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, k === "chiusa" ? 2.6 : 3.6, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
+    if (mini) { ctx.globalAlpha = 1; continue; }
     const d = variazione(indiceDi(mondo.find((b) => b.id === l.borse[0])));
     const parte = d != null && k !== "chiusa" ? pct(d) : "";
     ctx.font = "600 11px " + C("ui").split(",").slice(0, 3).join(","); ctx.textBaseline = "middle"; ctx.textAlign = "left";
@@ -2714,12 +3146,11 @@ function disegnaGlobo(adesso) {
   }
   for (const o of orbite) orbita(o, true);
 }
-
 /** Il nastro delle sedute: la giornata di chi guarda, da mezzanotte a mezzanotte; quando lavora ogni desk, dov'è adesso e il risultato di oggi dentro la seduta. */
 function disegnaSedute() {
   const box = $("sedute");
   const lista = [...S.desk.values()];
-  if (!box || !lista.length || $("vistaOverview").hidden) return;
+  if (!box || !lista.length || VISTA !== "mondo") return;
   const adesso = Date.now(), d = new Date(adesso), oraMia = minutiIn(adesso, MIO_FUSO) + d.getSeconds() / 60;
   const righe = lista.map((ds) => {
     const info = ds.info, fuso = info.fuso || ds.fuso, colore = C(info.id);
@@ -2758,17 +3189,6 @@ function disegnaSedute() {
   box.replaceChildren(...righe, el("div", { class: "ore" }, el("span"), el("div", {}, ...tacche), el("span", { style: "text-align:right" }, "la tua ora")));
 }
 
-/** Overview o Strategy Lab: le tele nascoste non hanno misura, e si ridisegnano appena si vedono. */
-function mostraVista(v) {
-  const lab = v === "lab";
-  $("vistaOverview").hidden = lab;
-  $("vistaLab").hidden = !lab;
-  for (const b of document.querySelectorAll("[data-vai]")) { const qui = b.dataset.vai === (lab ? "lab" : "overview"); b.setAttribute("aria-selected", String(qui)); b.tabIndex = qui ? 0 : -1; }
-  try { localStorage.setItem("desk-vista", lab ? "lab" : "overview"); } catch {}
-  for (const ds of S.desk.values()) { if (lab) disegnaEsperimento(ds); else if (ds.D) disegnaDesk(ds); }
-  if (!lab) { disegnaSedute(); if (FERMO) disegnaScena(0); }
-}
-
 function avviaScena() {
   const cv = $("scena");
   cv.addEventListener("pointerdown", (e) => { SCENA.trascina = { x: e.clientX, y: e.clientY, yaw: SCENA.yaw, pitch: SCENA.pitch }; cv.setPointerCapture(e.pointerId); });
@@ -2783,26 +3203,793 @@ function avviaScena() {
   cv.addEventListener("pointerup", lascia);
   cv.addEventListener("pointercancel", lascia);
   cv.addEventListener("dblclick", () => { SCENA.spinta = 0; SCENA.pitch = 0.42; if (FERMO) { SCENA.yaw = -0.5; disegnaScena(0); } });
-  const globo = $("globo");
-  globo.addEventListener("pointerdown", (e) => { GLOBO.trascina = { x: e.clientX, spinta: GLOBO.spinta }; globo.setPointerCapture(e.pointerId); });
-  globo.addEventListener("pointermove", (e) => { if (!GLOBO.trascina) return; GLOBO.spinta = GLOBO.trascina.spinta - (e.clientX - GLOBO.trascina.x) * 0.35; if (FERMO) disegnaScena(0); });
-  for (const tipo of ["pointerup", "pointercancel"]) globo.addEventListener(tipo, () => { GLOBO.trascina = null; });
-  globo.addEventListener("dblclick", () => { GLOBO.spinta = 0; if (FERMO) disegnaScena(0); });
-  const ciclo = (t) => { if (!$("vistaOverview").hidden) disegnaScena(t); requestAnimationFrame(ciclo); };
-  if (FERMO) { disegnaScena(0); setInterval(() => { if (!$("vistaOverview").hidden) disegnaScena(0); }, 3000); } else requestAnimationFrame(ciclo);
+  // la scena 3D e il mappamondo grande nel Mondo, il mappamondo piccolo nel Terminale
+  const disegnaOra = (t) => { if (VISTA === "mondo") disegnaScena(t); else if (VISTA === "terminale") disegnaGlobo(t, true); };
+  for (const globo of [$("globo"), $("globoMini")]) {
+    if (!globo) continue;
+    globo.addEventListener("pointerdown", (e) => { GLOBO.trascina = { x: e.clientX, spinta: GLOBO.spinta }; globo.setPointerCapture(e.pointerId); });
+    globo.addEventListener("pointermove", (e) => { if (!GLOBO.trascina) return; GLOBO.spinta = GLOBO.trascina.spinta - (e.clientX - GLOBO.trascina.x) * 0.35; if (FERMO) disegnaOra(0); });
+    for (const tipo of ["pointerup", "pointercancel"]) globo.addEventListener(tipo, () => { GLOBO.trascina = null; });
+    globo.addEventListener("dblclick", () => { GLOBO.spinta = 0; if (FERMO) disegnaOra(0); });
+  }
+  const ciclo = (t) => { disegnaOra(t); requestAnimationFrame(ciclo); };
+  if (FERMO) { disegnaOra(0); setInterval(() => disegnaOra(0), 3000); } else requestAnimationFrame(ciclo);
 }
 
-// ───────────────────────────── orologi e cicli
+// ───────────────────────────── le schermate e il binario a sinistra
+
+const VISTE = {
+  terminale: ["Terminale", "Milano e Nasdaq affiancati · tutto simulato"],
+  topologia: ["Topologia", "Borse → desk → regole → esiti di oggi, in diretta"],
+  storico: ["Storico operazioni", "Le operazioni chiuse e i titoli coinvolti, dal registro dei desk"],
+  lab: ["Strategy Lab", "Le regole in prova, giornata dopo giornata"],
+  mondo: ["Mondo", "Il mappamondo, la giornata in 3D e gli indici delle borse"],
+};
+const ID_VISTA = { terminale: "vistaTerminale", topologia: "vistaTopologia", storico: "vistaStorico", lab: "vistaLab", mondo: "vistaMondo" };
+const TASTI_VISTA = { t: "terminale", g: "topologia", s: "storico", l: "lab", w: "mondo" };
+
+/** Una schermata alla volta: le tele nascoste non hanno misura, e si ridisegnano appena si vedono. */
+function mostraVista(v) {
+  if (!VISTE[v]) v = "terminale";
+  const cambia = VISTA !== v;
+  VISTA = v;
+  for (const [k, id] of Object.entries(ID_VISTA)) $(id).hidden = k !== v;
+  for (const b of document.querySelectorAll(".binario [data-vai]")) { if (b.dataset.vai === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+  $("titoloVista").textContent = VISTE[v][0];
+  $("sottoVista").textContent = VISTE[v][1];
+  document.body.className = "vista-" + v;
+  try { localStorage.setItem("desk-vista", v); } catch {}
+  try { if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v); } catch {}
+  if (cambia) window.scrollTo(0, 0);
+  if (v === "terminale") { for (const ds of S.desk.values()) if (ds.D) disegnaDesk(ds); disegnaSpina(true); }
+  else if (v === "lab") for (const ds of S.desk.values()) disegnaEsperimento(ds);
+  else if (v === "mondo") { disegnaSedute(); disegnaIndici(); disegnaBorse(); if (FERMO) disegnaScena(0); }
+  else if (v === "topologia") disegnaTopo(true);
+  else if (v === "storico") { disegnaStorico(); if (Date.now() - ST.ultima > 5000) caricaStorico(); }
+}
+
+/** M e N nel binario: nel terminale portano alla metà di quel desk, nella topologia lo scelgono, nello storico filtrano. */
+function scegliDesk(id) {
+  if (!S.desk.has(id)) return;
+  if (VISTA === "topologia") { TOPO.scelto = id; TOPO.chiuso = false; disegnaTopo(true); return; }
+  if (VISTA === "storico") { ST.desk = id; ST.titolo = null; disegnaStorico(); return; }
+  if (VISTA !== "terminale") mostraVista("terminale");
+  const ds = S.desk.get(id);
+  if (!ds.el) return;
+  const sez = ds.el.striscia.closest(".desk");
+  sez.scrollIntoView({ behavior: FERMO ? "auto" : "smooth", block: "start" });
+  sez.classList.remove("lampeggia");
+  void sez.offsetWidth;
+  sez.classList.add("lampeggia");
+}
+
+/** Un titolo di un desk nel grafico del terminale: dai pallini della giornata e dalle posizioni della topologia. */
+function vaiAlTitolo(id, titolo) {
+  const ds = S.desk.get(id);
+  if (!ds || !ds.guarda) return;
+  mostraVista("terminale");
+  ds.guarda(titolo);
+  scegliDesk(id);
+}
+
+let ridisegnoViste = 0;
+/** I numeri nuovi arrivano nelle altre schermate al massimo una volta per fotogramma. */
+function ridisegnaViste() {
+  if (ridisegnoViste) return;
+  ridisegnoViste = requestAnimationFrame(() => { ridisegnoViste = 0; if (VISTA === "topologia") disegnaTopo(); });
+}
+
+function dopoPanoramica() {
+  if (VISTA === "terminale") disegnaSpina(true);
+  ridisegnaViste();
+  if (VISTA === "storico") disegnaGiorniStorico();
+}
+
+// ───────────────────────────── la colonna in mezzo al terminale: ore, mappamondo, sedute, borse
+
+/** Le sedute dei desk nell'ora di chi guarda, in minuti dalla sua mezzanotte, e il pezzo di giornata da mostrare. */
+function seduteMie() {
+  const adesso = Date.now(), mio = minutiIn(adesso, MIO_FUSO);
+  const lista = [];
+  for (const ds of S.desk.values()) {
+    const info = ds.info, fuso = info.fuso || ds.fuso;
+    const da0 = minutiDi((info.seduta && info.seduta.da) || (info.orari && info.orari.apertura));
+    const a0 = minutiDi((info.seduta && info.seduta.a) || (info.orari && info.orari.chiusura));
+    if (da0 == null || a0 == null) continue;
+    const scarto = (((mio - minutiIn(adesso, fuso)) % 1440) + 1440) % 1440;
+    const da = (da0 + scarto) % 1440;
+    let a = (a0 + scarto) % 1440;
+    if (a <= da) a += 1440;
+    lista.push({ ds, da, a });
+  }
+  if (!lista.length) return null;
+  const lo = Math.max(0, Math.floor(Math.min(...lista.map((x) => x.da)) / 60) * 60 - 60);
+  const hi = Math.min(lista.some((x) => x.a > 1440) ? 2880 : 1440, Math.ceil(Math.max(...lista.map((x) => x.a)) / 60) * 60 + 60);
+  let ora = mio + new Date(adesso).getSeconds() / 60;
+  if (ora < lo && ora + 1440 <= hi) ora += 1440;
+  return { lista, lo, hi, ora };
+}
+
+const BORSE_MINI = [["euronext", "Milano"], ["nyse", "New York"], ["tokyo", "Tokyo"], ["shanghai", "Shanghai"]];
+/** Le borse del mondo in breve: aperta o chiusa, e a che ora cambia nell'ora di chi guarda. */
+function disegnaBorseMini() {
+  const ul = $("borseMini"), mondo = S.pan && S.pan.mondo;
+  if (!ul || !mondo) return;
+  const ora = Date.now(), oggi = giornoIn(ora, MIO_FUSO);
+  ul.replaceChildren(...BORSE_MINI.map(([id, nome]) => {
+    const b = mondo.find((x) => x.id === id);
+    if (!b) return null;
+    const s = statoBorsa(b, ora);
+    const aperta = b.sedute.find((x) => x.da <= ora && ora < x.a), prossima = b.sedute.find((x) => x.da > ora);
+    const quando = aperta ? "chiude " + hhmm(aperta.a, MIO_FUSO)
+      : prossima ? (s.k === "pausa" ? "riapre " : "apre ") + (giornoIn(prossima.da, MIO_FUSO) === oggi ? "" : dataBreve(prossima.da, MIO_FUSO, true) + " ") + hhmm(prossima.da, MIO_FUSO)
+      : "chiusa";
+    return el("li", { class: s.k, title: b.nome + " (" + b.citta + "): " + s.testo }, el("i"), el("span", {}, nome), el("small", {}, quando));
+  }).filter(Boolean));
+}
+
+/** Le sedute in verticale, una colonna per desk: quanto ne è passato, il risultato di oggi e la riga di adesso. */
+function disegnaSpina(forza) {
+  if (VISTA !== "terminale") return;
+  const box = $("seduteV"), sm = seduteMie(), adesso = Date.now();
+  $("seduteOra").textContent = "ora " + hhmm(adesso, MIO_FUSO);
+  disegnaBorseMini();
+  if (!sm) { if (!box.firstChild) box.append(el("div", { class: "vuoto" }, "Mi collego ai desk…")); return; }
+  const oggi = (ds) => (ds.D && ds.segueDiretta && ds.giorno === ds.info.oggi ? conti(ds).oggi : null);
+  const firma = Math.floor(sm.ora) + "|" + sm.lista.map((x) => x.ds.id + ":" + (x.ds.info.mercato && x.ds.info.mercato.aperto) + ":" + (oggi(x.ds) == null ? "" : Math.round(oggi(x.ds) * 100))).join(",");
+  if (!forza && box._firma === firma) return;
+  box._firma = firma;
+  const y = (m) => (((m - sm.lo) / (sm.hi - sm.lo)) * 100).toFixed(2) + "%";
+  const figli = [];
+  for (let m = sm.lo; m <= sm.hi; m += 60) {
+    figli.push(el("div", { class: "riga", style: "top:" + y(m) }));
+    if ((m - sm.lo) % 120 === 0) figli.push(el("span", { class: "h", style: "top:" + y(m) }, hm(m % 1440)));
+  }
+  const n = sm.lista.length;
+  sm.lista.forEach(({ ds, da, a }, k) => {
+    const aperta = Boolean(ds.info.mercato && ds.info.mercato.aperto);
+    const fatto = Math.max(0, Math.min(1, (sm.ora - da) / (a - da)));
+    const r = oggi(ds);
+    figli.push(el("div", {
+      class: "blocco" + (aperta ? "" : " chiusa"),
+      style: "--colore:var(--" + ds.id + ");top:" + y(da) + ";height:calc(" + y(a) + " - " + y(da) + ");left:calc(" + ((k * 100) / n).toFixed(2) + "% + " + (k ? 4 : 0) + "px);width:calc(" + (100 / n).toFixed(2) + "% - 4px)",
+      title: ds.info.nome + ": seduta " + hm(da % 1440) + "–" + hm(a % 1440) + " nella tua ora · " + testoMercato(ds.info) + (r != null ? " · oggi " + conSegno(r) + " " + ds.info.valuta : ""),
+    }, el("div", { class: "fatto", style: "height:" + (fatto * 100).toFixed(1) + "%" }), el("span", {}, ds.info.nome.toUpperCase()), r != null ? el("em", { class: classe(r) }, conSegno(r)) : null));
+  });
+  if (sm.ora >= sm.lo && sm.ora <= sm.hi) figli.push(el("div", { class: "ora-ora", style: "top:" + y(sm.ora) }));
+  box.replaceChildren(...figli);
+}
+
+// ───────────────────────────── Topologia: borse → desk → regole → esiti
+
+const TOPO = { scelto: null, chiuso: false, firma: "", archi: [] };
+const BORSA_MONDO = { MILANO: "euronext", NASDAQ: "nasdaq", NYSE: "nyse", TOKYO: "tokyo" };
+const nCorto = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 });
+
+/** La regola che ha aperto un'operazione: quella scritta, o per un'uscita quella dell'ultima entrata dello stesso titolo. */
+function regolaOrdine(D, o) {
+  if (o.regola) return o.regola;
+  if (!o.uscita) return "";
+  const e = D.ordini.filter((x) => !x.uscita && x.titolo === o.titolo && x.ts <= o.ts).at(-1);
+  return e ? e.regola : "";
+}
+
+/** Le regole in gettoni: stop e target in percentuale, quando esce, e quanto mette in ogni entrata. */
+function gettoniRegola(r, entrata, valuta) {
+  const t = r.testo || {}, fuori = [];
+  const fattore = (s) => { const m = /\*\s*([\d.]+)/.exec(s || ""); return m ? Number(m[1]) : null; };
+  const fs = fattore(t.stop), fo = fattore(t.obiettivo);
+  if (fs) fuori.push("stop " + nCorto.format(Math.abs(1 - fs) * 100) + "%"); else if (t.stop) fuori.push("stop");
+  if (fo) fuori.push("target " + nCorto.format(Math.abs(fo - 1) * 100) + "%"); else if (t.obiettivo) fuori.push("target");
+  const m = /minuti_in_posizione\s*>=?\s*(\d+)/.exec(t.uscita || "");
+  fuori.push(m ? "esce dopo " + m[1] + " min" : t.uscita ? "uscita a regola" : "fine seduta");
+  if (entrata) fuori.push("≈ " + soldi(entrata.quantita * entrata.prezzo) + " " + valuta);
+  return fuori;
+}
+
+const mini = (k, v, cl) => el("div", {}, el("small", {}, k), el("b", { class: cl || null }, v));
+
+/** Il risultato di oggi minuto per minuto, piccolo: nei nodi dei desk e nell'ispettore. */
+function scintilla(cv, ds) {
+  const { ctx, w, h } = tela(cv);
+  if (!ds || !ds.curva.length) {
+    ctx.fillStyle = COL.testo3; ctx.font = "11.5px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("la curva di oggi compare alla prima operazione", w / 2, h / 2 + 4);
+    return;
+  }
+  disegnaLinea(ctx, w, h, ds.curva, C(ds.id), { pad: 5 });
+}
+
+/** Una banda per desk: la sua borsa, il desk, le sue regole e quello che hanno fatto oggi. Gli archi si disegnano dopo. */
+function bandaTopo(ds) {
+  const info = ds.info, D = ds.D, colore = "var(--" + ds.id + ")", archi = TOPO.archi;
+  const k = (s) => ds.id + "-" + s;
+  const banda = el("div", { class: "topo-banda", style: "--colore:" + colore, "data-desk": ds.id });
+  const ora = Date.now();
+  const mondo = (S.pan && S.pan.mondo) || [];
+  const b = mondo.find((x) => x.id === BORSA_MONDO[info.borsa]);
+  const sb = b ? statoBorsa(b, ora) : null;
+  const iv = indiceDi(b), dv = variazione(iv);
+  const aperta = Boolean(info.mercato && info.mercato.aperto);
+  const nodoBorsa = el("div", { class: "nodo" + (aperta ? "" : " spento"), "data-nodo": k("borsa") },
+    el("div", { class: "tipo" }, el("i", { style: "background:rgba(var(--inchiostro),0.08);color:var(--testo2)" }, "⌂"), "Borsa"),
+    el("h4", {}, b ? b.nome : nomeBorsa(info)),
+    el("div", { class: "riga" }, el("span", {}, b ? b.citta : nomeBorsa(info)), el("b", {}, hhmm(ora, info.fuso || ds.fuso))),
+    el("div", { class: "riga" }, el("span", {}, sb ? sb.testo : testoMercato(info))),
+    iv ? el("div", { class: "riga" }, el("span", {}, iv.nome), el("b", { class: classe(dv || 0) }, dv == null ? "–" : pct(dv))) : null,
+    el("i", { class: "porta out" }));
+
+  const cc = D ? conti(ds) : null;
+  const chiuse = D ? D.ordini.filter((o) => o.uscita) : [];
+  const vinte = chiuse.filter((o) => o.risultato > 0).length;
+  const pctOggi = cc && info.capitale ? (cc.oggi / info.capitale) * 100 : null;
+  const nodoDesk = el("div", { class: "nodo desk-nodo" + (TOPO.scelto === ds.id && !TOPO.chiuso ? " scelto" : ""), "data-nodo": k("desk"), "data-scegli": ds.id, tabindex: "0", role: "button", "aria-label": info.nome + ": apri nell'ispettore" },
+    el("i", { class: "porta in" }),
+    el("div", { class: "tipo" }, el("i", { style: "background:" + colore + ";color:#05070b" }, info.nome.charAt(0)), "Desk · " + (strategiaDi(info) || "nessuna regola")),
+    el("div", { class: "cima" }, el("h4", {}, info.nome), el("span", { class: classe(pctOggi || 0) }, pctOggi == null ? "" : pct(pctOggi) + " oggi")),
+    el("div", { class: "soldi" }, cc && cc.patrimonio != null ? soldi(cc.patrimonio) : "–", el("small", {}, info.valuta)),
+    el("canvas", { class: "linea", "data-desk": ds.id, role: "img", "aria-label": "Il risultato di oggi minuto per minuto" }),
+    el("div", { class: "mini4" },
+      mini("P&L oggi", cc ? conSegno(cc.oggi) : "–", cc ? classe(cc.oggi) : ""),
+      mini("Posizioni", D ? D.posizioni.length + (info.posizioniMassime ? "/" + info.posizioniMassime : "") : "–"),
+      mini("Ordini", D ? String(D.ordini.length) : "–"),
+      mini("Win", chiuse.length ? Math.round((vinte / chiuse.length) * 100) + "%" : "–")),
+    el("i", { class: "porta out" }));
+  archi.push([k("borsa"), k("desk"), C(ds.id), aperta]);
+
+  const regole = info.regole || [];
+  const nodiRegola = regole.map((r) => {
+    const short = r.verso === "short", col = short ? COL.avviso : COL.su;
+    const entrate = D ? D.ordini.filter((o) => !o.uscita && regolaOrdine(D, o) === r.nome) : [];
+    const uscite = D ? D.ordini.filter((o) => o.uscita && regolaOrdine(D, o) === r.nome) : [];
+    const ris = uscite.reduce((s, o) => s + o.risultato, 0);
+    archi.push([k("desk"), k("r-" + r.nome), col, aperta || entrate.length > 0]);
+    return el("div", { class: "nodo", "data-nodo": k("r-" + r.nome), title: ETICHETTE.filter(([x]) => r.testo && r.testo[x]).map(([x, nome]) => nome + ": " + String(r.testo[x]).replace(/\s+/g, " ")).join("\n") },
+      el("i", { class: "porta in", style: "--colore:" + col }),
+      el("div", { class: "tipo" }, el("i", { style: "background:" + col + "26;color:" + col }, short ? "S" : "L"), "Regola " + (short ? "short" : "long")),
+      el("h4", {}, r.nome),
+      el("div", { class: "gettoni" }, ...gettoniRegola(r, entrate[0], info.valuta).map((t) => el("span", {}, t))),
+      el("div", { class: "riga" }, el("span", {}, entrate.length ? entrate.length + (entrate.length === 1 ? " entrata oggi" : " entrate oggi") : "nessuna entrata oggi"), uscite.length ? el("b", { class: classe(ris) }, conSegno(ris)) : null),
+      el("i", { class: "porta out", style: "--colore:" + col }));
+  });
+  if (!regole.length) nodiRegola.push(el("div", { class: "nodo spento", "data-nodo": k("r-") }, el("div", { class: "tipo" }, "Regole"), el("div", { class: "nota" }, info.erroreRegole ? "Le regole non si leggono: " + info.erroreRegole : "Nessuna regola in prova.")));
+
+  // gli esiti: le posizioni aperte, le operazioni chiuse oggi, o niente
+  const esiti = [];
+  const fine = ds.curva.length ? ds.curva.at(-1)[0] + MIN : S.ora;
+  const regolaPer = (verso) => (regole.find((x) => (x.verso === "short") === (verso === "short")) || {}).nome || "";
+  const posizioni = D ? D.posizioni : [];
+  for (const p of posizioni.slice(0, 6)) {
+    const u = ds.ultimi[p.titolo], px = u ? u[1] : p.prezzoCarico, short = p.verso === "short";
+    const r = p.quantita * (px - p.prezzoCarico) * (short ? -1 : 1);
+    const minuti = p.apertaAlle ? Math.max(0, Math.round((fine - p.apertaAlle) / MIN)) : null;
+    const esce = uscitaDi(ds, p);
+    const chiave = k("p-" + p.titolo), col = short ? COL.avviso : COL.su;
+    archi.push([k("r-" + (p.regola || regolaPer(p.verso))), chiave, r >= 0 ? COL.su : COL.giu, true]);
+    esiti.push(el("div", { class: "nodo", "data-nodo": chiave, "data-t": p.titolo, style: "cursor:pointer", title: "Clic: " + p.titolo + " nel grafico del terminale" },
+      el("i", { class: "porta in" }),
+      el("div", { class: "tipo" }, el("i", { style: "background:" + col + "26;color:" + col }, short ? "▼" : "▲"), "Posizione " + (short ? "short" : "long") + " aperta"),
+      el("div", { class: "cima" }, el("h4", {}, p.titolo), el("span", { class: classe(r) }, conSegno(r))),
+      el("div", { class: "riga" }, el("span", {}, minuti == null ? "" : "dentro da " + minuti + " min"), el("span", {}, esce && esce.tra != null ? (esce.tra > 0 ? "esce tra " + esce.tra + " min" : "esce ora") : "")),
+      esce && esce.durata && minuti != null ? el("div", { class: "barra-tempo" }, el("span", { style: "width:" + Math.min(100, (minuti / esce.durata) * 100).toFixed(1) + "%" })) : null));
+  }
+  if (posizioni.length > 6) esiti.push(el("div", { class: "nodo", "data-nodo": k("p-altre") }, el("i", { class: "porta in" }), el("div", { class: "nota" }, "e altre " + (posizioni.length - 6) + " posizioni aperte: le vedi nel terminale.")));
+  if (chiuse.length) {
+    const tot = chiuse.reduce((s, o) => s + o.risultato, 0);
+    for (const nome of new Set(chiuse.map((o) => regolaOrdine(D, o) || regolaPer(o.verso)))) archi.push([k("r-" + nome), k("chiuse"), tot >= 0 ? COL.su : COL.giu, false]);
+    const motivi = new Map();
+    for (const o of chiuse) motivi.set(MOTIVI_BREVI[o.motivo] || o.motivo, (motivi.get(MOTIVI_BREVI[o.motivo] || o.motivo) || 0) + 1);
+    esiti.push(el("div", { class: "nodo", "data-nodo": k("chiuse") },
+      el("i", { class: "porta in" }),
+      el("div", { class: "tipo" }, el("i", { style: "background:rgba(var(--inchiostro),0.08);color:var(--testo2)" }, "✓"), "Chiuse oggi"),
+      el("div", { class: "cima" }, el("h4", {}, chiuse.length + (chiuse.length === 1 ? " operazione" : " operazioni")), el("span", { class: classe(tot) }, conSegno(tot))),
+      el("div", { class: "riga" }, el("span", {}, vinte + " vinte · " + (chiuse.length - vinte) + " no"), el("span", {}, [...motivi].map(([m, n]) => n + " " + m).join(" · "))),
+      el("div", { class: "esiti-barre" }, ...chiuse.slice(-16).map((o) => el("i", { class: esitoClasse(o.risultato), title: hhmm(o.ts, ds.fuso) + " " + o.titolo + " " + conSegno(o.risultato) })))));
+  }
+  if (!esiti.length) {
+    for (const r of regole) archi.push([k("r-" + r.nome), k("niente"), ink(0.25), false]);
+    esiti.push(el("div", { class: "nodo spento", "data-nodo": k("niente") }, el("i", { class: "porta in" }), el("div", { class: "tipo" }, "Esiti di oggi"),
+      el("h4", {}, "Nessuna operazione"), el("div", { class: "nota" }, !ds.segueDiretta ? "Stai riguardando il " + ds.giorno + "." : aperta ? "Le regole aspettano un segnale." : "Borsa chiusa: " + info.mercato.perche + ".")));
+  }
+  banda.append(el("div", { class: "pila" }, nodoBorsa), el("div", { class: "pila" }, nodoDesk), el("div", { class: "pila" }, ...nodiRegola), el("div", { class: "pila" }, ...esiti));
+  return banda;
+}
+const esitoClasse = (x) => (x > 0.004 ? "vinta" : x < -0.004 ? "persa" : "pari");
+
+/** Gli archi tra i nodi: dal bordo destro di uno al bordo sinistro dell'altro, misurati dopo che la pagina li ha messi giù. */
+function disegnaArchi() {
+  const tavola = $("topoArchi"), grafo = $("topoGrafo");
+  if (VISTA !== "topologia" || !grafo.offsetWidth) return;
+  const base = grafo.getBoundingClientRect();
+  const nodi = new Map([...grafo.querySelectorAll("[data-nodo]")].map((n) => [n.dataset.nodo, n.getBoundingClientRect()]));
+  const figli = [];
+  for (const [da, a, colore, acceso] of TOPO.archi) {
+    const r1 = nodi.get(da), r2 = nodi.get(a);
+    if (!r1 || !r2) continue;
+    const x1 = r1.right - base.left, y1 = r1.top + r1.height / 2 - base.top, x2 = r2.left - base.left, y2 = r2.top + r2.height / 2 - base.top;
+    const dx = Math.max(24, (x2 - x1) * 0.5);
+    const d = "M" + x1.toFixed(1) + " " + y1.toFixed(1) + " C" + (x1 + dx).toFixed(1) + " " + y1.toFixed(1) + " " + (x2 - dx).toFixed(1) + " " + y2.toFixed(1) + " " + x2.toFixed(1) + " " + y2.toFixed(1);
+    figli.push(svg("path", { d, class: "arco", stroke: colore, opacity: acceso ? "0.75" : "0.3" }));
+    if (acceso && !FERMO) figli.push(svg("path", { d, class: "scia", stroke: colore, opacity: "0.9" }));
+  }
+  tavola.setAttribute("viewBox", "0 0 " + Math.round(base.width) + " " + Math.round(base.height));
+  tavola.replaceChildren(...figli);
+}
+
+/** La giornata in fondo: le sedute dei desk e ogni ordine di oggi, nell'ora di chi guarda. Un clic porta l'ordine nel terminale. */
+function disegnaGiornataTopo() {
+  const box = $("topoGiornata"), sm = seduteMie();
+  if (!sm) { box.replaceChildren(); return; }
+  const x = (m) => (((m - sm.lo) / (sm.hi - sm.lo)) * 100).toFixed(2) + "%";
+  const corsie = el("div", { class: "corsie", style: "margin-top:16px" });
+  for (const { ds, da, a } of sm.lista) {
+    const fatto = Math.max(0, Math.min(1, (sm.ora - da) / (a - da)));
+    const corsia = el("div", { class: "corsia", style: "--colore:var(--" + ds.id + ")" },
+      el("div", { class: "seduta-barra", style: "left:" + x(da) + ";width:calc(" + x(a) + " - " + x(da) + ")" }, el("div", { class: "fatto", style: "width:" + (fatto * 100).toFixed(1) + "%" })),
+      el("span", { class: "chi-corsia" }, ds.info.nome));
+    for (const o of ds.D && ds.segueDiretta ? ds.D.ordini : []) {
+      let m = minutiIn(o.ts, MIO_FUSO);
+      if (m < sm.lo) m += 1440;
+      const testo = hhmm(o.ts, MIO_FUSO) + " · " + (o.uscita ? "uscita " : "entrata ") + o.verso + " " + o.titolo + (o.uscita ? " · " + conSegno(o.risultato) : "");
+      corsia.append(el("button", { type: "button", class: "ordine" + (o.uscita ? "" : " entrata"), style: "left:" + x(m) + (o.uscita ? ";background:var(--" + (o.risultato >= 0 ? "su" : "giu") + ")" : ""),
+        "data-desk": ds.id, "data-t": o.titolo, title: testo + " · clic: nel terminale", "aria-label": testo }));
+    }
+    corsie.append(corsia);
+  }
+  if (sm.ora >= sm.lo && sm.ora <= sm.hi) corsie.append(el("div", { class: "adesso-linea", style: "left:" + x(sm.ora) }, el("b", {}, hhmm(Date.now(), MIO_FUSO))));
+  const asse = el("div", { class: "ore-asse" });
+  for (let m = sm.lo; m <= sm.hi; m += 120) asse.append(el("span", { style: "left:" + x(m) }, hm(m % 1440)));
+  box.replaceChildren(el("div", { class: "testa-carta" }, el("h3", {}, "La giornata · nell'ora di chi guarda"),
+    el("span", { class: "legenda", style: "margin:0" }, el("span", {}, "○ entrata"), el("span", {}, el("b", { class: "su" }, "●"), " uscita in guadagno"), el("span", {}, el("b", { class: "giu" }, "●"), " in perdita"))), corsie, asse);
+}
+
+/** L'ispettore a destra: il desk scelto nel dettaglio, coi tasti per il Lab e per chiudere le posizioni. */
+function disegnaIspettore() {
+  const box = $("ispettore");
+  $("topo").classList.toggle("senza-ispettore", TOPO.chiuso);
+  const ds = S.desk.get(TOPO.scelto);
+  if (!ds || TOPO.chiuso) { box.replaceChildren(); return; }
+  const info = ds.info, D = ds.D, cc = D ? conti(ds) : null;
+  box.style.setProperty("--colore", "var(--" + ds.id + ")");
+  const chiuse = D ? D.ordini.filter((o) => o.uscita) : [];
+  const vinte = chiuse.filter((o) => o.risultato > 0).length;
+  const pctOggi = cc && info.capitale ? (cc.oggi / info.capitale) * 100 : null;
+  const testa = el("div", { class: "isp-testa" }, el("div", { class: "lettera" }, info.nome.charAt(0)),
+    el("div", { style: "min-width:0" }, el("h2", {}, info.nome), el("small", {}, nomeBorsa(info) + " · " + (strategiaDi(info) || "–")), el("small", {}, testoMercato(info))),
+    el("button", { type: "button", "data-azione": "chiudi", title: "Chiudi l'ispettore", "aria-label": "Chiudi l'ispettore" }, "✕"));
+  const grande = el("div", {}, el("span", { class: "etichetta" }, "Patrimonio simulato"),
+    el("div", { class: "isp-grande" }, cc && cc.patrimonio != null ? soldi(cc.patrimonio) : "–", el("small", {}, info.valuta)),
+    el("div", { class: "isp-sotto" }, "oggi ", el("b", { class: classe(cc ? cc.oggi : 0) }, cc ? freccia(cc.oggi) + conSegno(cc.oggi) + " " + info.valuta : "–"), pctOggi != null ? " · " + pct(pctOggi) + " sul capitale" : ""));
+  const linea = el("canvas", { class: "isp-linea", "data-desk": ds.id, role: "img", "aria-label": "Il risultato di oggi minuto per minuto" });
+  const ore = el("div", { class: "isp-ore" }, el("span", {}, (info.seduta && info.seduta.da) || ""), el("span", {}, "P&L di oggi, minuto per minuto · ora di borsa"), el("span", {}, (info.seduta && info.seduta.a) || ""));
+  const cifre = el("div", { class: "mini4" },
+    mini("Posizioni", D ? D.posizioni.length + (info.posizioniMassime ? "/" + info.posizioniMassime : "") : "–"),
+    mini("Ordini", D ? String(D.ordini.length) : "–"),
+    mini("Win rate", chiuse.length ? Math.round((vinte / chiuse.length) * 100) + "%" : "–"),
+    mini("Segnali", D ? n0.format(D.segnaliN) : "–"));
+  const blocco = (titolo, ...figli) => el("div", { class: "isp-blocco" }, el("h3", {}, titolo), ...figli);
+  const regole = (info.regole || []).map((r) => {
+    const short = r.verso === "short";
+    const entrate = D ? D.ordini.filter((o) => !o.uscita && regolaOrdine(D, o) === r.nome).length : 0;
+    const uscite = D ? D.ordini.filter((o) => o.uscita && regolaOrdine(D, o) === r.nome) : [];
+    const ris = uscite.reduce((s, o) => s + o.risultato, 0);
+    return el("div", { class: "isp-riga", title: gettoniRegola(r, null, info.valuta).join(" · ") },
+      el("span", { class: "verso " + (short ? "short" : "long") }, short ? "S" : "L"), el("span", { class: "cosa" }, r.nome),
+      el("span", { class: "ris " + (uscite.length ? classe(ris) : "") }, entrate + " entr." + (uscite.length ? " · " + conSegno(ris) : "")));
+  });
+  const recenti = D ? D.flusso.slice(-5).reverse() : [];
+  const investito = D ? D.posizioni.reduce((s, p) => s + p.quantita * p.prezzoCarico, 0) : 0;
+  const quota = info.capitale ? investito / info.capitale : 0;
+  // i prossimi momenti della giornata, nell'ora della borsa
+  const adessoB = minutiIn(Date.now(), ds.fuso), ev = [];
+  if (ds.segueDiretta && ds.giorno === info.oggi && info.mercato && info.mercato.aperto) {
+    for (const p of D ? D.posizioni : []) { const e = uscitaDi(ds, p); if (e && e.alle) ev.push([minutiIn(e.alle, ds.fuso), "esce " + p.titolo + " (" + (p.verso === "short" ? "short" : "long") + ")"]); }
+    const f = finestra(ds);
+    if (f && f.da != null) ev.push([f.da, "le regole cominciano a guardare i segnali"]);
+    if (f && f.a != null) ev.push([f.a, "le regole non aprono più niente"]);
+    const fineDesk = minutiDi(info.orari && info.orari.chiusura);
+    if (fineDesk != null) ev.push([fineDesk, "finisce la giornata del desk"]);
+    const sa = minutiDi(info.seduta && info.seduta.a);
+    if (sa != null) ev.push([sa, "chiude la borsa"]);
+  }
+  const prossimi = ev.filter(([m]) => m >= adessoB).sort((a, b) => a[0] - b[0]).slice(0, 5);
+  const b = ((S.pan && S.pan.mondo) || []).find((x) => x.id === BORSA_MONDO[info.borsa]);
+  box.replaceChildren(testa, grande, linea, ore, cifre,
+    blocco("Regole", ...(regole.length ? regole : [el("p", { class: "isp-nota" }, info.erroreRegole ? "Le regole non si leggono." : "Nessuna regola in prova.")])),
+    blocco("Attività recente", ...(recenti.length ? recenti.map((f) => el("div", { class: "isp-riga" }, el("span", { class: "ora" }, hhmm(f.ts, ds.fuso)), el("span", { class: "cosa", title: f.testo }, el("i", { style: "background:" + f.colore }), f.testo), el("span", { class: "ris" }, f.segno)))
+      : [el("p", { class: "isp-nota" }, "Ancora niente oggi.")])),
+    blocco("Esposizione", el("div", { class: "esposizione", title: Math.round(quota * 100) + "% del capitale" }, el("span", { style: "width:" + Math.min(100, quota * 100).toFixed(1) + "%" })),
+      el("p", { class: "isp-nota" }, "investiti " + soldi(investito) + " " + info.valuta + (info.capitale ? " su " + soldi(info.capitale) + " (" + Math.round(quota * 100) + "%)" : "") + " · " + (D ? D.posizioni.length : 0) + (info.posizioniMassime ? " posizioni su " + info.posizioniMassime : " posizioni"))),
+    blocco("Prossimi eventi · ora di borsa", ...(prossimi.length
+      ? prossimi.map(([m, t], i) => el("div", { class: "isp-riga" }, el("span", { class: "ora" + (i ? "" : " prossimo") }, hm(m)), el("span", { class: "cosa" }, t), el("span", { class: "ris" }, "tra " + durata((m - adessoB) * MIN))))
+      : [el("p", { class: "isp-nota" }, b ? b.nome + ": " + statoBorsa(b, Date.now()).testo : testoMercato(info))])),
+    el("div", { class: "isp-tasti" }, el("button", { type: "button", class: "lab", "data-azione": "lab" }, "Apri nel Lab"), el("div", { id: "ispChiudi", "data-desk": ds.id, style: "display:grid" })),
+    el("p", { class: "isp-nota", id: "ispChiudiNota" }));
+  scintilla(linea, ds);
+  disegnaTastoChiusura(ds);
+}
+
+/** Ricostruisce la topologia solo se si vede e se qualcosa è cambiato. */
+function disegnaTopo(forza) {
+  if (VISTA !== "topologia") return;
+  const lista = [...S.desk.values()];
+  if (!lista.length) return;
+  if (!TOPO.scelto || !S.desk.has(TOPO.scelto)) TOPO.scelto = lista[0].id;
+  const firma = [Math.floor(Date.now() / MIN), TOPO.scelto, TOPO.chiuso, document.documentElement.dataset.tema || "", ...lista.map((ds) =>
+    [ds.id, ds.giorno, ds.totale, ds.D ? Math.round(conti(ds).oggi * 100) : "-", ds.info.mercato && ds.info.mercato.aperto, JSON.stringify(ds.info.chiusura || {}), S.indici ? S.indici.aggiornato : ""].join(":"))].join("|");
+  if (!forza && firma === TOPO.firma) return;
+  TOPO.firma = firma;
+  TOPO.archi = [];
+  vuota($("topoBande")).append(...lista.map(bandaTopo));
+  for (const cv of $("topoBande").querySelectorAll("canvas[data-desk]")) scintilla(cv, S.desk.get(cv.dataset.desk));
+  disegnaGiornataTopo();
+  disegnaIspettore();
+  disegnaArchi();
+}
+
+function agganciaTopo() {
+  const scegli = (e) => {
+    const n = e.target.closest && e.target.closest("[data-scegli]");
+    if (n) { TOPO.scelto = n.dataset.scegli; TOPO.chiuso = false; disegnaTopo(true); return true; }
+    return false;
+  };
+  $("topoBande").addEventListener("click", (e) => {
+    if (scegli(e)) return;
+    const p = e.target.closest && e.target.closest("[data-t]");
+    const banda = p && p.closest("[data-desk]");
+    if (p && banda) vaiAlTitolo(banda.dataset.desk, p.dataset.t);
+  });
+  $("topoBande").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && scegli(e)) e.preventDefault(); });
+  $("topoGiornata").addEventListener("click", (e) => { const o = e.target.closest && e.target.closest("button[data-t]"); if (o) vaiAlTitolo(o.dataset.desk, o.dataset.t); });
+  $("ispettore").addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("[data-azione]");
+    if (!a) return;
+    if (a.dataset.azione === "chiudi") { TOPO.chiuso = true; disegnaTopo(true); }
+    else if (a.dataset.azione === "lab") mostraVista("lab");
+  });
+  new ResizeObserver(() => disegnaArchi()).observe($("topoGrafo"));
+}
+
+// ───────────────────────────── Storico: le operazioni chiuse e i titoli coinvolti
+
+const ST = { desk: "tutti", giorni: 5, verso: "tutti", cerca: "", titolo: null, dati: new Map(), ultima: 0, inCarica: false, errore: false, prezzi: new Map(), tela: null };
+
+/** Chiede le operazioni chiuse degli ultimi giorni a ogni desk: dal registro e basta. */
+async function caricaStorico() {
+  if (ST.inCarica || !S.desk.size) return;
+  ST.inCarica = true;
+  const giorni = ST.giorni;
+  try {
+    await Promise.all([...S.desk.values()].map(async (ds) => {
+      const ambito = ds.info.diretta && ds.info.diretta.ambito;
+      if (!ambito) { ST.dati.delete(ds.id); return; }
+      ST.dati.set(ds.id, await prendi("/api/operazioni?desk=" + encodeURIComponent(ds.id) + "&ambito=" + encodeURIComponent(ambito) + "&giorni=" + giorni));
+    }));
+    ST.errore = false;
+  } catch {
+    ST.errore = true;
+  }
+  ST.inCarica = false;
+  ST.ultima = Date.now();
+  if (giorni !== ST.giorni) return caricaStorico();
+  disegnaStorico();
+}
+
+/** Tutte le operazioni lette, dalla più recente: le giornate dei due desk mescolate per data e ora. */
+function operazioniStorico() {
+  const tutte = [];
+  for (const [id, v] of ST.dati) {
+    const ds = S.desk.get(id);
+    if (!ds) continue;
+    for (const g of v.giorni) for (const o of g.operazioni) tutte.push({ ...o, desk: id, ds, giorno: g.giorno, chiave: id + "|" + o.titolo });
+  }
+  return tutte.sort((a, b) => (a.giorno < b.giorno ? 1 : a.giorno > b.giorno ? -1 : b.alle - a.alle));
+}
+
+function perValuta(ops) {
+  const m = new Map();
+  for (const o of ops) m.set(o.ds.info.valuta, (m.get(o.ds.info.valuta) || 0) + o.risultato);
+  return [...m];
+}
+const scriviValute = (coppie) => (coppie.length ? coppie.map(([v, x]) => conSegno(x) + " " + v).join(" · ") : "–");
+const giornoDopo = (g) => { const [a, m, d] = g.split("-").map(Number); return new Date(Date.UTC(a, m - 1, d + 1)).toISOString().slice(0, 10); };
+const dataDelGiorno = (g) => dataBreve(Date.parse(g + "T12:00:00Z"), "UTC");
+const testoGiorni = () => (ST.giorni === 1 ? "l'ultima giornata" : ST.giorni >= 250 ? "tutte le giornate" : "ultime " + ST.giorni + " giornate");
+
+function disegnaStorico() {
+  if (VISTA !== "storico") return;
+  for (const s of document.querySelectorAll("#vistaStorico .segmenti[data-filtro]")) for (const b of s.children) b.setAttribute("aria-pressed", String(b.dataset.v === String(ST[s.dataset.filtro])));
+  const cerca = ST.cerca.trim().toUpperCase();
+  const ops = operazioniStorico().filter((o) => (ST.desk === "tutti" || o.desk === ST.desk) && (ST.verso === "tutti" || o.verso === ST.verso) && (!cerca || o.titolo.toUpperCase().includes(cerca)));
+  const attesa = !ST.dati.size ? (ST.errore ? "Non riesco a leggere il registro: riprovo tra poco." : "Leggo il registro…") : null;
+
+  // i numeri in alto
+  const vinte = ops.filter((o) => o.risultato > 0.004).length;
+  const migliore = ops.reduce((b, o) => (!b || o.risultato > b.risultato ? o : b), null);
+  const peggiore = ops.reduce((b, o) => (!b || o.risultato < b.risultato ? o : b), null);
+  const cella = (k, v, sotto) => el("div", {}, el("small", {}, k), el("b", {}, ...v, sotto ? el("small", {}, sotto) : null));
+  const valute = perValuta(ops);
+  const cellaOp = (o) => (o ? [el("span", { class: classe(o.risultato) }, conSegno(o.risultato))] : ["–"]);
+  $("stKpi").replaceChildren(
+    cella("Risultato · " + testoGiorni(), valute.length ? valute.map(([v, x], i) => el("span", { class: classe(x), style: valute.length > 1 ? "font-size:19px" : null }, (i ? " · " : "") + conSegno(x) + " " + v)) : ["–"]),
+    cella("Operazioni chiuse", [n0.format(ops.length)]),
+    cella("Win rate", [ops.length ? Math.round((vinte / ops.length) * 100) + "%" : "–"], ops.length ? vinte + "/" + ops.length : ""),
+    cella("Titoli coinvolti", [String(new Set(ops.map((o) => o.chiave)).size)]),
+    cella("Migliore", cellaOp(migliore), migliore ? migliore.titolo : ""),
+    cella("Peggiore", cellaOp(peggiore), peggiore ? peggiore.titolo : ""));
+
+  // i titoli coinvolti, dal migliore al peggiore
+  const gruppi = new Map();
+  for (const o of ops) {
+    let g = gruppi.get(o.chiave);
+    if (!g) gruppi.set(o.chiave, (g = { chiave: o.chiave, titolo: o.titolo, ds: o.ds, ops: [] }));
+    g.ops.push(o);
+  }
+  const lista = [...gruppi.values()].map((g) => ({ ...g, tot: g.ops.reduce((s, o) => s + o.risultato, 0), vinte: g.ops.filter((o) => o.risultato > 0.004).length })).sort((a, b) => b.tot - a.tot);
+  if (ST.titolo && !gruppi.has(ST.titolo)) ST.titolo = null;
+  $("stTitoliSotto").textContent = lista.length + (lista.length === 1 ? " titolo" : " titoli") + " · " + testoGiorni() + " · clic: solo le sue operazioni";
+  const MAX_TITOLI = 48;
+  const carte = lista.slice(0, MAX_TITOLI).map((g) => el("button", { type: "button", class: "tit" + (ST.titolo === g.chiave ? " scelto" : ""), style: "--colore:var(--" + g.ds.id + ")", "data-k": g.chiave, "aria-pressed": String(ST.titolo === g.chiave), title: g.titolo + " · " + g.ds.info.nome },
+    el("div", { class: "r1" }, el("b", {}, g.titolo), el("span", { class: classe(g.tot) }, conSegno(g.tot))),
+    el("div", { class: "r2" }, el("span", {}, g.ops.length + (g.ops.length === 1 ? " operazione" : " operazioni") + " · " + g.ds.info.nome), el("span", {}, g.vinte + "/" + g.ops.length)),
+    el("div", { class: "vinte" }, el("span", { style: "width:" + ((g.vinte / g.ops.length) * 100).toFixed(0) + "%" })),
+    el("div", { class: "seq" }, ...[...g.ops].reverse().slice(-10).map((o) => el("i", { class: esitoClasse(o.risultato) })))));
+  if (lista.length > MAX_TITOLI) carte.push(el("div", { class: "tit suggerimento" }, "e altri " + (lista.length - MAX_TITOLI) + ": cercali col campo in alto"));
+  if (!lista.length) carte.push(el("div", { class: "vuoto", style: "grid-column:1/-1" }, attesa || "Nessuna operazione chiusa con questi filtri."));
+  $("stTitoli").replaceChildren(...carte);
+
+  // le operazioni, giornata per giornata
+  const vis = ST.titolo ? ops.filter((o) => o.chiave === ST.titolo) : ops;
+  $("stEvidenza").replaceChildren(...(ST.titolo ? [el("button", { type: "button", class: "chip-evidenza", title: "Torna a tutte le operazioni" }, "solo " + ST.titolo.split("|")[1] + " ✕")] : []));
+  $("stOpSotto").textContent = vis.length + (vis.length === 1 ? " operazione chiusa" : " operazioni chiuse") + " · ore nella tua ora";
+  const MAX_RIGHE = 300;
+  if (!vis.length) $("stOperazioni").replaceChildren(el("div", { class: "vuoto" }, attesa || "Nessuna operazione chiusa con questi filtri."));
+  else {
+    const corpo = el("tbody");
+    let giorno = null;
+    for (const o of vis.slice(0, MAX_RIGHE)) {
+      if (o.giorno !== giorno) {
+        giorno = o.giorno;
+        const qui = vis.filter((x) => x.giorno === giorno);
+        corpo.append(el("tr", { class: "giorno" }, el("td", { colspan: "9" }, dataDelGiorno(giorno), el("span", {}, qui.length + (qui.length === 1 ? " operazione · " : " operazioni · ") + scriviValute(perValuta(qui))))));
+      }
+      const minuti = o.dalle != null ? Math.round((o.alle - o.dalle) / MIN) : null;
+      corpo.append(el("tr", { class: "op" + (ST.titolo === o.chiave ? " evidenza" : ""), style: "--colore:var(--" + o.desk + ")", "data-k": o.chiave, title: o.ds.info.nome + " · " + o.titolo + " · clic: solo questo titolo" },
+        el("td", { class: "ora" }, (o.dalle != null ? hhmm(o.dalle, MIO_FUSO) + "–" : "") + hhmm(o.alle, MIO_FUSO)),
+        el("td", { class: "t" }, el("i", { class: "punto-desk" }), o.titolo),
+        el("td", {}, el("span", { class: "verso " + (o.verso === "short" ? "short" : "long") }, o.verso === "short" ? "SHORT" : "LONG")),
+        el("td", { class: "regola", title: o.regola || "" }, o.regola || "–"),
+        el("td", { class: "n" }, o.entrata != null ? prezzo(o.entrata) : "–"),
+        el("td", { class: "n" }, prezzo(o.uscita)),
+        el("td", { class: "n" }, minuti == null ? "–" : minuti + " min"),
+        el("td", {}, el("span", { class: "motivo " + o.motivo }, MOTIVI_BREVI[o.motivo] || o.motivo || "–")),
+        el("td", { class: "n " + classe(o.risultato) }, conSegno(o.risultato) + " " + o.ds.info.valuta)));
+    }
+    const intesta = el("thead", {}, el("tr", {}, ...["ora", "titolo", "verso", "regola", "entrata", "uscita", "durata", "come", "risultato"].map((t, i) => el("th", { class: i >= 4 && i !== 7 ? "n" : null }, t))));
+    $("stOperazioni").replaceChildren(el("table", {}, intesta, corpo), vis.length > MAX_RIGHE ? el("p", { class: "altre-op" }, "Qui ci sono le ultime " + MAX_RIGHE + " di " + n0.format(vis.length) + ": scegli un titolo, o meno giorni, per vedere le altre.") : null);
+  }
+  disegnaDettaglioStorico(lista);
+  disegnaGiorniStorico();
+}
+
+/** Il titolo scelto: i prezzi dei giorni delle sue operazioni, con entrate e uscite, e come sono andate. */
+function disegnaDettaglioStorico(lista) {
+  const box = $("stDettaglio");
+  const g = lista.find((x) => x.chiave === ST.titolo) || lista[0];
+  if (!g) { ST.tela = null; box.replaceChildren(el("div", { class: "vuoto" }, "Tocca un titolo per vederne i prezzi e le operazioni.")); return; }
+  const giorni = [...new Set(g.ops.map((o) => o.giorno))].sort();
+  // quante sedute di prezzi chiedere: dalla prima operazione all'ultima, al massimo 10
+  const primo = Date.parse(giorni[0] + "T12:00:00Z"), ultimo = Date.parse(giorni.at(-1) + "T12:00:00Z");
+  let feriali = 0;
+  for (let t = primo; t <= ultimo; t += 86400000) { const d = new Date(t).getUTCDay(); if (d !== 0 && d !== 6) feriali++; }
+  const quante = Math.max(1, Math.min(10, feriali));
+  const chiave = g.chiave + "|" + giorni.at(-1) + "|" + quante;
+  const firma = chiave + "|" + g.ops.length + "|" + g.tot + "|" + (document.documentElement.dataset.tema || "");
+  if (box._firma === firma && ST.tela && ST.tela.cv.isConnected) { disegnaPrezzoStorico(); return; }
+  box._firma = firma;
+  box.style.setProperty("--colore", "var(--" + g.ds.id + ")");
+  const long = g.ops.filter((o) => o.verso !== "short"), short = g.ops.filter((o) => o.verso === "short");
+  const somma = (x) => x.reduce((s, o) => s + o.risultato, 0);
+  const durate = g.ops.filter((o) => o.dalle != null).map((o) => (o.alle - o.dalle) / MIN);
+  const migliore = g.ops.reduce((b, o) => (!b || o.risultato > b.risultato ? o : b), null);
+  const kpi = (k, v, sotto, cl) => el("div", {}, el("small", {}, k), el("b", { class: cl || null }, v), el("span", {}, sotto));
+  const motivi = new Map();
+  for (const o of g.ops) motivi.set(o.motivo, (motivi.get(o.motivo) || 0) + 1);
+  const coloreMotivo = { obiettivo: "var(--su)", stop: "var(--giu)", regola: "var(--avviso)", chiusura: "var(--nasdaq)" };
+  const cv = el("canvas", { class: "prezzo-storico", role: "img", "aria-label": "I prezzi di " + g.titolo + " nei giorni delle operazioni, con le entrate e le uscite" });
+  const valuta = g.ds.info.valuta;
+  box.replaceChildren(
+    el("div", { class: "dt-testa" }, el("div", { class: "lettera" }, g.titolo.slice(0, 5)),
+      el("div", { style: "min-width:0" }, el("h2", {}, g.titolo), el("small", {}, g.ds.info.nome + " · " + g.ops.length + (g.ops.length === 1 ? " operazione" : " operazioni") + " in " + giorni.length + (giorni.length === 1 ? " giornata" : " giornate"))),
+      el("div", { class: "destra" }, el("b", { class: classe(g.tot) }, conSegno(g.tot)), el("small", {}, valuta + " · " + testoGiorni()))),
+    el("div", { class: "tela" }, cv),
+    el("div", { class: "dt-legenda" }, el("span", {}, el("b", { class: "su" }, "▲"), " entrata long"), el("span", {}, el("b", { style: "color:var(--avviso)" }, "▼"), " entrata short"), el("span", {}, "◆ uscita, col risultato"),
+      el("span", { class: "destra" }, "ultime " + quante + (quante === 1 ? " seduta" : " sedute") + " · candele di 5 min")),
+    el("div", { class: "dt-kpi" },
+      kpi("Long", conSegno(somma(long)), long.length + " op.", long.length ? classe(somma(long)) : ""),
+      kpi("Short", conSegno(somma(short)), short.length + " op.", short.length ? classe(somma(short)) : ""),
+      kpi("Durata media", durate.length ? n0.format(durate.reduce((a, b) => a + b, 0) / durate.length) + " min" : "–", "dentro la posizione"),
+      kpi("Migliore", migliore ? conSegno(migliore.risultato) : "–", migliore ? dataDelGiorno(migliore.giorno) : "", migliore ? classe(migliore.risultato) : "")),
+    el("div", { style: "display:grid;gap:6px" }, el("h3", {}, "Come sono uscite"),
+      el("div", { class: "uscite-barra" }, ...[...motivi].map(([m, n]) => el("i", { style: "flex:" + n + ";background:" + (coloreMotivo[m] || "rgba(var(--inchiostro),0.3)"), title: (MOTIVI_BREVI[m] || m) + ": " + n }))),
+      el("div", { class: "uscite-nomi" }, ...[...motivi].map(([m, n]) => el("span", { style: "color:" + (coloreMotivo[m] || "var(--testo2)") }, (MOTIVI_BREVI[m] || m) + " " + n)))));
+  ST.tela = { cv, g, chiave };
+  if (!ST.prezzi.has(chiave)) {
+    const p = { stato: "carica", giorni: [] };
+    ST.prezzi.set(chiave, p);
+    const ambito = (ST.dati.get(g.ds.id) || {}).ambito || (g.ds.info.diretta && g.ds.info.diretta.ambito) || "";
+    prendi("/api/storico?desk=" + encodeURIComponent(g.ds.id) + "&ambito=" + encodeURIComponent(ambito) + "&titolo=" + encodeURIComponent(g.titolo) + "&prima=" + giornoDopo(giorni.at(-1)) + "&giorni=" + quante)
+      .then((v) => { p.stato = "ok"; p.giorni = v.giorni; })
+      .catch(() => { p.stato = "errore"; setTimeout(() => ST.prezzi.delete(chiave), 5000); })
+      .finally(() => { if (ST.tela && ST.tela.chiave === chiave) disegnaPrezzoStorico(); });
+  }
+  disegnaPrezzoStorico();
+}
+
+function disegnaPrezzoStorico() {
+  const x = ST.tela;
+  if (!x || !x.cv.isConnected || VISTA !== "storico") return;
+  const { cv, g, chiave } = x, p = ST.prezzi.get(chiave);
+  const { ctx, w, h } = tela(cv);
+  const scrivi = (t) => { ctx.fillStyle = COL.testo3; ctx.font = "12.5px system-ui"; ctx.textAlign = "center"; ctx.fillText(t, w / 2, h / 2); };
+  if (!p || p.stato === "carica") return scrivi("Carico i prezzi…");
+  if (p.stato === "errore") return scrivi("Non riesco a leggere i prezzi: riprovo tra poco.");
+  const punti = [], inizi = [];
+  for (const gg of p.giorni) {
+    if (!gg.barre.length) continue;
+    inizi.push({ i: punti.length, giorno: gg.giorno });
+    punti.push(...aggrega(gg.barre, 5));
+  }
+  if (punti.length < 2) return scrivi("Nessun prezzo salvato di " + g.titolo + " in questi giorni.");
+  const sin = 8, des = 70, sopra = 26, sotto = 10;
+  const pw = w - sin - des, ph = h - sopra - sotto;
+  let lo = Infinity, hi = -Infinity;
+  for (const c of punti) { lo = Math.min(lo, c.l); hi = Math.max(hi, c.h); }
+  const dentro = (t) => t != null && t >= punti[0].t && t <= punti.at(-1).fine;
+  for (const o of g.ops) { if (dentro(o.dalle) && o.entrata != null) { lo = Math.min(lo, o.entrata); hi = Math.max(hi, o.entrata); } if (dentro(o.alle)) { lo = Math.min(lo, o.uscita); hi = Math.max(hi, o.uscita); } }
+  const pad = (hi - lo) * 0.08 || hi * 0.002 || 1;
+  lo -= pad; hi += pad;
+  const X = (i) => sin + (i / (punti.length - 1)) * pw, Y = (v) => sopra + ph * (1 - (v - lo) / (hi - lo));
+  const indice = (t) => { let k = -1; for (let i = 0; i < punti.length && punti[i].t <= t; i++) k = i; return k; };
+  ctx.font = "11px " + C("mono").split(",")[0] + ", monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (const v of tacche(lo, hi, 5)) {
+    const yy = Math.round(Y(v)) + 0.5;
+    ctx.strokeStyle = ink(0.05); ctx.beginPath(); ctx.moveTo(sin, yy); ctx.lineTo(sin + pw, yy); ctx.stroke();
+    ctx.fillStyle = COL.testo3; ctx.fillText(prezzo(v), sin + pw + 8, yy);
+  }
+  // le giornate: una riga tratteggiata dove comincia ognuna, e la data in alto
+  ctx.font = "600 10.5px system-ui"; ctx.textBaseline = "middle";
+  for (const [n, a] of inizi.entries()) {
+    const xa = X(a.i);
+    if (n) { ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = ink(0.2); ctx.beginPath(); ctx.moveTo(Math.round(xa) + 0.5, sopra - 4); ctx.lineTo(Math.round(xa) + 0.5, sopra + ph); ctx.stroke(); ctx.restore(); }
+    const fineG = n + 1 < inizi.length ? X(inizi[n + 1].i) : sin + pw;
+    if (fineG - xa > 46) { ctx.fillStyle = g.ops.some((o) => o.giorno === a.giorno) ? COL.testo : COL.testo3; ctx.fillText(dataDelGiorno(a.giorno), xa + 6, 11); }
+  }
+  const colore = C(g.ds.id);
+  const area = ctx.createLinearGradient(0, sopra, 0, sopra + ph);
+  area.addColorStop(0, colore + "30"); area.addColorStop(1, colore + "00");
+  ctx.fillStyle = area; ctx.beginPath(); ctx.moveTo(X(0), sopra + ph);
+  punti.forEach((c, i) => ctx.lineTo(X(i), Y(c.c)));
+  ctx.lineTo(X(punti.length - 1), sopra + ph); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = colore; ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.beginPath();
+  punti.forEach((c, i) => (i ? ctx.lineTo(X(i), Y(c.c)) : ctx.moveTo(X(i), Y(c.c))));
+  ctx.stroke();
+  // entrate e uscite, unite da un tratteggio
+  for (const o of g.ops) {
+    const ie = dentro(o.dalle) && o.entrata != null ? indice(o.dalle) : -1, iu = dentro(o.alle) ? indice(o.alle - MIN) : -1;
+    const short = o.verso === "short", col = o.risultato >= 0 ? COL.su : COL.giu;
+    if (ie >= 0 && iu >= 0) { ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(X(ie), Y(o.entrata)); ctx.lineTo(X(iu), Y(o.uscita)); ctx.stroke(); ctx.restore(); }
+    if (ie >= 0) {
+      const xx = X(ie), yy = Y(o.entrata);
+      ctx.fillStyle = short ? COL.avviso : COL.su; ctx.strokeStyle = COL.superficie; ctx.lineWidth = 1.5; ctx.beginPath();
+      if (short) { ctx.moveTo(xx - 6, yy - 9); ctx.lineTo(xx + 6, yy - 9); ctx.lineTo(xx, yy); } else { ctx.moveTo(xx - 6, yy + 9); ctx.lineTo(xx + 6, yy + 9); ctx.lineTo(xx, yy); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    if (iu >= 0) {
+      const xx = X(iu), yy = Y(o.uscita);
+      ctx.fillStyle = col; ctx.strokeStyle = COL.anello; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(xx, yy - 6); ctx.lineTo(xx + 6, yy); ctx.lineTo(xx, yy + 6); ctx.lineTo(xx - 6, yy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+}
+
+/** Il risultato di ogni giornata, una barra per desk: dal riepilogo delle giornate di prova. */
+function disegnaGiorniStorico() {
+  const cv = $("stGiorni");
+  if (VISTA !== "storico" || !cv) return;
+  const { ctx, w, h } = tela(cv);
+  const desks = [...S.desk.values()].filter((ds) => ST.desk === "tutti" || ds.id === ST.desk);
+  $("stGiorniLegenda").replaceChildren(...desks.map((ds) => el("span", {}, el("i", { style: "background:var(--" + ds.id + ")" }), ds.info.nome)));
+  const per = new Map(desks.map((ds) => [ds.id, new Map((ds.info.giornate || []).map((g) => [g.giorno, g]))]));
+  const giorni = [...new Set(desks.flatMap((ds) => (ds.info.giornate || []).map((g) => g.giorno)))].sort().slice(-Math.min(60, Math.max(5, ST.giorni)));
+  ST.vistaGiorni = null;
+  if (!giorni.length) { ctx.fillStyle = COL.testo3; ctx.font = "12px system-ui"; ctx.textAlign = "center"; ctx.fillText("Le giornate compaiono qui, una barra per desk.", w / 2, h / 2); return; }
+  let lo = 0, hi = 0;
+  for (const g of giorni) for (const ds of desks) { const x = per.get(ds.id).get(g); if (x) { lo = Math.min(lo, x.risultato); hi = Math.max(hi, x.risultato); } }
+  if (hi - lo < 2) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.1;
+  lo -= pad; hi += pad;
+  const sin = 54, des = 10, sopra = 12, sotto = 24;
+  const pw = w - sin - des, ph = h - sopra - sotto;
+  const Y = (v) => sopra + ph * (1 - (v - lo) / (hi - lo));
+  const slot = pw / giorni.length, bw = Math.max(3, Math.min(22, (slot * 0.78) / desks.length));
+  ctx.font = "11px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+  for (const v of tacche(lo, hi, 4)) {
+    const yy = Math.round(Y(v)) + 0.5;
+    ctx.strokeStyle = v === 0 ? ink(0.22) : ink(0.05); ctx.setLineDash(v === 0 ? [] : [2, 4]); ctx.beginPath(); ctx.moveTo(sin, yy); ctx.lineTo(w - des, yy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = COL.testo3; ctx.fillText(conSegno(v), sin - 6, yy);
+  }
+  giorni.forEach((g, i) => {
+    desks.forEach((ds, k) => {
+      const x = per.get(ds.id).get(g);
+      if (!x) return;
+      const col = C(ds.id), y0 = Y(0), y1 = Y(x.risultato);
+      const xx = sin + slot * i + slot / 2 - (desks.length * bw) / 2 + k * bw;
+      ctx.fillStyle = col + (x.risultato >= 0 ? "dd" : "66"); ctx.strokeStyle = col; ctx.lineWidth = 1;
+      arrotondato(ctx, xx + 0.5, Math.min(y0, y1), bw - 1, Math.max(1, Math.abs(y1 - y0)), 3); ctx.fill();
+      if (x.risultato < 0) ctx.stroke();
+    });
+  });
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = COL.testo3;
+  const ogni = Math.max(1, Math.ceil(44 / slot));
+  giorni.forEach((g, i) => { if (i % ogni === 0) ctx.fillText(giornoBreve(g), sin + slot * (i + 0.5), h - 6); });
+  ST.vistaGiorni = { giorni, per, desks, sin, slot };
+}
+
+function agganciaStorico() {
+  for (const s of document.querySelectorAll("#vistaStorico .segmenti[data-filtro]")) s.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button[data-v]");
+    if (!b) return;
+    const k = s.dataset.filtro;
+    ST[k] = k === "giorni" ? Number(b.dataset.v) : b.dataset.v;
+    if (k === "giorni") caricaStorico();
+    disegnaStorico();
+  });
+  $("stCerca").addEventListener("input", () => { ST.cerca = $("stCerca").value; disegnaStorico(); });
+  $("stTitoli").addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-k]"); if (b) { ST.titolo = ST.titolo === b.dataset.k ? null : b.dataset.k; disegnaStorico(); } });
+  $("stOperazioni").addEventListener("click", (e) => { const r = e.target.closest && e.target.closest("tr[data-k]"); if (r) { ST.titolo = r.dataset.k; disegnaStorico(); } });
+  $("stEvidenza").addEventListener("click", (e) => { if (e.target.closest && e.target.closest("button")) { ST.titolo = null; disegnaStorico(); } });
+  const cv = $("stGiorni"), f = $("stFumetto");
+  cv.addEventListener("pointermove", (e) => {
+    const v = ST.vistaGiorni;
+    if (!v) { f.hidden = true; return; }
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left;
+    const i = Math.max(0, Math.min(v.giorni.length - 1, Math.floor((mx - v.sin) / v.slot)));
+    const g = v.giorni[i];
+    vuota(f).append(el("b", {}, dataDelGiorno(g)), ...v.desks.map((ds) => {
+      const x = v.per.get(ds.id).get(g);
+      return el("div", { class: "riga" }, el("span", {}, ds.info.nome), el("span", { class: x ? classe(x.risultato) : "" }, x ? conSegno(x.risultato) + " " + ds.info.valuta + " · " + x.chiuse + " op." : "–"));
+    }));
+    f.hidden = false;
+    f.style.left = Math.min(r.width - f.offsetWidth, Math.max(0, mx + 12)) + "px";
+    f.style.top = "6px";
+  });
+  cv.addEventListener("pointerleave", () => { f.hidden = true; });
+}
+
+// ───────────────────────────── orologi, tema e avvio
 
 function orologi() {
   const ora = new Date();
-  $("oraMilano").textContent = ore("Europe/Rome", true).format(ora);
-  $("oraNY").textContent = ore("America/New_York", true).format(ora);
-  $("oraMia").textContent = ore(Intl.DateTimeFormat().resolvedOptions().timeZone, true).format(ora);
-  disegnaBorse();
-  disegnaSedute();
-  const s = sole(ora.getTime());
-  $("hud").textContent = "sole a picco · " + n2.format(Math.abs(s.lat)) + "° " + (s.lat >= 0 ? "N" : "S") + " · " + n2.format(Math.abs(((s.lon + 540) % 360) - 180)) + "° " + (((s.lon + 540) % 360) - 180 >= 0 ? "E" : "O") + " · trascina per girare";
+  for (const b of document.querySelectorAll("[data-fuso]")) b.textContent = ore(b.dataset.fuso === "mio" ? MIO_FUSO : b.dataset.fuso, !("breve" in b.dataset)).format(ora);
+  if (VISTA === "terminale") disegnaSpina();
+  if (VISTA === "topologia" && ora.getSeconds() === 0) disegnaTopo();
+  if (VISTA === "mondo") {
+    disegnaBorse();
+    disegnaSedute();
+    const s = sole(ora.getTime());
+    $("hud").textContent = "sole a picco · " + n2.format(Math.abs(s.lat)) + "° " + (s.lat >= 0 ? "N" : "S") + " · " + n2.format(Math.abs(((s.lon + 540) % 360) - 180)) + "° " + (((s.lon + 540) % 360) - 180 >= 0 ? "E" : "O") + " · trascina per girare";
+  }
+}
+
+/** Il tasto del tema: il sole per passare al chiaro, la luna per tornare allo scuro. */
+function iconaTema() {
+  const chiaro = document.documentElement.dataset.tema === "chiaro";
+  const s = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+  if (chiaro) s.append(svg("path", { d: "M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" }));
+  else s.append(svg("circle", { cx: "12", cy: "12", r: "4.2" }), svg("path", { d: "M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" }));
+  $("tema").replaceChildren(s);
+  $("tema").title = chiaro ? "Passa al tema scuro" : "Passa al tema chiaro";
 }
 
 /** Scuro o chiaro: si ricorda la scelta e ridisegna tutto coi colori nuovi. */
@@ -2810,7 +3997,7 @@ function applicaTema(tema) {
   if (tema === "chiaro") document.documentElement.dataset.tema = "chiaro"; else delete document.documentElement.dataset.tema;
   try { localStorage.setItem("desk-tema", tema); } catch {}
   leggiColori();
-  $("tema").textContent = tema === "chiaro" ? "☾ Tema scuro" : "☀ Tema chiaro";
+  iconaTema();
   disegnaIndici();
   disegnaSedute();
   for (const ds of S.desk.values()) {
@@ -2818,22 +4005,32 @@ function applicaTema(tema) {
     if (ds.D) disegnaDesk(ds);
     disegnaEsperimento(ds);
   }
+  disegnaTopo(true);
+  disegnaStorico();
+}
+
+function agganciaTastiera() {
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !$("conferma").hidden) return;
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    const v = TASTI_VISTA[e.key.toLowerCase()];
+    if (v) { mostraVista(v); e.preventDefault(); }
+  });
 }
 
 async function avvia() {
-  $("tema").textContent = document.documentElement.dataset.tema === "chiaro" ? "☾ Tema scuro" : "☀ Tema chiaro";
+  iconaTema();
   $("tema").addEventListener("click", () => applicaTema(document.documentElement.dataset.tema === "chiaro" ? "scuro" : "chiaro"));
-  const schede = [...document.querySelectorAll("[data-vai]")];
-  for (const b of schede) b.addEventListener("click", () => mostraVista(b.dataset.vai));
-  schede[0].parentElement.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const dopo = schede[(schede.findIndex((b) => b.getAttribute("aria-selected") === "true") + 1) % schede.length];
-    mostraVista(dopo.dataset.vai);
-    dopo.focus();
-  });
-  let vista = "overview";
-  try { vista = location.hash === "#lab" ? "lab" : localStorage.getItem("desk-vista") || "overview"; } catch {}
-  mostraVista(vista);
+  for (const b of document.querySelectorAll(".binario [data-vai]")) b.addEventListener("click", () => mostraVista(b.dataset.vai));
+  for (const b of document.querySelectorAll(".binario [data-desk]")) b.addEventListener("click", () => scegliDesk(b.dataset.desk));
+  agganciaTastiera();
+  agganciaTopo();
+  agganciaStorico();
+  $("tuaOra").hidden = MIO_FUSO === "Europe/Rome";
+  let vista = "terminale";
+  try { const h = location.hash.slice(1); vista = VISTE[h] ? h : localStorage.getItem("desk-vista") || "terminale"; } catch {}
+  mostraVista(VISTE[vista] ? vista : "terminale");
   orologi();
   setInterval(orologi, 1000);
   avviaScena();
@@ -2841,14 +4038,23 @@ async function avvia() {
   setInterval(leggiIndici, 20000);
   try { await leggiPanoramica(); } catch { S.errori = 3; disegnaCollegamento(); }
   setInterval(() => leggiPanoramica().catch(() => { S.errori++; disegnaCollegamento(); }), 15000);
-  setInterval(() => { for (const ds of S.desk.values()) if (ds.segueDiretta) aggiorna(ds); }, 3000);
+  setInterval(() => {
+    for (const ds of S.desk.values()) if (ds.segueDiretta) aggiorna(ds);
+    if (VISTA === "storico" && Date.now() - ST.ultima > 30000) caricaStorico();
+  }, 3000);
   setInterval(() => { for (const ds of S.desk.values()) if (ds.segueDiretta) leggiQuotazioni(ds); }, 5000);
   let ridisegno = 0;
   new ResizeObserver(() => {
     clearTimeout(ridisegno);
-    ridisegno = setTimeout(() => { for (const ds of S.desk.values()) { if (ds.D) disegnaDesk(ds); disegnaEsperimento(ds); } }, 120);
+    ridisegno = setTimeout(() => {
+      if (VISTA === "terminale") for (const ds of S.desk.values()) if (ds.D) disegnaDesk(ds);
+      if (VISTA === "lab") for (const ds of S.desk.values()) disegnaEsperimento(ds);
+      if (VISTA === "topologia") { for (const cv of document.querySelectorAll("#vistaTopologia canvas[data-desk]")) scintilla(cv, S.desk.get(cv.dataset.desk)); disegnaArchi(); }
+      if (VISTA === "storico") { disegnaPrezzoStorico(); disegnaGiorniStorico(); }
+    }, 120);
   }).observe(document.querySelector(".pagina"));
 }
+
 avvia();
 </script>
 </body>

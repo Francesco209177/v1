@@ -475,6 +475,22 @@ export interface OperazioneEssenziale {
   motivo: string;
 }
 
+/** Un'operazione chiusa nello storico: come quella del telefono, più la regola che l'ha aperta. */
+export interface OperazioneStorico extends OperazioneEssenziale {
+  regola: string;
+}
+
+/** Le operazioni chiuse degli ultimi giorni registrati, per lo storico della pagina grande: solo letture dal registro. */
+export interface OperazioniPiattaforma {
+  desk: string;
+  ambito: string;
+  fuso: string;
+  /** dal giorno più recente; in ogni giorno le operazioni dalla più recente */
+  giorni: { giorno: string; operazioni: OperazioneStorico[] }[];
+  /** true se prima di questi non ci sono altri giorni registrati */
+  finito: boolean;
+}
+
 /** Quello che serve per vedere come va un desk, e niente di più: è la pagina del telefono. */
 export interface EssenzialeDesk {
   id: string;
@@ -520,24 +536,26 @@ export function riduciCurva(curva: [number, number][], quanti = 120): [number, n
  * Dalla giornata letta dal registro, i conti di adesso: posizioni aperte agli ultimi prezzi, operazioni chiuse con
  * entrata e uscita, patrimonio. Gli stessi conti della pagina grande, fatti qui una volta sola.
  */
-export function contiEssenziali(g: Pick<GiornataPiattaforma, "eventi" | "ultimi">): Pick<EssenzialeDesk, "patrimonio" | "risultato" | "chiuse" | "vinte" | "posizioni" | "operazioni" | "ultimoPrezzo"> {
-  let saldo: number | null = null;
-  let aperte: Posizione[] = [];
-  const entrate = new Map<string, { prezzo: number; ts: number }>();
-  const operazioni: OperazioneEssenziale[] = [];
-  for (const e of g.eventi) {
+/**
+ * Le operazioni chiuse di una giornata, dalla prima: entrata e uscita, quanto hanno fatto e la regola che le ha aperte.
+ * Un'entrata di ieri ancora aperta viene dalla fotografia d'inizio giornata.
+ */
+export function operazioniChiuse(eventi: Evento[]): OperazioneStorico[] {
+  const entrate = new Map<string, { prezzo: number; ts: number; regola: string }>();
+  const operazioni: OperazioneStorico[] = [];
+  for (const e of eventi) {
     const k = `${e.ruolo}/${e.tipo}`;
-    if (k !== "sistema/giornata" && k !== "esecutore/registrata" && k !== "esecutore/riconciliata") continue;
-    if (typeof e.dati?.saldo === "number") saldo = e.dati.saldo;
-    if (Array.isArray(e.dati?.posizioni)) aperte = e.dati.posizioni as Posizione[];
     if (k === "sistema/giornata") {
-      for (const p of aperte) entrate.set(p.titolo, { prezzo: p.prezzoCarico, ts: p.apertaAlle });
+      if (Array.isArray(e.dati?.posizioni)) {
+        for (const p of e.dati.posizioni as Posizione[]) entrate.set(p.titolo, { prezzo: p.prezzoCarico, ts: p.apertaAlle, regola: typeof p.regola === "string" ? p.regola : "" });
+      }
       continue;
     }
+    if (k !== "esecutore/registrata" && k !== "esecutore/riconciliata") continue;
     const m = e.dati?.movimento as Movimento | undefined;
     if (!m || typeof m.ts !== "number" || typeof m.prezzo !== "number") continue;
     if (m.risultato === null || m.risultato === undefined) {
-      entrate.set(m.titolo, { prezzo: m.prezzo, ts: m.ts });
+      entrate.set(m.titolo, { prezzo: m.prezzo, ts: m.ts, regola: typeof m.regola === "string" ? m.regola : "" });
       continue;
     }
     const dentro = entrate.get(m.titolo);
@@ -552,8 +570,23 @@ export function contiEssenziali(g: Pick<GiornataPiattaforma, "eventi" | "ultimi"
       alle: m.ts,
       risultato: cent(m.risultato),
       motivo: m.motivo || "",
+      regola: dentro?.regola || (typeof m.regola === "string" ? m.regola : ""),
     });
   }
+  return operazioni;
+}
+
+export function contiEssenziali(g: Pick<GiornataPiattaforma, "eventi" | "ultimi">): Pick<EssenzialeDesk, "patrimonio" | "risultato" | "chiuse" | "vinte" | "posizioni" | "operazioni" | "ultimoPrezzo"> {
+  let saldo: number | null = null;
+  let aperte: Posizione[] = [];
+  for (const e of g.eventi) {
+    const k = `${e.ruolo}/${e.tipo}`;
+    if (k !== "sistema/giornata" && k !== "esecutore/registrata" && k !== "esecutore/riconciliata") continue;
+    if (typeof e.dati?.saldo === "number") saldo = e.dati.saldo;
+    if (Array.isArray(e.dati?.posizioni)) aperte = e.dati.posizioni as Posizione[];
+  }
+  // il telefono non mostra la regola: le operazioni restano quelle di sempre
+  const operazioni: OperazioneEssenziale[] = operazioniChiuse(g.eventi).map(({ regola: _regola, ...o }) => o);
   let valore = 0;
   let inCorso = 0;
   const posizioni = aperte.map((p): PosizioneEssenziale => {
@@ -935,6 +968,26 @@ export class Piattaforma {
     return { desk, ambito, titolo, prima, giorni, finito: giorni.length < quante };
   }
 
+  /**
+   * Le operazioni chiuse degli ultimi «quanti» giorni registrati, per lo storico: dal registro e basta, nessun prezzo
+   * nuovo e nessuna chiamata alla fonte.
+   */
+  operazioni(desk: string, ambito: string, quanti = 5): OperazioniPiattaforma | null {
+    const d = this.trova(desk);
+    const ambiente = d ? this.ambiente(d, ambito) : null;
+    if (!d || !ambiente || !Number.isInteger(quanti) || quanti < 1 || quanti > 250) return null;
+    const tutti = giorniRegistrati(dirEventi(ambiente));
+    const scelti = tutti.slice(-quanti).reverse();
+    const fuso = this.regoleDi(d).regole?.orari.fuso ?? "UTC";
+    return {
+      desk,
+      ambito,
+      fuso,
+      giorni: scelti.map((giorno) => ({ giorno, operazioni: operazioniChiuse(this.eventi(ambiente, giorno)).reverse() })),
+      finito: tutti.length <= quanti,
+    };
+  }
+
   giornata(desk: string, ambito: string, giorno: string, da = 0, titolo = "", ultimi = false): GiornataPiattaforma | null {
     const d = this.trova(desk);
     const ambiente = d ? this.ambiente(d, ambito) : null;
@@ -1038,6 +1091,11 @@ export function servitorePiattaforma(
       const q = url.searchParams;
       const v = p.storico(q.get("desk") ?? "", q.get("ambito") ?? "", q.get("titolo") ?? "", q.get("prima") ?? "", Number(q.get("giorni") ?? 3));
       return v ? json(v) : json({ errore: "desk, ambito, titolo o giorno non validi" }, 400);
+    }
+    if (url.pathname === "/api/operazioni") {
+      const q = url.searchParams;
+      const v = p.operazioni(q.get("desk") ?? "", q.get("ambito") ?? "", Number(q.get("giorni") ?? 5));
+      return v ? json(v) : json({ errore: "desk, ambito o numero di giorni non validi" }, 400);
     }
     if (url.pathname === "/api/quotazioni") {
       const q = url.searchParams;

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync 
 import { join } from "node:path";
 import { partitoAlle } from "../src/lucchetto.ts";
 import { ambienteDi, dirBarreOggi, dirEventi, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileStato } from "../src/percorsi.ts";
-import { borseDelMondo, contiEssenziali, curvaGiorno, daTelefono, indirizziDiCasa, riduciCurva, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
+import { borseDelMondo, contiEssenziali, curvaGiorno, operazioniChiuse, daTelefono, indirizziDiCasa, riduciCurva, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
 import type { Evento } from "../src/registro.ts";
 import type { Barra } from "../src/tipi.ts";
 import { alle, cartellaNuova, GIORNO, REGOLE_PROVA } from "./aiuti.ts";
@@ -130,6 +130,18 @@ describe("I numeri della piattaforma vengono dal registro", () => {
     // una posizione portata da ieri: l'entrata viene dalla fotografia d'inizio giornata
     const daIeri = [ev("09:30", "sistema", "giornata", null, { saldo: 9500, posizioni: [pos("ALFA", "long", 5, "15:00")] }), GIORNATA[7]!];
     expect(contiEssenziali({ eventi: daIeri, ultimi: {} }).operazioni[0]).toMatchObject({ entrata: 100, dalle: alle(GIORNO, "15:00"), uscita: 102 });
+  });
+
+  test("le operazioni chiuse per lo storico: la regola è quella che ha aperto, anche per una posizione portata da ieri", () => {
+    const conRegola = (e: Evento, regola: string) => ({ ...e, dati: { ...e.dati, movimento: { ...(e.dati.movimento as object), regola } } }) as Evento;
+    const op = operazioniChiuse([GIORNATA[0]!, conRegola(GIORNATA[2]!, "sale-long"), conRegola(GIORNATA[7]!, "uscita della regola")]);
+    expect(op).toEqual([
+      { titolo: "ALFA", verso: "long", quantita: 5, entrata: 100, dalle: alle(GIORNO, "10:00") + 2_000, uscita: 102, alle: alle(GIORNO, "10:10") + 2_000, risultato: 10, motivo: "stop", regola: "sale-long" },
+    ]);
+    const daIeri = ev("09:30", "sistema", "giornata", null, { saldo: 9500, posizioni: [{ titolo: "ALFA", quantita: 5, prezzoCarico: 99, regola: "ieri-long", apertaAlle: alle(GIORNO, "09:00") }] });
+    expect(operazioniChiuse([daIeri, GIORNATA[7]!])[0]).toMatchObject({ entrata: 99, dalle: alle(GIORNO, "09:00"), regola: "ieri-long" });
+    // un'uscita senza entrata nel registro: la regola resta quella scritta sull'uscita, l'entrata non si inventa
+    expect(operazioniChiuse([GIORNATA[7]!])[0]).toMatchObject({ entrata: null, dalle: null, regola: "prova" });
   });
 
   test("la curva del telefono si riduce a pochi punti e tiene sempre l'ultimo", () => {
@@ -366,6 +378,21 @@ describe("La piattaforma segue i due desk", () => {
     expect(piattaforma.storico("broker", "automatica", "ALFA", GIORNO)).toBeNull();
   });
 
+  test("lo storico delle operazioni: gli ultimi giorni registrati, dal più recente, con le operazioni chiuse di ognuno", () => {
+    const { piattaforma } = casaConProva();
+    const o = piattaforma.operazioni("milano", "automatica", 5)!;
+    expect(o).toMatchObject({ desk: "milano", ambito: "automatica", fuso: "America/New_York", finito: true });
+    expect(o.giorni.map((g) => [g.giorno, g.operazioni.map((x) => [x.titolo, x.risultato, x.regola])])).toEqual([
+      [GIORNO, [["BETA", -4, "prova"], ["ALFA", 10, "prova"]]],
+      ["2026-03-02", []],
+    ]);
+    expect(piattaforma.operazioni("milano", "automatica", 1)).toMatchObject({ giorni: [{ giorno: GIORNO }], finito: false });
+    expect(piattaforma.operazioni("nasdaq", "automatica", 5)).toMatchObject({ giorni: [], finito: true });
+    expect(piattaforma.operazioni("broker", "automatica", 5)).toBeNull();
+    expect(piattaforma.operazioni("milano", "conto", 5)).toBeNull();
+    for (const quanti of [0, -1, 1.5, 251, Number.NaN]) expect(piattaforma.operazioni("milano", "automatica", quanti)).toBeNull();
+  });
+
   test("le cinque borse più grandi del mondo: aperta, pausa di metà giornata, festa e fine settimana", () => {
     const b = (iso: string) => Object.fromEntries(borseDelMondo(Date.parse(iso)).map((x) => [x.id, x]));
     // martedì 8 dicembre 2026, 10:31 a Milano
@@ -454,6 +481,11 @@ describe("La piattaforma si guarda; l'unico tasto chiede al desk di chiudere le 
     expect(chiedi(rispondi, `/api/storico?desk=milano&ambito=automatica&titolo=ALFA&prima=${GIORNO}&giorni=0`).status).toBe(400);
     expect(chiedi(rispondi, "/api/storico?desk=milano&ambito=automatica&titolo=ALFA&prima=ieri").status).toBe(400);
 
+    const op = (await chiedi(rispondi, "/api/operazioni?desk=milano&ambito=automatica&giorni=5").json()) as { giorni: { giorno: string; operazioni: unknown[] }[] };
+    expect(op.giorni.map((g) => [g.giorno, g.operazioni.length])).toEqual([[GIORNO, 2], ["2026-03-02", 0]]);
+    expect(chiedi(rispondi, "/api/operazioni?desk=milano&ambito=automatica&giorni=0").status).toBe(400);
+    expect(chiedi(rispondi, "/api/operazioni?desk=broker&ambito=automatica").status).toBe(400);
+    expect(chiedi(rispondi, "/api/operazioni?desk=milano&ambito=automatica", { method: "POST" }).status).toBe(405);
     expect(chiedi(rispondi, "/api/panoramica", { method: "POST" }).status).toBe(405);
     expect(chiedi(rispondi, "/api/giornata?desk=milano&ambito=automatica&giorno=2026-3-3").status).toBe(400);
     expect(chiedi(rispondi, "/api/giornata?desk=milano&ambito=automatica&giorno=2026-03-03&da=-1").status).toBe(400);
