@@ -193,8 +193,10 @@ describe("Perché la prova non l'ha presa", () => {
     ev(620, "tecnico", "segnale", "DDD.US", { idGiro: "g4" }),
     ev(620, "controllore", "rifiuto", "DDD.US", { idGiro: "g4", codice: "operazioni" }),
     ev(630, "tecnico", "prezzo_fermo", "EEE.US"),
+    ev(630, "tecnico", "prezzo_fermo", "GGG.US"),
+    ev(633, "tecnico", "prezzo_ripartito", "GGG.US"),
   ];
-  const g = giornoProva(eventi);
+  const g = giornoProva(eventi, +istante("2026-12-10", 570, NY.fuso));
   const quando = (ora: number) => +istante("2026-12-10", ora, NY.fuso);
 
   test("ogni occasione ha il suo perché, nell'ordine fissato", () => {
@@ -205,15 +207,24 @@ describe("Perché la prova non l'ha presa", () => {
     expect(percheMancata(caso({ titolo: "CCC.US", su: true, quandoSu: quando(640) }), "long", g)).toBe("gestore");
     expect(percheMancata(caso({ titolo: "DDD.US", su: true, quandoSu: quando(640) }), "long", g)).toBe("limiti");
     expect(percheMancata(caso({ titolo: "EEE.US", su: true, quandoSu: quando(640) }), "long", g)).toBe("fermo");
-    // il prezzo fermo dopo la soglia non c'entra
-    expect(percheMancata(caso({ titolo: "EEE.US", su: true, quandoSu: quando(625) }), "long", g)).toBe("nessuno");
+    // fermo poco dopo la soglia: il desk quel minuto non l'ha potuto vedere; molto dopo, non c'entra
+    expect(percheMancata(caso({ titolo: "EEE.US", su: true, quandoSu: quando(626) }), "long", g)).toBe("fermo");
+    expect(percheMancata(caso({ titolo: "EEE.US", su: true, quandoSu: quando(620) }), "long", g)).toBe("nessuno");
+    // fermo e poi ripartito prima della soglia: alla soglia il prezzo c'era
+    expect(percheMancata(caso({ titolo: "GGG.US", su: true, quandoSu: quando(631) }), "long", g)).toBe("fermo");
+    expect(percheMancata(caso({ titolo: "GGG.US", su: true, quandoSu: quando(640) }), "long", g)).toBe("nessuno");
     expect(percheMancata(caso({ titolo: "FFF.US", su: true, quandoSu: quando(640) }), "long", g)).toBe("nessuno");
   });
 
-  test("se la soglia arriva prima che la prova cominci a guardare, era spenta", () => {
-    const tardi = giornoProva([ev(700, "sistema", "apertura", null)]);
+  test("spenta se quel giorno non è partita o è partita tardi; nei primi minuti se è partita in tempo", () => {
+    const inizio = +istante("2026-12-10", 570, NY.fuso);
+    const tardi = giornoProva([ev(700, "sistema", "apertura", null)], inizio);
     expect(percheMancata(caso({ titolo: "FFF.US", su: true, quandoSu: quando(640) }), "long", tardi)).toBe("spenta");
-    expect(percheMancata(caso({ titolo: "FFF.US", su: true, quandoSu: quando(640) }), "long", giornoProva([]))).toBe("spenta");
+    expect(percheMancata(caso({ titolo: "FFF.US", su: true, quandoSu: quando(640) }), "long", giornoProva([], inizio))).toBe("spenta");
+    // accesa da sempre: guarda i prezzi dalle 9:31, quando arriva il primo minuto. La soglia toccata alle 9:30 è «nei primi minuti».
+    const inTempo = giornoProva([ev(571, "sistema", "apertura", null)], inizio);
+    expect(percheMancata(caso({ titolo: "FFF.US", su: true, quandoSu: quando(570) }), "long", inTempo)).toBe("primi");
+    expect(percheMancata(caso({ titolo: "FFF.US", su: true, quandoSu: quando(575) }), "long", inTempo)).toBe("nessuno");
   });
 
   test("le occasioni contano tutte e due le direzioni, solo nei giorni della prova e solo coi minuti", () => {
@@ -294,11 +305,13 @@ describe("Il testo", () => {
       occasioni: [{ caso: mancata, verso: "short", perche: "nessuno", quanto: 0.024 }],
       esito: toccate,
       note: ["i minuti di Milano vengono da Cboe Europe."],
+      apertura: MI.apertura,
     };
     const testo = testoOccasioni([parte], "2026-12-15");
     expect(testo).toContain("OCCASIONI MANCATE E INDIZI — fino al 15/12");
     expect(testo).toContain("Occasioni: 1 (0 long, 1 short). Prese dalla prova: 0.");
     expect(testo).toContain("1  la strategia non ha dato nessun segnale su quel titolo in quella direzione");
+    expect(testo).toContain("Quando è arrivata la soglia, tra le mancate: 0 nella prima mezz'ora, 1 dopo.");
     expect(testo).toContain("10/12 ENI.MI");
     expect(testo).toContain("−2,4% (soglia alle 11:00)");
     expect(testo).toContain("ieri −0,8% · salto −0,3% · mezz'ora −0,6% · Wall Street ieri sera +0,2% · notizie n.d. → nessun segnale");

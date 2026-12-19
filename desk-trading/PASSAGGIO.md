@@ -260,7 +260,8 @@ Milano, alcune sedi per gli USA), quindi certi titoli per qualche minuto non han
 
 - **La prova**: un'occasione è un titolo della lista che dall'apertura arriva a +1% (long) o −1% (short) prima della
   chiusura del desk. Per ognuna: presa o no, e perché (segnale rifiutato per posizioni piene o da un altro limite,
-  scartato dal gestore, rimasto a metà; prova non ancora accesa; prezzo fermo prima; nessun segnale). Le 10 mancate
+  scartato dal gestore, rimasto a metà; prova spenta o partita tardi; soglia nei primi minuti, prima dei primi prezzi;
+  prezzo fermo proprio in quel momento; nessun segnale), e quante sono arrivate nella prima mezz'ora. Le 10 mancate
   più grandi con accanto i loro indizi.
 - **Gli indizi** (ultimi 3 mesi): ieri ±2%, ieri chiuso vicino a massimo/minimo, salto all'apertura ±1%, prima mezz'ora
   ±0,5% (poi l'esito da lì in poi), mercato ±0,5% (Milano: Wall Street dopo la chiusura di Milano; Nasdaq: salto medio

@@ -167,8 +167,10 @@ nessuna proposta). Due parti per ogni desk:
 
 - **la prova**: nei giorni della prova automatica, ogni titolo della lista che dall'apertura è arrivato a +1% (long) o
   a −1% (short) prima della chiusura del desk è un'occasione. Per ognuna dice se la prova l'ha presa e, se no, perché:
-  il segnale c'era ma è stato rifiutato (posizioni piene o un altro limite) o scartato dal gestore, la prova non era
-  ancora accesa, il prezzo era fermo prima del movimento, oppure la strategia non ha dato nessun segnale. Le 10 più
+  il segnale c'era ma è stato rifiutato (posizioni piene o un altro limite) o scartato dal gestore; la prova quel giorno
+  era spenta o è partita tardi; la soglia è arrivata nei primi minuti, prima che la prova vedesse i primi prezzi del
+  giorno; il prezzo del titolo era fermo proprio in quel momento; oppure la strategia non ha dato nessun segnale. Dice
+  anche quante delle mancate hanno toccato la soglia nella prima mezz'ora. Le 10 più
   grandi tra le mancate hanno accanto i loro indizi;
 - **gli indizi**, sugli ultimi tre mesi: com'era andato il giorno prima (su o giù di almeno il 2%, chiuso vicino al
   massimo o al minimo), il salto all'apertura (almeno l'1%), la prima mezz'ora (almeno lo 0,5%: allora l'esito si guarda

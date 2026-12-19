@@ -10,9 +10,10 @@
 //   - occasione: un titolo della lista che dall'apertura arriva a +1% (long) o a −1% (short) prima dell'ora di
 //     chiusura del desk. Coi minuti si sa anche quale delle due soglie arriva prima; coi soli prezzi di fine giornata no;
 //   - presa: quel giorno la prova ha fatto un'operazione su quel titolo, nella stessa direzione;
-//   - perché è mancata, in quest'ordine: il segnale c'era (rifiutato dai limiti, scartato dal gestore, rimasto a metà),
-//     la prova non era ancora accesa quando la soglia è stata toccata, il prezzo era fermo prima di quel momento,
-//     la strategia non ha dato nessun segnale;
+//   - perché è mancata, in quest'ordine: il segnale c'era (rifiutato dai limiti, scartato dal gestore, rimasto a metà);
+//     la prova quel giorno non era accesa o è partita più di 10 minuti dopo l'apertura; la soglia è arrivata nei primi
+//     minuti, prima che la prova vedesse i primi prezzi del giorno; il prezzo del titolo era fermo proprio in quel
+//     momento (fermo alla soglia, o lo è diventato entro 5 minuti); la strategia non ha dato nessun segnale;
 //   - indizi: ieri su o giù di almeno il 2%; ieri chiuso nel quinto più alto o più basso della sua giornata; salto
 //     all'apertura di almeno l'1%; prima mezz'ora su o giù di almeno lo 0,5% (e allora l'esito si guarda da lì in poi);
 //     il mercato su o giù di almeno lo 0,5% (per Milano: Wall Street tra la chiusura di Milano e la sua; per il Nasdaq:
@@ -340,38 +341,46 @@ export function conMercato(casi: Caso[], borsa: Borsa, wallStreet: Map<string, n
 
 // ───────────────────────────── la prova: perché un'occasione è mancata
 
-export type Perche = "presa" | "posizioni" | "limiti" | "gestore" | "altro" | "spenta" | "fermo" | "nessuno";
+export type Perche = "presa" | "posizioni" | "limiti" | "gestore" | "altro" | "spenta" | "primi" | "fermo" | "nessuno";
 export const PERCHE: Record<Exclude<Perche, "presa">, string> = {
   nessuno: "la strategia non ha dato nessun segnale su quel titolo in quella direzione",
-  fermo: "prezzo fermo prima del movimento (e nessun segnale)",
+  fermo: "prezzo del titolo fermo proprio in quel momento (e nessun segnale)",
   posizioni: "il segnale c'era: rifiutato perché le posizioni erano già al massimo",
   limiti: "il segnale c'era: rifiutato da un altro limite di REGOLE.md",
   gestore: "il segnale c'era: scartato dal gestore",
   altro: "il segnale c'era: non è diventato un'operazione (proposta rimasta a metà o gestore senza risposta)",
-  spenta: "la prova non era ancora accesa quando la soglia è stata toccata",
+  spenta: "la prova quel giorno non era accesa, o è partita tardi",
+  primi: "nei primi minuti: la soglia è arrivata prima che la prova vedesse i primi prezzi del giorno",
 };
 /** Lo stesso, corto: va accanto a ogni occasione dell'elenco. */
 const PERCHE_CORTO: Record<Exclude<Perche, "presa">, string> = {
   nessuno: "nessun segnale",
-  fermo: "prezzo fermo, nessun segnale",
+  fermo: "prezzo fermo in quel momento",
   posizioni: "segnale rifiutato: posizioni piene",
   limiti: "segnale rifiutato da un limite",
   gestore: "segnale scartato dal gestore",
   altro: "segnale rimasto a metà",
-  spenta: "prova non ancora accesa",
+  spenta: "prova spenta o partita tardi",
+  primi: "primi minuti, prima dei primi prezzi",
 };
 const ORDINE: Perche[] = ["presa", "posizioni", "limiti", "gestore", "altro"];
+/** Partita entro tanto dall'apertura, la prova conta come accesa in tempo. */
+const IN_TEMPO = 10 * MINUTO;
+/** Un prezzo che diventa fermo entro tanto dalla soglia conta come fermo in quel momento: il desk vede un minuto solo dopo. */
+const FERMO_FINESTRA = 5 * MINUTO;
 
 export interface GiornoProva {
   /** quando la prova ha cominciato a guardare i prezzi; null se quel giorno non l'ha fatto */
   apertura: number | null;
+  /** quando cominciava la seduta (l'apertura di REGOLE.md): serve a dire se la prova è partita in tempo */
+  inizio: number | null;
   /** per «titolo|verso»: com'è finito ogni segnale d'ingresso */
   segnali: Map<string, Perche[]>;
-  /** per titolo: quando è arrivato un avviso «prezzo fermo» */
-  fermi: Map<string, number[]>;
+  /** per titolo: quando i prezzi si sono fermati (fermo: true) e quando sono ripartiti (false), in ordine */
+  fermi: Map<string, { t: number; fermo: boolean }[]>;
 }
 
-export function giornoProva(eventi: Evento[]): GiornoProva {
+export function giornoProva(eventi: Evento[], inizio: number | null = null): GiornoProva {
   const perGiro = new Map<string, Evento[]>();
   for (const e of eventi) {
     const id = e.dati?.idGiro;
@@ -380,11 +389,13 @@ export function giornoProva(eventi: Evento[]): GiornoProva {
     perGiro.get(id)!.push(e);
   }
   const segnali = new Map<string, Perche[]>();
-  const fermi = new Map<string, number[]>();
+  const fermi = new Map<string, { t: number; fermo: boolean }[]>();
   let apertura: number | null = null;
   for (const e of eventi) {
     if (e.ruolo === "sistema" && e.tipo === "apertura" && apertura === null) apertura = Date.parse(e.ts);
-    if (e.tipo === "prezzo_fermo" && e.titolo) fermi.set(e.titolo, [...(fermi.get(e.titolo) ?? []), Date.parse(e.ts)]);
+    if ((e.tipo === "prezzo_fermo" || e.tipo === "prezzo_ripartito") && e.titolo) {
+      fermi.set(e.titolo, [...(fermi.get(e.titolo) ?? []), { t: Date.parse(e.ts), fermo: e.tipo === "prezzo_fermo" }]);
+    }
     if (e.tipo !== "segnale" || !e.titolo) continue;
     const passi = perGiro.get(String(e.dati?.idGiro)) ?? [];
     const rifiuto = passi.find((p) => p.tipo === "rifiuto");
@@ -400,16 +411,30 @@ export function giornoProva(eventi: Evento[]): GiornoProva {
     const chiave = `${e.titolo}|${e.dati?.verso === "short" ? "short" : "long"}`;
     segnali.set(chiave, [...(segnali.get(chiave) ?? []), esito]);
   }
-  return { apertura, segnali, fermi };
+  for (const passi of fermi.values()) passi.sort((x, y) => x.t - y.t);
+  return { apertura, inizio, segnali, fermi };
 }
 
 export function percheMancata(c: Caso, verso: Verso, g: GiornoProva): Perche {
   const esiti = g.segnali.get(`${c.titolo}|${verso}`) ?? [];
   for (const p of ORDINE) if (esiti.includes(p)) return p;
   const quando = verso === "long" ? c.quandoSu : c.quandoGiu;
-  if (g.apertura === null || (quando !== null && g.apertura > quando)) return "spenta";
-  if (quando !== null && (g.fermi.get(c.titolo) ?? []).some((t) => t <= quando)) return "fermo";
+  if (g.apertura === null) return "spenta";
+  if (quando !== null && quando < g.apertura) return g.inizio !== null && g.apertura - g.inizio > IN_TEMPO ? "spenta" : "primi";
+  if (quando !== null && fermoIntorno(g.fermi.get(c.titolo) ?? [], quando)) return "fermo";
   return "nessuno";
+}
+
+/** Il prezzo era fermo alla soglia, o lo è diventato subito dopo (prima che il desk potesse vedere quel minuto). */
+function fermoIntorno(passi: { t: number; fermo: boolean }[], quando: number): boolean {
+  let fermo = false;
+  for (const p of passi) {
+    if (p.t <= quando) fermo = p.fermo;
+    else if (p.t <= quando + FERMO_FINESTRA) {
+      if (p.fermo) return true;
+    } else break;
+  }
+  return fermo;
 }
 
 export interface Occasione {
@@ -534,6 +559,8 @@ export interface ParteDesk {
   esito: Esito;
   /** note sui dati, già in parole */
   note: string[];
+  /** l'apertura della seduta, in minuti nel fuso della borsa: serve a dire quante soglie arrivano nella prima mezz'ora */
+  apertura?: number;
 }
 
 function rigaInParole(r: Riga): string {
@@ -562,6 +589,13 @@ function testoDesk(p: ParteDesk): string[] {
         .filter(([, n]) => n > 0)
         .sort((x, y) => y[1] - x[1]);
       for (const [k, n] of conti) righe.push(`  ${String(n).padStart(5)}  ${PERCHE[k as keyof typeof PERCHE]}`);
+      if (p.apertura !== undefined) {
+        const presto = mancate.filter((o) => {
+          const quando = o.verso === "long" ? o.caso.quandoSu : o.caso.quandoGiu;
+          return quando !== null && quando < +istante(o.caso.giorno, p.apertura! + MEZZORA_MIN, p.fuso);
+        }).length;
+        righe.push(`Quando è arrivata la soglia, tra le mancate: ${migliaia(presto)} nella prima mezz'ora, ${migliaia(mancate.length - presto)} dopo.`);
+      }
       righe.push("Le 10 più grandi tra le mancate (ora della borsa):");
       const mercato = p.borsa === "MILANO" ? "Wall Street ieri sera" : "mercato";
       for (const o of [...mancate].sort((x, y) => y.quanto - x.quanto).slice(0, 10)) {
@@ -711,8 +745,15 @@ if (import.meta.main) {
           falliti++;
         }
       });
-      if (falliti) note.push(`per ${falliti} titoli la fonte non ha dato i prezzi di fine giornata: lì valgono solo i giorni coi minuti.`);
-      note.push("i minuti di Milano vengono da Cboe Europe (solo una parte degli scambi): le soglie della prova si misurano su quelli; lo storico al minuto di Milano la fonte non ce l'ha, quindi fuori dalla prova si usano i prezzi ufficiali di fine giornata.");
+      note.push("i minuti di Milano vengono da Cboe Europe (solo una parte degli scambi): le soglie si misurano su quelli.");
+      if (falliti === regole.titoli.length) {
+        note.push(
+          "la fonte non ha lo storico di Milano, né al minuto né di fine giornata (per i titoli .MI risponde «non trovato»): gli indizi di Milano si contano solo sulle giornate coi minuti salvati dalla prova, cioè pochi giorni.",
+        );
+      } else {
+        if (falliti) note.push(`per ${falliti} titoli la fonte non ha dato i prezzi di fine giornata: lì valgono solo i giorni coi minuti.`);
+        note.push("lo storico al minuto di Milano la fonte non ce l'ha: fuori dalla prova si usano i prezzi ufficiali di fine giornata.");
+      }
     } else {
       scrivi(`${d.nome}: chiedo alla fonte le notizie (la prima volta ci vuole qualche minuto)…`);
       let falliti = 0;
@@ -746,7 +787,7 @@ if (import.meta.main) {
     for (const g of giorniRegistrati(cartellaEventi)) {
       if (g < dati.da || g > dati.a || !conMinuti.has(g)) continue;
       const eventi = leggiEventi(cartellaEventi, g);
-      if (eventi.length) giorniProva.set(g, giornoProva(eventi));
+      if (eventi.length) giorniProva.set(g, giornoProva(eventi, +istante(g, dati.orari.apertura, dati.orari.fuso)));
     }
     parti.push({
       nome: d.nome,
@@ -755,7 +796,9 @@ if (import.meta.main) {
       casi,
       giorniProva: [...giorniProva.keys()].sort(),
       occasioni: occasioniDellaProva(casi, giorniProva),
-      esito: dati.orari.borsa === "MILANO" ? toccate : primaSoglia,
+      // Coi soli minuti si sa quale soglia arriva prima; se ci sono giornate coi soli prezzi di fine giornata, no.
+      esito: casi.every((c) => c.conMinuti) ? primaSoglia : toccate,
+      apertura: dati.orari.apertura,
       note,
     });
   }
