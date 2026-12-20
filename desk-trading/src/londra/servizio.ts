@@ -10,8 +10,8 @@
 //   bun run desk-londra resoconto   le giornate del conto virtuale
 //   bun run desk-londra gira        il giro continuo (lo lancia il servizio; un solo processo alla volta)
 //
-// Nessun broker, nessun conto vero, nessun ordine vero: un conto virtuale di 10.000 GBP. Nessun bot Telegram: il sito
-// e la piattaforma del PC leggono i file di ~/.desk-trading-londra. Il servizio parte in osservazione e passa alla
+// Nessun broker, nessun conto vero, nessun ordine vero: un conto virtuale di 10.000 GBP. Nessun bot Telegram suo: il
+// sito, la piattaforma del PC e il comando /londra del bot del sito leggono i file di ~/.desk-trading-londra. Il servizio parte in osservazione e passa alla
 // simulazione da solo, ogni giorno, solo se mercato, modello, licenza, quota, orologio, composizione e feed sono
 // verificati prima delle 09:01.
 import { closeSync, existsSync, mkdirSync, openSync, rmSync, writeFileSync, writeSync } from "node:fs";
@@ -226,7 +226,7 @@ export class ServizioLondra {
     this.stato.fase = "segnali";
     this.stato.testo =
       g.modalita === "simulazione"
-        ? `Simulazione attiva: ${g.titoli.length} titoli seguiti, ${g.posizioni.length} posizioni aperte, ${g.operazioni.length} chiuse; oggi ${r.totale >= 0 ? "+" : ""}${r.totale.toFixed(2)} GBP.`
+        ? `Simulazione attiva: ${g.titoli.length} titoli seguiti, ${g.posizioni.length} posizioni aperte, ${g.operazioni.length} chiuse; oggi ${r.totale >= 0 ? "+" : ""}${r.totale.toFixed(2).replace(".", ",")} GBP.`
         : `In osservazione: i segnali si guardano ma non si opera (${g.motivi.join("; ")}).`;
     this.stato.simulazione = g.modalita === "simulazione" ? { attiva: true, perche: "verifiche superate prima delle 09:01" } : { attiva: false, perche: g.motivi.join("; ") || "in osservazione" };
   }

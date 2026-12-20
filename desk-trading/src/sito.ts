@@ -53,7 +53,7 @@ import { ErroreTelegram, type FileDaMandare, mandaFile, Telegram, TOKEN_RIFIUTAT
 import { type Movimento, type Posizione, valoreA } from "./tipi.ts";
 import { prendiLucchetto } from "./vivo.ts";
 import { casaLondra } from "./londra/archivio.ts";
-import { conStoricoLondra, type GiornataLondraSito, type LondraSito, londraSito } from "./londra/sito.ts";
+import { conStoricoLondra, type GiornataLondraSito, type LondraSito, londraSito, testoLondraTelegram } from "./londra/sito.ts";
 
 const MINUTO = 60_000;
 /** Ogni link vale cinque ore, non di più: quello di /codice e quello di /email. */
@@ -851,6 +851,8 @@ export type Comando =
   | { tipo: "email" }
   | { tipo: "basta" }
   | { tipo: "stato" }
+  /** Londra, simulazione sperimentale: lo stato di adesso, senza prezzi */
+  | { tipo: "londra" }
   | { tipo: "aiuto"; capito: boolean }
   /** dal tasto «Chiudi» del sito: un titolo solo, o tutte le posizioni (titolo null) */
   | { tipo: "chiudi"; desk: string; titolo: string | null }
@@ -900,7 +902,7 @@ export function daSito(carico: string): Comando | null {
   return null;
 }
 
-/** /codice, /email, /basta, /stato, /excel, e i tasti del sito. Il resto riceve l'aiuto. */
+/** /codice, /email, /basta, /stato, /excel, /londra, e i tasti del sito. Il resto riceve l'aiuto. */
 export function leggiComando(testo: string): Comando {
   const avvio = /^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{1,64})$/.exec(testo.trim());
   const dalSito = avvio ? daSito(avvio[1]!) : null;
@@ -911,6 +913,7 @@ export function leggiComando(testo: string): Comando {
   if (/^\/?(?:email|e-mail|mail|posta)$/.test(t)) return { tipo: "email" };
   if (/^\/?(basta|chiudi|chiudili|stop)$/.test(t)) return { tipo: "basta" };
   if (/^\/?stato$/.test(t)) return { tipo: "stato" };
+  if (/^\/?(londra|london|lse)$/.test(t)) return { tipo: "londra" };
   if (/^\/?(excel|foglio)$/.test(t)) return { tipo: "excel", desk: null };
   return { tipo: "aiuto", capito: /^\/?(start|aiuto|help)$/.test(t) || avvio !== null };
 }
@@ -933,6 +936,7 @@ const AIUTO = [
   "/basta — chiude subito tutti i link aperti",
   "/stato — quali link sono aperti",
   "/excel — il foglio Excel con tutte le operazioni delle prove",
+  "/londra — Londra, simulazione sperimentale: com'è andata oggi (senza prezzi)",
   "",
   "Da solo ti scrivo il report di fine giornata di ogni desk (com'è andata e come sarebbero andate le altre voci del menu), e ti avviso se una prova si ferma a borsa aperta.",
   "",
@@ -946,6 +950,7 @@ export const COMANDI_DEL_MENU = [
   { command: "basta", description: "Chiude subito tutti i link aperti" },
   { command: "stato", description: "Quali link sono aperti" },
   { command: "excel", description: "Il foglio Excel delle operazioni delle prove" },
+  { command: "londra", description: "Londra, simulazione sperimentale: com'è andata oggi" },
 ];
 
 /** Quello che i tasti del sito fanno fare: chiudere posizioni e cambiare le regole, sempre passando dal desk. */
@@ -1233,6 +1238,16 @@ export class Sito {
     }
     if (c.tipo === "aiuto") {
       await this.o.telegram.manda(c.capito ? AIUTO : `Non ho capito. ${AIUTO}`);
+      return;
+    }
+    if (c.tipo === "londra") {
+      let testo: string;
+      try {
+        testo = testoLondraTelegram(this.o.riassunto().londra);
+      } catch (e) {
+        testo = `⚠️ Londra non si legge, per ora: ${e instanceof Error ? e.message : "errore imprevisto"}. Milano e Nasdaq non c'entrano.`;
+      }
+      await this.o.telegram.manda(testo);
       return;
     }
     if (c.tipo === "stato") {

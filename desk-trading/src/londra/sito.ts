@@ -219,7 +219,7 @@ function quadroDi(st: StatoServizio | null, acceso: boolean, oggi: GiornataLondr
   if (!st) return { tipo: "mai", titolo: "Servizio mai acceso", testo: "Londra non ha ancora scritto il suo stato: sul PC si accende con «bun run desk-londra accendi»." };
   if (!acceso) {
     const da = Math.round((adesso - st.battito) / 60_000);
-    return { tipo: "fermo", titolo: "Servizio fermo", testo: `Nessun segno di vita da ${da} minut${da === 1 ? "o" : "i"}: la simulazione non opera.` };
+    return { tipo: "fermo", titolo: "Servizio fermo", testo: `Nessun segno di vita da ${da < 120 ? `${da} minut${da === 1 ? "o" : "i"}` : da < 48 * 60 ? `${Math.floor(da / 60)} ore` : `${Math.floor(da / 1440)} giorni`}: la simulazione non opera.` };
   }
   if (st.fase === "errore") return { tipo: "errore", titolo: "Errore del servizio", testo: st.testo };
   if (st.fase === "mercato chiuso") return { tipo: "chiuso", titolo: "Mercato chiuso · verifica in attesa", testo: st.testo };
@@ -327,4 +327,40 @@ export function storicoLondra(casa: string, quante = GIORNATE_LONDRA): { firma: 
 export function conStoricoLondra<S extends object>(desk: { firma: string; leggi: () => S }, casa: string): { firma: string; leggi: () => S & { londra: GiornataLondraSito[] } } {
   const l = storicoLondra(casa);
   return { firma: `${desk.firma}|londra:${l.firma}`, leggi: () => ({ ...desk.leggi(), londra: l.leggi() }) };
+}
+
+// ───────────────────────────── /londra nel bot del sito
+
+const gbp = (x: number) => `${x < 0 ? "−" : x > 0 ? "+" : ""}${Math.abs(x).toFixed(2).replace(".", ",")} GBP`;
+const pc = (x: number) => `${x < 0 ? "−" : x > 0 ? "+" : ""}${Math.abs(x).toFixed(3).replace(".", ",")}%`;
+const verso = (v: 1 | -1) => (v === 1 ? "LONG" : "SHORT");
+const USCITE: Record<OperazioneLondraSito["motivo"], string> = { target: "obiettivo", stop: "stop", tempo: "16:15", stima: "chiusura stimata" };
+
+/**
+ * La risposta a /londra del bot del sito (il bot che c'è già: nessun bot nuovo in ascolto). Gli stessi dati derivati
+ * della pagina: stato, verifiche, risultati in GBP virtuali e percentuali, ore di Londra. Nessun prezzo.
+ */
+export function testoLondraTelegram(l: LondraSito | null | undefined): string {
+  if (!l) return "Londra non è collegata a questo sito: sul PC non trovo la sua cartella.";
+  const ora = (t: number | null) => (t === null ? "–" : new Date(t).toLocaleTimeString("it-IT", { timeZone: FUSO_LONDRA, hour: "2-digit", minute: "2-digit" }));
+  const r: string[] = [l.etichetta, "", l.quadro.testo.startsWith(l.quadro.titolo) ? l.quadro.testo : `${l.quadro.titolo}. ${l.quadro.testo}`.replace(/\.\.$/, ".")];
+  r.push(
+    `Servizio: ${l.servizio.acceso ? `acceso (ultimo segno alle ${ora(l.servizio.battito)} di Londra)` : l.servizio.battito ? `fermo dal${giornoLocale(l.servizio.battito, FUSO_LONDRA) === l.oggiLondra ? "le" : ` ${giornoLocale(l.servizio.battito, FUSO_LONDRA).slice(8, 10)}/${giornoLocale(l.servizio.battito, FUSO_LONDRA).slice(5, 7)} alle`} ${ora(l.servizio.battito)} di Londra` : "mai acceso"} · simulazione: ${l.simulazione.attiva ? "può operare" : `no (${l.simulazione.perche})`}.`,
+  );
+  const f = l.feed;
+  if (f.modo || f.ultimaOsservazione) r.push(`Feed: ${f.modo === "vivo" ? "dal vivo" : f.modo === "intraday" ? "intraday" : "non ancora scelto"}${f.ultimaOsservazione ? `, ultima osservazione ${ora(f.ultimaOsservazione)}` : ""}${f.vecchio ? " ⚠️ dati vecchi di 3 minuti o più: niente ingressi" : ""}${f.errore ? ` · ${f.errore}` : ""}.`);
+  const no = l.verifiche.filter((v) => v.ok === false);
+  if (no.length) r.push(`Verifiche non passate: ${no.map((v) => `${v.etichetta} (${v.perche})`).join("; ")}.`);
+  const g = l.oggi;
+  if (g) {
+    const quando = g.giorno === l.oggiLondra ? "Oggi" : `Ultima giornata (${g.giorno})`;
+    r.push("", `${quando}: ${gbp(g.risultato.totale)} (${pc(g.rendimento)}) · ${g.posizioni.length} aperte, ${g.operazioni.length} chiuse${g.risultato.costi ? ` · costi ${g.risultato.costi.toFixed(2).replace(".", ",")} GBP` : ""}.`);
+    for (const p of g.posizioni) r.push(`• ${verso(p.verso)} ${p.codice} dalle ${ora(p.dalle)}: ${gbp(p.risultato)} adesso (${pc(p.percento)}), stop ${pc(p.stop)}, obiettivo ${pc(p.obiettivo)}`);
+    for (const o of [...g.operazioni].reverse()) r.push(`• ${verso(o.verso)} ${o.codice} ${ora(o.dalle)}→${ora(o.alle)}, uscita ${USCITE[o.motivo]}${o.stimata ? " (stimata)" : ""}: ${gbp(o.netto)} netto`);
+    for (const s of g.saltati) r.push(`• ${s.codice} saltato alle ${ora(s.alle)}: ${s.perche}`);
+  }
+  const c = l.conto;
+  r.push("", c ? `Conto virtuale: ${c.capitale.toFixed(2).replace(".", ",")} GBP · cumulato ${pc(c.cumulato)} · calo massimo ${Math.abs(c.drawdown).toFixed(3).replace(".", ",")}% · ${c.operazioni} operazioni in ${c.giornate} giornate.` : "Conto virtuale: non ancora creato (lo crea il servizio, una volta sola, con 10.000 GBP).");
+  r.push("Sterline virtuali, mai sommate a euro o dollari. Nessun ordine vero, nessun conto.");
+  return r.join("\n");
 }

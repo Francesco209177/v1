@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **632 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **634 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -209,13 +209,13 @@ titoli per qualche minuto non hanno prezzi nuovi.
 
 | App | Dove | Cosa fa |
 |---|---|---|
-| **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 5 ore), `/email`, `/basta`, `/stato`, `/excel` |
+| **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 5 ore), `/email`, `/basta`, `/stato`, `/excel`, `/londra` (Londra senza prezzi) |
 | **Piattaforma** | sul PC: `http://127.0.0.1:4180` | dal 20/12 **la stessa pagina del sito** (Oggi, Giornate, Strategia, Azioni), coi dati del PC; quella di prima, con le sei schermate qui sotto, resta a `/piattaforma` |
 | **Programma Ubuntu** `desk-piattaforma` **1.4.0** | `pacchetti/desk-piattaforma_1.4.0_all.deb` (la 1.3.0 resta accanto) | nel menu: «Desk · piattaforma», «Desk · anche sul telefono», «Chiudi la piattaforma» |
 | **App Android 08/18/28** **1.2** | `pacchetti/desk.apk` | finestra sulla piattaforma del PC, solo sulla Wi-Fi di casa |
 | **Sito dei risultati** | GitHub Pages di un repository dell'utente | dati **cifrati**; si apre col link del bot del sito; funziona anche fuori casa |
 | **Report serali ed Excel** | Telegram, email, sito | solo percentuali e risultati |
-| **Servizio di Londra** `desk-londra` | sul PC, servizio utente systemd | la simulazione sperimentale di Londra; si guarda con `bun run desk-londra stato`; **nessun bot Telegram suo** |
+| **Servizio di Londra** `desk-londra` | sul PC, servizio utente systemd | la simulazione sperimentale di Londra; si guarda con `bun run desk-londra stato` o con `/londra` al bot del sito; **nessun bot Telegram suo** |
 
 **Il programma Ubuntu.** Da terminale si usa così:
 
@@ -366,7 +366,9 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
     datato, chiave e licenza della fonte, quota lasciata ai desk, orologio, composizione FTSE 100 della seduta, feed e
     latenza; se una non passa, Londra resta **in osservazione**. Sito e piattaforma del PC mostrano Londra senza prezzi.
     Programma Ubuntu **1.4.0** (testi e riaccensione dopo un aggiornamento anche per `src/londra/`). Nessun bot Telegram
-    nuovo: per Telegram l'idea è un comando `/londra` nel bot che c'è già, da fare insieme all'utente.
+    nuovo: il bot del sito che c'è già ha il comando `/londra` (stato, posizioni, operazioni e conto in GBP e
+    percentuali, senza prezzi; `testoLondraTelegram` in `src/londra/sito.ts`). Il menu dei comandi si aggiorna da solo
+    quando il sito riparte.
     Milano e Nasdaq non sono stati toccati: regole, strategie, portafogli, servizi e avvio automatico uguali.
 
 Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori grafici o con Londra.
@@ -379,7 +381,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 632 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 634 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -419,7 +421,8 @@ cd ~/v1/desk-trading && bun run desk-londra spegni    # spegne SOLO Londra e tog
 cd ~/v1/desk-trading && bun run desk-londra accendi   # la riaccende (parte da sola a ogni avvio)
 ```
 
-Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito per aprire il sito.
+Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito per aprire il sito; `/londra` al bot
+del sito per Londra.
 
 ## 12. Cose aperte
 
@@ -441,7 +444,8 @@ Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito
      corte (niente ingressi), il 25 e il 28 la borsa è chiusa;
    - il feed dal vivo di EODHD per la Borsa di Londra non è mai stato provato a borsa aperta: lo dice la verifica
      «Feed e latenza» del mattino;
-   - **bot Telegram**: comando `/londra` nel bot che c'è già (niente secondo bot in ascolto), da fare con l'utente;
+   - **bot Telegram**: `/londra` nel bot del sito è pronto (niente secondo bot in ascolto); da provare con l'utente
+     dopo `bun run sito riavvia`. Eventuali avvisi automatici di Londra su Telegram non ci sono: da decidere con lui;
    - il modello si congela una volta con `bun run desk-londra modello` dai dati di ricerca del PC.
 
 ---

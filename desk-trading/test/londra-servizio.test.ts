@@ -25,7 +25,7 @@ import {
   scadenze,
 } from "../src/londra/giornata.ts";
 import { type DipLondra, accendiLondra, ETICHETTA, prendiLucchetto, lasciaLucchetto, riavviaLondra, ServizioLondra, spegniLondra, testoUnitaLondra, UNITA_LONDRA } from "../src/londra/servizio.ts";
-import { conStoricoLondra, londraSito } from "../src/londra/sito.ts";
+import { conStoricoLondra, londraSito, testoLondraTelegram } from "../src/londra/sito.ts";
 import type { Sistema } from "../src/servizio.ts";
 import { partitoAlle } from "../src/lucchetto.ts";
 
@@ -589,6 +589,34 @@ describe("Londra · sul sito solo dati derivati", () => {
     expect(allaFine.etichetta).toBe(ETICHETTA);
     expect(storico.londra.length).toBe(1);
     expect(storico.londra[0]!.giorno).toBe(G);
+  });
+
+  test("/londra sul bot del sito: stato, posizioni e conto in GBP e percentuali, nessun prezzo", async () => {
+    expect(testoLondraTelegram(null)).toContain("non è collegata");
+    expect(testoLondraTelegram(londraSito(casa))).toContain("mai acceso");
+    const f = finto(G);
+    await giornata(f, [9, 40]);
+    const aMeta = testoLondraTelegram(londraSito(casa, f.ora()));
+    expect(aMeta).toContain(ETICHETTA);
+    expect(aMeta).toContain("Servizio: acceso");
+    expect(aMeta).toContain("SHORT T00 dalle 09:");
+    expect(aMeta).toContain("LONG T01 dalle 09:");
+    expect(aMeta).toContain("stop −1,500%, obiettivo +7,000%");
+    const s = await giornata(f);
+    const allaFine = testoLondraTelegram(londraSito(casa, f0(s)));
+    expect(allaFine).toContain("uscita stop");
+    expect(allaFine).toContain("uscita 16:15");
+    expect(allaFine).toContain("Conto virtuale:");
+    expect(allaFine).toContain("Nessun ordine vero");
+    // nessun prezzo delle serie finte (1000…1099, 1015, 1020, 985…) né quantità (190, 189)
+    for (const testo of [aMeta, allaFine]) {
+      const numeri = testo.replace(/\d{2}:\d{2}/g, "").replace(/\d{4}-\d{2}-\d{2}/g, "").replace(/T\d{2}/g, "").replace(/10\.000/g, "").match(/\d+(?:[.,]\d+)?/g) ?? [];
+      for (const n of numeri) {
+        const x = Number(n.replace(",", "."));
+        expect(x >= 900 && x <= 1100 && Number.isInteger(x)).toBe(false);
+        expect([190, 189]).not.toContain(x);
+      }
+    }
   });
 
   test("servizio fermo e servizio mai acceso si distinguono; senza conto non se ne crea uno", async () => {

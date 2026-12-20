@@ -716,4 +716,6 @@ Ogni mattina, prima delle 09:01 di Londra, il servizio controlla mercato e calen
 della fonte, quota lasciata ai desk, orologio, composizione del FTSE 100 della seduta, feed e latenza: se una sola non
 passa resta **in osservazione** per tutta la giornata. Le regole, il conto e i casi (zero segnali, dati insufficienti,
 mercato chiuso, servizio fermo) sono in `src/londra/`; tutto quello che scrive sta in `~/.desk-trading-londra`, mai in
-git. Il sito e la piattaforma del PC mostrano Londra con la lettera **L**, senza prezzi, barre o quantità.
+git. Il sito e la piattaforma del PC mostrano Londra con la lettera **L**, senza prezzi, barre o quantità. Su
+Telegram si chiede al bot del sito con **/londra** (nessun bot nuovo): stato, posizioni, operazioni e conto, sempre
+senza prezzi.
