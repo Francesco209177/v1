@@ -280,8 +280,12 @@ di ogni giorno, la linea del patrimonio di tutta la prova, il report di fine gio
 e le regole delle prove, **cifrati**: le candele e i prezzi della fonte restano sul PC. Sul telefono i desk stanno uno
 sotto l'altro, sul PC affiancati. Nessun conto vero: solo i portafogli di prova.
 
-**Le schermate del sito** (binario di icone; tasti tra parentesi): **Oggi** (O), **Giornate** (G), **Strategia** (S) e
-**Azioni** (A), più M e N per un desk solo. Azioni è quella della piattaforma del PC senza il grafico a candele: in alto
+**Le schermate del sito** (binario di icone; tasti tra parentesi): **Oggi** (O), **Topologia** (T), **Giornate** (G),
+**Azioni** (A), **Strategia** (S) e **Mondo** (W), più M e N per un desk solo: le stesse della piattaforma del PC di prima.
+«Oggi» è come il Terminale (Milano e Nasdaq ai lati, in mezzo le ore, il mappamondo, le sedute e le borse; per ogni desk
+sei cifre, «Titoli in diretta» e «Ordini di oggi»), «Giornate» ha in fondo lo Storico delle operazioni, «Strategia» lo
+Strategy Lab; in basso scorre il nastro degli indici e dei titoli. Sul sito indici e titoli sono solo in percentuale: i
+loro valori sono prezzi della fonte e si vedono solo sul PC. Azioni è quella della piattaforma del PC senza il grafico a candele: in alto
 il risultato della strategia (la giornata, le ultime giornate, da quando ci sono queste regole); la giornata in un colpo
 d'occhio, una riga per entrata dall'ora d'entrata all'ora d'uscita (verde o rossa) e le mosse grandi non prese
 (oltre ±1,5%) quando passano la soglia; sotto, le entrate e le mosse non prese, che si aprono toccandole: una striscia
@@ -407,7 +411,8 @@ Di suo ascolta solo su questo computer (`127.0.0.1`). Per guardarla da un altro 
 
 ### La piattaforma: Milano e Nasdaq su una pagina
 
-**Dal 20 dicembre, sul computer la piattaforma mostra la stessa pagina del sito** (Oggi, Giornate, Strategia, Azioni):
+**Dal 20 dicembre, sul computer la piattaforma mostra la stessa pagina del sito** (Oggi, Topologia, Giornate, Azioni,
+Strategia, Mondo):
 `http://127.0.0.1:4180/` dà la pagina del sito (`src/sito-pc.ts`), che qui chiede i dati alla piattaforma stessa, in
 chiaro e senza link né codice; i dati non vanno su internet. Sul PC «Chiudi» lascia la richiesta al desk acceso (come il
 tasto di sempre, anche per una posizione sola), «Excel» scarica il foglio, «Cambia strategia» apre Telegram sul bot del

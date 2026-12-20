@@ -27,11 +27,13 @@ import { ambienteDi, dirEventi, dirProgetto, fileSimulato } from "./percorsi.ts"
 import type { EntrataAzione, MossaMancata } from "./azioni.ts";
 import {
   type AzioniPiattaforma,
+  type BorsaDelMondo,
   contiEssenziali,
   type EssenzialeDesk,
   type GiornataPiattaforma,
   type IndiciPiattaforma,
   type OperazioneEssenziale,
+  operazioniChiuse,
   type PanoramicaDesk,
   Piattaforma,
   type PosizioneEssenziale,
@@ -307,6 +309,9 @@ export interface GiornoSito {
 
 export type PosizioneSito = Omit<PosizioneEssenziale, "prezzo" | "t">;
 
+/** Un'operazione chiusa sul sito: quella del registro, e la regola che l'ha aperta ("" se non si sa). */
+export type OperazioneSito = OperazioneEssenziale & { regola?: string };
+
 export interface DeskSito extends Omit<EssenzialeDesk, "chiusura" | "posizioni" | "ultimoPrezzo"> {
   posizioni: PosizioneSito[];
   /** le regole di adesso, e il cambio chiesto dal sito che aspetta la sera */
@@ -401,6 +406,8 @@ export interface RiassuntoSito {
   pagina?: string;
   /** il nastro in fondo alla pagina */
   nastro?: NastroSito;
+  /** le borse del mondo e gli indici, per la schermata «Mondo» */
+  mondo?: MondoSito;
 }
 
 const cent = (x: number) => Math.round(x * 100) / 100;
@@ -425,10 +432,15 @@ export interface LabSito {
   /** dalla più vecchia alla più recente */
   giornate: GiornoLab[];
   studio: { quando: number; righe: string[] } | null;
+  /** la borsa del desk e i suoi orari: servono alla Topologia, al Mondo e alle sedute */
+  borsa?: string | null;
+  fuso?: string | null;
+  orari?: { apertura: string; chiusura: string } | null;
+  seduta?: { da: string; a: string } | null;
 }
 
 export type InfoLab = Pick<PanoramicaDesk, "id" | "giornate"> &
-  Partial<Pick<PanoramicaDesk, "regole" | "erroreRegole" | "titoli" | "capitale" | "posizioniMassime" | "ambiti" | "diretta" | "studio">>;
+  Partial<Pick<PanoramicaDesk, "regole" | "erroreRegole" | "titoli" | "capitale" | "posizioniMassime" | "ambiti" | "diretta" | "studio" | "borsa" | "fuso" | "orari" | "seduta">>;
 
 /** Lo Strategy Lab dalla panoramica della piattaforma; null se la panoramica non ha le regole. */
 export function labDi(info: InfoLab | undefined): LabSito | null {
@@ -453,6 +465,72 @@ export function labDi(info: InfoLab | undefined): LabSito | null {
       segnali: g.segnali,
     })),
     studio: info.studio ? { quando: info.studio.quando, righe: [...info.studio.righe] } : null,
+    borsa: info.borsa ?? null,
+    fuso: info.fuso ?? null,
+    orari: info.orari ?? null,
+    seduta: info.seduta ?? null,
+  };
+}
+
+/**
+ * Un indice nella schermata «Mondo»: come va da ieri, in percentuale, e la linea della giornata in percentuale (lo zero
+ * è la chiusura di ieri). Il valore, ieri e la linea in punti ci sono solo sul PC: sono prezzi della fonte.
+ */
+export interface IndiceSito {
+  codice: string;
+  nome: string;
+  zona: string;
+  paese: string;
+  mercato: string;
+  fuso: string;
+  aperta: boolean;
+  giornata: { da: number; a: number } | null;
+  t: number | null;
+  variazione: number | null;
+  /** il più alto e il più basso della giornata, in percentuale da ieri */
+  alto: number | null;
+  basso: number | null;
+  linea: [number, number][];
+  valore?: number | null;
+  ieri?: number | null;
+}
+
+/** Le cinque borse più grandi (quando sono aperte) e gli indici del mondo. */
+export interface MondoSito {
+  borse: BorsaDelMondo[];
+  indici: IndiceSito[];
+}
+
+const PUNTI_INDICE = 90;
+
+export function mondoDa(borse: BorsaDelMondo[], indici: Pick<IndiciPiattaforma, "indici"> | null, conValori = false): MondoSito {
+  const pctDa = (v: number | null, ieri: number | null) => (v === null || !ieri ? null : cent((v / ieri - 1) * 100));
+  return {
+    borse,
+    indici: (indici?.indici ?? []).map((v) => {
+      const base = v.ieri ?? v.apertura;
+      const punti = v.punti.length > PUNTI_INDICE ? v.punti.filter((_, i) => i % Math.ceil(v.punti.length / PUNTI_INDICE) === 0).concat([v.punti.at(-1)!]) : v.punti;
+      const i: IndiceSito = {
+        codice: v.codice,
+        nome: v.nome,
+        zona: v.zona,
+        paese: v.paese,
+        mercato: v.mercato,
+        fuso: v.fuso,
+        aperta: v.aperta,
+        giornata: v.giornata,
+        t: v.t,
+        variazione: pctDa(v.valore, v.ieri),
+        alto: pctDa(v.massimo, base),
+        basso: pctDa(v.minimo, base),
+        linea: base ? punti.map(([t, x]): [number, number] => [t, Math.round((x / base - 1) * 10000) / 100]) : [],
+      };
+      if (conValori) {
+        i.valore = v.valore;
+        i.ieri = v.ieri;
+      }
+      return i;
+    }),
   };
 }
 
@@ -551,7 +629,7 @@ export interface GiornataSito {
   /** le posizioni rimaste aperte a fine giornata, ai suoi ultimi prezzi */
   posizioni: PosizioneSito[];
   /** tutte le operazioni chiuse quel giorno, dalla più recente */
-  operazioni: OperazioneEssenziale[];
+  operazioni: OperazioneSito[];
   curva: [number, number][];
   /** il report di fine giornata e la strategia di quel giorno, se ci sono */
   report?: SintesiReport | null;
@@ -565,6 +643,11 @@ export interface StoricoSito {
 }
 
 /** I conti di un giorno passato, dal registro di quel giorno. */
+/** Le operazioni con la regola che le ha aperte (lo Storico del sito la mostra): le altre righe restano quelle del registro. */
+export function conRegola(operazioni: OperazioneEssenziale[], conLaRegola: { titolo: string; alle: number; regola: string }[]): OperazioneSito[] {
+  return operazioni.map((o) => ({ ...o, regola: conLaRegola.find((x) => x.titolo === o.titolo && x.alle === o.alle)?.regola ?? "" }));
+}
+
 export function giornataSito(g: GiornataPiattaforma): GiornataSito {
   const c = contiEssenziali(g);
   return {
@@ -574,7 +657,7 @@ export function giornataSito(g: GiornataPiattaforma): GiornataSito {
     vinte: c.vinte,
     patrimonio: c.patrimonio === null ? null : cent(c.patrimonio),
     posizioni: c.posizioni.map(({ prezzo: _p, t: _t, ...p }) => p),
-    operazioni: c.operazioni,
+    operazioni: conRegola(c.operazioni, operazioniChiuse(g.eventi)),
     curva: riduciCurva(g.curva, PUNTI_STORICO),
   };
 }
@@ -1531,25 +1614,25 @@ export function partiDelSito(piattaforma: Piattaforma, o: OpzioniPartiSito) {
       return { report: report.sintesi(desk, giorno), strategia: s ? etichettaStrategia(s) : null };
     },
   };
-  // Il nastro: se gli indici o le barre non si leggono, il resto della pagina va avanti lo stesso.
-  const nastro = (pan: ReturnType<Piattaforma["panoramica"]>, conValori: boolean): NastroSito => {
-    const prova = <T>(f: () => T): T | null => {
-      try {
-        return f();
-      } catch {
-        return null;
-      }
-    };
-    return nastroDa(
-      prova(() => piattaforma.indici()),
+  // Il nastro e il mondo: se gli indici o le barre non si leggono, il resto della pagina va avanti lo stesso.
+  const prova = <T>(f: () => T): T | null => {
+    try {
+      return f();
+    } catch {
+      return null;
+    }
+  };
+  const nastro = (pan: ReturnType<Piattaforma["panoramica"]>, indici: IndiciPiattaforma | null, conValori: boolean): NastroSito =>
+    nastroDa(
+      indici,
       pan.desk.map((d) => (d.diretta ? prova(() => piattaforma.quotazioni(d.id, d.diretta!.ambito, d.diretta!.giorno)) : null)),
       conValori,
     );
-  };
   /** Sul PC (conValori) il nastro ha anche i valori di indici e titoli: lì restano sul computer. */
   const riassunto = (conValori = false): RiassuntoSito => {
     const pan = piattaforma.panoramica();
     const r = riassuntoDa(piattaforma.essenziale(), pan);
+    const indici = prova(() => piattaforma.indici());
     return {
       ...r,
       desk: r.desk.map((d) => ({
@@ -1559,10 +1642,12 @@ export function partiDelSito(piattaforma: Piattaforma, o: OpzioniPartiSito) {
         report: d.giorno ? report.sintesi(d.id, d.giorno) : null,
         azioni: azioniDelDesk(piattaforma, d.id, d.ambito, d.giorno),
         lab: labDi(pan.desk.find((x) => x.id === d.id)),
+        operazioni: conRegola(d.operazioni, (d.ambito && prova(() => piattaforma.operazioni(d.id, d.ambito!, 1))?.giorni.find((g) => g.giorno === d.giorno)?.operazioni) || []),
       })),
       bot: o.bot() || null,
       menu: MENU,
-      nastro: nastro(pan, conValori),
+      nastro: nastro(pan, indici, conValori),
+      mondo: mondoDa(pan.mondo, indici, conValori),
     };
   };
   return { cambi, strategie, strategiaDi, report, delGiorno, riassunto };

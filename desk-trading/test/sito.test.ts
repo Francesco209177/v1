@@ -22,7 +22,9 @@ import {
   difettoTokenBot,
   difettoTokenGitHub,
   improntaGit,
+  conRegola,
   labDi,
+  mondoDa,
   nastroDa,
   indirizzoDi,
   ATTESA_PRESA_MS,
@@ -1299,5 +1301,27 @@ describe("Lo Strategy Lab e il nastro, come sulla piattaforma", () => {
     expect(pc.indici[0]).toEqual({ nome: "DAX", variazione: 1.15, valore: 25464.88 });
     expect(pc.desk[0]!.titoli[1]).toEqual({ nome: "ENI.MI", variazione: 3.45, valore: 15 });
     expect(nastroDa(null, [])).toEqual({ indici: [], desk: [] });
+  });
+  test("il mondo: le borse e gli indici in percentuale da ieri; i valori solo sul PC", () => {
+    const borse = [{ id: "euronext", nome: "Euronext", citta: "Milano", fuso: "Europe/Rome", feste: true, indice: "FTSEMIB.INDX", chiusaOggi: null, sedute: [{ da: 1, a: 2, giorno: "2026-12-18" }], ultima: null }] as never;
+    const punti: [number, number][] = Array.from({ length: 200 }, (_, i) => [i * 60000, 100 + i / 100]);
+    const indici = { indici: [{ codice: "FTSEMIB.INDX", nome: "FTSE MIB", zona: "Europa", paese: "Italia", mercato: "euronext", fuso: "Europe/Rome", aperta: true,
+      giornata: { da: 0, a: 1 }, t: 5, valore: 102, ieri: 100, apertura: 101, massimo: 103, minimo: 99.5, punti }] } as never;
+    const sito = mondoDa(borse, indici);
+    expect(sito.borse).toBe(borse);
+    const i = sito.indici[0]!;
+    expect([i.codice, i.variazione, i.alto, i.basso]).toEqual(["FTSEMIB.INDX", 2, 3, -0.5]);
+    expect(i.linea.length).toBeLessThanOrEqual(92);
+    expect(i.linea.at(-1)).toEqual([199 * 60000, 1.99]);
+    expect(JSON.stringify(sito)).not.toContain("valore");
+    expect(JSON.stringify(sito)).not.toContain("ieri");
+    const pc = mondoDa(borse, indici, true).indici[0]!;
+    expect([pc.valore, pc.ieri]).toEqual([102, 100]);
+    expect(mondoDa([], null)).toEqual({ borse: [], indici: [] });
+  });
+  test("le operazioni chiuse col nome della regola che le ha aperte", () => {
+    const op = (titolo: string, alle: number) => ({ titolo, verso: "long" as const, quantita: 1, entrata: 10, dalle: alle - 60000, uscita: 11, alle, risultato: 1, motivo: "obiettivo" });
+    const fuori = conRegola([op("ENI.MI", 2000), op("ENI.MI", 1000), op("A2A.MI", 2000)], [{ titolo: "ENI.MI", alle: 1000, regola: "slancio-30-long" }, { titolo: "A2A.MI", alle: 2000, regola: "slancio-30-short" }]);
+    expect(fuori.map((o) => o.regola)).toEqual(["", "slancio-30-long", "slancio-30-short"]);
   });
 });
