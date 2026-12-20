@@ -390,6 +390,9 @@ Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito
    prendere esplicitamente con lui.
 7. **Piattaforma di prima** (`/piattaforma`, sei schermate): l'utente deve decidere se toglierla o tenerne qualche
    schermata dentro la pagina del sito. Da decidere anche se l'app 08/18/28 debba mostrare la pagina del sito.
+8. **Strategia di Londra**: la cerca Codex, solo in backtest, con il prompt di
+   `ricerca/londra/PROMPT-CODEX-STRATEGIA.md`. Si parte quando sul PC c'è la tabella `bun run londra copertura`.
+   Nessun desk dal vivo per Londra: non è chiesto.
 
 ---
 

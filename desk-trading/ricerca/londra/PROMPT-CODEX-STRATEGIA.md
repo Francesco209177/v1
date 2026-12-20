@@ -1,0 +1,232 @@
+# Prompt per Codex: la strategia di Londra (solo backtest)
+
+> Per l'utente: incolla a Codex tutto quello che c'è sotto la riga. Se Codex vede il repository, basta anche scrivergli:
+> «Leggi `desk-trading/ricerca/londra/PROMPT-CODEX-STRATEGIA.md` sul branch `claude/new-session-iqz96h` e seguilo».
+> Prima va finita la tabella: `bun run londra scarica` (per riprovare i pezzi falliti) e `bun run londra copertura`.
+
+---
+
+## Chi sei e dove lavori
+
+Lavori sul desk di trading **simulato** dell'utente.
+
+- Repository GitHub `v1`, **pubblico**. Tutto sta nella cartella `desk-trading/`, sul branch
+  `claude/new-session-iqz96h`. Parti da `git pull`.
+- Strumenti: Bun e TypeScript, **zero dipendenze** (niente npm install). Test: `cd desk-trading && bun test`.
+- Prima di qualsiasi cosa leggi **tutto** `desk-trading/RIASSUNTO-PER-LE-AI.md`: ci sono le regole che valgono per tutte e
+  due le AI, e come parlare all'utente.
+- Poi leggi:
+  - in `ricerca/README.md`, le sezioni «Londra», «Alle dieci» e «Lo studio»;
+  - il codice di `ricerca/londra/`: `calendario.ts`, `composizione.ts`, `scarico.ts`, `audit.ts`;
+  - `ricerca/studio.ts` e `ricerca/candidate.ts`, cioè come si rifanno le mosse del desk e come si scrivono le regole;
+  - `src/espressioni.ts` (la lingua di `REGOLE.md`) e `src/slancio.ts` (scelta dei titoli più mossi).
+
+L'utente non è un tecnico. Scrive in italiano, spesso dal telefono. Rispondigli in italiano semplice, prima il risultato.
+Alla fine metti i comandi da incollare nel terminale, ognuno nel suo blocco.
+
+## Lo scopo
+
+Cercare, **solo in backtest**, se esiste una strategia **intraday** sui titoli del **FTSE 100** e del **FTSE 250** che
+regga fuori dal periodo in cui è stata scelta. Si usano le barre da 1 minuto già scaricate sul PC.
+
+Cosa vuole l'utente, scritto nel riassunto:
+
+- operazioni brevi, aperte e chiuse in giornata;
+- long e short;
+- uscire in guadagno;
+- regole precise.
+
+L'obiettivo che ha dichiarato è 100 € al giorno. Riporta quanto la regola ci arriva con il capitale di prova, ma **non
+scegliere i parametri per avvicinarti all'obiettivo**.
+
+Se nessuna regola regge, la risposta giusta è «nessuna», detta chiaramente, senza allargare la ricerca finché ne salta
+fuori una.
+
+Se ti manca una scelta che spetta all'utente, fagli prima poche domande dirette. Altrimenti usa i valori scritti qui.
+
+## Cosa non si fa
+
+- **Non toccare** i desk di Milano e del Nasdaq: regole, `REGOLE*.md`, servizi, posizioni, sito, piattaforma, app e dati
+  operativi (`dati/`, `~/.desk-trading*`).
+- Non creare `REGOLE.londra.md` e non accendere niente dal vivo.
+- Nessun codice che parli con un broker o con un conto. Tutto è simulato.
+- **Nessuna richiesta nuova a EODHD.** Si usa solo la cache del PC. Se un dato manca, si dice che manca.
+- Prezzi, ticker, ISIN e barre restano sul PC, in `~/.desk-ricerca-londra/`, e non vanno mai in git, in chat o nei test.
+  - A schermo solo etichette, conteggi e percentuali.
+  - I test usano dati finti con nomi inventati.
+  - Nei commenti del codice, solo esempi inventati.
+- Niente dati personali nel repository: email, nomi di bot, nome del PC o dell'utente del PC. Il segreto di EODHD non
+  serve e non si apre.
+- Non cambiare il codice dell'audit di copertura. Puoi solo aggiungere il nuovo comando al suo elenco.
+- «Correggi il codice, non i test.» Nessuna pull request se l'utente non la chiede.
+
+## I dati sul PC
+
+La cartella è `~/.desk-ricerca-londra/`, oppure quella della variabile `DESK_RICERCA_LONDRA`.
+
+**Le barre**
+
+- Stanno in `cache/<CODICE>/<dal>_<al>.json.gz` (`leggiPezzo` e `pezziInCache` in `scarico.ts`).
+- Sono le barre come le ha date EODHD, senza ritocchi: `t` in secondi UTC, poi `o h l c v`. Possono contenere `null` e
+  doppioni.
+- I pezzi falliti sono segnati a parte. Gennaio–maggio 2020 **non ha barre**: le risposte valide arrivano vuote.
+
+**Come pulire i minuti**
+
+- Usa `classifica` e `coerente` di `audit.ts`, con le stesse regole dell'audit.
+- Vale solo un minuto **valido**: una barra coerente, con volume positivo. I doppioni identici contano una volta.
+- Gli altri minuti non si usano. **Nessun buco si riempie.**
+
+**La composizione storica**
+
+- Sta in `composizione/`. Si legge con `leggiComposizione`; per sapere chi era nell'indice in un giorno si usano
+  `membriIl(c, indice, giorno)` e `seduteVerificate`.
+- Comprende chi è uscito, chi è stato delistato e chi ha cambiato ticker. L'identificativo stabile è l'ISIN.
+
+**Il calendario e gli orari** (`calendario.ts`, tutto in ora di Londra, `Europe/London`)
+
+- Funzioni: `sedute`, `corta`, `fasceContinuo`, `minutiAttesi`, `astaEdsp`.
+- Si tratta solo nel continuo: **08:00–12:00 e 12:02–16:30**. Le aste non contano:
+  - apertura 07:50–08:00;
+  - metà giornata 12:00–12:02;
+  - chiusura 16:30–16:35;
+  - EDSP 10:10–10:15 del terzo venerdì.
+- Le sedute corte (24 e 31 dicembre) chiudono alle 12:30.
+- L'apertura di New York cade alle 14:30 di Londra, ma alle 13:30 nelle settimane in cui l'ora legale cambia in date
+  diverse.
+
+**La copertura**
+
+- I file sono `copertura.csv` e `copertura-note.txt`.
+- Le note dicono se il timestamp di una barra indica **l'inizio o la fine** del minuto. Usa quella convenzione.
+
+## Se lavori senza il PC
+
+Se lavori nel cloud, non hai i dati. Scrivi il codice e i test con dati finti. Poi dai all'utente il comando da lanciare
+sul PC: lui ti incolla l'output, che contiene solo percentuali e conteggi.
+
+## Le regole del backtest
+
+1. **Chi si può tradare.** In ogni seduta, solo i membri dell'indice di quel giorno, compresi chi poi è uscito o è stato
+   delistato.
+   - Una titolo-seduta entra solo se ha almeno l'**80%** dei minuti attesi validi.
+   - Una seduta conta solo se almeno **metà** dei membri entra.
+   - Le escluse restano fuori dai conti, e si contano a parte con il motivo.
+2. **Niente senno di poi.** Una decisione presa al minuto m usa solo barre già finite.
+   - Fai un test che lo dimostri: se cambi le barre future, la decisione non cambia.
+   - Se serve «il mercato», calcolalo come media dei rendimenti dei membri. Non servono dati nuovi.
+3. **Le mosse come nel desk.** Rifai le mosse come le rifà `ricerca/studio.ts` (leggi i commenti in cima): segnale,
+   «sì» su Telegram 90 secondi dopo, stop e obiettivo, limiti, prezzo vecchio. Con queste differenze, più prudenti:
+   - si entra all'**apertura della prima barra valida che comincia dopo il tocco**, non al prezzo del minuto del
+     segnale;
+   - se nello stesso minuto sono toccati sia lo stop sia l'obiettivo, conta lo **stop**;
+   - tutto si chiude entro un'ora dichiarata prima, dentro il continuo;
+   - si entra e si esce solo in minuti del continuo, mai nelle aste.
+
+   Riporta anche il risultato con le convenzioni esatte di `studio.ts`, per confronto.
+4. **I costi.** Si sceglie sullo scenario **A**; gli altri si riportano accanto.
+   - **A**: 0,10% per lato, come in «Alle dieci», più lo **0,5% di imposta di bollo britannica su ogni acquisto**
+     (entrata long e chiusura short). È un'ipotesi prudente: vale per tutti i titoli, anche se in realtà alcuni ne
+     sono esenti.
+   - **B**: solo 0,10% per lato.
+   - **C**: come A, più 0,10% per lato sui titoli del FTSE 250, che hanno meno scambi.
+5. **I minuti non sono rettificati.** Dividendi e frazionamenti creano salti tra la chiusura di ieri e i prezzi di oggi.
+   - Preferisci regole che usano solo i minuti di oggi.
+   - Se una regola usa ieri, dillo tra i limiti.
+   - Controlla anche i salti di circa ×100 tra minuti vicini (pence e sterline mescolati): trattali come minuti invalidi
+     e contali.
+6. **Capitale e posizioni.**
+   - Capitale di prova 3000, come i desk di adesso, con il parametro `--capitale`.
+   - Peso per posizione e numero massimo di posizioni si dichiarano prima e restano fissi.
+   - Tutti i risultati in percentuale.
+7. **Lo short è simulato.** Il prestito dei titoli e il suo costo non si modellano: va scritto tra i limiti.
+
+## Come si cerca, per non ingannarsi
+
+**I tre periodi** (si decidono prima, per data):
+
+- **Sviluppo**: dal primo mese con una copertura sufficiente secondo `copertura.csv` (probabilmente metà 2020) fino al
+  31 dicembre 2023;
+- **Validazione**: tutto il 2024;
+- **Prova finale**: dal 1° gennaio 2025 all'ultima seduta LSE completa.
+
+**Prima di far girare qualsiasi cosa**, scrivi in un file del repository:
+
+- le famiglie di regole;
+- tutte le combinazioni da provare, **al massimo 300 in tutto**;
+- il criterio di scelta, con soglie precise.
+
+Il criterio comprende almeno queste condizioni, tutte nello scenario A:
+
+- risultato netto positivo in Sviluppo e in ciascuna delle sue due metà;
+- almeno 200 operazioni;
+- il risultato non dipende da un solo anno.
+
+**Famiglie da considerare**, come esempi: ne scegli tu, motivandole.
+
+- Seguire o andare contro il movimento della prima mezz'ora. Per i titoli più mossi c'è il meccanismo di Slancio
+  Milano.
+- La reazione all'apertura di New York.
+- La prima mezz'ora che anticipa l'ultima ora.
+- La forza di un titolo rispetto alla media dei membri dell'indice.
+
+Preferisci regole scrivibili nella lingua di `REGOLE.md`, valutate con `src/espressioni.ts` come in `studio.ts`. Se una
+regola non si può scrivere così, di' quale codice nuovo servirebbe nel desk.
+
+**Le tre fasi**, ognuna segnata in un registro sul PC (`~/.desk-ricerca-londra/strategia/registro.txt`), con data, ora
+e quante regole erano in gioco:
+
+1. **Senza opzioni**, il comando mostra solo lo Sviluppo. Qui si può aggiustare.
+2. **`--validazione`** mostra il 2024 per al massimo 5 candidate, scelte col criterio scritto prima.
+3. **`--prova-finale`** mostra il periodo finale per **una sola** regola, quella scelta in Validazione col criterio
+   scritto prima. Se si rifà dopo un cambio, il registro lo deve mostrare.
+
+**Il confronto col caso**: per la regola finale, gli stessi orari di entrata con una direzione a caso, long o short (100
+estrazioni, seme fisso). Di' dove cade la regola tra le 100.
+
+## Cosa consegnare
+
+1. **Il codice.** `ricerca/londra/strategia.ts` (più i moduli che servono), con il comando
+   `bun run londra strategia [--validazione] [--prova-finale] [--fino GIORNO] [--capitale N]`. Il comando si aggiunge
+   all'elenco di `audit.ts` senza cambiare l'audit.
+2. **Memoria e tempi.**
+   - La cache può arrivare a circa 2 GB compressi: lavora a flusso, una seduta o un pezzo alla volta.
+   - Se serve, un passo di preparazione può scrivere sul PC una cache compatta dei minuti validi per seduta. Si rifà
+     solo se manca.
+   - Resta sotto circa 2 GB di memoria e scrivi a che punto sei mentre lavora.
+3. **A schermo**, per ogni periodo, solo etichette, conteggi e percentuali, senza prezzi né ticker:
+   - sedute usate ed escluse, con il motivo;
+   - operazioni, vinte in percentuale, media netta per operazione;
+   - rendimento composto, peggior calo dal massimo;
+   - divisi per long e short, FTSE 100 e FTSE 250, sedute standard e corte, anno;
+   - gli scenari A, B e C, il confronto con le convenzioni di `studio.ts`, il confronto col caso;
+   - quanto vale al giorno, in media, con 3000 di capitale.
+4. **Sul PC**, in `~/.desk-ricerca-londra/strategia/`:
+   - il dettaglio delle operazioni, con i codici;
+   - il registro delle fasi;
+   - solo se una regola passa tutte le fasi, `regola-proposta.md`: la regola in parole semplici e nella lingua di
+     `REGOLE.md`. **Non applicarla.**
+5. **I test**, in `test/londra-strategia.test.ts`, solo con dati finti. Controllano almeno:
+   - il senno di poi;
+   - il ritardo del tocco;
+   - aste e sedute corte escluse;
+   - i membri giusti per seduta;
+   - i costi A, B e C;
+   - lo stop prima dell'obiettivo nello stesso minuto;
+   - una seduta esclusa per copertura;
+   - il salto ×100.
+
+   `bun test` deve essere **tutto verde** (oggi sono 573 test).
+6. **La documentazione.**
+   - Una sezione in `ricerca/README.md`.
+   - In `RIASSUNTO-PER-LE-AI.md`, la cronologia e le «Cose aperte». Tra le cose aperte va anche il desk dal vivo di
+     Londra: il desk non conosce la Borsa di Londra (`Borsa` in `src/calendario.ts`, `borse` in `src/fonte.ts`), e
+     non è verificato che EODHD dia i minuti di Londra con meno di 3 minuti di ritardo. Non è parte di questo lavoro.
+7. **La consegna.** Come per Slancio Milano: una patch (`git format-patch`) che Claude Code applica senza riscriverla,
+   oppure commit e push sullo stesso branch se hai accesso. Di' all'utente quale delle due.
+8. **Il messaggio finale all'utente**, in italiano semplice:
+   - prima il verdetto: «c'è una regola che regge» oppure «nessuna»;
+   - poi i numeri, solo percentuali e conteggi, e i limiti;
+   - infine i comandi, ognuno nel suo blocco.
+
+   Ricorda che è una simulazione sul passato e non dice come andrà domani.
