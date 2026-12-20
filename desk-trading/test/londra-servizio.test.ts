@@ -24,7 +24,7 @@ import {
   risultato,
   scadenze,
 } from "../src/londra/giornata.ts";
-import { type DipLondra, accendiLondra, ETICHETTA, prendiLucchetto, lasciaLucchetto, riavviaLondra, ServizioLondra, spegniLondra, testoUnitaLondra, UNITA_LONDRA } from "../src/londra/servizio.ts";
+import { type DipLondra, accendiLondra, ETICHETTA, prendiLucchetto, lasciaLucchetto, riavviaLondra, righeStato, ServizioLondra, spegniLondra, testoUnitaLondra, UNITA_LONDRA } from "../src/londra/servizio.ts";
 import { conStoricoLondra, londraSito, testoLondraTelegram } from "../src/londra/sito.ts";
 import type { Sistema } from "../src/servizio.ts";
 import { partitoAlle } from "../src/lucchetto.ts";
@@ -617,6 +617,17 @@ describe("Londra · sul sito solo dati derivati", () => {
         expect([190, 189]).not.toContain(x);
       }
     }
+  });
+
+  test("il modello congelato si vede subito, prima delle verifiche; a servizio fermo la simulazione non opera", async () => {
+    finto(G); // scrive solo il modello: il servizio non è mai partito
+    expect(londraSito(casa).modello).toEqual({ versione: "D-2023H2-prova", addestramento: { dal: "2023-08-14", al: "2023-09-22", sedute: 30 }, periodo: { dal: "2023-08-14", al: "2023-12-29", sedute: 97 }, datato: true });
+    expect(righeStato(casa, null).join("\n")).toContain("Modello DATATO D-2023H2-prova");
+    expect(existsSync(fileConto(casa))).toBe(false);
+    const f = finto(G);
+    await giornata(f, [9, 40]);
+    expect(righeStato(casa, true, f.ora()).join("\n")).toContain("Simulazione: CAPACE DI OPERARE");
+    expect(righeStato(casa, false, f.ora() + 10 * MIN).join("\n")).toContain("Simulazione: non opera (servizio fermo)");
   });
 
   test("servizio fermo e servizio mai acceso si distinguono; senza conto non se ne crea uno", async () => {

@@ -530,13 +530,15 @@ export function righeStato(casa: string, servizioAttivo: boolean | null, adesso 
   const vivo = st && adesso - st.battito < 3 * MINUTO;
   righe.push(`Servizio: ${servizioAttivo === null ? "systemd non disponibile" : servizioAttivo ? "ACCESO" : "SPENTO"}${st ? ` · ultimo battito ${Math.round((adesso - st.battito) / 1000)} s fa${vivo ? "" : " (FERMO)"}` : " · non ha mai scritto il suo stato"}`);
   if (st) {
-    righe.push(`Simulazione: ${st.simulazione.attiva ? "CAPACE DI OPERARE" : `non opera (${st.simulazione.perche})`}`);
+    righe.push(`Simulazione: ${!vivo ? "non opera (servizio fermo)" : st.simulazione.attiva ? "CAPACE DI OPERARE" : `non opera (${st.simulazione.perche})`}`);
     righe.push(`Adesso: ${st.testo}`);
     for (const [k, v] of Object.entries(st.verifiche)) righe.push(`  ${v.ok === true ? "✓" : v.ok === false ? "✗" : "·"} ${NOMI_VERIFICHE[k as NomeVerifica]}: ${v.perche}`);
     const f = st.feed;
     righe.push(`Feed: ${f.modo ?? "non ancora scelto"}${f.mediana !== null ? `, latenza mediana ${Math.round(f.mediana)} s (massima ${Math.round(f.massima ?? 0)} s)` : ""}${f.ultimaOsservazione ? `, ultima osservazione ${new Date(f.ultimaOsservazione).toLocaleTimeString("it-IT", { timeZone: FUSO_LONDRA })} di Londra` : ""}${f.errore ? ` · ${f.errore}` : ""}; richieste di Londra ${f.richieste}.`);
-    righe.push(st.modello ? `Modello DATATO ${st.modello.versione} (addestrato ${st.modello.addestramento.dal} → ${st.modello.addestramento.al}).` : "Modello datato: manca («bun run desk-londra modello»).");
   }
+  // il modello: dal file congelato, anche prima che le verifiche del mattino lo rileggano
+  const m = leggiModello(casa);
+  righe.push("modello" in m ? `Modello DATATO ${m.modello.versione} (addestrato ${m.modello.addestramento.dal} → ${m.modello.addestramento.al}); non si riaddestra.` : `Modello datato: ${m.perche}.`);
   if (existsSync(join(casa, "conto-D.json"))) {
     const c = apriConto(casa);
     const a = andamento(c);

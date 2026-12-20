@@ -4,7 +4,7 @@
 import { existsSync } from "node:fs";
 import { giornoLocale, minutiLocali } from "../orologio.ts";
 import { aperta, corta } from "../../ricerca/londra/calendario.ts";
-import { andamento, type Conto, fileConto, fileStatoLondra, type GiornoConto, giornateSalvate, leggiGiornata, leggiJson } from "./archivio.ts";
+import { andamento, type Conto, fileConto, fileStatoLondra, type GiornoConto, giornateSalvate, leggiGiornata, leggiJson, leggiModello } from "./archivio.ts";
 import { STRATEGIA } from "./d.ts";
 import { type EsitoGiornata, type Fase, FUSO_LONDRA, type Giornata, type Modalita, risultato, type StatoTitolo, VECCHI_MS } from "./giornata.ts";
 import { ETICHETTA, NOMI_VERIFICHE, type NomeVerifica, RIFERIMENTO, type StatoServizio } from "./nomi.ts";
@@ -276,7 +276,12 @@ export function londraSito(casa: string, adesso = Date.now(), quanteGiornate = 3
       errore: st?.feed.errore ?? null,
       richieste: st?.feed.richieste ?? 0,
     },
-    modello: st?.modello ? { ...st.modello, datato: true } : null,
+    // il file congelato fa fede (appena «bun run desk-londra modello» l'ha scritto); se no, quello visto dal servizio
+    modello: (() => {
+      const m = leggiModello(casa);
+      const x = "modello" in m ? m.modello : st?.modello;
+      return x ? { versione: x.versione, addestramento: x.addestramento, periodo: x.periodo, datato: true as const } : null;
+    })(),
     regole: {
       margine: mille(STRATEGIA.margine * 100),
       obiettivo: mille(STRATEGIA.obiettivo * 100),

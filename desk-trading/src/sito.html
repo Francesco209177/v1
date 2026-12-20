@@ -1190,6 +1190,12 @@ ol.ordini-lista .dettaglio { grid-column: 3 / 5; font-size: 11.5px; color: var(-
 /* ───────────── Londra · SIMULAZIONE SPERIMENTALE: un terzo mercato, sotto Milano e Nasdaq, a tutta larghezza */
 .vista > .desk.londra-col { grid-column: 1 / -1; }
 body[data-solo="londra"] .vista > .desk.londra-col { grid-column: auto; }
+#vistaOggi > .oggi-tre { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: inherit; align-items: start; min-width: 0; }
+body[data-solo="londra"] #vistaOggi > .oggi-tre { display: contents; }
+.vista.entra > .oggi-tre { animation: none; }
+.vista.entra > .oggi-tre > * { animation: entra 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.vista.entra > .oggi-tre > *:nth-child(2) { animation-delay: 0.07s; }
+@media (prefers-reduced-motion: reduce) { .vista.entra > .oggi-tre > * { animation: none; } }
 body[data-solo="londra"] .storico-op { display: none; }
 .pill.sperimentale { color: var(--londra); border-color: color-mix(in srgb, var(--londra) 55%, transparent); background: color-mix(in srgb, var(--londra) 10%, transparent); font-weight: 700; letter-spacing: 0.06em; }
 .pill.sperimentale::before { background: var(--londra); box-shadow: 0 0 8px var(--londra); }
@@ -2646,7 +2652,9 @@ function disegnaDesk(adesso = true) {
   // Londra sotto, a tutta larghezza: un errore nei suoi dati non tocca Milano e Nasdaq
   const l = lon();
   const provaL = (f) => { try { return l ? [f(l)] : []; } catch (e) { console.error("Londra:", e); return []; } };
-  $("vistaOggi").replaceChildren(...oggi, ...provaL(cartaLondraOggi));
+  // Con Londra sotto, Milano, la colonna di mezzo e Nasdaq stanno in un contenitore loro: la colonna di mezzo resta
+  // ferma mentre si scorre, ma solo fino alla fine di Milano e Nasdaq, senza passare sopra Londra.
+  $("vistaOggi").replaceChildren(...(l ? [el("div", { class: "oggi-tre" }, ...oggi)] : oggi), ...provaL(cartaLondraOggi));
   $("vistaGiornate").replaceChildren(...S.e.desk.map(cartaGiornate), ...provaL(cartaLondraGiornate));
   // lo Storico delle operazioni, sotto le giornate: un pezzo che resta lo stesso (i filtri e la ricerca non si perdono)
   if (typeof disegnaStoricoOp === "function") $("vistaGiornate").append(disegnaStoricoOp());
