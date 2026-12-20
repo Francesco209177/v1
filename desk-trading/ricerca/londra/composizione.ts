@@ -14,7 +14,9 @@
 //   sospensioni.csv  isin,ticker,dal_utc,al_utc,fonte                       (facoltativo)
 //                    sospensioni confermate, con inizio e fine in UTC (AAAA-MM-GGTHH:MM).
 // indice = FTSE100 | FTSE250. Il ticker è quello di Borsa (TIDM, es. «ABC.A» o «XYZ.») o di EODHD («ABC-A»): si accettano
-// tutti e due. L'identificativo stabile è l'ISIN; senza ISIN il ticker. Questi file restano sul PC: non vanno in git.
+// tutti e due. L'identificativo stabile è l'ISIN; senza ISIN il ticker; senza l'uno e l'altro il nome (allora il titolo
+// conta tra i membri ma non ha barre da scaricare). Questi file restano sul PC: non vanno in git.
+// «bun run londra componi» li scrive dalle fonti ufficiali (componi.ts).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { aggiungiGiorni } from "../../src/orologio.ts";
@@ -135,9 +137,16 @@ class Unioni {
 }
 
 /** Gli ISIN che EODHD associa ai codici di Londra (attivi e delistati), per collegare chi non ha l'ISIN nei file. */
+export interface SimboloLondra {
+  codice: string;
+  isin: string | null;
+  /** nome e tipo (Common Stock, ETF…), negli elenchi scaricati da questa versione in poi */
+  nome?: string;
+  tipo?: string;
+}
 export interface SimboliLondra {
-  attivi: { codice: string; isin: string | null }[];
-  delistati: { codice: string; isin: string | null }[];
+  attivi: SimboloLondra[];
+  delistati: SimboloLondra[];
 }
 
 export function leggiComposizione(cartella: string, simboli: SimboliLondra | null, fine: string): Composizione {
@@ -152,16 +161,20 @@ export function leggiComposizione(cartella: string, simboli: SimboliLondra | nul
   // L'identificativo di una riga: l'ISIN se c'è, se no il ticker (nella forma di EODHD).
   const isinDi = new Map<string, string>();
   for (const s of [...(simboli?.attivi ?? []), ...(simboli?.delistati ?? [])]) if (s.isin && ISIN.test(s.isin) && !isinDi.has(s.codice)) isinDi.set(s.codice, s.isin);
-  const chiave = (isin: string, ticker: string): string | null => {
+  const chiave = (isin: string, ticker: string, nome = ""): string | null => {
     const i = isin.trim().toUpperCase();
     if (ISIN.test(i)) return `I:${i}`;
     const t = ticker.trim() ? codiceEodhd(ticker) : "";
-    if (!t) return null;
+    if (!t) {
+      const n = nome.trim().toLowerCase().replace(/\s+/g, " ");
+      return n ? `N:${n}` : null;
+    }
     const daEodhd = isinDi.get(t);
     return daEodhd ? `I:${daEodhd}` : `T:${t}`;
   };
 
   const unioni = new Unioni();
+  const chiaviCollegate = new Set<string>();
   const codiciGrezzi = new Map<string, Set<string>>();
   const ricorda = (k: string, ticker: string) => {
     if (!ticker.trim()) return;
@@ -176,6 +189,7 @@ export function leggiComposizione(cartella: string, simboli: SimboliLondra | nul
       continue;
     }
     unioni.unisci(da, a);
+    chiaviCollegate.add(da).add(a);
     ricorda(da, c.da_ticker ?? "");
     ricorda(a, c.a_ticker ?? "");
   }
@@ -186,7 +200,7 @@ export function leggiComposizione(cartella: string, simboli: SimboliLondra | nul
   let scartate = 0;
   for (const r of iniziale) {
     const indice = r.indice?.toUpperCase().replace(/\s/g, "") as Indice;
-    const k = chiave(r.isin ?? "", r.ticker ?? "");
+    const k = chiave(r.isin ?? "", r.ticker ?? "", r.nome ?? "");
     if (!INDICI.includes(indice) || !GIORNO.test(r.data ?? "") || !k) {
       scartate++;
       continue;
@@ -202,7 +216,7 @@ export function leggiComposizione(cartella: string, simboli: SimboliLondra | nul
   for (const r of variazioni) {
     const indice = r.indice?.toUpperCase().replace(/\s/g, "") as Indice;
     const azione = r.azione?.toLowerCase();
-    const k = chiave(r.isin ?? "", r.ticker ?? "");
+    const k = chiave(r.isin ?? "", r.ticker ?? "", r.nome ?? "");
     if (!INDICI.includes(indice) || !GIORNO.test(r.data_effettiva ?? "") || (azione !== "entra" && azione !== "esce") || !k) {
       scartate++;
       continue;
@@ -220,7 +234,7 @@ export function leggiComposizione(cartella: string, simboli: SimboliLondra | nul
     m.get(id)!.add(v);
   };
   for (const [k, cs] of codiciGrezzi) for (const c of cs) aggiungi(codici, unioni.trova(k), c);
-  const tutteLeChiavi = new Set([...eventi.map((e) => e.k), ...codiciGrezzi.keys()]);
+  const tutteLeChiavi = new Set([...eventi.map((e) => e.k), ...codiciGrezzi.keys(), ...chiaviCollegate]);
   for (const k of tutteLeChiavi) {
     const id = unioni.trova(k);
     if (k.startsWith("I:")) aggiungi(isin, id, k.slice(2));

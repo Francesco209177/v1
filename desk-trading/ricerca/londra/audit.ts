@@ -3,6 +3,7 @@
 // scrive solo in ~/.desk-ricerca-londra/ (prezzi, ticker e identificativi restano lì, sul PC).
 //
 //   bun run londra prepara                      cartelle, modelli dei file di composizione, elenco dei simboli; dice cosa manca
+//   bun run londra componi                      la composizione storica vera dalle fonti ufficiali (componi.ts, fonti.ts)
 //   bun run londra scarica   [--fino GIORNO]    in più scarica le barre che mancano (pezzi di 118 giorni, quota ai desk)
 //   bun run londra copertura [--fino GIORNO]    la tabella «copertura» (CSV) e le note: solo etichette, conteggi e %
 //
@@ -26,6 +27,8 @@ import { caricaRegole } from "../../src/regole.ts";
 import { leggiChiaveFonte } from "../../src/segreti.ts";
 import { CHIUSURE, corta, FUSO, fasceContinuo, type Indice, INDICI, ipotesiCalendario, minutiAttesi, NOME_INDICE, sedute, type TipoSeduta, ultimaSedutaPrima } from "./calendario.ts";
 import { type Composizione, FILE_COMPOSIZIONE, INTESTAZIONI, leggiComposizione, membriIl, membroIl, type SimboliLondra, seduteVerificate } from "./composizione.ts";
+import { componi } from "./componi.ts";
+import { reteVera } from "./fonti.ts";
 import { cartellaRicerca, codiciInCache, type DeskAcceso, type Grezze, leggiPezzo, type Pezzo, type PezzoFallito, pezziInCache, pezziMancanti, scaricaPezzi } from "./scarico.ts";
 
 export const INIZIO = "2020-01-01";
@@ -39,10 +42,14 @@ export function leggiSimboli(cartella: string): (SimboliLondra & { quando: strin
   return JSON.parse(gunzipSync(readFileSync(fileSimboli(cartella))).toString("utf8"));
 }
 
-/** Gli elenchi dei simboli di Londra, attivi e delistati (una richiesta ciascuno), se quelli salvati hanno più di 7 giorni. */
+/**
+ * Gli elenchi dei simboli di Londra, attivi e delistati (una richiesta ciascuno), con ISIN, nome e tipo, se quelli salvati
+ * hanno più di 7 giorni o non hanno ancora i nomi.
+ */
 export async function aggiornaSimboli(cartella: string, chiave: string, scarica: Scarica, adesso: Date): Promise<string> {
   const prima = leggiSimboli(cartella);
-  if (prima && +adesso - Date.parse(prima.quando) < 7 * 86_400_000) return "Elenco dei simboli di Londra: c'è già, di meno di una settimana.";
+  const conNomi = !!prima && [...prima.attivi.slice(0, 5)].every((s) => typeof s.nome === "string");
+  if (prima && conNomi && +adesso - Date.parse(prima.quando) < 7 * 86_400_000) return "Elenco dei simboli di Londra: c'è già, di meno di una settimana.";
   const elenco = async (delistati: boolean) => {
     const r = await scarica(`https://eodhd.com/api/exchange-symbol-list/LSE?fmt=json${delistati ? "&delisted=1" : ""}&api_token=${encodeURIComponent(chiave)}`, 120_000);
     if (r.stato !== 200) throw new Error(`L'elenco dei simboli${delistati ? " delistati" : ""} di Londra ha risposto ${r.stato}.`);
@@ -55,7 +62,12 @@ export async function aggiornaSimboli(cartella: string, chiave: string, scarica:
     if (!Array.isArray(dati)) throw new Error("L'elenco dei simboli di Londra non si legge.");
     return (dati as Record<string, unknown>[])
       .filter((x) => typeof x?.Code === "string" && x.Code)
-      .map((x) => ({ codice: String(x.Code).toUpperCase(), isin: typeof x.Isin === "string" && x.Isin ? x.Isin.toUpperCase() : null }));
+      .map((x) => ({
+        codice: String(x.Code).toUpperCase(),
+        isin: typeof x.Isin === "string" && x.Isin ? x.Isin.toUpperCase() : null,
+        nome: typeof x.Name === "string" ? x.Name : "",
+        tipo: typeof x.Type === "string" ? x.Type : "",
+      }));
   };
   const s = { quando: adesso.toISOString(), attivi: await elenco(false), delistati: await elenco(true) };
   mkdirSync(cartella, { recursive: true });
@@ -600,8 +612,12 @@ const dirComposizione = (cartella: string) => join(cartella, "composizione");
 
 const LEGGIMI = `Audit di copertura di Londra. Questa cartella resta sul PC: dentro ci sono prezzi, ticker e identificativi.
 
-composizione/     i file della composizione storica di FTSE 100 e FTSE 250 (sotto): li riempi tu, con la fonte di
-                  ogni riga (avviso FTSE Russell: data e titolo del documento). I modello-*.csv hanno solo l'intestazione.
+composizione/     i file della composizione storica di FTSE 100 e FTSE 250 (sotto), con la fonte di ogni riga: li scrive
+                  «bun run londra componi» dalle fonti ufficiali (le versioni di prima vanno in composizione/copie/).
+                  I modello-*.csv hanno solo l'intestazione.
+fonti/            le fonti ufficiali scaricate: storico dei componenti FTSE Russell (PDF e testo), liste dei
+                  componenti della Borsa di Londra (una per giorno, senza prezzi), avvisi FTSE Russell, ricerche nel
+                  registro delle imprese. ricostruzione.txt: correzioni e variazioni che non tornano, con i nomi.
 cache/            le barre da un minuto come le ha date EODHD, un file per codice e pezzo (.json.gz); i pezzi falliti
                   in .errore.json (si riprovano rilanciando «bun run londra scarica»).
 simboli.json.gz   l'elenco dei simboli di Londra (attivi e delistati) con l'ISIN, preso da EODHD.
@@ -677,13 +693,19 @@ if (import.meta.main) {
   const [azione] = process.argv.slice(2);
   const cartella = cartellaRicerca();
   try {
-    if (!["prepara", "scarica", "copertura"].includes(azione ?? "")) throw new Error("Uso: bun run londra prepara | scarica [--fino AAAA-MM-GG] | copertura [--fino AAAA-MM-GG]");
+    if (!["prepara", "componi", "scarica", "copertura"].includes(azione ?? "")) throw new Error("Uso: bun run londra prepara | componi | scarica [--fino AAAA-MM-GG] | copertura [--fino AAAA-MM-GG]");
     const fino = argomento("fino");
     if (fino !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fino)) throw new Error("--fino vuole un giorno AAAA-MM-GG.");
     const ultima = ultimaSedutaPrima(giornoLocale(new Date(), FUSO));
     const fine = fino && fino < ultima ? ultimaSedutaPrima(aggiungiGiorni(fino, 1)) : ultima;
     console.log(prepara(cartella));
     if (azione !== "copertura") console.log(await aggiornaSimboli(cartella, chiaveFonte(), scaricaVero, new Date()));
+    if (azione === "componi") {
+      const s = leggiSimboli(cartella);
+      const simboli = [...(s?.attivi ?? []), ...(s?.delistati ?? [])].map((x) => ({ codice: x.codice, isin: x.isin, nome: x.nome ?? "", tipo: x.tipo ?? "" }));
+      console.log("\nComposizione dalle fonti ufficiali (storico FTSE Russell, lista della Borsa, avvisi, registro delle imprese)…");
+      await componi({ cartella, rete: reteVera, simboli, adesso: new Date(), oggi: giornoLocale(new Date(), FUSO), inizio: INIZIO, di: (r) => console.log(`  ${r}`) });
+    }
     const simboli = leggiSimboli(cartella);
     const comp = leggiComposizione(dirComposizione(cartella), simboli, fine);
     console.log(`\nDal ${INIZIO} al ${fine} (ultima seduta LSE finita).`);

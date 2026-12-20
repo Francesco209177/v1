@@ -89,6 +89,7 @@ parametro è stato cercato sui dati: non dice come andrà domani.
 
 ```
 bun run londra prepara                     # cartella, modelli dei file di composizione, elenco dei simboli di Londra
+bun run londra componi                     # la composizione storica vera dalle fonti ufficiali (pochi minuti)
 bun run londra scarica                     # scarica solo i pezzi di barre che mancano (si può rilanciare quando si vuole)
 bun run londra copertura                   # la tabella «copertura» e le note
 bun run londra copertura --fino 2025-12-31 # fino a un altro giorno (l'ultima seduta LSE fino a quel giorno)
@@ -100,11 +101,26 @@ sito: legge i file `REGOLE*.md` solo per lasciare ai desk accesi le richieste ch
 (quando EODHD azzera il conto), e mentre un desk è in seduta scarica una richiesta alla volta. Tutto resta sul PC in
 `~/.desk-ricerca-londra/` (barre, ticker, ISIN); la chiave di EODHD è quella dei desk e non si stampa mai.
 
-- **Composizione**: EODHD, con l'abbonamento di adesso, non dà i componenti degli indici. Servono dei file in
-  `~/.desk-ricerca-londra/composizione/` (formati in `LEGGIMI.txt` lì): la composizione iniziale verificabile, le
-  variazioni FTSE Russell con la data effettiva, i collegamenti dei cambi di ticker o ISIN, e se ci sono i periodi
-  documentati e le sospensioni confermate. L'identificativo stabile è l'ISIN. Dove la composizione non è documentata, o
-  il numero di membri è fuori tolleranza (98–102 e 245–255), c'è una lacuna: si segnala e lì non si conta.
+- **Composizione**: EODHD, con l'abbonamento di adesso, non dà i componenti degli indici. `bun run londra componi` la
+  ricostruisce dalle fonti ufficiali e scrive i file in `~/.desk-ricerca-londra/composizione/` (formati in
+  `LEGGIMI.txt` lì), con la fonte di ogni riga:
+  - lo **storico dei componenti di FTSE Russell** (un PDF per indice, «Historic Additions and Deletions», con le date
+    effettive), letto con `pdftotext -layout` (se manca: `sudo apt install poppler-utils`);
+  - la **lista dei componenti di oggi della Borsa di Londra** (codice di Borsa, ISIN, SEDOL; niente prezzi): il punto di
+    partenza. Si torna indietro variazione per variazione. La lista si salva sul PC con la data e si riusa: una revisione
+    trimestrale dopo l'ultima data dello storico non si saprebbe disfare (FTSE Russell la pubblica in un allegato
+    riservato), quindi serve una lista presa prima del suo lunedì effettivo;
+  - gli **avvisi FTSE Russell** sul notiziario della Borsa per le variazioni dopo l'ultima data dello storico (nome,
+    SEDOL, data effettiva; se un avviso è aggiornato vale l'ultimo);
+  - il **registro delle imprese** del Regno Unito per le società che hanno cambiato nome (il nome vecchio nello storico,
+    quello nuovo nella lista), e i nomi e gli ISIN dei simboli di Londra di EODHD, attivi e delistati.
+
+  Gli errori evidenti dello storico (righe ripetute, colonne scambiate, un nome nella colonna sbagliata, l'uscita
+  dall'altro indice non scritta) si correggono con il motivo; quello che non torna resta com'è. Tutto finisce in
+  `~/.desk-ricerca-londra/ricostruzione.txt`, con i nomi; a schermo solo conteggi. L'identificativo stabile è l'ISIN;
+  senza ISIN il codice; senza l'uno e l'altro il nome (il titolo conta tra i membri, ma senza barre). Dove la
+  composizione non è documentata, o il numero di membri è fuori tolleranza (98–102 e 245–255), c'è una lacuna: si
+  segnala e lì non si conta.
 - **Calendario**: festività di Inghilterra e Galles, sedute corte il 24 e il 31 dicembre (12:30; nel fine settimana il
   venerdì prima, come ipotesi segnalata), continuo 08:00–12:00 e 12:02–16:30 (ora di Londra), senza l'asta EDSP
   10:10–10:15 del terzo venerdì (FTSE 100 ogni mese, FTSE 250 a marzo, giugno, settembre, dicembre). I timestamp restano
