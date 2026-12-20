@@ -53,6 +53,36 @@ lo storico al minuto dei titoli di Milano, e le giornate si aggiungono una al gi
 Più regole si provano, più è facile che una sembri buona per caso: per questo c'è la seconda parte, per questo il
 verdetto chiede una forza alta, e per questo può essere «nessuna». È sempre una SIMULAZIONE sul passato: non dice come andrà domani.
 
+## Alle dieci (Nasdaq): la specifica del desk simulato, in backtest
+
+```
+bun ricerca/alle-dieci.ts                       # tutti i titoli salvati del desk del Nasdaq, conti da 10.000 $
+bun ricerca/alle-dieci.ts --capitale 10000      # il capitale di partenza dei conti di prova
+bun ricerca/alle-dieci.ts --cartella CARTELLA   # barre nello stesso formato, da un'altra cartella
+```
+
+Rifà sulle barre al minuto già salvate (`dati/barre-nasdaq`) la specifica «desk Nasdaq simulato»: non tocca il desk, le
+regole, il portafoglio o Telegram. Ore di New York, solo dati che c'erano al momento della scelta:
+
+- **prima dell'apertura**: con le ultime 5 sedute complete si rifanno due portafogli virtuali, tutto long e tutto short
+  (basta una salita sopra zero tra le 9:56 e le 9:59, uscita sempre alle 12:00); si compongono i 5 rendimenti netti: se il
+  migliore è positivo la seduta è LONG o SHORT, se no (pari, nessuno positivo, storia corta) è FERMO;
+- **alle 10:00**: le prime 5 salite dalla chiusura delle 9:56 a quella delle 9:59 (quattro barre valide, non sospette),
+  almeno +0,40%, a parità in ordine alfabetico; il 20% del capitale d'inizio seduta ciascuna; si entra all'apertura delle
+  10:00, se no delle 10:01, se no il titolo si salta senza sostituti;
+- **l'uscita**: a ogni minuto chiuso il risultato netto (0,10% per lato, uscita compresa); Profilo A: si accende a
+  +0,20% e segue il massimo, chiude tutto se torna indietro di 0,10 punti; se no dalle 12:00 alla prima apertura valida;
+  un titolo senza apertura valida fino alla fine è un problema d'esecuzione e il suo valore una stima;
+- **i confronti**: Profilo A, un controllo che esce solo alle 12:00, Profilo B (0,30% e 0,05 punti, per 1,10 dopo una
+  seduta positiva, per 0,90 dopo una negativa).
+
+A schermo: la verifica (rendimento composto per seduta contro il riferimento +0,10148% = +25% in 220 sedute, drawdown
+massimo, operazioni, uscite anticipate, le due metà del periodo) e le ultime dieci sedute raccontate come chiede la
+specifica: prima dell'apertura, dopo l'entrata, a fine seduta. Tutte le sedute in
+`~/.desk-trading-nasdaq/alle-dieci.txt`. Solo percentuali, simboli e capitale: nessun prezzo. Le sedute FERMO contano
+a zero; le prime 5 servono di storia e restano fuori dai conti. È una SIMULAZIONE sul passato, nessun parametro è
+stato cercato sui dati: non dice come andrà domani.
+
 ## Obiettivo +1% al giorno (Nasdaq)
 
 ```
