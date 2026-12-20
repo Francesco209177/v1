@@ -1,7 +1,7 @@
 # Passaggio di consegne — il desk di trading simulato (Milano e Nasdaq)
 
 > **Aggiornamento 20/12:** il lavoro fatto dopo il 19/12 (Slancio Milano, nuovo aspetto di piattaforma, sito, pagina
-> del telefono e app 08/18/28 1.2, schermata Azioni della piattaforma) e il modo di lavorare con due AI sono in
+> del telefono e app 08/18/28 1.2, schermata Azioni della piattaforma e del sito) e il modo di lavorare con due AI sono in
 > `RIASSUNTO-PER-LE-AI.md`.
 
 Questo documento riassume **tutto** il lavoro fatto finora in una lunga chat (dal 5 al 19 dicembre 2026), perché una

@@ -96,7 +96,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **514 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **518 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -224,10 +224,13 @@ titoli per qualche minuto non hanno prezzi nuovi.
 - il tasto «Chiudi posizioni aperte» con conferma;
 - in fondo «Apri la versione completa».
 
-**Il sito.** Schermate **Oggi**, **Giornate** e **Strategia**, più M e N. Funziona così:
+**Il sito.** Schermate **Oggi**, **Giornate**, **Strategia** e **Azioni** (A), più M e N. Funziona così:
 
 - si entra solo con il link del bot del sito, che vale 5 ore;
 - i dati sono cifrati;
+- **Azioni** sul sito è quella del PC senza candele: entrate, mosse grandi non prese col perché, una striscia del tempo
+  con le ore e le percentuali; niente barre né testi del registro (`azioniSito` in `src/sito.ts`); nei giorni passati
+  solo gli ultimi 20;
 - i tasti (chiudi, cambia strategia, Excel) **aprono Telegram dell'utente**: il sito da solo non manda niente.
 
 Dopo un aggiornamento si ripubblica con `bun run sito riavvia`.
@@ -287,6 +290,9 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
 9. **Schermata Azioni** (tasto A) nella piattaforma del PC: risultato della strategia, entrate long e short, mosse grandi
    non prese col perché, grafico a candele/linea/area con i momenti del desk. Nuovi `src/azioni.ts` e `/api/azioni`,
    solo lettura; i prezzi restano sul PC (non vanno sul sito né in git).
+10. **Azioni anche sul sito di Telegram** (tasto A): la stessa schermata senza il grafico a candele, con una striscia del
+    tempo al suo posto. Sul sito vanno le ore, le percentuali e i prezzi delle operazioni del desk; le barre della fonte e i
+    testi del registro no.
 
 Nessuna regola o strategia è stata cambiata con i lavori grafici.
 
@@ -298,7 +304,7 @@ Nessuna regola o strategia è stata cambiata con i lavori grafici.
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 514 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 518 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 

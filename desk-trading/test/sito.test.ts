@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OrologioFinto } from "../src/orologio.ts";
-import type { EssenzialeDesk, GiornataPiattaforma, StatisticheGiorno } from "../src/piattaforma.ts";
+import type { AzioniPiattaforma, EssenzialeDesk, GiornataPiattaforma, StatisticheGiorno } from "../src/piattaforma.ts";
 import {
   aggiornaPagina,
   ATTESA_GUASTO_MS,
@@ -26,6 +26,8 @@ import {
   ATTESA_PRESA_MS,
   COMANDI_DEL_MENU,
   type AzioniSito,
+  azioniDelDesk,
+  azioniSito,
   daSito,
   foglioDelDesk,
   leggiComando,
@@ -288,6 +290,131 @@ describe("I giorni passati", () => {
     await b.sito.giro();
     expect(b.storici).toHaveLength(3);
     expect((await apri(b.ultima(), codice))!.dati.storico.k).not.toBe(k2);
+  });
+});
+
+describe("La schermata Azioni sul sito", () => {
+  /** Una schermata della piattaforma: un'entrata coi suoi passi, una mossa non presa e le barre di un titolo. */
+  function schermata(giorno = "2026-12-11"): AzioniPiattaforma {
+    const t = Date.parse(`${giorno}T08:31:00Z`);
+    return {
+      desk: "milano",
+      nome: "Milano",
+      valuta: "EUR",
+      ambito: "automatica",
+      giorno,
+      fuso: "Europe/Rome",
+      apertura: "09:00",
+      chiusura: "17:30",
+      seduta: { da: t - 31 * MINUTO, a: t + 509 * MINUTO },
+      scelta: { alle: "09:31", posti: 7 },
+      giorni: ["2026-12-10", giorno],
+      stesseRegole: true,
+      conti: {
+        giorno: { risultato: 4.2, operazioni: 1, vinte: 1, aperte: 0 },
+        cinque: { risultato: 9, operazioni: 6, vinte: 4 },
+        regole: { risultato: 12, operazioni: 9, vinte: 5 },
+      } as AzioniPiattaforma["conti"],
+      entrate: [
+        {
+          titolo: "ENI.MI",
+          verso: "long",
+          regola: "slancio",
+          quantita: 30,
+          entrata: 14.2,
+          dalle: t,
+          uscita: 14.34,
+          alle: t + 40 * MINUTO,
+          motivo: "obiettivo",
+          risultato: 4.2,
+          percento: 0.99,
+          aperta: false,
+          stop: 14.05,
+          obiettivo: 14.34,
+          deciso: t,
+          passi: [
+            { t, ruolo: "tecnico", tipo: "segnale", testo: "ENI.MI ultimo 14,1987: sopra" },
+            { t: t + 40 * MINUTO, ruolo: "esecutore", tipo: "registrata", testo: "venduto a 14,34" },
+          ],
+          dopo: { ancora: { percento: 0.4, t: t + 90 * MINUTO }, chiusura: { t: t + 509 * MINUTO, dallApertura: 1.2, dallUscita: 0.2 }, seRimasto: { alle: t + 509 * MINUTO, risultato: 6, percento: 1.4 } },
+          slancio: { movimento: 0.008, posto: 1 },
+        },
+      ],
+      mancate: [
+        { titolo: "STLAM.MI", verso: "short", percento: -2.1, partenza: t + 60 * MINUTO, soglia: t + 120 * MINUTO, daSoglia: 0.6, codice: "scelta", perche: "non tra i 7 alle 09:31", slancio: { movimento: -0.006, posto: 9 } },
+      ],
+      soglia: 1.5,
+      dopoPrimaOra: { ora: "10:00", dopo: 1, totale: 1 },
+      storia: { giornate: 2, mosse: 3, dopo: 2, prima: 1, prese: 1 },
+      titolo: "ENI.MI",
+      barre: [[t, 14.1987, 14.25, 14.18, 14.2213, 5000]],
+    };
+  }
+
+  test("i conti, le entrate e le mosse non prese ci sono; le barre della fonte e i testi del registro no", () => {
+    const a = azioniSito(schermata())!;
+    expect(a).toMatchObject({ giorno: "2026-12-11", apertura: "09:00", chiusura: "17:30", scelta: { alle: "09:31", posti: 7 }, soglia: 1.5, stesseRegole: true });
+    expect(a.conti.giorno.risultato).toBe(4.2);
+    expect(a.seduta.a).toBeGreaterThan(a.seduta.da);
+    const e = a.entrate[0]!;
+    // i prezzi del desk restano, come nelle operazioni del sito
+    expect(e).toMatchObject({ titolo: "ENI.MI", entrata: 14.2, uscita: 14.34, stop: 14.05, obiettivo: 14.34, percento: 0.99 });
+    // dei passi solo l'ora e chi
+    expect(e.passi).toEqual([
+      [Date.parse("2026-12-11T08:31:00Z"), "tecnico/segnale"],
+      [Date.parse("2026-12-11T09:11:00Z"), "esecutore/registrata"],
+    ]);
+    expect(a.mancate[0]).toMatchObject({ titolo: "STLAM.MI", codice: "scelta", percento: -2.1 });
+    expect("barre" in a).toBe(false);
+    expect("titolo" in a).toBe(false);
+    expect("giorni" in a).toBe(false);
+    const testo = JSON.stringify(a);
+    for (const prezzoFonte of ["14.1987", "14.2213", "14,1987", "venduto"]) expect(testo).not.toContain(prezzoFonte);
+    expect(azioniSito(null)).toBeNull();
+  });
+
+  test("senza giorno o se la piattaforma si inceppa: niente schermata, e il resto va avanti", () => {
+    const p = { azioni: (_d: string, _a: string, g: string) => schermata(g) };
+    expect(azioniDelDesk(p, "milano", "automatica", "2026-12-11")?.giorno).toBe("2026-12-11");
+    expect(azioniDelDesk(p, "milano", null, "2026-12-11")).toBeNull();
+    expect(azioniDelDesk(p, "milano", "automatica", null)).toBeNull();
+    expect(
+      azioniDelDesk(
+        {
+          azioni: () => {
+            throw new Error("rotto");
+          },
+        },
+        "milano",
+        "automatica",
+        "2026-12-11",
+      ),
+    ).toBeNull();
+  });
+
+  test("la pagina ha la schermata Azioni (tasto A), disegnata solo con testo e senza chiedere niente a nessuno", () => {
+    expect(PAGINA).toContain('<main class="vista" id="vistaAzioni" hidden></main>');
+    expect(PAGINA).toContain('data-vai="azioni"');
+    expect(PAGINA).toContain('else if (k === "a") vaiVista("azioni");');
+    const blocco = PAGINA.split("// ───────────────────────────── Azioni")[1]!.split("// ───────────────────────────── le schermate")[0]!;
+    expect(blocco).toContain("function cartaAzioni(d)");
+    // i titoli e i perché arrivano dal PC: entrano solo come testo
+    for (const vietato of ["innerHTML", "insertAdjacentHTML", "document.write", "fetch(", "XMLHttpRequest", "eval("]) expect(blocco).not.toContain(vietato);
+    expect(PAGINA.match(/innerHTML/g)).toHaveLength(2);
+  });
+
+  test("anche i giorni passati hanno la loro schermata, senza barre", () => {
+    const p = {
+      panoramica: () => ({ desk: [{ id: "milano", ambiti: [{ id: "automatica", nome: "prova", giorni: ["2026-12-10", "2026-12-11"] }], diretta: { ambito: "automatica", giorno: "2026-12-11" } }] }),
+      giornata: (desk: string, ambito: string, giorno: string) =>
+        ({ desk, ambito, giorno, totale: 0, fuso: "Europe/Rome", apertura: "09:00", chiusura: "17:30", titoli: [], barre: {}, ultimi: {}, stato: null, curva: [], eventi: [] }) as unknown as GiornataPiattaforma,
+      azioni: (_d: string, _a: string, g: string) => schermata(g),
+    } as unknown as Parameters<typeof giorniPassati>[0];
+    const g = giorniPassati(p).leggi().desk[0]!.giornate[0]!;
+    expect(g.giorno).toBe("2026-12-10");
+    expect(g.azioni?.giorno).toBe("2026-12-10");
+    expect(g.azioni?.entrate).toHaveLength(1);
+    expect(JSON.stringify(g)).not.toContain("14.1987");
   });
 });
 

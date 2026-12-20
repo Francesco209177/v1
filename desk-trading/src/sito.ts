@@ -24,7 +24,9 @@ import { type DatiFoglio, didascaliaFoglio, foglioOperazioni, giorniDaiMovimenti
 import { fileDellApp } from "./icona.ts";
 import { minutiLocali, OrologioVero, giornoLocale, oraLocale } from "./orologio.ts";
 import { ambienteDi, dirEventi, dirProgetto, fileSimulato } from "./percorsi.ts";
+import type { EntrataAzione, MossaMancata } from "./azioni.ts";
 import {
+  type AzioniPiattaforma,
   contiEssenziali,
   type EssenzialeDesk,
   type GiornataPiattaforma,
@@ -65,6 +67,8 @@ const QUANTE_GIORNATE = 10;
 export const GIORNI_STORICO = 60;
 /** I punti della linea di un giorno passato: basta per vederne l'andamento. */
 const PUNTI_STORICO = 60;
+/** I giorni passati che hanno anche la schermata «Azioni», dal più recente: il file resta leggero per il telefono. */
+export const GIORNI_AZIONI_STORICO = 20;
 /** Una prova ferma a borsa aperta: il bot lo dice se dura almeno tanto (all'apertura il desk ci mette un momento). */
 export const ATTESA_GUASTO_MS = 5 * MINUTO;
 
@@ -290,6 +294,71 @@ export interface DeskSito extends Omit<EssenzialeDesk, "chiusura" | "posizioni" 
   linea?: { capitale: number | null; giorni: [string, number][] };
   /** il report di fine giornata del giorno mostrato, se è già fatto */
   report?: SintesiReport | null;
+  /** la schermata «Azioni» del giorno mostrato */
+  azioni?: AzioniDelGiorno | null;
+}
+
+/**
+ * Un'entrata della schermata «Azioni» sul sito: come sulla piattaforma, ma dei passi del registro solo l'ora e chi
+ * (i testi restano sul PC: possono citare prezzi della fonte).
+ */
+export interface EntrataSito extends Omit<EntrataAzione, "passi" | "quantita"> {
+  quantita: number;
+  passi: [number, string][];
+}
+
+/**
+ * La schermata «Azioni» di un giorno, sul sito: il risultato della strategia, le entrate, le mosse grandi non prese col
+ * loro perché. Le barre della fonte no: il grafico a candele resta sulla piattaforma del PC; qui ci sono le ore, le
+ * percentuali e i prezzi delle operazioni del desk (gli stessi delle operazioni del sito).
+ */
+export interface AzioniDelGiorno {
+  giorno: string;
+  fuso: string;
+  apertura: string;
+  chiusura: string;
+  seduta: { da: number; a: number };
+  scelta: AzioniPiattaforma["scelta"];
+  stesseRegole: boolean;
+  conti: AzioniPiattaforma["conti"];
+  soglia: number;
+  dopoPrimaOra: AzioniPiattaforma["dopoPrimaOra"];
+  storia: AzioniPiattaforma["storia"];
+  entrate: EntrataSito[];
+  mancate: MossaMancata[];
+}
+
+/** Dalla schermata della piattaforma, quello che va sul sito: niente barre, niente testi del registro. */
+export function azioniSito(a: AzioniPiattaforma | null): AzioniDelGiorno | null {
+  if (!a) return null;
+  return {
+    giorno: a.giorno,
+    fuso: a.fuso,
+    apertura: a.apertura,
+    chiusura: a.chiusura,
+    seduta: a.seduta,
+    scelta: a.scelta,
+    stesseRegole: a.stesseRegole,
+    conti: a.conti,
+    soglia: a.soglia,
+    dopoPrimaOra: a.dopoPrimaOra,
+    storia: a.storia,
+    entrate: a.entrate.map(({ passi, ...e }) => ({ ...e, passi: passi.map((x): [number, string] => [x.t, `${x.ruolo}/${x.tipo}`]) })),
+    mancate: a.mancate,
+  };
+}
+
+/** Chi sa fare la schermata «Azioni»: la piattaforma. */
+export type FonteAzioni = Pick<Piattaforma, "azioni">;
+
+/** La schermata «Azioni» di un desk per il sito; null se non si può fare (e il resto del sito va avanti lo stesso). */
+export function azioniDelDesk(p: FonteAzioni, desk: string, ambito: string | null | undefined, giorno: string | null | undefined): AzioniDelGiorno | null {
+  if (!ambito || !giorno) return null;
+  try {
+    return azioniSito(p.azioni(desk, ambito, giorno));
+  } catch {
+    return null;
+  }
 }
 
 export interface RiassuntoSito {
@@ -369,6 +438,8 @@ export interface GiornataSito {
   /** il report di fine giornata e la strategia di quel giorno, se ci sono */
   report?: SintesiReport | null;
   strategia?: string | null;
+  /** la schermata «Azioni» di quel giorno */
+  azioni?: AzioniDelGiorno | null;
 }
 
 export interface StoricoSito {
@@ -393,6 +464,8 @@ export function giornataSito(g: GiornataPiattaforma): GiornataSito {
 export type FonteStorico = {
   panoramica(): { desk: Pick<PanoramicaDesk, "id" | "ambiti" | "diretta">[] };
   giornata(desk: string, ambito: string, giorno: string, da?: number, titolo?: string, ultimi?: boolean): GiornataPiattaforma | null;
+  /** la schermata «Azioni» di un giorno: se c'è, va anche nei giorni passati */
+  azioni?: FonteAzioni["azioni"];
 };
 
 /** Quello che si aggiunge ai giorni: il report di fine giornata e la strategia. «firma» cambia quando arriva qualcosa di nuovo. */
@@ -419,7 +492,11 @@ export function giorniPassati(p: FonteStorico, quanti = GIORNI_STORICO, delGiorn
         giornate: e.giorni
           .map((g) => p.giornata(e.id, e.ambito, g, 0, "", true))
           .filter((g): g is GiornataPiattaforma => g !== null)
-          .map((g) => ({ ...giornataSito(g), ...(delGiorno ? delGiorno.di(e.id, g.giorno) : {}) })),
+          .map((g, i) => ({
+            ...giornataSito(g),
+            ...(delGiorno ? delGiorno.di(e.id, g.giorno) : {}),
+            ...(p.azioni && i < GIORNI_AZIONI_STORICO ? { azioni: azioniDelDesk({ azioni: p.azioni.bind(p) }, e.id, e.ambito, g.giorno) } : {}),
+          })),
       })),
     }),
   };
@@ -1426,6 +1503,7 @@ async function avvia(): Promise<void> {
           strategia: cambi.stato(d.id),
           giornate: d.giornate.map((x) => ({ ...x, strategia: delGiorno.di(d.id, x.giorno).strategia })),
           report: d.giorno ? report.sintesi(d.id, d.giorno) : null,
+          azioni: azioniDelDesk(piattaforma, d.id, d.ambito, d.giorno),
         })),
         bot: bot || null,
         menu: MENU,

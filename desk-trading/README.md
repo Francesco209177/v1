@@ -280,6 +280,15 @@ di ogni giorno, la linea del patrimonio di tutta la prova, il report di fine gio
 e le regole delle prove, **cifrati**: le candele e i prezzi della fonte restano sul PC. Sul telefono i desk stanno uno
 sotto l'altro, sul PC affiancati. Nessun conto vero: solo i portafogli di prova.
 
+**Le schermate del sito** (binario di icone; tasti tra parentesi): **Oggi** (O), **Giornate** (G), **Strategia** (S) e
+**Azioni** (A), più M e N per un desk solo. Azioni è quella della piattaforma del PC senza il grafico a candele: in alto
+il risultato della strategia (la giornata, le ultime giornate, da quando ci sono queste regole); la giornata in un colpo
+d'occhio, una riga per entrata dall'ora d'entrata all'ora d'uscita (verde o rossa) e le mosse grandi non prese
+(oltre ±1,5%) quando passano la soglia; sotto, le entrate e le mosse non prese, che si aprono toccandole: una striscia
+del tempo con quando ha deciso, è entrato, è uscito (o quando è partita la mossa), i passi (solo chi e quando: i testi
+del registro restano sul PC), il perché e cosa è successo dopo, in percentuale. Ci sono anche i giorni passati, gli
+ultimi 20. I prezzi sono solo quelli delle operazioni del desk, come in «Oggi».
+
 **Come app sul telefono.** Dal browser del telefono, sul sito: «Aggiungi a schermata Home» (Safari: tasto Condividi;
 Chrome: menu ⋮). Si apre a tutto schermo con la sua icona. Il link scade lo stesso dopo cinque ore: quando è scaduto, la
 pagina ha il tasto «Chiedi un link nuovo su Telegram», che apre il bot del sito; il link nuovo lo tocchi da lì.

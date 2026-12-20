@@ -652,6 +652,8 @@ export interface AzioniPiattaforma {
   /** l'apertura e la chiusura di REGOLE.md */
   apertura: string;
   chiusura: string;
+  /** la seduta di quel giorno, dal primo all'ultimo minuto della borsa (o degli orari del desk, se vanno oltre) */
+  seduta: { da: number; a: number };
   /** Slancio: l'ora della scelta unica («09:31») e quanti titoli sceglie; null con le altre regole */
   scelta: { alle: string; posti: number } | null;
   /** le giornate registrate, dalla più vecchia, per andare avanti e indietro */
@@ -1038,7 +1040,7 @@ export class Piattaforma {
   }
 
   /** Gli orari di una giornata per la schermata «Azioni»: la seduta vera e l'apertura e la chiusura di REGOLE.md. */
-  private orariAzioni(d: DeskPiattaforma, ambiente: Ambiente, giorno: string): { orari: OrariAzioni; titoli: string[]; eventi: Evento[]; apertura: number; chiusura: number } {
+  private orariAzioni(d: DeskPiattaforma, ambiente: Ambiente, giorno: string): { orari: OrariAzioni; titoli: string[]; eventi: Evento[]; apertura: number; chiusura: number; fine: number } {
     const { regole } = this.regoleDi(d);
     const eventi = this.eventi(ambiente, giorno);
     const inizio = eventi.find((e) => e.ruolo === "sistema" && e.tipo === "giornata")?.dati ?? {};
@@ -1051,7 +1053,7 @@ export class Piattaforma {
     const elenco = Array.isArray(inizio.titoli) ? (inizio.titoli as unknown[]).map(String) : (regole?.titoli ?? []);
     const titoli = [...new Set([...elenco, ...citati])].filter((t) => TITOLO_VALIDO.test(t));
     const orari: OrariAzioni = { fuso, apertura, tInizio: +istante(giorno, daSeduta, fuso), tApertura: +istante(giorno, apertura, fuso), tChiusura: +istante(giorno, chiusura, fuso) };
-    return { orari, titoli, eventi, apertura, chiusura };
+    return { orari, titoli, eventi, apertura, chiusura, fine: +istante(giorno, Math.max(seduta?.a ?? chiusura, chiusura), fuso) };
   }
 
   /** Una giornata intera della schermata «Azioni»: entrate, mosse grandi e il loro perché. */
@@ -1156,6 +1158,7 @@ export class Piattaforma {
       fuso: oggi.orari.fuso,
       apertura: hhmm(oggi.apertura),
       chiusura: hhmm(oggi.chiusura),
+      seduta: { da: oggi.orari.tInizio, a: oggi.fine },
       scelta: slancio ? { alle: hhmm(oggi.apertura + 31), posti: slancio.posti } : null,
       giorni: tutti.slice(-60),
       stesseRegole,
