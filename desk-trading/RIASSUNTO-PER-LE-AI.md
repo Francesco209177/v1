@@ -96,7 +96,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **501 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **514 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -207,6 +207,9 @@ titoli per qualche minuto non hanno prezzi nuovi.
 - **Terminale** (T): i due desk affiancati, con al centro ore, mappamondo e sedute.
 - **Topologia** (G): borse → desk → regole → esiti di oggi.
 - **Storico** (S): tutte le operazioni chiuse, con i titoli coinvolti.
+- **Azioni** (A): il risultato della strategia; i titoli dove il desk è entrato e le mosse grandi (oltre ±1,5%) che non ha
+  preso, ognuna col suo perché; il grafico della giornata del titolo (candele, linea, area; da 1 minuto a 1 ora) con
+  quando ha deciso, entrata, uscita, stop e obiettivo. Solo fatti dal registro e dalle barre del PC.
 - **Strategy Lab** (L): le regole come grafo, sei cifre, grafico e storico delle giornate.
 - **Mondo** (W): mappamondo, giornata in 3D, indici delle borse.
 - **M** / **N**: lasciano solo Milano o solo il Nasdaq, con un'animazione. Di nuovo la lettera o Esc: tornano tutti e due.
@@ -281,6 +284,9 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
 7. **Strategy Lab**: le sei cifre (risultato, media al giorno, vinte %, long, short, minuti dentro) ora sono caselle
    ordinate: prima si sovrapponevano.
 8. **Link del sito**: ogni link del bot del sito ora vale **5 ore** invece di 2.
+9. **Schermata Azioni** (tasto A) nella piattaforma del PC: risultato della strategia, entrate long e short, mosse grandi
+   non prese col perché, grafico a candele/linea/area con i momenti del desk. Nuovi `src/azioni.ts` e `/api/azioni`,
+   solo lettura; i prezzi restano sul PC (non vanno sul sito né in git).
 
 Nessuna regola o strategia è stata cambiata con i lavori grafici.
 
@@ -292,7 +298,7 @@ Nessuna regola o strategia è stata cambiata con i lavori grafici.
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 501 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 514 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 

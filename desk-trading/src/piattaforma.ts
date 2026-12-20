@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, networkInterfaces } from "node:os";
 import { join } from "node:path";
+import { barreDellaSeduta, type EntrataAzione, giorniConQuesteRegole, giornoAzioni, type GiornoAzioni, type MossaMancata, operazioniDelGiorno, type OrariAzioni, regoleUsate, SOGLIA_MOSSA } from "./azioni.ts";
 import { type Borsa, borsaChiusa } from "./calendario.ts";
 import { type Chi, richiestaInAttesa, scriviRichiestaChiusura, titoloValido } from "./chiusura-a-mano.ts";
 import { sedutaPrima } from "./fonte.ts";
@@ -11,11 +12,12 @@ import type { ValoreIndice } from "./indici.ts";
 import { chiTieneIlLucchetto, lucchettoVivo } from "./lucchetto.ts";
 import { INDICE_DELLA_BORSA, LE_CINQUE, mercato, seduteDi } from "./mondo.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
-import { aggiungiGiorni, giornoLocale, hhmm, istante, lunediDi, minutiLocali } from "./orologio.ts";
+import { aggiungiGiorni, giornoLocale, hhmm, istante, lunediDi, minutiDi, minutiLocali } from "./orologio.ts";
 import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileStato } from "./percorsi.ts";
 import { validaBarre } from "./prezzi.ts";
 import { type Evento, giorniRegistrati, leggiEventi } from "./registro.ts";
 import { leggiRegole } from "./regole.ts";
+import { SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
 import type { Barra, Movimento, Posizione, Verso } from "./tipi.ts";
 import { ospiteLocale } from "./web.ts";
 
@@ -625,11 +627,58 @@ export function contiEssenziali(g: Pick<GiornataPiattaforma, "eventi" | "ultimi"
   };
 }
 
+/** I conti di un pezzo di periodo, per la striscia in alto della schermata «Azioni». */
+export interface ContoPeriodo {
+  risultato: number;
+  /** il risultato sul capitale del desk, in percentuale; null se il capitale non si sa */
+  percento: number | null;
+  operazioni: number;
+  vinte: number;
+  giornate: number;
+  dal: string | null;
+}
+
+/**
+ * La schermata «Azioni»: il risultato della strategia senza dettagli, le entrate del giorno coi loro passi e le mosse
+ * grandi che il desk non ha preso. Solo letture dal registro e dalle barre già salvate.
+ */
+export interface AzioniPiattaforma {
+  desk: string;
+  nome: string;
+  valuta: string;
+  ambito: string;
+  giorno: string;
+  fuso: string;
+  /** l'apertura e la chiusura di REGOLE.md */
+  apertura: string;
+  chiusura: string;
+  /** Slancio: l'ora della scelta unica («09:31») e quanti titoli sceglie; null con le altre regole */
+  scelta: { alle: string; posti: number } | null;
+  /** le giornate registrate, dalla più vecchia, per andare avanti e indietro */
+  giorni: string[];
+  /** false se il giorno scelto è stato fatto con regole diverse da quelle di adesso: i conti sono di quelle regole */
+  stesseRegole: boolean;
+  conti: { giorno: ContoPeriodo & { aperte: number }; cinque: ContoPeriodo; regole: ContoPeriodo };
+  entrate: EntrataAzione[];
+  mancate: MossaMancata[];
+  /** la soglia di una mossa grande, in percentuale */
+  soglia: number;
+  /** delle mosse non prese di oggi, quante sono partite dopo la prima ora */
+  dopoPrimaOra: { ora: string; dopo: number; totale: number };
+  /** le mosse grandi delle ultime giornate (al massimo 10): quante, partite prima o dopo la prima ora, e quante prese */
+  storia: { giornate: number; mosse: number; dopo: number; prima: number; prese: number };
+  /** le barre al minuto del titolo chiesto: [inizio, apertura, massimo, minimo, chiusura, volume] */
+  titolo: string | null;
+  barre: number[][];
+}
+
 const TITOLO_VALIDO = /^[A-Z0-9][A-Z0-9.\-]*$/;
 const GIORNO_VALIDO = /^\d{4}-\d{2}-\d{2}$/;
 
 export class Piattaforma {
   private cache = new Map<string, { firma: string; valore: unknown }>();
+  /** le giornate già chiuse non cambiano più: le loro mosse si contano una volta sola */
+  private giornateFatte = new Map<string, { firma: string; valore: GiornoAzioni }>();
 
   constructor(
     readonly desk: DeskPiattaforma[] = deskDiCasa(),
@@ -988,6 +1037,139 @@ export class Piattaforma {
     };
   }
 
+  /** Gli orari di una giornata per la schermata «Azioni»: la seduta vera e l'apertura e la chiusura di REGOLE.md. */
+  private orariAzioni(d: DeskPiattaforma, ambiente: Ambiente, giorno: string): { orari: OrariAzioni; titoli: string[]; eventi: Evento[]; apertura: number; chiusura: number } {
+    const { regole } = this.regoleDi(d);
+    const eventi = this.eventi(ambiente, giorno);
+    const inizio = eventi.find((e) => e.ruolo === "sistema" && e.tipo === "giornata")?.dati ?? {};
+    const fuso = typeof inizio.fuso === "string" ? inizio.fuso : (regole?.orari.fuso ?? "UTC");
+    const apertura = regole?.orari.apertura ?? (typeof inizio.apertura === "string" ? minutiDi(inizio.apertura) : null) ?? 9 * 60;
+    const chiusura = regole?.orari.chiusura ?? (typeof inizio.chiusura === "string" ? minutiDi(inizio.chiusura) : null) ?? 17 * 60;
+    const seduta = regole ? SEDUTA[regole.orari.borsa] : undefined;
+    const daSeduta = Math.min(seduta?.da ?? apertura, apertura);
+    const citati = eventi.map((e) => e.titolo).filter((t): t is string => typeof t === "string");
+    const elenco = Array.isArray(inizio.titoli) ? (inizio.titoli as unknown[]).map(String) : (regole?.titoli ?? []);
+    const titoli = [...new Set([...elenco, ...citati])].filter((t) => TITOLO_VALIDO.test(t));
+    const orari: OrariAzioni = { fuso, apertura, tInizio: +istante(giorno, daSeduta, fuso), tApertura: +istante(giorno, apertura, fuso), tChiusura: +istante(giorno, chiusura, fuso) };
+    return { orari, titoli, eventi, apertura, chiusura };
+  }
+
+  /** Una giornata intera della schermata «Azioni»: entrate, mosse grandi e il loro perché. */
+  private giornoAzioni(d: DeskPiattaforma, ambiente: Ambiente, giorno: string, slancio: { posti: number } | null) {
+    const base = this.orariAzioni(d, ambiente, giorno);
+    const memo = new Map<string, Barra[]>();
+    const barreDi = (t: string) => {
+      let b = memo.get(t);
+      if (!b) memo.set(t, (b = barreDellaSeduta(this.barre(d, ambiente, t, giorno, base.orari.fuso), base.orari)));
+      return b;
+    };
+    return { ...base, barreDi, g: giornoAzioni({ eventi: base.eventi, titoli: base.titoli, barreDi, orari: base.orari, slancio }) };
+  }
+
+  /**
+   * La schermata «Azioni» di un desk per un giorno: il risultato della strategia (il giorno, le ultime cinque giornate e
+   * da quando ci sono le regole di adesso), le entrate coi loro passi e le mosse grandi non prese col loro perché. Con
+   * «titolo», anche le barre di quel titolo per il grafico. Nessun prezzo nuovo e nessuna chiamata alla fonte.
+   */
+  azioni(desk: string, ambito: string, giorno: string, titolo = ""): AzioniPiattaforma | null {
+    const d = this.trova(desk);
+    const ambiente = d ? this.ambiente(d, ambito) : null;
+    if (!d || !ambiente || !GIORNO_VALIDO.test(giorno) || (titolo !== "" && !TITOLO_VALIDO.test(titolo))) return null;
+    const { regole } = this.regoleDi(d);
+    const tutti = giorniRegistrati(dirEventi(ambiente));
+    const usate = (g: string) => regoleUsate(this.eventi(ambiente, g));
+    // le giornate con le regole di adesso; se il giorno scelto è di prima, quelle con le sue
+    const adesso = (regole?.regole ?? []).map((r) => r.nome);
+    let finestra = giorniConQuesteRegole(tutti, giorno, usate, adesso);
+    const stesseRegole = finestra.includes(giorno) || !tutti.includes(giorno);
+    if (!stesseRegole) finestra = giorniConQuesteRegole(tutti, giorno, usate, usate(giorno));
+    if (!finestra.length) finestra = [giorno];
+    const slancio = regole && stesseRegole && usaSlancio(regole) ? { posti: Math.min(SLANCIO_POSTI, regole.limiti.posizioniAperte) } : null;
+    const oggi = this.giornoAzioni(d, ambiente, giorno, slancio);
+    const capitale = regole?.limiti.capitale ?? null;
+
+    const conto = (giorni: string[]): ContoPeriodo => {
+      let risultato = 0, operazioni = 0, vinte = 0;
+      for (const g of giorni) {
+        if (g === giorno) {
+          risultato += oggi.g.conti.risultato;
+          operazioni += oggi.g.conti.operazioni;
+          vinte += oggi.g.conti.vinte;
+          continue;
+        }
+        for (const o of operazioniDelGiorno(this.eventi(ambiente, g))) {
+          if (o.risultato === null) continue;
+          risultato += o.risultato;
+          operazioni++;
+          if (o.risultato > 0) vinte++;
+        }
+      }
+      risultato = Math.round(risultato * 100) / 100;
+      return { risultato, percento: capitale ? Math.round((risultato / capitale) * 10_000) / 100 : null, operazioni, vinte, giornate: giorni.length, dal: giorni[0] ?? null };
+    };
+
+    // le mosse grandi delle ultime giornate: per i giorni già chiusi si contano una volta sola
+    const unOra = 60 * MINUTO;
+    const storia = { giornate: 0, mosse: 0, dopo: 0, prima: 0, prese: 0 };
+    const oggiDelDesk = giornoLocale(this.adesso(), oggi.orari.fuso);
+    for (const g of finestra.slice(-10)) {
+      let fatto: GiornoAzioni;
+      if (g === giorno) fatto = oggi.g;
+      else {
+        const chiave = `${desk}|${ambito}|${g}|${slancio ? slancio.posti : 0}`;
+        let firma = "";
+        try {
+          const s = statSync(join(dirEventi(ambiente), `${g}.jsonl`));
+          firma = `${s.mtimeMs}:${s.size}`;
+        } catch {
+          // senza registro
+        }
+        const visto = this.giornateFatte.get(chiave);
+        if (visto && visto.firma === firma) fatto = visto.valore;
+        else {
+          fatto = this.giornoAzioni(d, ambiente, g, slancio).g;
+          if (g < oggiDelDesk) {
+            if (this.giornateFatte.size > 400) this.giornateFatte.clear();
+            this.giornateFatte.set(chiave, { firma, valore: fatto });
+          }
+        }
+      }
+      const { tApertura } = g === giorno ? oggi.orari : this.orariAzioni(d, ambiente, g).orari;
+      storia.giornate++;
+      for (const m of fatto.mosse) {
+        storia.mosse++;
+        if (m.mossa.partenza >= tApertura + unOra) storia.dopo++;
+        else storia.prima++;
+        if (m.presa) storia.prese++;
+      }
+    }
+
+    const dentro = titolo !== "" && oggi.titoli.includes(titolo);
+    const barre = dentro ? this.barre(d, ambiente, titolo, giorno, oggi.orari.fuso).map((b) => [b.t, b.o, b.h, b.l, b.c, b.v]) : [];
+    const finePrimaOra = oggi.orari.tApertura + unOra;
+    return {
+      desk,
+      nome: d.nome,
+      valuta: d.valuta,
+      ambito,
+      giorno,
+      fuso: oggi.orari.fuso,
+      apertura: hhmm(oggi.apertura),
+      chiusura: hhmm(oggi.chiusura),
+      scelta: slancio ? { alle: hhmm(oggi.apertura + 31), posti: slancio.posti } : null,
+      giorni: tutti.slice(-60),
+      stesseRegole,
+      conti: { giorno: { ...conto([giorno]), aperte: oggi.g.conti.aperte }, cinque: conto(finestra.slice(-5)), regole: conto(finestra) },
+      entrate: oggi.g.entrate,
+      mancate: oggi.g.mancate,
+      soglia: SOGLIA_MOSSA * 100,
+      dopoPrimaOra: { ora: hhmm(oggi.apertura + 60), dopo: oggi.g.mancate.filter((m) => m.partenza >= finePrimaOra).length, totale: oggi.g.mancate.length },
+      storia,
+      titolo: dentro ? titolo : null,
+      barre,
+    };
+  }
+
   giornata(desk: string, ambito: string, giorno: string, da = 0, titolo = "", ultimi = false): GiornataPiattaforma | null {
     const d = this.trova(desk);
     const ambiente = d ? this.ambiente(d, ambito) : null;
@@ -1096,6 +1278,11 @@ export function servitorePiattaforma(
       const q = url.searchParams;
       const v = p.operazioni(q.get("desk") ?? "", q.get("ambito") ?? "", Number(q.get("giorni") ?? 5));
       return v ? json(v) : json({ errore: "desk, ambito o numero di giorni non validi" }, 400);
+    }
+    if (url.pathname === "/api/azioni") {
+      const q = url.searchParams;
+      const v = p.azioni(q.get("desk") ?? "", q.get("ambito") ?? "", q.get("giorno") ?? "", q.get("titolo") ?? "");
+      return v ? json(v) : json({ errore: "desk, ambito, giorno o titolo non validi" }, 400);
     }
     if (url.pathname === "/api/quotazioni") {
       const q = url.searchParams;

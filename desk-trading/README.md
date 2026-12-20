@@ -444,6 +444,16 @@ le prove in corso.
   «chiusa dalla piattaforma».
 - **Statistiche dal minuto in su**: ultimo minuto, 15 minuti, un'ora, oggi e tutta la prova.
 - **Gli esperimenti in corso**: le regole che ogni desk sta provando, i numeri giornata per giornata e l'ultimo studio.
+- **Azioni** (tasto A, icona a candela nel binario): per un desk e un giorno, in alto solo il risultato della strategia
+  (il giorno, le ultime cinque giornate e da quando ci sono le regole di adesso). A sinistra i titoli dove il desk è
+  entrato, long e short, e le **mosse grandi non prese**: i titoli andati oltre ±1,5% dall'apertura all'ultimo prezzo
+  senza il desk, ognuno col suo perché (uscito prima con lo stop, nell'altro verso, non tra i 7 di Slancio alle 09:31,
+  prima mezz'ora sotto ±0,5%, segnale rifiutato o scartato, nessun segnale, desk spento quel giorno). Un clic apre il
+  grafico della giornata del titolo (candele, linea o area; 1, 5, 15, 30 minuti o un'ora) con quando il desk ha deciso,
+  dove è entrato e uscito, stop e obiettivo, la prima mezz'ora; per una mossa non presa, dove parte e quando passa la
+  soglia. Sotto i passi del registro (segnale, gestore, controllore, entrata, uscita) e i fatti dopo l'uscita: quanto è
+  andato ancora a favore, dove ha finito, cosa avrebbe fatto restando dentro. Sono solo fatti, nessuna regola proposta;
+  i dati vengono da `/api/azioni` (`src/azioni.ts`), che legge il registro e le barre già sul computer.
 
 Dopo un `git pull`, se è ancora accesa la piattaforma di prima, la pagina lo dice in giallo: va chiusa e riaperta (dal
 menu lo fa da sola). Segue da sola la giornata più recente di ciascun desk, dal vivo o della prova automatica (se ci sono tutte e due, quella
