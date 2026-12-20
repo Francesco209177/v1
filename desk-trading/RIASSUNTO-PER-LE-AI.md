@@ -1,0 +1,349 @@
+# Il desk di trading simulato — riassunto per lavorare con due AI (Claude e ChatGPT)
+
+Aggiornato al **20 dicembre 2026**. Questo file serve a chi arriva adesso, che sia **Claude** (Claude Code) o
+**ChatGPT / Codex**, per capire in pochi minuti:
+
+- che cos'è il desk;
+- quali applicazioni ci sono;
+- cosa è stato fatto finora;
+- quali regole non si toccano;
+- come dividersi il lavoro senza pestarsi i piedi.
+
+Va letto **tutto** prima di fare qualsiasi cosa.
+
+Altri documenti, più lunghi:
+
+- `PASSAGGIO.md`: la storia completa fino al 19/12, con tutti i dettagli su accessi, file e comandi;
+- `README.md`: il manuale tecnico del desk;
+- `ricerca/README.md`: gli studi sulle strategie.
+
+> Dati personali (email, nomi dei bot, chat id, nome del PC e dell'utente del PC, token, chiavi) **non** sono scritti
+> qui apposta. Stanno nei file dei segreti sul PC di casa e lì devono restare. Il repository è **pubblico**.
+
+---
+
+## 1. In due parole
+
+Un **desk di trading simulato**:
+
+- guarda i prezzi al minuto di Borsa Italiana (FTSE MIB) e del Nasdaq 100;
+- applica regole scritte;
+- chiede un parere a Claude;
+- propone le operazioni su Telegram.
+
+**Non dà nessun ordine vero e non è collegato a nessun broker o conto.** Ogni giorno girano da sole due **prove
+automatiche**, una per Milano e una per il Nasdaq: prezzi veri, portafoglio finto. I risultati si vedono:
+
+- sulla **piattaforma** del PC;
+- su un **sito** cifrato;
+- nell'**app Android 08/18/28**;
+- nei **report** serali.
+
+Tutto gira su un **PC Ubuntu** a casa dell'utente.
+
+## 2. L'utente e come parlargli
+
+- **Non è un tecnico.** Scrive in italiano, spesso dal telefono e di fretta (con errori di battitura: si capisce dal
+  contesto).
+- Risposte **in italiano**, semplici: prima il risultato, poi il resto, senza gergo.
+- **Alla fine di ogni risposta, il comando da incollare nel terminale**, in un blocco a parte. Di solito comincia con
+  `cd ~/v1/desk-trading && git pull`.
+- Ha detto: **«PROCEDI SEMPRE ANCHE SE NON RISPONDO VISTO CHE SIAMO IN TEST»**.
+- Eccezione: quando chiede un'**analisi**, vuole **prima le domande dirette**, e si parte solo dopo le sue risposte.
+- Se scrive «è solo una domanda» o «non fare modifiche», si risponde e basta.
+- Per ogni cambio grafico vuole **vedere le immagini** (screenshot prima e dopo), poi dice se va bene.
+- Il suo terminale mostra nome utente e nome del PC: **non ripeterli mai**. Nei percorsi si scrive `~/`.
+
+## 3. Le regole che valgono per tutte e due le AI
+
+**Soldi e mercato**
+
+- Tutto è **simulato**. **Non scrivere nessun codice che parli con un broker o con un conto.** Nessun ordine vero.
+- Nessuna operazione registrata senza un **tocco su Telegram** arrivato dopo la preparazione. Nelle prove automatiche
+  il tocco lo dà un utente finto, su un portafoglio di prova separato.
+
+**Strategia**
+
+- **NON MODIFICARE LA STRATEGIA** di propria iniziativa.
+- Le regole non si inventano, non si propongono e non si cambiano.
+- I file delle regole (`REGOLE.md` per Milano, `REGOLE.nasdaq.md` per il Nasdaq) **non si toccano mai a mano**. Si
+  cambiano solo:
+  - con `bun ricerca/metti.ts …`;
+  - dal sito;
+  - con `desk-piattaforma strategia-milano`.
+
+  E solo quando lo chiede l'utente. Prima si salva sempre una copia in `regole-di-prima`.
+- **Non riavviare e non spegnere** le prove accese di propria iniziativa.
+- Report e studi mostrano le altre strategie **come numeri, mai come consigli**.
+
+**Prezzi e segreti**
+
+- Report ed email contengono **solo percentuali e risultati, mai prezzi** (condizioni d'uso della fonte EODHD).
+- I prezzi scaricati restano sul PC e **non vanno mai in git**.
+- **Mai token, password o codici in chat.** Si salvano con i comandi del progetto, che li chiedono senza mostrarli.
+- I file dei segreti non si aprono e non si stampano mai. Sono:
+  - `~/.desk-trading/secrets.json`;
+  - `~/.desk-trading-nasdaq/secrets.json`;
+  - `~/.desk-trading-sito/segreti.json`;
+  - la chiave di firma dell'app Android.
+
+**Il PC dell'utente**
+
+- Le modifiche al sistema (sudo, systemd di sistema, pulizie) si **suggeriscono**, non si fanno.
+- **Mai cancellare** `~/v1/desk-trading/dati`, `~/.desk-trading*`, i file `REGOLE*.md` e `CONTRATTO.md`, `~/.bun`.
+- Mai consigliare di cancellare `~/Scaricati/v1`: è un altro progetto suo.
+
+**Codice**
+
+- **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **501 test**, 0 falliti.
+- Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
+- Nessuna pull request se l'utente non la chiede.
+
+## 4. Dove sta il codice
+
+- Repository GitHub **`v1`** dell'utente (pubblico). Il link lo dà l'utente. Tutto il desk sta nella cartella
+  **`desk-trading/`**.
+- Il lavoro sta **solo** sul branch **`claude/new-session-iqz96h`**:
+  - il branch `main` e i branch `ccr-*` contengono **altri** progetti dell'utente (giochi): **non toccarli**;
+  - sul PC il progetto è in `~/v1/desk-trading`, su quel branch, e l'utente aggiorna con `git pull`.
+- Strumenti: **Bun** 1.4 e **TypeScript**, con **zero dipendenze** (niente npm install). Le pagine web sono file HTML
+  unici, senza librerie, font o file esterni.
+- Test: `cd desk-trading && bun test` (cartella `test/`).
+
+**I file principali**
+
+| File | Cosa fa |
+|---|---|
+| `src/desk.ts`, `tecnico.ts`, `controllore.ts`, `esecutore.ts`, `cervello.ts` | il motore: segnali, limiti, registrazione, il gestore (Claude) |
+| `src/vivo.ts`, `automatico.ts`, `prove.ts`, `servizio.ts` | desk dal vivo, prove automatiche, servizi systemd |
+| `src/nasdaq.ts`, `tokyo.ts` | gli altri desk (stesso programma, file e bot propri) |
+| `src/eodhd.ts`, `fonte.ts`, `scarica.ts`, `indici.ts` | la fonte dei prezzi (EODHD) e gli indici del mondo |
+| `src/telegram.ts`, `comandi-desk.ts`, `messaggi.ts` | i bot Telegram |
+| `src/piattaforma.ts` + `src/piattaforma.html` | la piattaforma sul PC (porta 4180) |
+| `src/telefono.html` | la pagina semplice per il telefono (anche dentro l'app 08/18/28) |
+| `src/sito.ts` + `src/sito.html` | il sito cifrato su GitHub Pages, il bot del sito, i report serali |
+| `src/report.ts`, `posta.ts`, `xlsx.ts`, `foglio.ts` | report di fine giornata, email, fogli Excel |
+| `src/slancio.ts` | il profilo «Slancio Milano» |
+| `ricerca/*.ts` | studi: `studio`, `metti` (cambia strategia), `occasioni`, `oggi`, `verifica`, `settimana`, … |
+| `pacchetti/` | il programma per Ubuntu (`.deb`) e l'app Android (`android/`, `desk.apk`) |
+
+## 5. Com'è fatto il desk
+
+| Ruolo | Chi | Cosa fa |
+|---|---|---|
+| Analista | Claude (`claude -p` sul PC, ricerca web) | note del mattino |
+| Tecnico | codice | barre a un minuto, regole, segnali long e short |
+| Gestore | Claude (`claude -p`, senza strumenti) | «proponi» o «scarta», col perché |
+| Controllore | codice | i limiti delle regole: può solo rifiutare o ridurre |
+| Esecutore | codice | registra nel portafoglio **simulato** |
+| Utente | Telegram | ✅ Procedi / ❌ Lascia stare |
+
+**I desk**
+
+- **Milano**: i 40 titoli del FTSE MIB, dalle 09:00 alle 17:15. Capitale di prova 3000 €.
+- **Nasdaq**: circa 100 titoli del Nasdaq 100, dalle 15:30 alle 21:45 ora italiana. Capitale di prova 3000 $
+  (ultimo dato noto: controllare con `bun run nasdaq regole`).
+- **Tokyo**: pronto ma non usato, perché nessuna fonte dà i minuti di Tokyo in tempo reale.
+
+**Cosa gira sul PC.** Sono tutti servizi systemd dell'utente, accesi da soli:
+
+- `desk-prova-milano.service` e `desk-prova-nasdaq.service`, comandati con `bun run prove accendi | spegni | stato | riavvia`;
+- il **sito** (`bun run sito accendi | riavvia | stato`): pubblica i dati cifrati ogni due minuti, risponde al bot del
+  sito, manda il report la sera.
+
+Dopo un `git pull` i servizi restano col codice vecchio: vanno fatti ripartire con `bun run prove riavvia` e
+`bun run sito riavvia`. La piattaforma invece rilegge le sue pagine HTML ogni volta: basta ricaricare la finestra.
+
+**«Prezzo fermo».** Molti avvisi di questo tipo sono normali: EODHD vede solo una parte degli scambi, quindi certi
+titoli per qualche minuto non hanno prezzi nuovi.
+
+**A PC spento non gira niente.**
+
+## 6. Le strategie
+
+- Si scelgono da un **menu**: `bun ricerca/metti.ts`, oppure «Cambia strategia» sul sito. Ci sono 17 ingressi ×
+  28 uscite × 3 modi (solo long, solo short, insieme).
+- Il cambio si applica solo **fuori orario**. `bun ricerca/metti.ts indietro` rimette la versione di prima.
+- **Milano**: in questa chat (19–20 dicembre) è stato messo il profilo sperimentale **Slancio Milano** (`slancio-30 S insieme`). Alle 09:31
+  prende i 7 titoli più mossi nella prima mezz'ora (almeno ±0,5% dall'apertura) e li segue, long o short:
+  - 427,71 € per posizione;
+  - stop 1% e obiettivo 1%;
+  - uscita dopo 60 minuti.
+
+  È stato scritto da **Codex** e applicato da Claude.
+- **Nasdaq**: invariato. L'ultimo stato noto è l'ingresso `segue-1.5-dopo-30` (segue un movimento oltre l'1,5% da
+  mezz'ora dopo l'apertura), long e short.
+- **Prima di parlare della strategia attuale, controllarla sempre** con `bun run regole` (Milano) e
+  `bun run nasdaq regole`, oppure sul sito.
+- Cosa vuole l'utente:
+  - operazioni brevi (intraday);
+  - long e short;
+  - uscire in guadagno;
+  - regole precise.
+
+  Obiettivo dichiarato: 100 € al giorno. **Non cambiare niente senza che lo chieda lui.**
+
+## 7. Le applicazioni che abbiamo creato
+
+| App | Dove | Cosa fa |
+|---|---|---|
+| **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 2 ore), `/email`, `/basta`, `/stato`, `/excel` |
+| **Piattaforma** | sul PC: `http://127.0.0.1:4180` | Milano e Nasdaq in diretta, in cinque schermate (vedi sotto) |
+| **Programma Ubuntu** `desk-piattaforma` **1.3.0** | `pacchetti/desk-piattaforma_1.3.0_all.deb` | nel menu: «Desk · piattaforma», «Desk · anche sul telefono», «Chiudi la piattaforma» |
+| **App Android 08/18/28** **1.2** | `pacchetti/desk.apk` | finestra sulla piattaforma del PC, solo sulla Wi-Fi di casa |
+| **Sito dei risultati** | GitHub Pages di un repository dell'utente | dati **cifrati**; si apre col link del bot del sito; funziona anche fuori casa |
+| **Report serali ed Excel** | Telegram, email, sito | solo percentuali e risultati |
+
+**Il programma Ubuntu.** Da terminale si usa così:
+
+- `desk-piattaforma` apre la piattaforma solo per questo PC;
+- `desk-piattaforma telefono` la apre anche per la rete di casa e scrive l'indirizzo da mettere nell'app;
+- `desk-piattaforma spegni` la chiude;
+- `desk-piattaforma strategia-milano` applica Slancio Milano.
+
+**Le schermate della piattaforma** (binario di icone a sinistra; tasti tra parentesi):
+
+- **Terminale** (T): i due desk affiancati, con al centro ore, mappamondo e sedute.
+- **Topologia** (G): borse → desk → regole → esiti di oggi.
+- **Storico** (S): tutte le operazioni chiuse, con i titoli coinvolti.
+- **Strategy Lab** (L): le regole come grafo, sei cifre, grafico e storico delle giornate.
+- **Mondo** (W): mappamondo, giornata in 3D, indici delle borse.
+- **M** / **N**: lasciano solo Milano o solo il Nasdaq, con un'animazione. Di nuovo la lettera o Esc: tornano tutti e due.
+- Tema chiaro o scuro.
+- L'unico tasto che fa qualcosa è **«Chiudi posizioni aperte»**, con conferma. Chiede al desk acceso di chiuderle coi
+  suoi controlli: non è un ordine.
+
+**La pagina del telefono** (`/telefono`, ed è quella che mostra l'app). È la versione semplice:
+
+- schermate **Oggi** e **Indici**, più M e N;
+- posizioni con il prezzo di adesso;
+- il tasto «Chiudi posizioni aperte» con conferma;
+- in fondo «Apri la versione completa».
+
+**Il sito.** Schermate **Oggi**, **Giornate** e **Strategia**, più M e N. Funziona così:
+
+- si entra solo con il link del bot del sito, che vale 2 ore;
+- i dati sono cifrati;
+- i tasti (chiudi, cambia strategia, Excel) **aprono Telegram dell'utente**: il sito da solo non manda niente.
+
+Dopo un aggiornamento si ripubblica con `bun run sito riavvia`.
+
+**L'app Android.** È un guscio WebView: apre solo `http://<IP del PC>:4180`. La pagina arriva dal PC, quindi i cambi
+grafici arrivano **senza reinstallare** l'app.
+
+- Si costruisce con `bash pacchetti/costruisci-apk.sh`, che richiede gli strumenti Android di Ubuntu.
+- Un'APK firmata con un'altra chiave non si installa sopra la vecchia: prima si disinstalla, poi si riscrive l'IP.
+
+## 8. Lo stile grafico (per restare coerenti)
+
+Lo stile si chiama **«Orbital Command Center»**:
+
+- vetro scuro;
+- **ciano** per Milano e per il positivo;
+- **viola** per il Nasdaq;
+- **ambra/giallo** per SIMULAZIONE e per lo short;
+- **corallo/rosso** per perdite e stop.
+
+Elementi comuni alle tre pagine (piattaforma, telefono, sito):
+
+- **barra di icone a sinistra**, che sul telefono va in basso, dello **stesso colore delle carte (non viola)**:
+  l'utente l'ha chiesto esplicitamente;
+- pastiglia **SIMULAZIONE** sempre visibile;
+- carte di vetro e numeri in carattere a spaziatura fissa;
+- tema chiaro e scuro.
+
+Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
+
+## 9. Cronologia
+
+**5–19 dicembre** (dettagli in `PASSAGGIO.md`):
+
+- desk dal PDF dell'utente;
+- bot Telegram e abbonamento EODHD;
+- Milano su 40 titoli, poi il Nasdaq 100;
+- long e short, Excel, studio delle regole;
+- piattaforma, programma Ubuntu e app Android 08/18/28;
+- prove automatiche come servizi, sito cifrato con i tasti via Telegram;
+- report serali, analisi delle occasioni mancate (`bun run occasioni`).
+
+**Questa chat (19–20 dicembre), con Claude:**
+
+1. **Slancio Milano**: Codex aveva preparato una patch. Claude l'ha applicata senza riscriverla, ha fatto girare i test
+   e ha creato il pacchetto Ubuntu **1.3.0**. La strategia di Milano è stata cambiata con il salvataggio delle regole di
+   prima. **Nasdaq non toccato e non riavviato.**
+2. **Nuovo aspetto della piattaforma** («Orbital Command Center»), solo grafica.
+3. **Binario a sinistra e cinque schermate** (Terminale, Topologia, Storico, Strategy Lab, Mondo). Nuovo
+   `/api/operazioni`, solo lettura.
+4. **M e N** mostrano un desk solo, con una transizione animata.
+5. **Sito di Telegram** e **pagina del telefono** rifatti nello stesso stile.
+6. **App Android 1.2**: colori e tasti nuovi nelle schermate dell'indirizzo e dell'errore.
+7. **Strategy Lab**: le sei cifre (risultato, media al giorno, vinte %, long, short, minuti dentro) ora sono caselle
+   ordinate: prima si sovrapponevano.
+
+Nessuna regola o strategia è stata cambiata con i lavori grafici.
+
+## 10. Come lavorare in due (Claude + ChatGPT)
+
+**Chi fa cosa** (proposta: decide l'utente):
+
+| Lavoro | Adatto a |
+|---|---|
+| Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
+| Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
+| Applicare la patch, far girare i 501 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
+| Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
+
+**Le regole per non pestarsi i piedi**
+
+1. **Una sola AI alla volta sullo stesso file.** Se tutte e due toccano `src/piattaforma.html` nello stesso momento, i
+   cambi si scontrano.
+2. Prima di cominciare: **`git pull`** sul branch `claude/new-session-iqz96h`, per partire dall'ultima versione.
+3. Ogni modifica finisce con:
+   - i **test verdi** (`bun test`);
+   - un **commit** che dice cosa è cambiato;
+   - il **push**.
+
+   Chi riceve una patch la applica **senza riscriverla**; se non si applica o un test fallisce, lo dice invece di
+   aggiustarla di nascosto.
+4. Se un'AI lavora su un **branch diverso**, deve dirlo all'utente e dargli il comando per passarci. Altrimenti il
+   `git pull` del PC non vede niente.
+5. Le **regole del punto 3** valgono per tutte e due: niente broker, niente cambi di strategia non chiesti, niente
+   segreti in chat, niente prezzi nei report, niente dati personali nel repository pubblico.
+6. Alla fine di un lavoro si aggiorna **questo file** (cronologia e cose aperte), così l'altra AI sa dove si è
+   arrivati.
+
+## 11. I comandi che l'utente usa di più
+
+```sh
+cd ~/v1/desk-trading && git pull                      # prendere l'ultima versione
+cd ~/v1/desk-trading && bun run prove riavvia && bun run sito riavvia   # dopo un aggiornamento del desk o del sito
+cd ~/v1/desk-trading && bun run prove stato           # le due prove sono accese? cosa hanno scritto e quando
+cd ~/v1/desk-trading && bun run regole                # la strategia di Milano; Nasdaq: bun run nasdaq regole
+cd ~/v1/desk-trading && bun run occasioni             # occasioni mancate e indizi (anche per email)
+desk-piattaforma                                      # la piattaforma sul PC
+desk-piattaforma telefono                             # la piattaforma anche per il telefono (scrive l'indirizzo)
+desk-piattaforma spegni                               # chiude piattaforma e indici (le prove continuano)
+hostname -I | awk '{print $1}'                        # l'indirizzo del PC da scrivere nell'app 08/18/28
+```
+
+Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito per aprire il sito.
+
+## 12. Cose aperte
+
+1. **App 08/18/28 1.2**: da installare e provare sul telefono. Va prima disinstallata la vecchia, perché la chiave di
+   firma è diversa.
+2. **Risultato di `bun run occasioni`**: se l'utente incolla il testo, va spiegato in parole semplici, solo fatti.
+3. **Slancio Milano**: seguire i primi giorni (solo numeri, nessun consiglio).
+4. **Nasdaq, posizioni massime**: l'utente aveva chiesto se passare da 3 a 7. Domanda mai decisa: si cambia solo se
+   lo decide lui.
+5. **Linger** (`loginctl show-user $USER -p Linger`): mai verificato. Serve perché i servizi partano dopo un riavvio
+   del PC anche senza entrare.
+6. Desiderio futuro dell'utente: operare davvero sul mercato. **Oggi è escluso**: sarebbe una decisione grossa, da
+   prendere esplicitamente con lui.
+
+---
+
+Uno strumento per fare pratica: non è consulenza finanziaria, e i risultati di una simulazione non dicono niente su
+quelli futuri.
