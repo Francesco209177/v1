@@ -80,8 +80,10 @@ A schermo: la verifica (rendimento composto per seduta contro il riferimento +0,
 massimo, operazioni, uscite anticipate, le due metà del periodo) e le ultime dieci sedute raccontate come chiede la
 specifica: prima dell'apertura, dopo l'entrata, a fine seduta. Tutte le sedute in
 `~/.desk-trading-nasdaq/alle-dieci.txt`. Solo percentuali, simboli e capitale: nessun prezzo. Le sedute FERMO contano
-a zero; le prime 5 servono di storia e restano fuori dai conti. È una SIMULAZIONE sul passato, nessun parametro è
-stato cercato sui dati: non dice come andrà domani.
+a zero; le prime 5 servono di storia e restano fuori dai conti. Una seduta conta se almeno metà dei titoli ha barre
+dalle 9:35 alle 15:40 (come nello studio «+1% al giorno»: i giorni salvati dal desk acceso finiscono poco prima delle
+15:45); le altre, come le mezze giornate, restano fuori e a schermo si vede perché. È una SIMULAZIONE sul passato, nessun
+parametro è stato cercato sui dati: non dice come andrà domani.
 
 ## Obiettivo +1% al giorno (Nasdaq)
 

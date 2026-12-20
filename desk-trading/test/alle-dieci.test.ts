@@ -197,9 +197,11 @@ describe("Alle dieci: la direzione, il Profilo B e il backtest", () => {
       });
     const intera = barre("2026-11-10", APERTURA, FINE_SEDUTA, (k) => (k === m(9, 57) ? 130 : k < m(9, 57) ? 100 : 100.5));
     const mezza = barre("2026-11-27", APERTURA, m(13, 0), () => 100);
-    const { giornate, incomplete } = giornateDa(new Map([["AAA", [...intera, ...mezza]]]));
-    expect(giornate.map((g) => g.giorno)).toEqual(["2026-11-10"]);
-    expect(incomplete).toEqual(["2026-11-27"]);
+    // un giorno salvato dal desk acceso: finisce alle 15:44, ed è completo lo stesso
+    const desk = barre("2026-12-11", APERTURA, m(15, 45), () => 100);
+    const { giornate, incomplete } = giornateDa(new Map([["AAA", [...intera, ...mezza, ...desk]]]));
+    expect(giornate.map((g) => g.giorno)).toEqual(["2026-11-10", "2026-12-11"]);
+    expect(incomplete).toEqual([{ giorno: "2026-11-27", titoli: 1, completi: 0, dalle: APERTURA, alle: m(13, 0) }]);
     // la barra delle 9:57 a 130 è sospetta: senza le quattro barre il titolo non si sceglie
     expect(giornate[0]!.titoli.get("AAA")!.has(m(9, 57))).toBe(false);
     expect(classifica(giornate[0]!, 0.004)).toEqual([]);

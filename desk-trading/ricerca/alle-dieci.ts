@@ -67,9 +67,21 @@ export const PROFILO_A: Protezione = { attiva: 0.002, ritorno: 0.001 };
 export const PROFILO_B_BASE: Protezione = { attiva: 0.003, ritorno: 0.0005 };
 /** il riferimento: +25% in 220 sedute, composto */
 export const RIFERIMENTO = Math.pow(1.25, 1 / 220) - 1;
-/** una seduta è completa se almeno metà dei titoli ha barre dalle 9:35 (o prima) alle 15:55 (o dopo) */
+/**
+ * Una seduta è completa se almeno metà dei titoli ha barre dalle 9:35 (o prima) alle 15:40 (o dopo): come nello studio
+ * «+1% al giorno». I giorni salvati dal desk acceso finiscono poco prima delle 15:45, l'ora in cui il desk chiude.
+ */
 const INIZIO_COMPLETO = 9 * 60 + 35;
-const FINE_COMPLETA = 15 * 60 + 55;
+const FINE_COMPLETA = 15 * 60 + 40;
+
+/** Un giorno lasciato fuori, e perché: quanti titoli, quanti completi, e da che ora a che ora vanno di solito le barre. */
+export interface GiornoIncompleto {
+  giorno: string;
+  titoli: number;
+  completi: number;
+  dalle: number;
+  alle: number;
+}
 
 export interface BarraValida {
   o: number;
@@ -89,7 +101,7 @@ export interface Giornata {
  * minuti prima, come nel desk) e quelle con un prezzo non positivo restano fuori; le mezze giornate e i giorni con pochi
  * titoli completi pure, e si elencano a parte.
  */
-export function giornateDa(barre: Map<string, Barra[]>): { giornate: Giornata[]; incomplete: string[] } {
+export function giornateDa(barre: Map<string, Barra[]>): { giornate: Giornata[]; incomplete: GiornoIncompleto[] } {
   const perGiorno = new Map<string, Map<string, Map<number, BarraValida>>>();
   for (const [titolo, tutte] of barre) {
     const b = [...tutte].sort((x, y) => x.t - y.t);
@@ -118,16 +130,23 @@ export function giornateDa(barre: Map<string, Barra[]>): { giornate: Giornata[];
     }
   }
   const giornate: Giornata[] = [];
-  const incomplete: string[] = [];
+  const incomplete: GiornoIncompleto[] = [];
+  const mediana = (x: number[]) => [...x].sort((a, b) => a - b)[Math.floor(x.length / 2)]!;
   for (const giorno of [...perGiorno.keys()].sort()) {
     const titoli = perGiorno.get(giorno)!;
     let complete = 0;
+    const primi: number[] = [];
+    const ultimi: number[] = [];
     for (const m of titoli.values()) {
       const chiavi = [...m.keys()];
-      if (Math.min(...chiavi) <= INIZIO_COMPLETO && Math.max(...chiavi) >= FINE_COMPLETA) complete++;
+      const primo = Math.min(...chiavi);
+      const ultimo = Math.max(...chiavi);
+      primi.push(primo);
+      ultimi.push(ultimo);
+      if (primo <= INIZIO_COMPLETO && ultimo >= FINE_COMPLETA) complete++;
     }
     if (complete > 0 && complete >= titoli.size / 2) giornate.push({ giorno, titoli });
-    else incomplete.push(giorno);
+    else incomplete.push({ giorno, titoli: titoli.size, completi: complete, dalle: mediana(primi), alle: mediana(ultimi) + 1 });
   }
   return { giornate, incomplete };
 }
@@ -430,13 +449,16 @@ export function raccontoSeduta(g: GiornoBacktest): string[] {
   return righe;
 }
 
-export function racconto(giorni: GiornoBacktest[], capitale: number, incomplete: string[]): string[] {
+export function racconto(giorni: GiornoBacktest[], capitale: number, incomplete: GiornoIncompleto[]): string[] {
   const righe: string[] = [];
   const di = (x = "") => righe.push(x);
   const valutati = giorni.filter((g) => !g.riscaldamento);
   di("ALLE DIECI — la specifica del desk Nasdaq, rifatta sulle barre salvate (SIMULAZIONE, nessun broker)");
   di(`Sedute complete nei dati: ${giorni.length}${giorni.length ? `, dal ${giorni[0]!.giorno} al ${giorni.at(-1)!.giorno}` : ""}. Le prime ${Math.min(SEDUTE_STORIA, giorni.length)} servono di storia (riscaldamento): nei conti ne restano ${valutati.length}.`);
-  if (incomplete.length) di(`Giorni lasciati fuori perché incompleti nei dati (mezze giornate o pochi titoli): ${incomplete.length} (${incomplete.slice(-6).join(", ")}${incomplete.length > 6 ? ", …" : ""}).`);
+  if (incomplete.length) {
+    di(`Giorni lasciati fuori perché incompleti nei dati (servono barre dalle 9:35 alle 15:40 per almeno metà dei titoli): ${incomplete.length}.`);
+    for (const x of incomplete) di(`  ${x.giorno}: ${x.titoli} titoli, completi ${x.completi}; di solito barre dalle ${ora(x.dalle)} alle ${ora(x.alle)}`);
+  }
   di(`Capitale di partenza di ogni conto di prova: ${soldi(capitale)}. Riferimento: ${pct(RIFERIMENTO, 5)} composto a seduta = +25% in 220 sedute.`);
   di();
   const dir = { LONG: 0, SHORT: 0, FERMO: 0 };
