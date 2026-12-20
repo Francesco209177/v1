@@ -1,5 +1,6 @@
 #!/bin/bash
-# Desk · piattaforma: apre la piattaforma dei desk (Milano e Nasdaq) in una finestra sua, con i dati in diretta.
+# Desk · piattaforma: apre la piattaforma dei desk (Milano e Nasdaq, e Londra sperimentale) in una finestra sua, con i dati
+# in diretta. Londra la legge e basta: il suo servizio è un programma a parte («bun run desk-londra stato»).
 # SIMULAZIONE: legge i file che i desk scrivono, non dà ordini e non chiama nessuna fonte di prezzi. L'unico tasto,
 # «Chiudi posizioni aperte», manda una richiesta al desk acceso, che le chiude coi controlli di sempre.
 # Insieme accende gli indici del mondo («bun run indici»): un programma a parte che li chiede alla fonte del desk,
@@ -48,7 +49,7 @@ vecchio() {
   [ -n "$pid" ] || return 1
   eta="$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')"
   [ -n "$eta" ] || return 1
-  nuovo="$(find "$PROGETTO/src" -maxdepth 1 \( -name '*.ts' -o -name '*.html' \) -printf '%T@\n' 2>/dev/null | sort -n | tail -n 1 | cut -d. -f1)"
+  nuovo="$(find "$PROGETTO/src" -maxdepth 2 \( -name '*.ts' -o -name '*.html' \) -printf '%T@\n' 2>/dev/null | sort -n | tail -n 1 | cut -d. -f1)"
   [ -n "$nuovo" ] && [ "$nuovo" -gt "$(($(date +%s) - eta))" ]
 }
 spegni() {

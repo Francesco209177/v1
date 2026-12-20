@@ -1318,7 +1318,8 @@ if (import.meta.main) {
   const port = Number(process.env.DESK_PIATTAFORMA_PORT) || PORTA_PIATTAFORMA;
   // Sul computer la stessa pagina del sito (src/sito-pc.ts); la piattaforma di prima resta a /piattaforma.
   const { servitoreConSito } = await import("./sito-pc.ts");
-  Bun.serve({ hostname, port, fetch: servitoreConSito() });
+  const { casaLondra } = await import("./londra/archivio.ts");
+  Bun.serve({ hostname, port, fetch: servitoreConSito(undefined, { londra: casaLondra() }) });
   console.log(`Piattaforma su http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port} — la stessa pagina del sito, coi dati di questo computer (quella di prima: /piattaforma). Non dà ordini: «Chiudi» manda solo una richiesta al desk acceso.`);
   if (hostname !== "127.0.0.1" && hostname !== "localhost") {
     console.log("Attenzione: così la pagina è visibile a chiunque sia sulla stessa rete.");

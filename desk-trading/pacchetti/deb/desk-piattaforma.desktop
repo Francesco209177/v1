@@ -2,7 +2,7 @@
 Type=Application
 Name=Desk · piattaforma
 GenericName=Piattaforma di trading (SIMULAZIONE)
-Comment=Milano e Nasdaq in diretta. Non dà ordini; c'è il tasto per chiudere le posizioni aperte.
+Comment=Milano, Nasdaq e Londra (sperimentale) in diretta, tutto simulato. Non dà ordini; c'è il tasto per chiudere le posizioni aperte.
 Exec=desk-piattaforma
 Icon=desk-piattaforma
 Terminal=false

@@ -32,7 +32,9 @@ Un **desk di trading simulato**:
 - propone le operazioni su Telegram.
 
 **Non dà nessun ordine vero e non è collegato a nessun broker o conto.** Ogni giorno girano da sole due **prove
-automatiche**, una per Milano e una per il Nasdaq: prezzi veri, portafoglio finto. I risultati si vedono:
+automatiche**, una per Milano e una per il Nasdaq: prezzi veri, portafoglio finto. Dal 21/12 c'è anche **Londra**
+(FTSE 100), una **simulazione sperimentale** a parte, con un conto virtuale suo da 10.000 GBP e la strategia
+«D — Falsa rottura»: servizio, file e conto separati da Milano e Nasdaq. I risultati si vedono:
 
 - sulla **piattaforma** del PC;
 - su un **sito** cifrato;
@@ -96,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **574 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **632 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -127,6 +129,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 | `src/report.ts`, `posta.ts`, `xlsx.ts`, `foglio.ts` | report di fine giornata, email, fogli Excel |
 | `src/slancio.ts` | il profilo «Slancio Milano» |
 | `ricerca/*.ts` | studi: `studio`, `metti` (cambia strategia), `occasioni`, `oggi`, `verifica`, `settimana`, … |
+| `src/londra/` | **Londra, simulazione sperimentale**: `d.ts` (la strategia D, funzioni pure), `giornata.ts` (la giornata minuto per minuto), `fonte.ts` (EODHD dal vivo o intraday), `archivio.ts` (conto, giornate, modello), `modello.ts` (modello datato e replica 2023), `servizio.ts` (servizio utente `desk-londra`, verifiche, lucchetto), `sito.ts` (i dati per sito e piattaforma, senza prezzi), `nomi.ts` |
 | `ricerca/londra/` | l'audit di copertura dei minuti di Londra (calendario LSE, fonti ufficiali e ricostruzione della composizione, scarico, tabella) |
 | `pacchetti/` | il programma per Ubuntu (`.deb`) e l'app Android (`android/`, `desk.apk`) |
 
@@ -176,6 +179,22 @@ titoli per qualche minuto non hanno prezzi nuovi.
   È stato scritto da **Codex** e applicato da Claude.
 - **Nasdaq**: invariato. L'ultimo stato noto è l'ingresso `segue-1.5-dopo-30` (segue un movimento oltre l'1,5% da
   mezz'ora dopo l'apertura), long e short.
+- **Londra** (dal 21/12, **SIMULAZIONE SPERIMENTALE**): «D — Falsa rottura», scelta dall'utente tra quelle studiate da
+  Codex. **Non è validata e sulla ricerca non è redditizia** (2023, 67 sedute di prova: −0,253% in totale). Non si
+  cambiano i parametri e non si riaddestra niente da soli. In breve:
+  - alle 09:01 di Londra, tra i titoli del FTSE 100 della seduta (almeno 50 idonei), i 3 col punteggio più alto del
+    **modello datato** (congelato una volta sulle prime 30 sedute del secondo semestre 2023, `modello-D.json`);
+  - finestra 08:31–09:00; dalle 09:01 alle 11:00 una chiusura oltre il massimo +0,20% (o sotto il minimo −0,20%) e
+    il rientro entro 10 minuti: SHORT dopo una rottura in alto, LONG dopo una in basso;
+  - approvazione simulata dopo 90 secondi, entrata alla prima apertura dopo, entro 3 minuti dalla decisione; se no,
+    saltata e scritta nel registro; dopo un riavvio niente recuperi; barra d'entrata arrivata con 3 minuti di ritardo:
+    niente ingresso;
+  - 19% del capitale d'inizio giornata, quantità intera per difetto; stop 1,50%, obiettivo 7%, niente stop mobile;
+    stop e obiettivo nella stessa barra: vince lo stop; fuori alle 16:15 (se manca la barra, chiusura **stimata**,
+    segnata a parte);
+  - costi: 0,10% per lato più 0,50% su ogni acquisto (anche la ricopertura di uno short);
+  - conto virtuale da 10.000 GBP creato **una volta sola**; mai sommato a euro o dollari; la ricerca del 2023 non entra
+    nel conto.
 - **Prima di parlare della strategia attuale, controllarla sempre** con `bun run regole` (Milano) e
   `bun run nasdaq regole`, oppure sul sito.
 - Cosa vuole l'utente:
@@ -192,10 +211,11 @@ titoli per qualche minuto non hanno prezzi nuovi.
 |---|---|---|
 | **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 5 ore), `/email`, `/basta`, `/stato`, `/excel` |
 | **Piattaforma** | sul PC: `http://127.0.0.1:4180` | dal 20/12 **la stessa pagina del sito** (Oggi, Giornate, Strategia, Azioni), coi dati del PC; quella di prima, con le sei schermate qui sotto, resta a `/piattaforma` |
-| **Programma Ubuntu** `desk-piattaforma` **1.3.0** | `pacchetti/desk-piattaforma_1.3.0_all.deb` | nel menu: «Desk · piattaforma», «Desk · anche sul telefono», «Chiudi la piattaforma» |
+| **Programma Ubuntu** `desk-piattaforma` **1.4.0** | `pacchetti/desk-piattaforma_1.4.0_all.deb` (la 1.3.0 resta accanto) | nel menu: «Desk · piattaforma», «Desk · anche sul telefono», «Chiudi la piattaforma» |
 | **App Android 08/18/28** **1.2** | `pacchetti/desk.apk` | finestra sulla piattaforma del PC, solo sulla Wi-Fi di casa |
 | **Sito dei risultati** | GitHub Pages di un repository dell'utente | dati **cifrati**; si apre col link del bot del sito; funziona anche fuori casa |
 | **Report serali ed Excel** | Telegram, email, sito | solo percentuali e risultati |
+| **Servizio di Londra** `desk-londra` | sul PC, servizio utente systemd | la simulazione sperimentale di Londra; si guarda con `bun run desk-londra stato`; **nessun bot Telegram suo** |
 
 **Il programma Ubuntu.** Da terminale si usa così:
 
@@ -225,6 +245,17 @@ titoli per qualche minuto non hanno prezzi nuovi.
 - posizioni con il prezzo di adesso;
 - il tasto «Chiudi posizioni aperte» con conferma;
 - in fondo «Apri la versione completa».
+
+**Londra sul sito e sulla piattaforma del PC** (dal 21/12). Terzo mercato con la lettera **L** nel binario (tasto `l`)
+e l'ora di Londra in alto; il colore è l'arancio. Mostra: riepilogo con «Londra · SIMULAZIONE SPERIMENTALE · D — Falsa
+rottura», capitale GBP, oggi, cumulato, calo massimo, costi, operazioni; servizio e verifiche del mattino (servizio
+acceso o fermo, simulazione che può operare o no, modello datato, feed, ultima osservazione); i tre titoli delle 09:01
+coi passi (rottura, decisione, approvazione, entrata); posizioni e operazioni coi motivi d'ingresso e d'uscita; le
+giornate col patrimonio; la strategia; Azioni con la striscia delle ore; Topologia. Distingue servizio mai acceso,
+servizio fermo, mercato chiuso, verifiche in attesa, osservazione, zero segnali e dati insufficienti. **Nessun prezzo,
+barra o quantità di Londra**, nemmeno nei dati che arrivano alla pagina (`src/londra/sito.ts`): solo ore,
+percentuali e risultati in GBP. Londra è un campo in più (`londra`) accanto ai desk: un suo errore non tocca Milano e
+Nasdaq.
 
 **Il sito.** Schermate **Oggi**, **Giornate**, **Strategia** e **Azioni** (A), più M e N. Funziona così:
 
@@ -327,7 +358,18 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
     voci, a destra il grafico e i passi. Sul PC (`SUL_PC`) le candele e i testi arrivano da `/api/azioni` sullo stesso
     computer; sul sito il grafico si fa senza barre (`azSenzaCandele`), solo con ore e prezzi delle operazioni del desk.
 
-Nessuna regola o strategia è stata cambiata con i lavori grafici.
+15. **Londra come terzo mercato, in simulazione sperimentale** (20/12, dal documento di Codex
+    `CLAUDE-LONDRA-SITO-DEB.md` dell'utente; la patch di Codex `londra-strategia.patch` non è mai arrivata, quindi la
+    strategia D è stata riscritta qui e provata uguale al riferimento con 18 test). Servizio `desk-londra` a parte
+    (`bun run desk-londra …`), cartella privata `~/.desk-trading-londra` (conto, giornate, modello, registro, stato,
+    lucchetto), conto virtuale da 10.000 GBP. Verifiche ogni mattina prima delle 09:01: mercato e calendario, modello
+    datato, chiave e licenza della fonte, quota lasciata ai desk, orologio, composizione FTSE 100 della seduta, feed e
+    latenza; se una non passa, Londra resta **in osservazione**. Sito e piattaforma del PC mostrano Londra senza prezzi.
+    Programma Ubuntu **1.4.0** (testi e riaccensione dopo un aggiornamento anche per `src/londra/`). Nessun bot Telegram
+    nuovo: per Telegram l'idea è un comando `/londra` nel bot che c'è già, da fare insieme all'utente.
+    Milano e Nasdaq non sono stati toccati: regole, strategie, portafogli, servizi e avvio automatico uguali.
+
+Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori grafici o con Londra.
 
 ## 10. Come lavorare in due (Claude + ChatGPT)
 
@@ -337,7 +379,7 @@ Nessuna regola o strategia è stata cambiata con i lavori grafici.
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 574 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 632 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -372,6 +414,9 @@ desk-piattaforma                                      # la piattaforma sul PC
 desk-piattaforma telefono                             # la piattaforma anche per il telefono (scrive l'indirizzo)
 desk-piattaforma spegni                               # chiude piattaforma e indici (le prove continuano)
 hostname -I | awk '{print $1}'                        # l'indirizzo del PC da scrivere nell'app 08/18/28
+cd ~/v1/desk-trading && bun run desk-londra stato     # Londra: servizio, verifiche, feed, conto (niente prezzi)
+cd ~/v1/desk-trading && bun run desk-londra spegni    # spegne SOLO Londra e toglie il suo avvio automatico
+cd ~/v1/desk-trading && bun run desk-londra accendi   # la riaccende (parte da sola a ogni avvio)
 ```
 
 Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito per aprire il sito.
@@ -390,10 +435,14 @@ Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito
    prendere esplicitamente con lui.
 7. **Piattaforma di prima** (`/piattaforma`, sei schermate): l'utente deve decidere se toglierla o tenerne qualche
    schermata dentro la pagina del sito. Da decidere anche se l'app 08/18/28 debba mostrare la pagina del sito.
-8. **Strategia di Londra**: la cerca Codex, solo in backtest, con il prompt di
-   `ricerca/londra/PROMPT-CODEX-STRATEGIA.md`. La tabella `copertura` è fatta (20/12): i suoi numeri sono nel prompt.
-   In breve: FTSE 100 con circa due terzi dei minuti, FTSE 250 con circa un quarto; nessuna barra prima di fine maggio 2020.
-   Nessun desk dal vivo per Londra: non è chiesto.
+8. **Londra**: simulazione sperimentale da lunedì 21/12. Da seguire:
+   - il 21/12 è il giorno della revisione trimestrale del FTSE 100: se la composizione della seduta non si verifica,
+     Londra resta in osservazione (è voluto). Primo giorno pieno probabile: martedì 22/12. Il 24 e il 31 sono sedute
+     corte (niente ingressi), il 25 e il 28 la borsa è chiusa;
+   - il feed dal vivo di EODHD per la Borsa di Londra non è mai stato provato a borsa aperta: lo dice la verifica
+     «Feed e latenza» del mattino;
+   - **bot Telegram**: comando `/londra` nel bot che c'è già (niente secondo bot in ascolto), da fare con l'utente;
+   - il modello si congela una volta con `bun run desk-londra modello` dai dati di ricerca del PC.
 
 ---
 

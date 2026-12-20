@@ -42,6 +42,8 @@ try { const t = localStorage.getItem("desk-sito-tema"); if (t === "chiaro" || (!
   --milano2: #2dd4bf;
   --nasdaq: #a78bfa;
   --nasdaq2: #8b5cf6;
+  --londra: #ff8a3d;
+  --londra2: #f97316;
   --avviso: #fbbf24;
   --ui: "Inter", "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
   --titoli: "Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
@@ -78,6 +80,8 @@ try { const t = localStorage.getItem("desk-sito-tema"); if (t === "chiaro" || (!
   --milano2: #0d9488;
   --nasdaq: #7c3aed;
   --nasdaq2: #6d28d9;
+  --londra: #c2410c;
+  --londra2: #9a3412;
   --avviso: #b45309;
   --inchiostro: 15, 23, 42;
   --testata: 255, 255, 255;
@@ -151,6 +155,11 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .binario .ic.n { --colore: var(--nasdaq); }
 body[data-solo="milano"] .binario .ic.n, body[data-solo="nasdaq"] .binario .ic.m { opacity: 0.45; }
 body[data-solo="milano"] .binario .ic.n:hover, body[data-solo="nasdaq"] .binario .ic.m:hover { opacity: 1; }
+.binario .ic.l { color: var(--londra); border-color: color-mix(in srgb, var(--londra) 34%, transparent); --colore: var(--londra); }
+.binario .ic.l:hover { background: color-mix(in srgb, var(--londra) 12%, transparent); }
+.binario .ic.l[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--londra) 24%, transparent); border-color: var(--londra); box-shadow: 0 0 22px -4px var(--londra), inset 0 0 12px -6px var(--londra); }
+body[data-solo="milano"] .binario .ic.l, body[data-solo="nasdaq"] .binario .ic.l, body[data-solo="londra"] .binario .ic.m, body[data-solo="londra"] .binario .ic.n { opacity: 0.45; }
+body[data-solo] .binario .ic.l:hover, body[data-solo="londra"] .binario .ic.m:hover, body[data-solo="londra"] .binario .ic.n:hover { opacity: 1; }
 .binario .ic:focus-visible { outline: 2px solid var(--milano); outline-offset: 2px; }
 .binario .sep { width: 30px; height: 1px; flex: none; background: var(--bordo2); margin: 3px 0; }
 .binario .vsim { margin-top: auto; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; font-weight: 800; letter-spacing: 0.3em; color: var(--avviso-testo);
@@ -183,6 +192,7 @@ body.chiuso #soloChip { display: none; }
 .ore-barra i { width: 1px; height: 16px; background: var(--bordo2); }
 .ore-barra .milano { color: var(--milano); }
 .ore-barra .ny { color: var(--nasdaq); }
+.ore-barra .lon { color: var(--londra); }
 .collegamento { color: var(--testo2); font-size: 12px; min-width: 0; }
 .collegamento span { overflow: hidden; text-overflow: ellipsis; }
 .collegamento i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--su); animation: battito 2s infinite; }
@@ -436,7 +446,10 @@ footer { position: relative; z-index: 1; text-align: center; font-size: 11.5px; 
 .entra-solo { animation: entraSolo 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
 ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.32s; }
-::view-transition-group(desk-milano), ::view-transition-group(desk-nasdaq) { overflow: clip; border-radius: 18px; }
+::view-transition-group(desk-milano), ::view-transition-group(desk-nasdaq), ::view-transition-group(desk-londra) { overflow: clip; border-radius: 18px; }
+::view-transition-old(desk-londra), ::view-transition-new(desk-londra) { height: 100%; width: 100%; object-fit: none; object-position: left top; }
+::view-transition-new(desk-londra) { animation: vtDentro 0.26s ease-out both; }
+::view-transition-old(desk-londra) { animation: vtVia 0.2s 0.1s ease-in both; }
 ::view-transition-old(desk-milano), ::view-transition-new(desk-milano), ::view-transition-old(desk-nasdaq), ::view-transition-new(desk-nasdaq) { height: 100%; width: 100%; object-fit: none; object-position: left top; }
 ::view-transition-new(desk-milano), ::view-transition-new(desk-nasdaq) { animation: vtDentro 0.26s ease-out both; }
 ::view-transition-old(desk-milano), ::view-transition-old(desk-nasdaq) { animation: vtVia 0.2s 0.1s ease-in both; }
@@ -1174,14 +1187,100 @@ ol.ordini-lista .dettaglio { grid-column: 3 / 5; font-size: 11.5px; color: var(-
   .st-tabella { max-height: 70vh; }
   .st-tabella table { min-width: 720px; }
 }
+/* ───────────── Londra · SIMULAZIONE SPERIMENTALE: un terzo mercato, sotto Milano e Nasdaq, a tutta larghezza */
+.vista > .desk.londra-col { grid-column: 1 / -1; }
+body[data-solo="londra"] .vista > .desk.londra-col { grid-column: auto; }
+body[data-solo="londra"] .storico-op { display: none; }
+.pill.sperimentale { color: var(--londra); border-color: color-mix(in srgb, var(--londra) 55%, transparent); background: color-mix(in srgb, var(--londra) 10%, transparent); font-weight: 700; letter-spacing: 0.06em; }
+.pill.sperimentale::before { background: var(--londra); box-shadow: 0 0 8px var(--londra); }
+.stato-lato b { color: var(--testo); font-weight: 650; }
+.l-esito { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
+.l-esito small { font-size: 12px; color: var(--testo3); }
+.l-esito .pill { color: var(--testo); border-color: color-mix(in srgb, var(--londra) 45%, transparent); }
+.l-esito .pill::before { background: var(--londra); }
+.l-esito .pill.l-operativa::before { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+.l-esito .pill.l-dati-insufficienti::before, .l-esito .pill.l-servizio-avviato-tardi::before { background: var(--avviso); }
+.l-scelta { margin: 10px 0 0; font-size: 12.5px; color: var(--testo2); }
+.l-motivi { margin: 10px 0 0; padding: 9px 12px 9px 28px; font-size: 12.5px; color: var(--avviso-testo); background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 12px; }
+.l-motivi li + li { margin-top: 3px; }
+.l-motivi.avvisi { color: var(--testo2); background: rgba(var(--inchiostro), 0.03); border-color: var(--bordo2); }
+.l-righe { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.l-righe li { display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: 10px; align-items: baseline; font-size: 12.5px; }
+.l-righe li small { font-size: 9.5px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--testo3); }
+.l-righe li b { font-family: var(--mono); font-size: 13.5px; font-weight: 650; }
+.l-righe li span { grid-column: 2; color: var(--testo3); font-size: 12px; }
+.l-sotto { margin: 14px 0 8px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.l-sotto .nota-h { font-size: 11.5px; color: var(--testo3); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.l-verifiche { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.l-verifiche li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 12.5px; padding: 7px 10px; border-radius: 11px; border: 1px solid var(--bordo); background: rgba(var(--inchiostro), 0.02); }
+.l-verifiche li i { font-style: normal; font-weight: 800; text-align: center; color: var(--testo3); }
+.l-verifiche li.ok i { color: var(--su); }
+.l-verifiche li.no { border-color: rgba(251, 191, 36, 0.35); }
+.l-verifiche li.no i { color: var(--avviso); }
+.l-verifiche li b { display: block; font-size: 12.5px; }
+.l-verifiche li span { display: block; color: var(--testo3); font-size: 12px; overflow-wrap: anywhere; }
+.l-titoli { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.l-titoli li { padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--londra) 35%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--londra) 7%, transparent), transparent 80%); }
+.l-titoli p { margin: 5px 0 0; font-size: 12px; color: var(--testo2); }
+.l-t-testa { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.l-t-testa em { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--londra); font-weight: 700; }
+.l-t-testa b { font-family: var(--mono); font-size: 14.5px; }
+.l-punti { font-family: var(--mono); font-size: 11.5px; color: var(--testo3); }
+.l-t-testa .pill { margin-left: auto; }
+.l-dec .verso { display: inline-block; }
+.l-motivo { margin: 6px 0 0; font-size: 12px; color: var(--testo3); }
+.l-ops .dettaglio { white-space: normal; line-height: 1.45; }
+.l-saltati { margin-top: 12px; }
+.l-saltati h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.l-saltati h3 b { font-family: var(--mono); font-size: 12px; padding: 1px 8px; border-radius: 999px; background: rgba(var(--inchiostro), 0.06); }
+.l-saltati ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--testo2); }
+.l-saltati li b { font-family: var(--mono); color: var(--testo); }
+.l-avviso { margin: 0 0 10px; font-size: 12.5px; color: var(--avviso-testo); background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 12px; padding: 8px 12px; }
+.l-regole { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.l-regole li { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; font-size: 12.5px; color: var(--testo2); }
+.l-regole li small { font-size: 9.5px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--testo3); padding-top: 2px; }
+.l-regole li b { font-family: var(--mono); color: var(--testo); }
+#vistaAzioni .az-filtri .segmenti button[data-v="londra"][aria-pressed="true"] { background: color-mix(in srgb, var(--londra) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--londra) 50%, transparent); }
+.l-ore { margin: 12px 0 6px; }
+.l-riga { position: relative; height: 34px; border-radius: 10px; background: rgba(var(--inchiostro), 0.04); border: 1px solid var(--bordo); overflow: hidden; }
+.l-fascia { position: absolute; top: 0; bottom: 0; }
+.l-fascia.finestra { background: color-mix(in srgb, var(--londra) 45%, transparent); }
+.l-fascia.segnali { background: color-mix(in srgb, var(--londra) 18%, transparent); }
+.l-fascia.dentro { top: 9px; bottom: 9px; border-radius: 6px; }
+.l-fascia.dentro.long { background: color-mix(in srgb, var(--su) 55%, transparent); }
+.l-fascia.dentro.short { background: color-mix(in srgb, var(--avviso) 55%, transparent); }
+.l-segno { position: absolute; top: 3px; bottom: 3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--testo3); }
+.l-segno.rottura { background: var(--avviso); box-shadow: 0 0 8px var(--avviso); }
+.l-segno.decisione { background: var(--londra); box-shadow: 0 0 8px var(--londra); }
+.l-segno.uscita { background: var(--testo); }
+.l-segno.uscita.stop { background: var(--giu); }
+.l-segno.uscita.target { background: var(--su); }
+.l-segno.fine { background: var(--testo3); opacity: 0.6; }
+.l-tacche { position: relative; height: 16px; margin-top: 3px; font-family: var(--mono); font-size: 10px; color: var(--testo3); }
+.l-tacche span { position: absolute; transform: translateX(-50%); }
+.l-tacche span:first-child { transform: none; }
+.l-tp { margin-top: 16px; }
+.l-tp-catena { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.l-tp-nodo { position: relative; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--londra) 35%, transparent); background: color-mix(in srgb, var(--londra) 6%, transparent); min-width: 0; }
+.l-tp-nodo + .l-tp-nodo::before { content: "→"; position: absolute; left: -10px; top: 50%; transform: translate(-50%, -50%); color: var(--londra); font-size: 13px; }
+.l-tp-nodo small { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--testo3); }
+.l-tp-nodo b { display: block; margin-top: 4px; font-size: 13.5px; }
+.l-tp-nodo span { display: block; margin-top: 3px; font-size: 12px; color: var(--testo3); }
+@media (max-width: 760px) {
+  .l-tp-catena { grid-template-columns: minmax(0, 1fr); }
+  .l-tp-nodo + .l-tp-nodo::before { content: "↓"; left: 50%; top: -6px; }
+  .l-righe li, .l-regole li { grid-template-columns: minmax(0, 1fr); }
+  .l-righe li span { grid-column: 1; }
+}
 </style>
 </head>
 <body class="chiuso">
 <nav class="binario" aria-label="Le schermate del sito">
   <div class="logo" title="Desk · risultati"><div class="orbita" aria-hidden="true"><i></i><i></i></div></div>
   <button type="button" class="ic" data-vai="oggi" title="Oggi (O): il risultato, le posizioni e le operazioni" aria-label="Oggi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
-  <button type="button" class="ic m" data-desk="milano" title="Solo Milano (M): il Nasdaq sparisce. Di nuovo M per rivederli insieme" aria-label="Solo Milano" aria-pressed="false">M</button>
-  <button type="button" class="ic n" data-desk="nasdaq" title="Solo Nasdaq (N): Milano sparisce. Di nuovo N per rivederli insieme" aria-label="Solo Nasdaq" aria-pressed="false">N</button>
+  <button type="button" class="ic m" data-desk="milano" title="Solo Milano (M): gli altri spariscono. Di nuovo M per rivederli tutti" aria-label="Solo Milano" aria-pressed="false">M</button>
+  <button type="button" class="ic n" data-desk="nasdaq" title="Solo Nasdaq (N): gli altri spariscono. Di nuovo N per rivederli tutti" aria-label="Solo Nasdaq" aria-pressed="false">N</button>
+  <button type="button" class="ic l" data-desk="londra" title="Solo Londra (L), simulazione sperimentale: gli altri spariscono. Di nuovo L per rivederli tutti" aria-label="Solo Londra" aria-pressed="false" hidden>L</button>
   <i class="sep" aria-hidden="true"></i>
   <button type="button" class="ic" data-vai="topologia" title="Topologia (T): borse → desk → regole → esiti di oggi" aria-label="Topologia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8 15.7 7.2M8.3 13.2l7.4 3.6"/></svg></button>
   <button type="button" class="ic" data-vai="giornate" title="Giornate (G): tutta la prova, giorno per giorno" aria-label="Giornate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v3.8h3.8"/><path d="M12 8v4.3l2.8 1.8"/></svg></button>
@@ -1200,7 +1299,7 @@ ol.ordini-lista .dettaglio { grid-column: 3 / 5; font-size: 11.5px; color: var(-
   <span class="sim">SIMULAZIONE</span>
   <button type="button" class="solo-chip" id="soloChip" hidden title="Torna a vederli tutti e due (Esc)"><span>solo</span> <b id="soloNome"></b> <i aria-hidden="true">✕</i></button>
   <div class="barra-destra">
-    <div class="ore-barra" aria-label="Le ore delle due borse"><span><small>Milano</small><b class="milano" id="oraMilano">–</b></span><i></i><span><small>New York</small><b class="ny" id="oraNy">–</b></span></div>
+    <div class="ore-barra" aria-label="Le ore delle borse dei desk"><span><small>Milano</small><b class="milano" id="oraMilano">–</b></span><i></i><span><small>Londra</small><b class="lon" id="oraLondra">–</b></span><i></i><span><small>New York</small><b class="ny" id="oraNy">–</b></span></div>
     <div class="collegamento" id="collegato" role="status" hidden><i></i><span></span></div>
     <div class="chiave" id="chiave" hidden><span id="chiaveTesto"></span><button type="button" id="esci">Esci</button></div>
   </div>
@@ -1563,7 +1662,7 @@ async function leggi() {
 }
 
 /** Il colore di un desk: viola il Nasdaq, ciano gli altri. */
-const coloreDi = (d) => "var(--" + (d.id === "nasdaq" ? "nasdaq" : "milano") + ")";
+const coloreDi = (d) => "var(--" + (d.id === "nasdaq" ? "nasdaq" : d.id === "londra" ? "londra" : "milano") + ")";
 /** un nome che si può usare dentro al disegno: solo lettere e cifre */
 const sigla = (d) => String(d.id).replace(/[^A-Za-z0-9]/g, "");
 
@@ -2183,6 +2282,14 @@ function disegnaSpina(spina) {
     if (a <= da) a += 1440;
     lista.push({ d, da, a });
   }
+  const l = lon();
+  if (l && (!SOLO || SOLO === "londra")) {
+    const scarto = (((mio - minutiDi(oraDi(adesso, FUSO_L))) % 1440) + 1440) % 1440;
+    const da = (8 * 60 + scarto) % 1440;
+    let a = (16 * 60 + 30 + scarto) % 1440;
+    if (a <= da) a += 1440;
+    lista.push({ d: deskLondra(l), da, a });
+  }
   if (!lista.length) { box.replaceChildren(el("p", { class: "vuoto" }, "Nessun desk.")); return; }
   const lo = Math.max(0, Math.floor(Math.min(...lista.map((q) => q.da)) / 60) * 60 - 60);
   const hi = Math.min(lista.some((q) => q.a > 1440) ? 2880 : 1440, Math.ceil(Math.max(...lista.map((q) => q.a)) / 60) * 60 + 60);
@@ -2268,11 +2375,11 @@ function colori() {
   const cs = getComputedStyle(document.documentElement);
   const c = (n) => cs.getPropertyValue("--" + n).trim();
   const k = {};
-  for (const n of ["su", "giu", "avviso", "testo", "testo2", "testo3", "superficie", "inchiostro", "milano", "nasdaq"]) k[n] = c(n);
+  for (const n of ["su", "giu", "avviso", "testo", "testo2", "testo3", "superficie", "inchiostro", "milano", "nasdaq", "londra"]) k[n] = c(n);
   k.ink = (a) => "rgba(" + k.inchiostro + "," + a + ")";
   return k;
 }
-const hexDesk = (d, k) => (d.id === "nasdaq" ? k.nasdaq : k.milano);
+const hexDesk = (d, k) => (d.id === "nasdaq" ? k.nasdaq : d.id === "londra" ? k.londra : k.milano);
 const conSegno = (x) => (x == null || !Number.isFinite(x) ? "–" : segno(x) + n2.format(Math.abs(x)));
 const freccia = (x) => (x > 0.004 ? "▲ " : x < -0.004 ? "▼ " : "");
 const giornoBreve = (g) => g.slice(8, 10) + "/" + g.slice(5, 7);
@@ -2536,11 +2643,14 @@ function disegnaDesk(adesso = true) {
   // come il Terminale: Milano, la colonna in mezzo con le ore e le sedute, Nasdaq
   const oggi = S.e.desk.map(cartaOggi);
   oggi.splice(Math.min(1, oggi.length), 0, spinaOggi());
-  $("vistaOggi").replaceChildren(...oggi);
-  $("vistaGiornate").replaceChildren(...S.e.desk.map(cartaGiornate));
+  // Londra sotto, a tutta larghezza: un errore nei suoi dati non tocca Milano e Nasdaq
+  const l = lon();
+  const provaL = (f) => { try { return l ? [f(l)] : []; } catch (e) { console.error("Londra:", e); return []; } };
+  $("vistaOggi").replaceChildren(...oggi, ...provaL(cartaLondraOggi));
+  $("vistaGiornate").replaceChildren(...S.e.desk.map(cartaGiornate), ...provaL(cartaLondraGiornate));
   // lo Storico delle operazioni, sotto le giornate: un pezzo che resta lo stesso (i filtri e la ricerca non si perdono)
   if (typeof disegnaStoricoOp === "function") $("vistaGiornate").append(disegnaStoricoOp());
-  $("vistaStrategia").replaceChildren(...S.e.desk.map(cartaStrategia));
+  $("vistaStrategia").replaceChildren(...S.e.desk.map(cartaStrategia), ...provaL(cartaLondraStrategia));
   // le Azioni: un desk e una giornata alla volta, come sulla piattaforma di prima
   azDisegna();
   // Topologia e Mondo disegnano tutta la schermata, non una colonna per desk
@@ -2548,7 +2658,7 @@ function disegnaDesk(adesso = true) {
   if (typeof disegnaMondo === "function") disegnaMondo();
   disegnaNastro();
   disegnaTempi();
-  for (const b of document.querySelectorAll(".binario [data-desk]")) b.hidden = !S.e.desk.some((d) => d.id === b.dataset.desk);
+  for (const b of document.querySelectorAll(".binario [data-desk]")) b.hidden = !haDesk(b.dataset.desk);
 }
 document.addEventListener("focusout", () => setTimeout(() => { if (S.rimandato) disegnaDesk(false); }, 0));
 
@@ -2759,6 +2869,14 @@ async function azCarica(d, quale, sel, chiave) {
 function azDisegna() {
   const box = $("vistaAzioni");
   if (!box || !S.e) return;
+  const l = lon();
+  if (l && (SOLO === "londra" || (!SOLO && AZ.desk === "londra"))) {
+    AZ.desk = "londra";
+    AZ.firma = "";
+    AZ.grafico = null;
+    try { azLondra(box, l); } catch (e) { console.error("Londra:", e); box.replaceChildren(el("section", { class: "carta" }, el("div", { class: "vuoto" }, "Le Azioni di Londra non si leggono, per ora."))); }
+    return;
+  }
   const d = azDesk();
   if (!d) { box.replaceChildren(el("section", { class: "carta" }, el("div", { class: "vuoto" }, "Nessun desk nei dati, per ora."))); AZ.firma = ""; AZ.grafico = null; return; }
   if (d.id !== AZ.desk) { AZ.desk = d.id; AZ.giorno = null; }
@@ -2789,7 +2907,7 @@ function azDisegna() {
 
 /** In alto a destra: Milano | Nasdaq (se non c'è già un desk solo con M e N) e la giornata, con le frecce. */
 function azFiltri(d, quale) {
-  const tutti = S.e.desk;
+  const tutti = [...S.e.desk, ...(S.e.londra ? [{ id: "londra", nome: "Londra" }] : [])];
   const desk = el("div", { class: "segmenti", role: "group", "aria-label": "Quale desk" }, ...tutti.map((x) => {
     const b = el("button", { type: "button", "data-v": x.id, "data-fuoco": "desk:" + x.id, "aria-pressed": String(x.id === d.id) }, x.nome);
     b.addEventListener("click", () => azCambiaDesk(x.id));
@@ -3380,6 +3498,389 @@ function disegnaNastro() {
 
 // ───────────────────────────── le schermate, M e N, il tema
 
+// ───────────────────────────── Londra · SIMULAZIONE SPERIMENTALE · D — Falsa rottura
+// Un terzo mercato, a parte: il suo conto in sterline virtuali (mai sommato a euro e dollari), le verifiche del mattino,
+// il modello datato, le sue giornate. Dal PC arrivano solo dati derivati: risultati, percentuali, ore, stati e motivi.
+// Nessuna quotazione, nessuna barra, nessun livello di prezzo: stop e obiettivo sono in percentuale dall'entrata.
+const FUSO_L = "Europe/London";
+/** il giorno di Londra che si guarda in «Oggi» e nelle Azioni (null: quello in alto) */
+const LS = { giorno: null, scelta: null };
+const lon = () => (S.e && S.e.londra) || null;
+const haDesk = (id) => Boolean(S.e && (S.e.desk.some((d) => d.id === id) || (id === "londra" && S.e.londra)));
+const nomeDesk = (id) => (id === "londra" ? "Londra" : ((S.e && S.e.desk.find((d) => d.id === id)) || {}).nome || id);
+const oraL = (t) => (t == null ? "–" : oraDi(t, FUSO_L));
+const pct3 = (x) => (x == null || !Number.isFinite(x) ? "–" : segno(x) + n3.format(Math.abs(x)) + "%");
+const percL = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + n2.format(Math.abs(x)) + "%";
+const ESITI_L = {
+  operativa: "Giornata operativa",
+  "zero segnali": "Zero segnali",
+  "dati insufficienti": "Dati insufficienti",
+  osservazione: "Solo osservazione",
+  "servizio avviato tardi": "Servizio avviato tardi",
+  "seduta corta": "Seduta corta: niente ingressi",
+};
+const SPIEGA_ESITO_L = {
+  operativa: "la simulazione ha operato",
+  "zero segnali": "simulazione attiva, ma nessuna falsa rottura sui tre titoli",
+  "dati insufficienti": "meno di 50 titoli idonei alle 09:01: niente scelta, niente operazioni",
+  osservazione: "le verifiche non erano tutte superate: i segnali si guardano, non si opera",
+  "servizio avviato tardi": "il servizio non era acceso alla scelta delle 09:01",
+  "seduta corta": "nelle sedute corte niente ingressi",
+};
+const ESCLUSI_L = { poche_barre: "meno di 20 minuti validi", inizio_tardi: "nessuna barra nei primi tre minuti", manca_ultima: "manca la barra delle 09:00", "valuta non verificata": "valuta GBX/GBP non verificata", "nessuna barra": "nessuna barra" };
+const MOTIVO_L = { target: "obiettivo 7%", stop: "stop 1,50%", tempo: "16:15", stima: "stimata" };
+
+/** Londra vista come un desk, per le funzioni che servono a tutti (colori, colonne, linea del patrimonio). */
+const deskLondra = (l) => ({
+  id: "londra", nome: "Londra", valuta: "GBP", mercato: l.mercato, oggi: l.oggiLondra, giorno: l.oggi ? l.oggi.giorno : null,
+  risultato: { totale: l.oggi && l.oggi.giorno === l.oggiLondra ? l.oggi.risultato.totale : 0 }, capitale: l.conto ? l.conto.capitale : null,
+});
+const londraPassati = () => (S.storico && S.storico.dati && S.storico.dati.londra) || [];
+function londraGiorni(l) {
+  const g = new Set(londraPassati().map((x) => x.giorno));
+  if (l.oggi) g.add(l.oggi.giorno);
+  return [...g].sort();
+}
+/** La giornata di Londra da mostrare: quella scelta se c'è, se no l'ultima. */
+function londraDi(l, quale) {
+  if (quale && (!l.oggi || quale !== l.oggi.giorno)) {
+    const g = londraPassati().find((x) => x.giorno === quale);
+    if (g) return { x: g, passata: true };
+  }
+  return { x: l.oggi, passata: false };
+}
+const tipoQuadro = (q) => (q.tipo === "simulazione" ? "vivo" : ["fermo", "mai", "errore"].includes(q.tipo) ? "guasto" : "quiete");
+const quandoL = (l, x, passata) => (!x ? "Oggi" : !passata && x.giorno === l.oggiLondra ? "Oggi" : "Giornata di " + giorno(x.giorno));
+const esitoL = (x) => (!x ? "nessuna giornata" : x.esito ? ESITI_L[x.esito] || x.esito : x.fase === "verifiche" ? "verifiche in corso" : x.modalita === "simulazione" ? "simulazione in corso" : x.modalita === "osservazione" ? "in osservazione" : "in corso");
+
+/** La testa di Londra: il nome, la borsa, la riga che dice come sta, e sei cifre (in sterline, mai sommate agli altri). */
+function londraTesta(l, x, passata) {
+  const q = l.quadro, tipo = tipoQuadro(q), c = l.conto;
+  const r = x ? x.risultato.totale : null;
+  const piccolo = (t) => el("small", {}, t);
+  const cifre = [
+    ["Capitale", c ? [n2.format(c.capitale), piccolo(" GBP")] : "–"],
+    [x && !passata && x.giorno === l.oggiLondra ? "Oggi" : "La giornata", x ? [freccia(r) + conSegno(r), piccolo(" " + pct3(x.rendimento))] : "–", x ? classe(r) : ""],
+    ["Cumulato", c ? pct3(c.cumulato) : "–", c ? classe(c.cumulato) : ""],
+    ["Calo massimo", c ? (c.drawdown > 0.0004 ? "−" : "") + n3.format(c.drawdown) + "%" : "–"],
+    ["Costi", c ? [n2.format(c.costi), piccolo(" GBP")] : "–"],
+    ["Operazioni", c && c.operazioni ? [String(c.operazioni) + " ", piccolo(c.vinte + (c.vinte === 1 ? " vinta" : " vinte"))] : "0"],
+  ];
+  const chi = el("div", { class: "chi" },
+    el("div", { class: "nome-riga" }, el("h2", { class: "nome-lato" }, "Londra"),
+      el("span", { class: "pill " + (l.mercato.aperto ? "aperto" : "chiuso") }, l.mercato.aperto ? "Borsa aperta" : "Borsa chiusa"),
+      el("span", { class: "pill sperimentale", title: "Strategia sperimentale: non validata, non redditizia sulla ricerca. Solo simulazione." }, "SIMULAZIONE SPERIMENTALE")),
+    el("p", { class: "mercato" }, l.mercato.perche + " · D — Falsa rottura · conto in sterline virtuali, a parte"),
+    el("div", { class: "stato-lato " + tipo }, el("i"), el("span", {}, el("b", {}, q.titolo), " · " + q.testo)));
+  return el("section", { class: "carta striscia" + (tipo === "guasto" ? " guasto" : ""), style: "--colore: var(--londra)" }, chi,
+    el("div", { class: "cifre sei" }, ...cifre.map(([k, v, cl]) => el("div", {}, el("small", {}, k), el("b", { class: cl || "" }, ...[].concat(v))))));
+}
+
+/** Le frecce e l'elenco dei giorni di Londra. */
+function londraNaviga(l, mostrato, vai) {
+  const giorni = londraGiorni(l).reverse();
+  const i = giorni.indexOf(mostrato);
+  const passati = new Map(londraPassati().map((g) => [g.giorno, g]));
+  const sel = el("select", { "aria-label": "Il giorno di Londra da guardare" }, ...giorni.map((g, j) => {
+    const p = g === (l.oggi && l.oggi.giorno) ? l.oggi : passati.get(g);
+    const o = el("option", { value: g }, (j === 0 && g === l.oggiLondra ? "Oggi" : giorno(g) + (j === 0 ? " (l'ultima)" : "")) + (p ? " · " + soldi(p.risultato.totale, "GBP") : ""));
+    if (g === mostrato) o.selected = true;
+    return o;
+  }));
+  if (S.e.storico && !S.storico) sel.append(el("option", { disabled: "" }, S.erroreStorico || "carico i giorni passati…"));
+  else if (giorni.length <= 1) sel.append(el("option", { disabled: "" }, "nessun giorno passato, per ora"));
+  sel.disabled = !giorni.length;
+  sel.addEventListener("change", () => vai(sel.value));
+  const prima = el("button", { type: "button", class: "freccia", "aria-label": "Il giorno prima", title: "Il giorno prima" }, "‹");
+  prima.disabled = i < 0 || i >= giorni.length - 1;
+  prima.addEventListener("click", () => vai(giorni[i + 1]));
+  const dopo = el("button", { type: "button", class: "freccia", "aria-label": "Il giorno dopo", title: "Il giorno dopo" }, "›");
+  dopo.disabled = i <= 0;
+  dopo.addEventListener("click", () => vai(giorni[i - 1]));
+  return el("div", { class: "giorni" }, prima, sel, dopo);
+}
+const vaiLondra = (g) => {
+  const l = lon();
+  LS.giorno = !l || !l.oggi || g === l.oggi.giorno ? null : g;
+  disegnaDesk();
+};
+
+/** Il risultato della giornata di Londra: in sterline e in percentuale del capitale d'inizio giornata, l'esito e i perché. */
+function londraGiornata(l, x, passata) {
+  const testa = el("div", { class: "testa-carta" }, el("span", { class: "etichetta" }, quandoL(l, x, passata)), londraNaviga(l, x ? x.giorno : null, vaiLondra));
+  if (!x) return el("section", { class: "carta giorno", style: "--colore: var(--londra)" }, testa, el("p", { class: "vuoto" }, "Nessuna giornata ancora: la prima arriva con la prossima seduta di Londra."));
+  const r = x.risultato;
+  const torna = passata ? el("div", { class: "passato" }, el("span", {}, "Giorno passato: i conti come erano a fine giornata."), (() => { const b = el("button", { type: "button" }, "Torna all'ultima"); b.addEventListener("click", () => vaiLondra(null)); return b; })()) : null;
+  const motivi = x.motivi && x.motivi.length ? el("ul", { class: "l-motivi" }, ...x.motivi.map((m) => el("li", {}, m))) : null;
+  const avvisi = x.avvisi && x.avvisi.length ? el("ul", { class: "l-motivi avvisi" }, ...x.avvisi.map((m) => el("li", {}, m))) : null;
+  const esclusi = x.scelta ? Object.entries(x.scelta.esclusi || {}).filter(([, n]) => n) : [];
+  return el("section", { class: "carta giorno", style: "--colore: var(--londra)" }, testa, torna,
+    el("div", { class: "l-esito" }, el("span", { class: "pill l-" + (x.esito || "corso").replace(/\s+/g, "-") }, esitoL(x)), x.esito ? el("small", {}, SPIEGA_ESITO_L[x.esito] || "") : null),
+    el("div", { class: "grande " + classe(r.totale) }, soldi(r.totale, "GBP")),
+    el("div", { class: "sotto" }, [pct3(x.rendimento) + " sul capitale d'inizio giornata (" + tondi(x.inizio, "GBP") + ")", "incassato " + soldi(r.incassato, "GBP"), x.posizioni.length ? "in corso " + soldi(r.inCorso, "GBP") : "", "costi " + tondi(r.costi, "GBP")].filter(Boolean).join(" · ")),
+    x.scelta ? el("p", { class: "l-scelta" }, "Scelta delle " + oraL(x.scelta.alle) + ": ", el("b", {}, x.scelta.idonei + " idonei su " + x.scelta.candidati), esclusi.length ? " · esclusi: " + esclusi.map(([k, n]) => n + " " + (ESCLUSI_L[k] || k)).join(", ") : "") : null,
+    motivi, avvisi);
+}
+
+/** Il servizio acceso e la simulazione capace di operare sono due cose diverse: qui tutte e due, col modello, il feed e le verifiche. */
+function londraServizio(l) {
+  const s = l.servizio, f = l.feed, m = l.modello;
+  const riga = (nome, valore, cl, nota) => el("li", {}, el("small", {}, nome), el("b", { class: cl || "" }, valore), nota ? el("span", {}, nota) : null);
+  const verifiche = el("ul", { class: "l-verifiche" }, ...l.verifiche.map((v) => el("li", { class: v.ok === true ? "ok" : v.ok === false ? "no" : "" },
+    el("i", { "aria-hidden": "true" }, v.ok === true ? "✓" : v.ok === false ? "✗" : "·"),
+    el("div", {}, el("b", {}, v.etichetta), el("span", {}, v.perche + (v.alle ? " · " + oraL(v.alle) : ""))))));
+  return el("section", { class: "carta l-stato", style: "--colore: var(--londra)" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "Servizio e verifiche"), el("span", { class: "nota-h" }, "ore di Londra")),
+    el("ul", { class: "l-righe" },
+      riga("Servizio", s.acceso ? "acceso" : l.quadro.tipo === "mai" ? "mai acceso" : "fermo", s.acceso ? "su" : "giu", s.battito ? "ultimo segno di vita alle " + oraL(s.battito) : "non ha ancora scritto il suo stato"),
+      riga("Simulazione", l.simulazione.attiva ? "può operare" : "non opera", l.simulazione.attiva ? "su" : "", l.simulazione.attiva ? "verifiche superate prima delle 09:01" : l.simulazione.perche),
+      riga("Modello", m ? "DATATO" : "manca", m ? "" : "giu", m ? m.versione + " · addestrato " + m.addestramento.dal + " → " + m.addestramento.al + " (" + m.addestramento.sedute + " sedute) · non si riaddestra" : "senza modello si resta in osservazione"),
+      riga("Feed", f.modo ? (f.modo === "vivo" ? "dal vivo" : "al minuto") : "da misurare", f.vecchio ? "giu" : "",
+        [f.mediana != null ? "ritardo mediano " + Math.round(f.mediana) + " s, massimo " + Math.round(f.massima) + " s" : "si misura alle 08:05", f.vecchio ? "dati vecchi di 3 minuti o più: ingressi bloccati" : "", f.errore || ""].filter(Boolean).join(" · ")),
+      riga("Ultima osservazione", f.ultimaOsservazione ? oraL(f.ultimaOsservazione) : "–", "", f.richieste ? f.richieste + " richieste alla fonte oggi" : "")),
+    el("h3", { class: "l-sotto" }, "Le verifiche del mattino", el("span", { class: "nota-h" }, "la simulazione parte solo se passano tutte")),
+    verifiche);
+}
+
+/** I tre titoli scelti alle 09:01, ognuno col suo stato: rottura, rientro, decisione, posizione. */
+function londraTitoli(x) {
+  const corpo = x.titoli.length
+    ? el("ul", { class: "l-titoli" }, ...x.titoli.map((t) => {
+      const d = t.decisione;
+      return el("li", {},
+        el("div", { class: "l-t-testa" }, el("em", {}, "#" + t.rango), el("b", {}, t.codice), el("span", { class: "l-punti", title: "probabilità stimata dal modello di un movimento del 3%" }, "punteggio " + n2.format(t.punteggio).replace(/,00$/, "") + "%"),
+          el("span", { class: "pill l-stato-t" }, t.stato)),
+        t.nota ? el("p", {}, t.nota) : null,
+        d ? el("p", { class: "l-dec" }, "rottura " + (d.rottura === 1 ? "in alto" : "in basso") + " alle " + oraL(d.rottaAlle) + " · decisione ", el("span", { class: "verso " + (d.verso === 1 ? "long" : "short") }, d.verso === 1 ? "LONG" : "SHORT"),
+          " alle " + oraL(d.decisaAlle) + " · approvazione simulata alle " + oraSec(d.approvazioneAlle, FUSO_L) + " · saputa dopo " + d.saputaDopo + " s") : null);
+    }))
+    : el("p", { class: "vuoto" }, x.scelta ? "Nessun titolo scelto: " + (SPIEGA_ESITO_L[x.esito] || "") : x.fase === "verifiche" ? "La scelta è alle 09:01 di Londra, dopo le verifiche." : "Nessuna scelta in questa giornata.");
+  return el("section", { class: "carta", style: "--colore: var(--londra)" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "I tre titoli delle 09:01", x.titoli.length ? el("b", {}, String(x.titoli.length)) : null), el("span", { class: "nota-h" }, "una sola operazione per titolo")), corpo);
+}
+
+function londraPosizioni(x, passata) {
+  const lista = x.posizioni.map((p) => el("li", { class: "pos-carta" },
+    el("div", { class: "pos-testa" }, el("span", { class: "verso " + (p.verso === 1 ? "long" : "short") }, p.verso === 1 ? "long" : "short"), el("b", {}, p.codice),
+      el("span", { class: "r " + classe(p.risultato) }, soldi(p.risultato, "GBP"))),
+    el("div", { class: "pos-sotto" }, el("span", { class: "num" }, "dentro dalle " + oraL(p.dalle) + " · 19% del capitale"), el("span", { class: "num " + classe(p.percento) }, pct3(p.percento))),
+    el("div", { class: "pos-livelli" }, el("span", {}, "stop ", el("b", {}, percL(p.stop))), el("span", {}, "obiettivo ", el("b", {}, percL(p.obiettivo))), el("span", {}, "fuori alle ", el("b", {}, "16:15"))),
+    el("p", { class: "l-motivo" }, p.motivoIngresso)));
+  return el("section", { class: "carta", style: "--colore: var(--londra)" },
+    el("div", { class: "testa-carta" }, el("h3", {}, passata ? "Rimaste aperte" : "Posizioni aperte", lista.length ? el("b", {}, String(lista.length)) : null), el("span", { class: "nota-h" }, "livelli in % dall'entrata")),
+    lista.length ? el("ul", { class: "pos-carte" }, ...lista) : el("p", { class: "vuoto" }, passata ? "Nessuna: mai overnight." : "Nessuna posizione aperta."));
+}
+
+function londraOperazioni(x) {
+  const ops = x.operazioni;
+  const voce = (o) => el("li", {},
+    el("span", { class: "ora" }, oraL(o.alle)),
+    el("span", { class: "chi" }, el("b", {}, o.codice), el("span", { class: "verso " + (o.verso === 1 ? "long" : "short") }, o.verso === 1 ? "long" : "short")),
+    el("span", { class: "ris " + classe(o.netto) }, soldi(o.netto, "GBP")),
+    el("span", { class: "dettaglio" }, pct3(o.percento) + " · " + (MOTIVO_L[o.motivo] || o.motivo) + " · costi " + tondi(o.costi, "GBP") + (o.stimata ? " · STIMATA, non verificata" : ""),
+      el("br"), "entrata " + oraL(o.dalle) + ": " + o.motivoIngresso, el("br"), "uscita: " + o.motivoUscita));
+  return el("section", { class: "carta", style: "--colore: var(--londra)" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "Operazioni chiuse", ops.length ? el("b", {}, String(ops.length)) : null), el("span", { class: "nota-h" }, "netto, costi compresi")),
+    ops.length ? el("ul", { class: "operazioni l-ops" }, ...ops.map(voce)) : el("p", { class: "vuoto" }, "Nessuna operazione chiusa."),
+    x.saltati.length ? el("div", { class: "l-saltati" }, el("h3", {}, "Ingressi saltati", el("b", {}, String(x.saltati.length))),
+      el("ul", {}, ...x.saltati.map((s) => el("li", {}, el("b", {}, oraL(s.alle) + " " + s.codice), " " + s.perche)))) : null);
+}
+
+/** Londra in «Oggi»: la testa, la giornata, il servizio, i titoli, le posizioni e le operazioni. */
+function cartaLondraOggi(l) {
+  const { x, passata } = londraDi(l, LS.giorno);
+  const pezzi = [londraTesta(l, x, passata), londraGiornata(l, x, passata), londraServizio(l)];
+  if (x) pezzi.push(londraTitoli(x), londraPosizioni(x, passata), londraOperazioni(x));
+  return sezioneDesk(deskLondra(l), "oggi-desk londra-col", pezzi);
+}
+
+/** Londra in «Giornate»: tutto il conto dall'inizio, la linea del capitale e le giornate con il loro esito. */
+function cartaLondraGiornate(l) {
+  const c = l.conto;
+  const d = Object.assign(deskLondra(l), { linea: { capitale: c ? c.capitaleIniziale : 10000, giorni: l.linea } });
+  const avviso = el("div", { class: "stato-lato" }, el("i"), el("span", {}, c
+    ? "Conto virtuale partito con " + tondi(c.capitaleIniziale, "GBP") + " il " + giorno(c.creato.slice(0, 10)) + ". La ricerca del 2023 non entra qui." + (c.stimate ? " " + c.stimate + " chiusure solo stimate." : "")
+    : "Il conto da 10.000 GBP virtuali nasce alla prima accensione del servizio di Londra."));
+  const testa = el("section", { class: "carta striscia", style: "--colore: var(--londra)" },
+    el("div", { class: "chi" }, el("div", { class: "nome-riga" }, el("h2", { class: "nome-lato" }, "Londra"), el("span", { class: "pill sperimentale" }, "SIMULAZIONE SPERIMENTALE")),
+      el("p", { class: "mercato" }, "D — Falsa rottura · sterline virtuali, mai sommate a euro e dollari"), avviso),
+    el("div", { class: "cifre sei" }, ...[
+      ["Giornate", c ? String(c.giornate) : "–"],
+      ["Cumulato", c ? pct3(c.cumulato) : "–", c ? classe(c.cumulato) : ""],
+      ["Capitale", c ? [n2.format(c.capitale), el("small", {}, " GBP")] : "–"],
+      ["Calo massimo", c ? (c.drawdown > 0.0004 ? "−" : "") + n3.format(c.drawdown) + "%" : "–"],
+      ["Costi", c ? [n2.format(c.costi), el("small", {}, " GBP")] : "–"],
+      ["Vinte", c && c.operazioni ? [c.vinte + " ", el("small", {}, "su " + c.operazioni)] : "–"],
+    ].map(([k, v, cl]) => el("div", {}, el("small", {}, k), el("b", { class: cl || "" }, ...[].concat(v))))));
+  const apribili = new Set(londraGiorni(l));
+  const righe = l.giornate.map((g) => {
+    const tr = el("tr", { class: apribili.has(g.giorno) ? "tocca" : "" },
+      el("td", {}, giorno(g.giorno), el("small", {}, (ESITI_L[g.esito] || g.esito || "–") + (g.modalita === "osservazione" && g.esito !== "osservazione" ? " · osservazione" : ""))),
+      el("td", { class: "n " + classe(g.risultato) }, g.operazioni ? soldi(g.risultato, "GBP") : "–"),
+      el("td", { class: "n " + classe(g.risultato) }, g.operazioni ? pct3((g.risultato / g.inizio) * 100) : "–"),
+      el("td", { class: "n" }, g.operazioni ? g.operazioni + " (" + g.long + "L/" + g.short + "S" + (g.stimate ? ", " + g.stimate + " stim." : "") + ")" : "nessuna"));
+    if (apribili.has(g.giorno)) tr.addEventListener("click", () => { LS.giorno = l.oggi && g.giorno === l.oggi.giorno ? null : g.giorno; vaiVista("oggi"); disegnaDesk(); richiamaDesk("londra"); });
+    return tr;
+  });
+  const tabella = el("section", { class: "carta", style: "--colore: var(--londra)" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "Le giornate di Londra", apribili.size > 1 ? el("span", { class: "nota-h" }, "tocca un giorno per aprirlo") : null)),
+    righe.length ? el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "giornata ed esito"), el("th", { class: "n" }, "risultato"), el("th", { class: "n" }, "sul capitale"), el("th", { class: "n" }, "operazioni"))), el("tbody", {}, ...righe))
+      : el("p", { class: "vuoto" }, "Nessuna giornata chiusa, per ora."));
+  return sezioneDesk(d, "giornate-desk londra-col", [testa, lineaProva(d), tabella]);
+}
+
+/** Londra in «Strategia»: le regole fisse, il modello datato e la ricerca da cui viene (fuori dal conto). */
+function cartaLondraStrategia(l) {
+  const r = l.regole, m = l.modello, rc = l.ricerca;
+  const voce = (k, ...v) => el("li", {}, el("small", {}, k), el("span", {}, ...v));
+  const n = (x) => n2.format(x).replace(/,00$/, "");
+  return sezioneDesk(deskLondra(l), "strategia-desk londra-col", [
+    el("div", { class: "testa-desk", style: "--colore: var(--londra)" }, el("h2", { class: "nome-lato" }, "Londra"),
+      el("span", { class: "pill " + (l.mercato.aperto ? "aperto" : "chiuso") }, l.mercato.aperto ? "Borsa aperta" : "Borsa chiusa"),
+      el("span", { class: "prova" }, "· D — Falsa rottura"), el("span", { class: "pill sperimentale" }, "SIMULAZIONE SPERIMENTALE")),
+    el("section", { class: "carta", style: "--colore: var(--londra)" },
+      el("div", { class: "testa-carta" }, el("h3", {}, "Le regole"), el("span", { class: "nota-h" }, "fisse: dal sito non si cambiano")),
+      el("p", { class: "l-avviso" }, "Strategia sperimentale: non è validata e sulla ricerca non è redditizia. Gira solo in simulazione, con un conto virtuale."),
+      el("ul", { class: "l-regole" },
+        voce("Titoli", "il FTSE 100 della seduta, verificato; alle 09:01 i " + r.titoli + " punteggi più alti del modello (servono almeno 50 idonei)"),
+        voce("Finestra", "massimo e minimo delle barre dalle 08:31 alle 09:00, aste escluse"),
+        voce("Rottura", "dalle 09:01 alle 11:00, una chiusura oltre il massimo +" + n(r.margine) + "% o sotto il minimo −" + n(r.margine) + "%, solo barre chiuse"),
+        voce("Ingresso", "rientro tra minimo e massimo entro 10 minuti: SHORT dopo una rottura in alto, LONG dopo una in basso; approvazione simulata dopo 90 s, entrata alla prima apertura dopo, entro 3 minuti dalla decisione"),
+        voce("Uscite", "stop " + n(r.stop) + "%, obiettivo " + n(r.obiettivo) + "%, " + (r.mobile ? "stop mobile" : "nessuno stop mobile") + "; nella stessa barra vince lo stop; alle 16:15 fuori, mai overnight"),
+        voce("Importo", n(r.quota) + "% del capitale d'inizio giornata, quantità intera per difetto, senza leva"),
+        voce("Costi", n(r.costoLato) + "% per lato più " + n(r.bollo) + "% su ogni acquisto, anche la ricopertura di uno short"),
+        voce("Limiti", "una sola operazione per titolo, al più " + r.titoli + " al giorno; nessuna seconda possibilità; niente ingressi nelle sedute corte o con dati vecchi di 3 minuti"))),
+    el("section", { class: "carta", style: "--colore: var(--londra)" },
+      el("div", { class: "testa-carta" }, el("h3", {}, "Il modello datato"), el("span", { class: "nota-h" }, "congelato una volta, non si riaddestra")),
+      m ? el("ul", { class: "l-regole" },
+        voce("Versione", el("b", {}, m.versione)),
+        voce("Addestrato", m.addestramento.dal + " → " + m.addestramento.al + " · " + m.addestramento.sedute + " sedute"),
+        voce("Ricerca", m.periodo.dal + " → " + m.periodo.al + " · " + m.periodo.sedute + " sedute (il 2024–2026 resta chiuso)"))
+        : el("p", { class: "vuoto" }, "Manca: senza il modello datato Londra resta in osservazione. Sul PC si congela una volta con «bun run desk-londra modello».")),
+    el("section", { class: "carta", style: "--colore: var(--londra)" },
+      el("div", { class: "testa-carta" }, el("h3", {}, "La ricerca del 2023"), el("span", { class: "nota-h" }, "fuori dal conto: solo per sapere da dove viene")),
+      el("ul", { class: "l-regole" },
+        voce("Sedute di prova", rc.sedute + " dopo le 30 di addestramento; " + rc.idonee + " con abbastanza titoli, " + rc.attive + " con operazioni"),
+        voce("Operazioni", rc.operazioni + " (" + rc.stime + " chiusa solo con una stima)"),
+        voce("Risultato", el("b", { class: classe(rc.totale) }, pct3(rc.totale)), " in totale, circa " + pct3(rc.annuo220) + " su 220 sedute")),
+      el("p", { class: "vuoto" }, "Non è una promessa: è il motivo per cui Londra resta una simulazione sperimentale.")),
+  ]);
+}
+
+/** Londra nelle Azioni: i tre titoli del giorno, e per quello scelto i passi (scelta, rottura, rientro, decisione, entrata, uscita) sulle ore della seduta. */
+function azLondra(box, l) {
+  const giorni = londraGiorni(l);
+  const quale = AZ.giornoL && giorni.includes(AZ.giornoL) ? AZ.giornoL : l.oggi ? l.oggi.giorno : null;
+  const { x } = londraDi(l, quale);
+  const filtri = azFiltriDesk("londra", londraNaviga(l, quale, (g) => { AZ.giornoL = g; azDisegna(); }));
+  if (!x) { box.replaceChildren(filtri, el("section", { class: "carta" }, el("div", { class: "vuoto" }, "Londra non ha ancora giornate: la prima arriva con la prossima seduta."))); return; }
+  const c = l.conto, r = x.risultato;
+  const cifra = (cl, nome, valore, clValore, sotto, stile) => el("div", { class: "cifra " + cl, style: stile || "" }, el("small", {}, nome), el("b", { class: clValore || "" }, valore), el("span", {}, sotto));
+  const striscia = el("div", { class: "striscia-azioni" },
+    cifra("desk-giorno", "Desk · giornata", "Londra", "", giorno(x.giorno) + " · " + esitoL(x), "--colore: var(--londra)"),
+    cifra("", x.giorno === l.oggiLondra ? "Oggi" : "La giornata", soldi(r.totale, "GBP"), classe(r.totale), pct3(x.rendimento) + " · " + x.operazioni.length + (x.operazioni.length === 1 ? " operazione" : " operazioni") + (x.posizioni.length ? " · " + x.posizioni.length + " aperte" : "")),
+    cifra("", "Scelta delle 09:01", x.scelta ? x.scelta.idonei + " idonei" : "–", "", x.scelta ? "su " + x.scelta.candidati + " titoli del FTSE 100 · ne servono 50" : "nessuna scelta"),
+    cifra("", "Conto", c ? pct3(c.cumulato) : "–", c ? classe(c.cumulato) : "", c ? "cumulato · calo massimo " + n3.format(c.drawdown) + "%" : "conto non ancora creato"),
+    cifra("mancate", "Modalità", x.modalita === "simulazione" ? "simulazione" : x.modalita === "osservazione" ? "osservazione" : "–", "", x.modalita === "osservazione" ? "i segnali si guardano, non si opera" : "nessun ordine vero"));
+  const scelto = x.titoli.find((t) => t.codice === LS.scelta) || x.titoli[0] || null;
+  const voci = [el("h3", {}, "I tre titoli", el("em", {}, x.titoli.length ? "scelti alle 09:01" : ""))];
+  if (!x.titoli.length) voci.push(el("div", { class: "vuoto", style: "padding:14px 10px" }, x.esito ? SPIEGA_ESITO_L[x.esito] || "Nessun titolo." : "La scelta è alle 09:01 di Londra."));
+  for (const t of x.titoli) {
+    const op = x.operazioni.find((o) => o.codice === t.codice), pos = x.posizioni.find((p) => p.codice === t.codice);
+    const ris = op ? op.netto : pos ? pos.risultato : null;
+    const b = el("button", { type: "button", class: "az-voce", "aria-pressed": String(scelto === t) },
+      el("span", { class: "verso " + (t.decisione ? (t.decisione.verso === 1 ? "long" : "short") : "non") }, t.decisione ? (t.decisione.verso === 1 ? "LONG" : "SHORT") : "#" + t.rango),
+      el("b", {}, t.codice),
+      el("span", { class: "ris " + (ris == null ? "" : classe(ris)) }, ris == null ? "–" : soldi(ris, "GBP")),
+      el("small", {}, t.stato));
+    b.addEventListener("click", () => { LS.scelta = t.codice; azDisegna(); });
+    voci.push(b);
+  }
+  if (x.saltati.length) {
+    voci.push(el("hr"), el("h3", {}, "Ingressi saltati", el("em", {}, String(x.saltati.length))));
+    for (const s of x.saltati) voci.push(el("p", { class: "az-nota" }, el("b", {}, oraL(s.alle) + " " + s.codice), " · " + s.perche));
+  }
+  voci.push(el("p", { class: "az-nota" }, "Le ore sono quelle di Londra. Sul sito non ci sono prezzi né barre di Londra: solo ore, percentuali e risultati."));
+  const lista = el("section", { class: "carta az-lista", "aria-label": "I titoli di Londra" }, ...voci);
+  const dettaglio = el("section", { class: "carta az-dettaglio", "aria-label": "Il titolo scelto" });
+  if (!scelto) dettaglio.append(el("div", { class: "vuoto" }, "Nessun titolo da mostrare in questa giornata."));
+  else {
+    const d = scelto.decisione, op = x.operazioni.find((o) => o.codice === scelto.codice), pos = x.posizioni.find((p) => p.codice === scelto.codice);
+    const ris = op ? op.netto : pos ? pos.risultato : null;
+    dettaglio.append(el("div", { class: "az-testa" },
+      el("div", {}, el("span", { class: "etichetta", style: "--colore: var(--londra)" }, op ? "Operazione" : pos ? "Posizione aperta" : "Titolo seguito"), el("h2", {}, scelto.codice, el("small", {}, "#" + scelto.rango + " · punteggio " + n2.format(scelto.punteggio) + "% · " + giorno(x.giorno)))),
+      el("div", { class: "esito " + (ris == null ? "" : classe(ris)) }, ris == null ? scelto.stato : soldi(ris, "GBP"), el("small", {}, op ? pct3(op.percento) + " sulla posizione · costi " + tondi(op.costi, "GBP") + (op.stimata ? " · chiusura stimata" : "") : pos ? pct3(pos.percento) + " finora" : scelto.nota))));
+    dettaglio.append(londraStrisciaOre(x, scelto, d, op, pos));
+    const P = [];
+    if (x.scelta) P.push(azCartaPasso("", oraL(x.scelta.alle), "Sceglie", "Tra " + x.scelta.idonei + " idonei è il n. " + scelto.rango + " per punteggio (" + n2.format(scelto.punteggio) + "%): massimo e minimo dalle 08:31 alle 09:00."));
+    if (d) {
+      P.push(azCartaPasso("", oraL(d.rottaAlle), "Rottura", "Chiude " + (d.rottura === 1 ? "sopra il massimo" : "sotto il minimo") + " di oltre lo 0,20%."));
+      P.push(azCartaPasso("segnato", oraL(d.decisaAlle), "Decide", "Rientra nella finestra: ", el("span", { class: "verso " + (d.verso === 1 ? "long" : "short") }, d.verso === 1 ? "LONG" : "SHORT"), " (saputo dopo " + d.saputaDopo + " s)."));
+      P.push(azCartaPasso("", oraSec(d.approvazioneAlle, FUSO_L), "Approva", "Approvazione simulata dopo 90 secondi."));
+    } else if (scelto.stato !== "attende la rottura") P.push(azCartaPasso("", "–", "Segnale", scelto.nota || scelto.stato));
+    if (op || pos) P.push(azCartaPasso("", oraL((op || pos).dalle), "Entra", (op || pos).motivoIngresso + ". Il 19% del capitale d'inizio giornata; stop −1,50%, obiettivo +7%."));
+    if (op) P.push(azCartaPasso(op.motivo === "stop" ? "" : "segnato", oraL(op.alle), "Esce", op.motivoUscita + ": " + pct3(op.percento) + ", netto " + soldi(op.netto, "GBP") + "."));
+    const s = x.saltati.find((q) => q.codice === scelto.codice);
+    if (s) P.push(azCartaPasso("", oraL(s.alle), "Salta", s.perche));
+    dettaglio.append(el("div", { class: "az-passi" }, ...P));
+  }
+  box.replaceChildren(filtri, striscia, el("div", { class: "azioni-griglia" }, lista, dettaglio));
+}
+
+/** Le ore della seduta di Londra in una striscia: la finestra, i segnali fino alle 11:00, e i momenti del titolo scelto. */
+function londraStrisciaOre(x, t, d, op, pos) {
+  const base = Date.parse(x.giorno + "T12:00:00Z");
+  const zero = (() => { const m = minutiDi(oraDi(base, FUSO_L)); return base - (m - 8 * 60) * MIN; })(); // le 08:00 di Londra
+  const fine = zero + 8.5 * 60 * MIN;
+  const p = (t0) => Math.max(0, Math.min(100, ((t0 - zero) / (fine - zero)) * 100)).toFixed(2) + "%";
+  const fascia = (da, a, cl, titolo) => el("div", { class: "l-fascia " + cl, style: "left:" + p(da) + ";width:calc(" + p(a) + " - " + p(da) + ")", title: titolo });
+  const punto = (t0, cl, titolo) => (t0 == null ? null : el("i", { class: "l-segno " + cl, style: "left:" + p(t0), title: titolo + " " + oraL(t0) }));
+  const dentro = op || pos;
+  const tacche = [];
+  for (let h = 8; h <= 16; h++) tacche.push(el("span", { style: "left:" + p(zero + (h - 8) * 60 * MIN) }, String(h).padStart(2, "0")));
+  return el("div", { class: "l-ore", role: "img", "aria-label": "La seduta di Londra dalle 08:00 alle 16:30 e i momenti del titolo" },
+    el("div", { class: "l-riga" },
+      fascia(zero + 31 * MIN, zero + 61 * MIN, "finestra", "massimo e minimo: 08:31–09:00"),
+      fascia(zero + 61 * MIN, zero + 181 * MIN, "segnali", "rotture: 09:01–11:00"),
+      dentro ? fascia(dentro.dalle, op ? op.alle : Date.now(), "dentro " + (dentro.verso === 1 ? "long" : "short"), "dentro la posizione") : null,
+      punto(d && d.rottaAlle, "rottura", "rottura"),
+      punto(d && d.decisaAlle, "decisione", "decisione"),
+      punto(op && op.alle, "uscita " + (op ? op.motivo : ""), "uscita"),
+      punto(zero + 495 * MIN, "fine", "16:15: tutto fuori")),
+    el("div", { class: "l-tacche" }, ...tacche),
+    el("div", { class: "az-legenda" },
+      el("span", {}, el("i", { style: "background: color-mix(in srgb, var(--londra) 45%, transparent)" }), "finestra 08:31–09:00"),
+      el("span", {}, el("i", { style: "background: color-mix(in srgb, var(--londra) 18%, transparent)" }), "rotture fino alle 11:00"),
+      el("span", {}, el("i", { style: "background: var(--avviso)" }), "rottura"),
+      el("span", {}, el("i", { style: "background: var(--londra)" }), "decisione"),
+      el("span", { class: "destra" }, "ore di Londra")));
+}
+
+/** Il desk e la giornata delle Azioni: Milano | Nasdaq | Londra, e a destra la giornata. */
+function azFiltriDesk(attuale, naviga) {
+  const tutti = [...S.e.desk.map((d) => [d.id, d.nome]), ...(S.e.londra ? [["londra", "Londra"]] : [])];
+  const desk = el("div", { class: "segmenti", role: "group", "aria-label": "Quale desk" }, ...tutti.map(([id, nome]) => {
+    const b = el("button", { type: "button", "data-v": id, "data-fuoco": "desk:" + id, "aria-pressed": String(id === attuale) }, nome);
+    b.addEventListener("click", () => azCambiaDesk(id));
+    return b;
+  }));
+  desk.hidden = tutti.length < 2;
+  return el("div", { class: "az-filtri", role: "toolbar", "aria-label": "Quale desk e quale giornata" }, desk, el("div", { class: "az-naviga" }, naviga));
+}
+
+/** Londra nella Topologia: borsa → desk → regole → esito di oggi, in una riga. */
+function tpLondra(l) {
+  const x = l.oggi;
+  const nodo = (n, nome, ...testo) => el("div", { class: "l-tp-nodo" }, el("small", {}, n + " " + nome), el("b", {}, testo[0]), testo[1] ? el("span", {}, testo[1]) : null);
+  return el("section", { class: "carta l-tp", "data-solo": "londra", style: "--colore: var(--londra)", "aria-label": "Londra nella topologia" },
+    el("div", { class: "testa-carta" }, el("h3", {}, "Londra"), el("span", { class: "pill sperimentale" }, "SIMULAZIONE SPERIMENTALE")),
+    el("div", { class: "l-tp-catena" },
+      nodo("01", "Borsa", "London Stock Exchange", l.mercato.perche),
+      nodo("02", "Desk", "Londra · GBP virtuali", l.servizio.acceso ? "servizio acceso" + (l.simulazione.attiva ? ", simulazione attiva" : ", simulazione ferma") : "servizio fermo"),
+      nodo("03", "Regole", "D — Falsa rottura", "margine 0,20% · stop 1,50% · obiettivo 7% · 3 titoli"),
+      nodo("04", "Esito", x ? esitoL(x) : l.quadro.titolo, x ? soldi(x.risultato.totale, "GBP") + " · " + pct3(x.rendimento) : l.quadro.testo)));
+}
+
 const VISTE = {
   oggi: ["Oggi", "Il risultato, le posizioni e le operazioni", "vistaOggi"],
   giornate: ["Giornate", "Tutta la prova, giorno per giorno", "vistaGiornate"],
@@ -3415,7 +3916,7 @@ function vaiVista(v) {
 
 function scriviTitolo() {
   const dentro = Boolean(S.codice && S.aperto);
-  const ds = SOLO && S.e ? S.e.desk.find((d) => d.id === SOLO) : null;
+  const ds = SOLO && haDesk(SOLO) ? { nome: nomeDesk(SOLO) } : null;
   $("titoloVista").textContent = dentro ? VISTE[VISTA][0] : "Desk · risultati";
   $("sottoVista").textContent = !dentro ? "Serve il link che manda il bot del sito" : ds ? "Solo " + ds.nome + " · tutto simulato" : VISTE[VISTA][1];
   document.title = (dentro ? VISTE[VISTA][0] + " · " : "") + "Desk · risultati";
@@ -3428,7 +3929,7 @@ document.head.append(stileSolo);
 
 /** M e N nel binario (e sulla tastiera): resta solo quel desk; di nuovo la stessa lettera, e tornano tutti e due. */
 function scegliDesk(id) {
-  if (!S.e || !S.e.desk.some((d) => d.id === id)) return;
+  if (!S.e || !haDesk(id)) return;
   cambiaSolo(SOLO === id ? null : id);
 }
 
@@ -3451,15 +3952,14 @@ function cambiaSolo(nuovo) {
 /** Lo stato nella pagina: chi si nasconde, i tasti accesi, la pastiglia in alto. */
 function applicaSolo() {
   if (SOLO && !/^[a-z0-9-]+$/.test(SOLO)) SOLO = null;
-  if (SOLO && S.e && !S.e.desk.some((d) => d.id === SOLO)) SOLO = null;
+  if (SOLO && S.e && !haDesk(SOLO)) SOLO = null;
   try { if (SOLO) localStorage.setItem(MEMORIA_SOLO, SOLO); else localStorage.removeItem(MEMORIA_SOLO); } catch {}
   stileSolo.textContent = SOLO ? '[data-solo]:not([data-solo="' + SOLO + '"]) { display: none !important; }' : "";
   if (SOLO) document.body.dataset.solo = SOLO; else delete document.body.dataset.solo;
   for (const b of document.querySelectorAll(".binario [data-desk]")) b.setAttribute("aria-pressed", String(b.dataset.desk === SOLO));
-  const ds = SOLO && S.e ? S.e.desk.find((d) => d.id === SOLO) : null;
   $("soloChip").hidden = !SOLO;
-  $("soloChip").style.setProperty("--colore", SOLO === "nasdaq" ? "var(--nasdaq)" : "var(--milano)");
-  $("soloNome").textContent = ds ? ds.nome : SOLO || "";
+  $("soloChip").style.setProperty("--colore", SOLO === "nasdaq" ? "var(--nasdaq)" : SOLO === "londra" ? "var(--londra)" : "var(--milano)");
+  $("soloNome").textContent = SOLO ? nomeDesk(SOLO) : "";
   scriviTitolo();
 }
 
@@ -3484,10 +3984,12 @@ function mettiTema(chiaro) {
 /** Le ore delle due borse, in alto: le dice l'orologio di chi guarda, nient'altro. */
 const oraMilano = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Rome" });
 const oraNy = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "America/New_York" });
+const oraLondra = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
 function orologi() {
   const t = new Date();
   $("oraMilano").textContent = oraMilano.format(t);
   $("oraNy").textContent = oraNy.format(t);
+  $("oraLondra").textContent = oraLondra.format(t);
   battitoSpina();
 }
 
@@ -4533,6 +5035,12 @@ function tpOsserva() {
 function disegnaTopologia() {
   const box = $("vistaTopologia");
   if (!box || !S.e) return;
+  // Solo Londra: la sua catena e basta, senza i grafi di Milano e Nasdaq
+  if (SOLO === "londra" && lon()) {
+    let sola = null;
+    try { sola = tpLondra(lon()); } catch (e) { console.error("Londra:", e); }
+    if (sola) { box.replaceChildren(sola); TP.firma = ""; TP.grafo = null; TP.isp = null; return; }
+  }
   const tutti = S.e.desk || [];
   if (!tutti.length) { box.replaceChildren(el("section", { class: "carta tp-campo" }, el("p", { class: "vuoto" }, "Nessun desk nei dati, per ora."))); TP.firma = ""; return; }
   const lista = tutti.filter((d) => !SOLO || d.id === SOLO);
@@ -4557,7 +5065,9 @@ function disegnaTopologia() {
   const radice = el("div", { class: "tp" + (TP.isp ? "" : " senza-isp") }, campo, TP.isp);
   // la schermata entra con un piccolo zoom: finito quello, gli archi si rimisurano
   radice.addEventListener("animationend", (ev) => { if (ev.target === radice) tpArchi(); });
-  box.replaceChildren(radice);
+  let londra = null;
+  try { if (lon()) londra = tpLondra(lon()); } catch (e) { console.error("Londra:", e); }
+  box.replaceChildren(radice, ...(londra ? [londra] : []));
   if (TP.isp && scorso) TP.isp.scrollTop = scorso;
   tpOsserva();
   tpArchi();
@@ -5452,6 +5962,7 @@ document.addEventListener("keydown", (ev) => {
   else if (k === "w") vaiVista("mondo");
   else if (k === "m") scegliDesk("milano");
   else if (k === "n") scegliDesk("nasdaq");
+  else if (k === "l") scegliDesk("londra");
   else if (ev.key === "Escape" && SOLO) cambiaSolo(null);
 });
 

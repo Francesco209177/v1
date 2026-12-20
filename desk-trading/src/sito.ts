@@ -52,6 +52,8 @@ import { alLavoro, type Cambio, CambiRegole, type DeskRegole, etichettaStrategia
 import { ErroreTelegram, type FileDaMandare, mandaFile, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
 import { type Movimento, type Posizione, valoreA } from "./tipi.ts";
 import { prendiLucchetto } from "./vivo.ts";
+import { casaLondra } from "./londra/archivio.ts";
+import { conStoricoLondra, type GiornataLondraSito, type LondraSito, londraSito } from "./londra/sito.ts";
 
 const MINUTO = 60_000;
 /** Ogni link vale cinque ore, non di più: quello di /codice e quello di /email. */
@@ -408,6 +410,8 @@ export interface RiassuntoSito {
   nastro?: NastroSito;
   /** le borse del mondo e gli indici, per la schermata «Mondo» */
   mondo?: MondoSito;
+  /** Londra (SIMULAZIONE SPERIMENTALE, D — Falsa rottura): un campo a parte, solo dati derivati, nessun prezzo */
+  londra?: LondraSito | null;
 }
 
 const cent = (x: number) => Math.round(x * 100) / 100;
@@ -640,6 +644,8 @@ export interface GiornataSito {
 
 export interface StoricoSito {
   desk: { id: string; giornate: GiornataSito[] }[];
+  /** le giornate passate di Londra, a parte e senza prezzi */
+  londra?: GiornataLondraSito[];
 }
 
 /** I conti di un giorno passato, dal registro di quel giorno. */
@@ -1586,6 +1592,8 @@ export interface OpzioniPartiSito {
   di?: (riga: string) => void;
   /** la cartella del sito: ~/.desk-trading-sito */
   casa?: string;
+  /** Londra, se c'è: si legge dalla sua cartella privata (mai prezzi) */
+  londra?: () => LondraSito;
 }
 
 /**
@@ -1648,6 +1656,7 @@ export function partiDelSito(piattaforma: Piattaforma, o: OpzioniPartiSito) {
       menu: MENU,
       nastro: nastro(pan, indici, conValori),
       mondo: mondoDa(pan.mondo, indici, conValori),
+      ...(o.londra ? { londra: prova(o.londra) } : {}),
     };
   };
   return { cambi, strategie, strategiaDi, report, delGiorno, riassunto };
@@ -1775,6 +1784,7 @@ async function avvia(): Promise<void> {
     riavvia: (d) => riavviaPerRegole(d.nome),
     calcola: (d, giorni) => reportAParte(d.id, giorni),
     di: (riga) => console.log(`${oraLocale(Date.now(), fuso)} ${riga}`),
+    londra: () => londraSito(casaLondra()),
   });
   const sito = new Sito({
     telegram,
@@ -1786,7 +1796,7 @@ async function avvia(): Promise<void> {
       regole: cambi,
       excel: (desk) => mandaFogli(piattaforma, desk, (file) => mandaFile(segreti.telegram, segreti.chat, file)),
     },
-    giorniPassati: () => giorniPassati(piattaforma, GIORNI_STORICO, delGiorno),
+    giorniPassati: () => conStoricoLondra(giorniPassati(piattaforma, GIORNI_STORICO, delGiorno), casaLondra()),
     report,
     salute: () => saluteProve(piattaforma),
     segnaStrategie: () => {

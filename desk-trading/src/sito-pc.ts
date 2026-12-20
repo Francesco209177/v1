@@ -14,6 +14,7 @@ import { codiceCambiato, daTelefono, Piattaforma, servitorePiattaforma } from ".
 import { dirProgetto } from "./percorsi.ts";
 import { foglioDelDesk, GIORNI_STORICO, giorniPassati, leggiBot, partiDelSito, testoPaginaPc } from "./sito.ts";
 import { ospiteLocale } from "./web.ts";
+import { conStoricoLondra, londraSito } from "./londra/sito.ts";
 import { join } from "node:path";
 
 /** Le stesse testate della piattaforma; in più la pagina può caricare le sue icone e il suo manifesto, da qui. */
@@ -35,6 +36,8 @@ export interface OpzioniSitoPc {
   casa?: string;
   sorgenti?: string;
   partita?: number;
+  /** la cartella privata di Londra: se c'è, la pagina mostra anche Londra (solo dati derivati) */
+  londra?: string;
 }
 
 export function servitoreConSito(p = new Piattaforma(), o: OpzioniSitoPc = {}) {
@@ -43,7 +46,12 @@ export function servitoreConSito(p = new Piattaforma(), o: OpzioniSitoPc = {}) {
   const piattaforma = o.piattaforma ?? servitorePiattaforma(p, undefined, sorgenti, partita);
   const bot = o.bot ?? (() => leggiBot());
   // Qui si legge e basta: i report li fa il sito, le regole le cambia solo lui.
-  const parti = partiDelSito(p, { bot: () => bot() ?? "", riavvia: () => "", calcola: async () => {}, casa: o.casa });
+  const casaL = o.londra;
+  const parti = partiDelSito(p, { bot: () => bot() ?? "", riavvia: () => "", calcola: async () => {}, casa: o.casa, ...(casaL ? { londra: () => londraSito(casaL) } : {}) });
+  const storico = () => {
+    const g = giorniPassati(p, GIORNI_STORICO, parti.delGiorno);
+    return casaL ? conStoricoLondra(g, casaL) : g;
+  };
   const html = (o.pagina ?? (() => testoPaginaPc()))();
   const app = new Map(fileDellApp().map((f) => [`/${f.percorso}`, f.contenuto]));
   const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...TESTATE, "content-type": "application/json; charset=utf-8" } });
@@ -57,11 +65,11 @@ export function servitoreConSito(p = new Piattaforma(), o: OpzioniSitoPc = {}) {
     if (url.pathname === "/sito") return pagina();
     if (url.pathname === "/piattaforma") return piattaforma(new Request(new URL("/?completa=1", url), { headers: richiesta.headers }));
     if (url.pathname === "/api/sito") {
-      const g = giorniPassati(p, GIORNI_STORICO, parti.delGiorno);
+      const g = storico();
       // «storico.k» dice alla pagina quando ci sono giorni passati nuovi da chiedere: qui è solo la loro firma.
       return json({ ...parti.riassunto(true), storico: { k: g.firma }, daRiavviare: codiceCambiato(sorgenti, partita) });
     }
-    if (url.pathname === "/api/sito/storico") return json(giorniPassati(p, GIORNI_STORICO, parti.delGiorno).leggi());
+    if (url.pathname === "/api/sito/storico") return json(storico().leggi());
     if (url.pathname === "/api/sito/excel") {
       const foglio = foglioDelDesk(p, url.searchParams.get("desk") ?? "");
       if (!foglio) return json({ errore: "nessuna operazione da mettere nel foglio" }, 404);

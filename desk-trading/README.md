@@ -691,6 +691,29 @@ bot e viene applicata fuori orario salvando regole e limiti precedenti. In alter
 ```sh
 bun ricerca/metti.ts slancio-30 S insieme
 ```
-Il programma Ubuntu 1.3.0 supporta anche `desk-piattaforma strategia-milano` (applica il profilo,
+Il programma Ubuntu (dalla 1.3.0) supporta anche `desk-piattaforma strategia-milano` (applica il profilo,
 non riavvia le prove). Dopo il cambio da terminale, fuori orario, riavviare solo la prova di Milano
 e il sito se già accesi. Il Nasdaq resta indipendente. Per dettagli e limiti, vedere `ricerca/README.md`.
+
+### Londra · SIMULAZIONE SPERIMENTALE · D — Falsa rottura
+
+Un terzo mercato, **a parte**: FTSE 100 della Borsa di Londra, conto virtuale da 10.000 GBP creato una volta sola,
+nessun broker, nessun ordine vero, nessun bot Telegram suo. Non è validata e sulla ricerca del 2023 non è redditizia:
+si guarda come prova. Milano e Nasdaq non cambiano.
+
+```sh
+bun run desk-londra modello     # una volta: congela il modello datato dai dati di ricerca del PC (~/.desk-ricerca-londra)
+bun run desk-londra replica     # la replica isolata del 2023, solo percentuali (deve dare −0,253%)
+bun run desk-londra verifica    # le verifiche del mattino adesso, senza operare (a borsa chiusa: «in attesa»)
+bun run desk-londra accendi     # scrive e accende il servizio utente desk-londra (riparte da solo a ogni avvio)
+bun run desk-londra stato       # servizio, verifiche, feed, conto: niente prezzi
+bun run desk-londra resoconto   # le giornate del conto virtuale
+bun run desk-londra riavvia     # riavvia solo Londra (gli ingressi decisi e non fatti non si recuperano)
+bun run desk-londra spegni      # spegne solo Londra e toglie il suo avvio automatico
+```
+
+Ogni mattina, prima delle 09:01 di Londra, il servizio controlla mercato e calendario, modello datato, chiave e licenza
+della fonte, quota lasciata ai desk, orologio, composizione del FTSE 100 della seduta, feed e latenza: se una sola non
+passa resta **in osservazione** per tutta la giornata. Le regole, il conto e i casi (zero segnali, dati insufficienti,
+mercato chiuso, servizio fermo) sono in `src/londra/`; tutto quello che scrive sta in `~/.desk-trading-londra`, mai in
+git. Il sito e la piattaforma del PC mostrano Londra con la lettera **L**, senza prezzi, barre o quantità.
