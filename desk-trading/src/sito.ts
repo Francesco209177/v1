@@ -30,11 +30,14 @@ import {
   contiEssenziali,
   type EssenzialeDesk,
   type GiornataPiattaforma,
+  type IndiciPiattaforma,
   type OperazioneEssenziale,
   type PanoramicaDesk,
   Piattaforma,
   type PosizioneEssenziale,
+  type QuotazioniPiattaforma,
   riduciCurva,
+  type StatisticheGiorno,
 } from "./piattaforma.ts";
 import { difettoPasswordApp, ErrorePosta, indirizzoEmail, mandaEmail, type Posta, Postino, passwordApp, serverDi } from "./posta.ts";
 import { riavviaPerRegole } from "./prove.ts";
@@ -318,6 +321,8 @@ export interface DeskSito extends Omit<EssenzialeDesk, "chiusura" | "posizioni" 
   report?: SintesiReport | null;
   /** la schermata «Azioni» del giorno mostrato */
   azioni?: AzioniDelGiorno | null;
+  /** lo Strategy Lab, come sulla piattaforma del PC */
+  lab?: LabSito | null;
 }
 
 /**
@@ -394,9 +399,100 @@ export interface RiassuntoSito {
   menu?: typeof MENU;
   /** la versione della pagina che il PC ha messo su GitHub: una pagina più vecchia si ricarica da sola */
   pagina?: string;
+  /** il nastro in fondo alla pagina */
+  nastro?: NastroSito;
 }
 
 const cent = (x: number) => Math.round(x * 100) / 100;
+
+// ───────────────────────────── lo Strategy Lab e il nastro, come sulla piattaforma del PC
+
+/** Quante giornate di prova vanno nello Strategy Lab del sito: una barra per giornata nel grafico «Performance». */
+export const GIORNI_LAB = 60;
+
+/** Una giornata di prova nello Strategy Lab: i conti del desk, niente prezzi della fonte. */
+export type GiornoLab = Pick<StatisticheGiorno, "giorno" | "risultato" | "chiuse" | "vinte" | "long" | "short" | "minutiMedi" | "patrimonio" | "segnali">;
+
+/** Lo Strategy Lab di un desk: la prova, le regole (il grafo e il testo), i limiti, le giornate e l'ultimo studio. */
+export interface LabSito {
+  /** il nome della prova che si vede: «Prova automatica», «Desk dal vivo» */
+  prova: string | null;
+  regole: { nome: string; verso: string; testo: Record<string, string> }[];
+  erroreRegole: string | null;
+  titoli: number;
+  capitale: number | null;
+  posizioniMassime: number | null;
+  /** dalla più vecchia alla più recente */
+  giornate: GiornoLab[];
+  studio: { quando: number; righe: string[] } | null;
+}
+
+export type InfoLab = Pick<PanoramicaDesk, "id" | "giornate"> &
+  Partial<Pick<PanoramicaDesk, "regole" | "erroreRegole" | "titoli" | "capitale" | "posizioniMassime" | "ambiti" | "diretta" | "studio">>;
+
+/** Lo Strategy Lab dalla panoramica della piattaforma; null se la panoramica non ha le regole. */
+export function labDi(info: InfoLab | undefined): LabSito | null {
+  if (!info || !Array.isArray(info.regole)) return null;
+  const prova = info.diretta ? (info.ambiti?.find((a) => a.id === info.diretta!.ambito)?.nome ?? null) : null;
+  return {
+    prova,
+    regole: info.regole.map((r) => ({ nome: r.nome, verso: r.verso, testo: { ...r.testo } })),
+    erroreRegole: info.erroreRegole ?? null,
+    titoli: info.titoli ?? 0,
+    capitale: info.capitale ?? null,
+    posizioniMassime: info.posizioniMassime ?? null,
+    giornate: info.giornate.slice(-GIORNI_LAB).map((g) => ({
+      giorno: g.giorno,
+      risultato: cent(g.risultato),
+      chiuse: g.chiuse,
+      vinte: g.vinte,
+      long: { chiuse: g.long.chiuse, risultato: cent(g.long.risultato) },
+      short: { chiuse: g.short.chiuse, risultato: cent(g.short.risultato) },
+      minutiMedi: g.minutiMedi === null ? null : Math.round(g.minutiMedi * 10) / 10,
+      patrimonio: g.patrimonio === null ? null : cent(g.patrimonio),
+      segnali: g.segnali,
+    })),
+    studio: info.studio ? { quando: info.studio.quando, righe: [...info.studio.righe] } : null,
+  };
+}
+
+/** Una voce del nastro in fondo alla pagina: quanto si muove da ieri. Il valore c'è solo sul PC: è un prezzo della fonte. */
+export interface VoceNastro {
+  nome: string;
+  /** in percentuale, da ieri (o dall'apertura, se ieri non è salvato) */
+  variazione: number;
+  valore?: number;
+}
+
+/** Il nastro: gli indici del mondo e i titoli seguiti da ogni desk. */
+export interface NastroSito {
+  indici: VoceNastro[];
+  desk: { id: string; titoli: VoceNastro[] }[];
+}
+
+/**
+ * Il nastro dalla piattaforma: sul sito solo nomi e percentuali; sul PC (conValori) anche i valori, che restano lì.
+ */
+export function nastroDa(indici: Pick<IndiciPiattaforma, "indici"> | null, quotazioni: (Pick<QuotazioniPiattaforma, "desk" | "quotazioni"> | null)[], conValori = false): NastroSito {
+  const voce = (nome: string, valore: number, base: number | null): VoceNastro | null => {
+    if (!base || !Number.isFinite(valore) || !Number.isFinite(base)) return null;
+    const v: VoceNastro = { nome, variazione: cent((valore / base - 1) * 100) };
+    if (conValori) v.valore = valore;
+    return v;
+  };
+  return {
+    indici: (indici?.indici ?? []).map((v) => (v.valore === null ? null : voce(v.nome, v.valore, v.ieri))).filter((v): v is VoceNastro => v !== null),
+    desk: quotazioni
+      .filter((q): q is Pick<QuotazioniPiattaforma, "desk" | "quotazioni"> => q !== null)
+      .map((q) => ({
+        id: q.desk,
+        titoli: [...q.quotazioni]
+          .sort((a, b) => a.titolo.localeCompare(b.titolo))
+          .map((x) => voce(x.titolo, x.prezzo, x.ieri ?? x.apertura))
+          .filter((v): v is VoceNastro => v !== null),
+      })),
+  };
+}
 
 /**
  * Dalla pagina del telefono, quello che va sul sito: i conti sì; lo stato del tasto della piattaforma no (i tasti del
@@ -1435,8 +1531,25 @@ export function partiDelSito(piattaforma: Piattaforma, o: OpzioniPartiSito) {
       return { report: report.sintesi(desk, giorno), strategia: s ? etichettaStrategia(s) : null };
     },
   };
-  const riassunto = () => {
-    const r = riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica());
+  // Il nastro: se gli indici o le barre non si leggono, il resto della pagina va avanti lo stesso.
+  const nastro = (pan: ReturnType<Piattaforma["panoramica"]>, conValori: boolean): NastroSito => {
+    const prova = <T>(f: () => T): T | null => {
+      try {
+        return f();
+      } catch {
+        return null;
+      }
+    };
+    return nastroDa(
+      prova(() => piattaforma.indici()),
+      pan.desk.map((d) => (d.diretta ? prova(() => piattaforma.quotazioni(d.id, d.diretta!.ambito, d.diretta!.giorno)) : null)),
+      conValori,
+    );
+  };
+  /** Sul PC (conValori) il nastro ha anche i valori di indici e titoli: lì restano sul computer. */
+  const riassunto = (conValori = false): RiassuntoSito => {
+    const pan = piattaforma.panoramica();
+    const r = riassuntoDa(piattaforma.essenziale(), pan);
     return {
       ...r,
       desk: r.desk.map((d) => ({
@@ -1445,9 +1558,11 @@ export function partiDelSito(piattaforma: Piattaforma, o: OpzioniPartiSito) {
         giornate: d.giornate.map((x) => ({ ...x, strategia: delGiorno.di(d.id, x.giorno).strategia })),
         report: d.giorno ? report.sintesi(d.id, d.giorno) : null,
         azioni: azioniDelDesk(piattaforma, d.id, d.ambito, d.giorno),
+        lab: labDi(pan.desk.find((x) => x.id === d.id)),
       })),
       bot: o.bot() || null,
       menu: MENU,
+      nastro: nastro(pan, conValori),
     };
   };
   return { cambi, strategie, strategiaDi, report, delGiorno, riassunto };

@@ -22,6 +22,8 @@ import {
   difettoTokenBot,
   difettoTokenGitHub,
   improntaGit,
+  labDi,
+  nastroDa,
   indirizzoDi,
   ATTESA_PRESA_MS,
   COMANDI_DEL_MENU,
@@ -1256,5 +1258,46 @@ describe("La stessa pagina sul PC", () => {
     expect(leggiBot(file)).toBe("desk_sito_bot");
     writeFileSync(file, JSON.stringify({ bot: "<script>" }));
     expect(leggiBot(file)).toBeNull();
+  });
+});
+
+describe("Lo Strategy Lab e il nastro, come sulla piattaforma", () => {
+  const giorno = (g: string, risultato: number): StatisticheGiorno => ({
+    giorno: g, risultato, aperture: 3, chiuse: 3, vinte: 2, long: { chiuse: 2, risultato: risultato - 1 }, short: { chiuse: 1, risultato: 1 },
+    minutiMedi: 42.333, patrimonio: 3000 + risultato, segnali: 9, rifiuti: 1, allarmi: 0,
+  });
+  test("lo Strategy Lab: la prova, le regole, i limiti, le giornate e lo studio; senza regole niente", () => {
+    const lab = labDi({
+      id: "milano",
+      giornate: [giorno("2026-12-17", 12.3456), giorno("2026-12-18", -4)],
+      regole: [{ nome: "slancio-30-long", verso: "long", testo: { ingresso: "minuti_da_apertura == 30", stop: "chiusura * 0.99" }, soglia: null }],
+      erroreRegole: null,
+      titoli: 40,
+      capitale: 3000,
+      posizioniMassime: 7,
+      ambiti: [{ id: "automatica", nome: "Prova automatica", giorni: ["2026-12-17", "2026-12-18"] }],
+      diretta: { ambito: "automatica", giorno: "2026-12-18" },
+      studio: { quando: 1, righe: ["vinte 60%"] },
+    })!;
+    expect(lab.prova).toBe("Prova automatica");
+    expect(lab.regole).toEqual([{ nome: "slancio-30-long", verso: "long", testo: { ingresso: "minuti_da_apertura == 30", stop: "chiusura * 0.99" } }]);
+    expect([lab.titoli, lab.capitale, lab.posizioniMassime]).toEqual([40, 3000, 7]);
+    expect(lab.giornate.map((g) => g.giorno)).toEqual(["2026-12-17", "2026-12-18"]);
+    expect(lab.giornate[0]).toEqual({ giorno: "2026-12-17", risultato: 12.35, chiuse: 3, vinte: 2, long: { chiuse: 2, risultato: 11.35 }, short: { chiuse: 1, risultato: 1 }, minutiMedi: 42.3, patrimonio: 3012.35, segnali: 9 });
+    expect(lab.studio).toEqual({ quando: 1, righe: ["vinte 60%"] });
+    expect(labDi({ id: "milano", giornate: [] })).toBeNull();
+    expect(labDi(undefined)).toBeNull();
+  });
+  test("il nastro: sul sito nomi e percentuali, i valori solo sul PC", () => {
+    const indici = { indici: [{ nome: "DAX", valore: 25464.88, ieri: 25175.37 }, { nome: "Nikkei 225", valore: null, ieri: 50000 }] } as never;
+    const quotazioni = [{ desk: "milano", quotazioni: [{ titolo: "ENI.MI", prezzo: 15, ieri: 14.5, apertura: 14.8 }, { titolo: "A2A.MI", prezzo: 2.2, ieri: null, apertura: 2.2 }] }, null] as never;
+    const sito = nastroDa(indici, quotazioni);
+    expect(sito.indici).toEqual([{ nome: "DAX", variazione: 1.15 }]);
+    expect(sito.desk).toEqual([{ id: "milano", titoli: [{ nome: "A2A.MI", variazione: 0 }, { nome: "ENI.MI", variazione: 3.45 }] }]);
+    expect(JSON.stringify(sito)).not.toContain("valore");
+    const pc = nastroDa(indici, quotazioni, true);
+    expect(pc.indici[0]).toEqual({ nome: "DAX", variazione: 1.15, valore: 25464.88 });
+    expect(pc.desk[0]!.titoli[1]).toEqual({ nome: "ENI.MI", variazione: 3.45, valore: 15 });
+    expect(nastroDa(null, [])).toEqual({ indici: [], desk: [] });
   });
 });

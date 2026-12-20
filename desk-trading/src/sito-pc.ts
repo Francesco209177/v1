@@ -59,7 +59,7 @@ export function servitoreConSito(p = new Piattaforma(), o: OpzioniSitoPc = {}) {
     if (url.pathname === "/api/sito") {
       const g = giorniPassati(p, GIORNI_STORICO, parti.delGiorno);
       // «storico.k» dice alla pagina quando ci sono giorni passati nuovi da chiedere: qui è solo la loro firma.
-      return json({ ...parti.riassunto(), storico: { k: g.firma }, daRiavviare: codiceCambiato(sorgenti, partita) });
+      return json({ ...parti.riassunto(true), storico: { k: g.firma }, daRiavviare: codiceCambiato(sorgenti, partita) });
     }
     if (url.pathname === "/api/sito/storico") return json(giorniPassati(p, GIORNI_STORICO, parti.delGiorno).leggi());
     if (url.pathname === "/api/sito/excel") {

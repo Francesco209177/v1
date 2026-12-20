@@ -96,7 +96,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **553 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **555 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -310,6 +310,11 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
     (`/api/sito/excel`), «Cambia strategia» apre Telegram sul bot del sito come sul sito: il nome del bot lo scrive il
     sito in `~/.desk-trading-sito/bot.json`. La piattaforma di prima resta a `/piattaforma`; il telefono (app 08/18/28)
     vede ancora la sua pagina semplice. Il `.deb` non va reinstallato: il lanciatore usa quello del progetto.
+14. **Nel sito quello che aveva la piattaforma di prima** (richiesta dell'utente: «nel sito mancano cose, devono essere
+    uguali»). «Strategia» ora ha anche lo Strategy Lab (`lab` per desk, da `labDi`): giornate di prova, riquadro Slancio,
+    Rule Topology Engine col testo delle regole, le sei cifre, «Performance», «Storico delle giornate», l'ultimo studio.
+    In fondo c'è il nastro (`nastro`, da `nastroDa`): indici del mondo e titoli dei desk; sul sito solo nomi e
+    percentuali, sul PC (`riassunto(true)`) anche i valori, che sono prezzi della fonte e non escono dal PC.
 
 Nessuna regola o strategia è stata cambiata con i lavori grafici.
 
@@ -321,7 +326,7 @@ Nessuna regola o strategia è stata cambiata con i lavori grafici.
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 553 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 555 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
