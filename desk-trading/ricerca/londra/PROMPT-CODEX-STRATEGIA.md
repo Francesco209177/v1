@@ -60,30 +60,117 @@ Se ti manca una scelta che spetta all'utente, fagli prima poche domande dirette.
 - Non cambiare il codice dell'audit di copertura. Puoi solo aggiungere il nuovo comando al suo elenco.
 - «Correggi il codice, non i test.» Nessuna pull request se l'utente non la chiede.
 
-## I dati sul PC
+## Dove sono tutti i dati
 
-La cartella è `~/.desk-ricerca-londra/`, oppure quella della variabile `DESK_RICERCA_LONDRA`.
+Il PC è un Ubuntu a casa dell'utente. Il progetto lì sta in `~/v1/desk-trading`. I dati di Londra **non** sono nel
+repository: stanno solo sul PC, in una cartella a parte.
 
-**Le barre**
+### La cartella di Londra: `~/.desk-ricerca-londra/`
 
-- Stanno in `cache/<CODICE>/<dal>_<al>.json.gz` (`leggiPezzo` e `pezziInCache` in `scarico.ts`).
-- Sono le barre come le ha date EODHD, senza ritocchi: `t` in secondi UTC, poi `o h l c v`. Possono contenere `null` e
-  doppioni.
-- I pezzi falliti sono segnati a parte. Gennaio–maggio 2020 **non ha barre**: le risposte valide arrivano vuote.
+Se la variabile `DESK_RICERCA_LONDRA` è impostata, la cartella è quella. Nel codice la dà `cartellaRicerca()` di
+`ricerca/londra/scarico.ts`. Oggi la cache occupa circa 1,2 GB per 545 codici.
 
-**Come pulire i minuti**
+```
+~/.desk-ricerca-londra/
+├── LEGGIMI.txt              la guida della cartella, con i formati dei file
+├── simboli.json.gz          i simboli di Londra di EODHD, attivi e delistati: codice, ISIN, nome, tipo
+├── composizione/            chi era nell'indice e quando (la scrive «bun run londra componi»)
+│   ├── iniziale.csv         indice,data,isin,ticker,nome,fonte              i membri al 1° gennaio 2020
+│   ├── variazioni.csv       data_effettiva,indice,azione,isin,ticker,nome,fonte   azione = entra | esce
+│   ├── collegamenti.csv     data,da_isin,da_ticker,a_isin,a_ticker,fonte    cambi di ticker o di ISIN
+│   ├── periodi.csv          indice,dal,al,fonte                             i periodi documentati
+│   ├── modello-*.csv        solo le intestazioni
+│   └── copie/<data-ora>/    le versioni di prima
+│                            (sospensioni.csv non c'è: nessuna sospensione confermata)
+├── cache/                   le barre da 1 minuto, così come le ha date EODHD
+│   └── <CODICE>/            il codice EODHD senza «.LSE»; i punti diventano trattini («ABC.A» → «ABC-A»)
+│       ├── <dal>_<al>.json.gz     un pezzo di 118 giorni, da «dal» compreso ad «al» escluso
+│       └── <dal>_<al>.errore.json un pezzo fallito (oggi nessuno)
+├── fonti/                   le fonti ufficiali della composizione: PDF FTSE Russell e il loro testo,
+│                            lista-borsa-<data>.json, avvisi/, registro/ (non servono per la strategia)
+├── ricostruzione.txt        le correzioni fatte alla composizione, con i nomi
+├── copertura.csv            la tabella di copertura
+├── copertura-note.txt       le note della tabella
+└── strategia/               la tua cartella: la crei tu, per il dettaglio delle operazioni e il registro
+```
+
+**Un pezzo della cache** (`.json.gz`, JSON compresso) ha questi campi:
+
+- `codice`, `dal`, `al`;
+- `esito`: `"barre"`, oppure `"vuoto"` per una risposta valida senza barre;
+- `illeggibili`: le righe senza un orario leggibile;
+- `barre`: colonne parallele `t`, `o`, `h`, `l`, `c`, `v`. `t` sono secondi UTC dall'epoca, all'**inizio** del minuto.
+  Gli altri valori possono essere `null`, e lo stesso minuto può comparire più volte.
+
+**Gli identificativi dei titoli.** Nella composizione ogni titolo ha un identificativo stabile:
+
+- `I:<ISIN>`, se l'ISIN è noto;
+- `T:<codice>`, se c'è solo il codice;
+- `N:<nome>`, se non c'è né l'uno né l'altro: è uno dei 10 titoli senza barre.
+
+Un identificativo può avere **più codici EODHD**, se ha cambiato ticker. In ogni giorno usa il codice che ha i dati di
+quel giorno; l'audit, se ce n'è più d'uno, prende quello con più minuti validi.
+
+### Come si leggono, nel codice
+
+Tutto è già scritto in `ricerca/londra/`: riusalo, non riscriverlo. `audit.ts` si può importare senza far partire il
+comando.
+
+```ts
+import { join } from "node:path";
+import { barreA, classifica, indicizza, leggiSimboli, mezzanotteLondra } from "./audit.ts";
+import { fasceContinuo, minutiAttesi, sedute } from "./calendario.ts";
+import { leggiComposizione, membriIl, seduteVerificate } from "./composizione.ts";
+import { cartellaRicerca, leggiPezzo, pezziInCache } from "./scarico.ts";
+
+const cartella = cartellaRicerca();
+const simboli = leggiSimboli(cartella);
+const comp = leggiComposizione(join(cartella, "composizione"), simboli, "2026-12-18");
+
+const ids = membriIl(comp, "FTSE100", giorno);            // chi era nel FTSE 100 quel giorno
+const codici = [...(comp.codici.get(id) ?? [])];          // i suoi codici EODHD
+const { riusciti } = pezziInCache(cartella, codice);      // i pezzi di un codice: { dal, al, file }
+const ix = indicizza(riusciti.map((p) => leggiPezzo(p.file).barre));
+const base = mezzanotteLondra(giorno);                    // minuto UTC della mezzanotte di Londra
+for (const m of minutiAttesi(giorno, "FTSE100")) {        // minuti del continuo, da mezzanotte (08:00 = 480)
+  const barre = barreA(ix, base + m);                     // le barre di quel minuto
+  if (classifica(barre) === "valido") { /* barre[0] è il minuto valido */ }
+}
+```
+
+`indicizza` tiene in memoria tutte le barre di un codice: va bene un codice alla volta, non tutti insieme.
+
+### Cosa c'è nel repository (codice, niente dati)
+
+- `ricerca/londra/calendario.ts`: sedute, sedute corte, orari del continuo, aste.
+- `ricerca/londra/composizione.ts`: lettura della composizione, membri per giorno, sedute verificate.
+- `ricerca/londra/scarico.ts`: la cache (posto, formato, lettura).
+- `ricerca/londra/audit.ts`: pulizia dei minuti (`coerente`, `classifica`), indice per minuto (`indicizza`,
+  `barreA`), simboli (`leggiSimboli`), il comando `bun run londra`.
+- `ricerca/londra/componi.ts`, `fonti.ts`, `ricostruzione.ts`: come si è ricostruita la composizione. Non servono
+  per la strategia.
+- `ricerca/studio.ts`, `ricerca/candidate.ts`, `src/espressioni.ts`, `src/slancio.ts`: come il desk rifà le mosse e
+  scrive le regole.
+- `test/londra.test.ts` e `test/londra-composizione.test.ts`: esempi di dati finti nel formato giusto.
+
+### Le altre cartelle del PC: da non toccare
+
+Sapere che esistono serve solo a starne lontano.
+
+- `~/v1/desk-trading/dati/`: le barre dei desk di Milano e del Nasdaq (`dati/barre`, `dati/barre-nasdaq`).
+- `~/v1/desk-trading/REGOLE.md` e `REGOLE.nasdaq.md`: le regole dei desk accesi.
+- `~/.desk-trading/`, `~/.desk-trading-nasdaq/`, `~/.desk-trading-sito/`: i desk, il sito, i portafogli di prova e i
+  **file dei segreti**. La chiave di EODHD sta lì: non serve, perché non si fanno richieste nuove, e quei file non si
+  aprono e non si stampano mai.
+
+### Come pulire i minuti
 
 - Usa `classifica` e `coerente` di `audit.ts`, con le stesse regole dell'audit.
 - Vale solo un minuto **valido**: una barra coerente, con volume positivo. I doppioni identici contano una volta.
 - Gli altri minuti non si usano. **Nessun buco si riempie.**
+- Gennaio–maggio 2020 **non ha barre**: le risposte valide arrivano vuote.
 
-**La composizione storica**
-
-- Sta in `composizione/`. Si legge con `leggiComposizione`; per sapere chi era nell'indice in un giorno si usano
-  `membriIl(c, indice, giorno)` e `seduteVerificate`.
-- Comprende chi è uscito, chi è stato delistato e chi ha cambiato ticker. L'identificativo stabile è l'ISIN.
-
-**Il calendario e gli orari** (`calendario.ts`, tutto in ora di Londra, `Europe/London`)
+### Il calendario e gli orari (`calendario.ts`, tutto in ora di Londra, `Europe/London`)
 
 - Funzioni: `sedute`, `corta`, `fasceContinuo`, `minutiAttesi`, `astaEdsp`.
 - Si tratta solo nel continuo: **08:00–12:00 e 12:02–16:30**. Le aste non contano:
@@ -95,10 +182,10 @@ La cartella è `~/.desk-ricerca-londra/`, oppure quella della variabile `DESK_RI
 - L'apertura di New York cade alle 14:30 di Londra, ma alle 13:30 nelle settimane in cui l'ora legale cambia in date
   diverse.
 
-**La copertura**
+### La copertura
 
-- I file sono `copertura.csv` e `copertura-note.txt`.
-- Le note dicono se il timestamp di una barra indica **l'inizio o la fine** del minuto. Usa quella convenzione.
+- I file sono `copertura.csv` e `copertura-note.txt`, nella cartella di Londra.
+- Le note dicono che il timestamp di una barra indica l'**inizio** del minuto. I numeri sono nella sezione qui sotto.
 
 ## Cosa dice la tabella copertura
 
