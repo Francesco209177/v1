@@ -285,13 +285,14 @@ sotto l'altro, sul PC affiancati. Nessun conto vero: solo i portafogli di prova.
 «Oggi» è come il Terminale (Milano e Nasdaq ai lati, in mezzo le ore, il mappamondo, le sedute e le borse; per ogni desk
 sei cifre, «Titoli in diretta» e «Ordini di oggi»), «Giornate» ha in fondo lo Storico delle operazioni, «Strategia» lo
 Strategy Lab; in basso scorre il nastro degli indici e dei titoli. Sul sito indici e titoli sono solo in percentuale: i
-loro valori sono prezzi della fonte e si vedono solo sul PC. Azioni è quella della piattaforma del PC senza il grafico a candele: in alto
-il risultato della strategia (la giornata, le ultime giornate, da quando ci sono queste regole); la giornata in un colpo
-d'occhio, una riga per entrata dall'ora d'entrata all'ora d'uscita (verde o rossa) e le mosse grandi non prese
-(oltre ±1,5%) quando passano la soglia; sotto, le entrate e le mosse non prese, che si aprono toccandole: una striscia
-del tempo con quando ha deciso, è entrato, è uscito (o quando è partita la mossa), i passi (solo chi e quando: i testi
-del registro restano sul PC), il perché e cosa è successo dopo, in percentuale. Ci sono anche i giorni passati, gli
-ultimi 20. I prezzi sono solo quelli delle operazioni del desk, come in «Oggi».
+loro valori sono prezzi della fonte e si vedono solo sul PC. Azioni è come sulla piattaforma di prima: un desk alla volta (Milano |
+Nasdaq) e un giorno alla volta (‹ ›, gli ultimi 20); in alto cinque riquadri (il desk, la giornata, le ultime 5
+giornate, da quando ci sono queste regole, le mosse grandi non prese); a sinistra le entrate e le mosse non prese (oltre
+±1,5%) col loro perché; a destra l'operazione scelta col grafico (quando ha deciso, dentro la posizione, entrata,
+uscita, stop, obiettivo, la prima mezz'ora) e sotto i passi. **Sul PC** il grafico ha le candele (Candele, Linea, Area;
+da 1 minuto a 1 ora) e i passi hanno i testi del registro, presi da `/api/azioni` sullo stesso computer. **Sul sito**
+le candele non ci sono (sono prezzi della fonte): il grafico ha solo le ore e i prezzi delle operazioni del desk, e dei
+passi solo chi e quando.
 
 **Come app sul telefono.** Dal browser del telefono, sul sito: «Aggiungi a schermata Home» (Safari: tasto Condividi;
 Chrome: menu ⋮). Si apre a tutto schermo con la sua icona. Il link scade lo stesso dopo cinque ore: quando è scaduto, la

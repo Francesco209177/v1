@@ -404,7 +404,13 @@ describe("La schermata Azioni sul sito", () => {
     expect(PAGINA).toContain('data-vai="azioni"');
     expect(PAGINA).toContain('else if (k === "a") vaiVista("azioni");');
     const blocco = PAGINA.split("// ───────────────────────────── Azioni")[1]!.split("// ───────────────────────────── le schermate")[0]!;
-    expect(blocco).toContain("function cartaAzioni(d)");
+    // come la piattaforma di prima: un desk e una giornata alla volta, a sinistra le voci, a destra il grafico e i passi
+    expect(blocco).toContain("function azDisegna()");
+    // le barre le chiede solo il PC, alla piattaforma sullo stesso computer: il sito non chiede niente di nuovo
+    expect(blocco).toContain('if (!SUL_PC || VISTA !== "azioni"');
+    expect(blocco.match(/prendiDalPc\(/g)).toHaveLength(1);
+    // il grafico del sito si fa senza barre: le ore e i prezzi delle operazioni del desk
+    expect(blocco.split("function azSenzaCandele")[1]).not.toContain("barre");
     // i titoli e i perché arrivano dal PC: entrano solo come testo
     for (const vietato of ["innerHTML", "insertAdjacentHTML", "document.write", "fetch(", "XMLHttpRequest", "eval("]) expect(blocco).not.toContain(vietato);
     expect(PAGINA.match(/innerHTML/g)).toHaveLength(2);

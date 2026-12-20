@@ -448,57 +448,103 @@ footer { position: relative; z-index: 1; text-align: center; font-size: 11.5px; 
 ::view-transition-old(desk-milano):only-child { animation: soloViaSinistra 0.36s cubic-bezier(0.4, 0, 1, 1) both; }
 ::view-transition-new(desk-milano):only-child { animation: soloDaSinistra 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
-/* il desk solo è largo: dentro, le carte si mettono una accanto all'altra */
-/* ───────── Azioni: dove è entrato il desk, come è uscito, e le mosse grandi che non ha preso. Ore e percentuali:
-   le candele e i prezzi della fonte restano sulla piattaforma del PC. */
-.az-riassunto { font-size: 12.5px; color: var(--testo2); margin: 0 0 4px; }
-.az-riassunto b { color: var(--testo); font-weight: 650; }
-.az-tempo { position: relative; margin: 8px 0 2px; min-height: 40px; }
-.az-tempo svg { display: block; width: 100%; overflow: visible; }
-.az-tempo text { font-family: var(--ui); font-size: 10.5px; font-weight: 600; fill: var(--testo2); }
-.az-tempo text.ore { font-family: var(--mono); font-size: 9.5px; font-weight: 500; fill: var(--testo3); }
-.az-tempo .riga { cursor: pointer; }
-.az-tempo .riga:hover text { fill: var(--testo); }
-.az-tempo .riga.scelta text { fill: var(--testo); font-weight: 750; }
-.az-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--testo3); margin: 4px 0 2px; }
-.az-legenda span { display: inline-flex; align-items: center; gap: 5px; }
-.az-legenda i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.az-voci { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.az-voce { border: 1px solid var(--bordo); border-radius: 14px; background: rgba(var(--inchiostro), 0.02); min-width: 0; scroll-margin-top: 90px; }
-.az-voce.aperta { border-color: color-mix(in srgb, var(--colore) 45%, transparent); background: rgba(var(--inchiostro), 0.04); }
-.az-riga { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 14px; column-gap: 9px; row-gap: 2px; align-items: center; width: 100%; padding: 9px 12px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 14px; }
-.az-riga b { font-family: var(--mono); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.az-riga .ris { font-weight: 650; text-align: right; white-space: nowrap; }
-.az-riga small { grid-column: 2 / -1; font-size: 11.5px; color: var(--testo3); }
-.az-riga small .perche { color: var(--testo2); }
-.az-riga::after { content: "›"; grid-row: 1; grid-column: 4; color: var(--testo3); font-size: 16px; line-height: 1; transition: transform 0.2s; justify-self: end; }
-.az-voce.aperta .az-riga::after { transform: rotate(90deg); color: var(--colore); }
-.az-riga:focus-visible { outline: 2px solid var(--colore); outline-offset: -2px; }
-.verso.non { color: var(--nasdaq); background: rgba(167, 139, 250, 0.13); box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35); }
-.az-dettaglio { padding: 4px 12px 12px; border-top: 1px solid var(--bordo); }
-.az-fatti { font-size: 12.5px; color: var(--testo2); margin: 8px 0 0; }
-.az-fatti b { font-family: var(--mono); font-size: 15px; margin-right: 6px; }
-.az-passi { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
-.az-passo { display: grid; grid-template-columns: 66px minmax(0, 1fr); column-gap: 10px; padding: 6px 0; border-bottom: 1px dashed rgba(var(--inchiostro), 0.08); }
-.az-passo:last-child { border-bottom: 0; }
-.az-passo .quando { font-family: var(--mono); font-size: 12px; color: var(--testo2); padding-top: 1px; }
-.az-passo small { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--testo3); }
-.az-passo p { margin: 1px 0 0; font-size: 12.5px; }
-.az-passo.segnato .quando { color: var(--colore); }
-.az-passo.no .quando, .az-passo.no small { color: var(--nasdaq); }
-.az-passo.esce-su small { color: var(--su); }
-.az-passo.esce-giu small { color: var(--giu); }
+/* ───────── Azioni: come sulla piattaforma di prima. Un desk e una giornata alla volta: in alto i conti della strategia,
+   a sinistra le entrate e le mosse grandi non prese, a destra quella scelta col suo grafico. Sul sito il grafico non ha
+   candele: le barre e i prezzi della fonte restano sul PC. */
+#vistaAzioni { display: flex; flex-direction: column; gap: 16px; align-items: stretch; --az-etichetta: #05070b; }
+:root[data-tema="chiaro"] #vistaAzioni { --az-etichetta: #ffffff; }
+#vistaAzioni .carta { padding: 16px 18px; }
+#vistaAzioni .vuoto { color: var(--testo3); text-align: center; padding: 28px 10px; font-size: 13px; margin: 0; }
+#vistaAzioni .segmenti { display: inline-flex; background: rgba(var(--inchiostro), 0.035); border: 1px solid var(--bordo); border-radius: 10px; padding: 2px; }
+#vistaAzioni .segmenti button { background: transparent; border: 0; padding: 4px 10px; border-radius: 8px; cursor: pointer; color: var(--testo2); font-size: 12.5px; white-space: nowrap; transition: color 0.2s, background 0.2s, box-shadow 0.2s; }
+#vistaAzioni .segmenti button:hover:not(:disabled) { color: var(--testo); }
+#vistaAzioni .segmenti button:disabled { opacity: 0.4; cursor: default; }
+#vistaAzioni .segmenti button:focus-visible, #vistaAzioni .az-voce:focus-visible, .az-naviga button:focus-visible, .az-naviga select:focus-visible { outline: 2px solid var(--milano); outline-offset: 1px; }
+.az-filtri { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.az-filtri .segmenti { padding: 3px; border-radius: 12px; }
+#vistaAzioni .az-filtri .segmenti button { padding: 6px 13px; font-size: 13px; border-radius: 9px; }
+#vistaAzioni .az-filtri .segmenti button[aria-pressed="true"] { background: color-mix(in srgb, var(--milano) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--milano) 50%, transparent); color: var(--testo); }
+#vistaAzioni .az-filtri .segmenti button[data-v="nasdaq"][aria-pressed="true"] { background: color-mix(in srgb, var(--nasdaq) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nasdaq) 50%, transparent); }
+.az-naviga { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.az-naviga button { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 1px solid var(--bordo2); background: rgba(var(--inchiostro), 0.035); color: var(--testo); cursor: pointer; font-size: 15px; padding: 0; }
+.az-naviga button:hover:not(:disabled) { border-color: var(--milano); }
+.az-naviga button:disabled { opacity: 0.35; cursor: default; }
+.az-naviga select { font-size: 13px; padding: 7px 10px; border-radius: 10px; min-width: 150px; max-width: 100%; background: rgba(var(--inchiostro), 0.04); border: 1px solid var(--bordo2); color: var(--testo); }
+.az-naviga select option { background: var(--superficie); color: var(--testo); }
+.striscia-azioni { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.striscia-azioni .cifra { border: 1px solid var(--bordo); border-radius: 16px; padding: 12px 16px; background: var(--vetro); min-width: 0; box-shadow: inset 0 1px 0 rgba(var(--inchiostro), 0.05); }
+.striscia-azioni small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--testo3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.striscia-azioni b { display: block; font-family: var(--mono); font-size: 21px; font-weight: 600; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.striscia-azioni span { display: block; font-size: 12px; color: var(--testo2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.striscia-azioni .desk-giorno b { font-family: var(--titoli); color: var(--colore); letter-spacing: 0.04em; text-transform: uppercase; }
+.striscia-azioni .mancate b { color: var(--nasdaq); }
+.azioni-griglia { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
+.az-lista h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 2px 2px 8px; }
+.az-lista h3 em { font-style: normal; letter-spacing: 0.02em; text-transform: none; color: var(--testo3); font-weight: 500; font-size: 11.5px; text-align: right; }
+.az-voce { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; cursor: pointer; margin-bottom: 2px; }
+.az-voce:hover { background: rgba(var(--inchiostro), 0.04); }
+.az-voce[aria-pressed="true"] { border-color: color-mix(in srgb, var(--milano) 50%, transparent); background: color-mix(in srgb, var(--milano) 7%, transparent); box-shadow: 0 0 18px -6px color-mix(in srgb, var(--milano) 45%, transparent); }
+.az-voce b { font-family: var(--mono); font-size: 13.5px; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-voce .ris { font-family: var(--mono); font-weight: 650; text-align: right; white-space: nowrap; }
+.az-voce small { grid-column: 2 / 4; color: var(--testo3); font-size: 11.5px; }
+.az-voce .verso { padding: 3px 5px; }
+.verso.non { color: var(--nasdaq); background: color-mix(in srgb, var(--nasdaq) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nasdaq) 38%, transparent); }
+.az-voce .perche { display: inline-block; font-size: 10.5px; font-weight: 700; color: var(--avviso-testo); background: color-mix(in srgb, var(--avviso) 14%, transparent); border-radius: 5px; padding: 1px 6px; margin-top: 3px; }
+.az-lista hr { border: 0; border-top: 1px solid var(--bordo); margin: 12px 0; }
+.az-nota { color: var(--testo3); font-size: 12px; margin: 10px 2px 0; }
+.az-dettaglio { scroll-margin-top: 90px; }
+.az-testa { display: flex; align-items: flex-start; gap: 12px 22px; flex-wrap: wrap; }
+.az-testa > div:first-child { min-width: 0; }
+.az-testa h2 { font-family: var(--mono); font-size: 25px; letter-spacing: 0.02em; margin-top: 4px; overflow-wrap: anywhere; }
+.az-testa h2 small { font-family: var(--ui); font-size: 13px; font-weight: 400; color: var(--testo2); margin-left: 8px; letter-spacing: 0; }
+.az-testa .esito { font-family: var(--mono); font-size: 21px; font-weight: 650; padding-top: 16px; }
+.az-testa .esito small { display: block; font-family: var(--ui); font-size: 12px; font-weight: 400; color: var(--testo2); }
+.az-comandi { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; padding-top: 10px; }
+#vistaAzioni .az-comandi .segmenti { border-radius: 999px; padding: 3px; }
+#vistaAzioni .az-comandi .segmenti button { border-radius: 999px; padding: 5px 12px; }
+#vistaAzioni .az-comandi .segmenti button[aria-pressed="true"] { background: linear-gradient(90deg, var(--milano), var(--milano2)); color: var(--az-etichetta); font-weight: 700; box-shadow: none; }
+.az-solo-pc { flex-basis: 100%; margin: 0; text-align: right; font-size: 11.5px; color: var(--testo3); }
+.az-grafico { margin-top: 10px; min-height: 380px; }
+.az-grafico svg { display: block; width: 100%; height: auto; }
+.az-grafico text { paint-order: stroke; stroke: rgb(var(--pannello)); stroke-width: 4px; stroke-linejoin: round; font-family: var(--ui); }
+.az-grafico text.mono { font-family: var(--mono); }
+.az-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--testo2); margin: 6px 0 2px; }
+.az-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.az-legenda i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.az-legenda .destra { margin-left: auto; color: var(--testo3); }
+.az-passi { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+.az-passo { border: 1px solid var(--bordo); border-radius: 12px; padding: 9px 11px; background: rgba(var(--inchiostro), 0.02); min-width: 0; }
+.az-passo > b { font-family: var(--mono); font-size: 13px; color: var(--milano); }
+.az-passo small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--testo3); margin-top: 2px; }
+.az-passo p { margin: 4px 0 0; font-size: 12.5px; color: var(--testo2); line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.az-passo p b { font-size: inherit; color: var(--testo); }
+.az-passo p b.su { color: var(--su); }
+.az-passo p b.giu { color: var(--giu); }
+.az-passo.segnato { border-color: color-mix(in srgb, var(--milano) 50%, transparent); background: color-mix(in srgb, var(--milano) 5%, transparent); }
+.az-passo.esce-su { border-color: color-mix(in srgb, var(--su) 55%, transparent); }
+.az-passo.esce-giu { border-color: color-mix(in srgb, var(--giu) 55%, transparent); }
+.az-passo.no { border-color: color-mix(in srgb, var(--avviso) 55%, transparent); background: color-mix(in srgb, var(--avviso) 5%, transparent); }
+.az-passo.no > b { color: var(--avviso); }
 .az-dopo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.az-dopo > div { border: 1px solid var(--bordo); border-radius: 12px; padding: 8px 10px; min-width: 0; }
-.az-dopo small { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--testo3); }
-.az-dopo b { display: block; font-family: var(--mono); font-size: 15px; margin-top: 3px; }
+.az-dopo > div { border: 1px dashed var(--bordo2); border-radius: 12px; padding: 9px 12px; min-width: 0; }
+.az-dopo small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--testo3); }
+.az-dopo b { display: block; font-family: var(--mono); font-size: 16px; margin-top: 2px; }
 .az-dopo b.viola { color: var(--nasdaq); }
-.az-dopo span { display: block; font-size: 11.5px; color: var(--testo2); margin-top: 2px; }
-.az-nota { font-size: 11.5px; color: var(--testo3); margin: 10px 2px 0; }
-@container desk (max-width: 560px) { .az-dopo { grid-template-columns: minmax(0, 1fr); } }
-@container desk (min-width: 980px) {
-  .azioni-desk .dentro > .az-giornata { grid-column: 1 / -1; }
+.az-dopo span { font-size: 12px; color: var(--testo2); }
+@media (max-width: 1280px) { .striscia-azioni { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .azioni-griglia { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .striscia-azioni, .az-dopo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .striscia-azioni .desk-giorno { grid-column: 1 / -1; }
+  .az-filtri { justify-content: stretch; }
+  .az-naviga { flex: 1; }
+  .az-naviga select { flex: 1; min-width: 0; }
+  .az-comandi { margin-left: 0; justify-content: flex-start; }
+  .az-solo-pc { text-align: left; }
+  #vistaAzioni .carta { padding: 14px 14px; }
+  .az-grafico { min-height: 300px; }
 }
+/* il desk solo è largo: dentro, le carte si mettono una accanto all'altra */
 @container desk (min-width: 980px) {
   .dentro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
   .dentro > .striscia, .dentro > .testa-desk, .dentro > .lab-carta { grid-column: 1 / -1; }
@@ -1230,9 +1276,7 @@ const S = { codice: null, fino: null, e: null, letto: null, copia: false, errori
   /** il pannello «Cambia strategia» aperto, e quello che ci hai scelto: restano anche quando arrivano dati nuovi */
   cambia: new Set(), scelte: new Map(),
   /** i report aperti per intero, e la copia delle regole scelta nel pannello */
-  report: new Set(), copiaScelta: new Map(),
-  /** Azioni: la voce aperta di ogni desk e giorno («entrata:0:ENI.MI», «mancata:STLAM.MI», "" se le hai chiuse) */
-  az: new Map() };
+  report: new Set(), copiaScelta: new Map() };
 const $ = (id) => document.getElementById(id);
 
 // apri:inizio
@@ -2481,7 +2525,7 @@ function sezioneDesk(d, tipo, pezzi) {
  * sotto il dito (o la tastiera del telefono).
  */
 function disegnaDesk(adesso = true) {
-  const scegli = document.activeElement && document.activeElement.closest && document.activeElement.closest(".scegli, .st-cerca");
+  const scegli = document.activeElement && document.activeElement.closest && document.activeElement.closest(".scegli, .st-cerca, .az-naviga select");
   if (!adesso && scegli) {
     S.rimandato = true;
     return;
@@ -2497,7 +2541,8 @@ function disegnaDesk(adesso = true) {
   // lo Storico delle operazioni, sotto le giornate: un pezzo che resta lo stesso (i filtri e la ricerca non si perdono)
   if (typeof disegnaStoricoOp === "function") $("vistaGiornate").append(disegnaStoricoOp());
   $("vistaStrategia").replaceChildren(...S.e.desk.map(cartaStrategia));
-  $("vistaAzioni").replaceChildren(...S.e.desk.map(cartaAzioni));
+  // le Azioni: un desk e una giornata alla volta, come sulla piattaforma di prima
+  azDisegna();
   // Topologia e Mondo disegnano tutta la schermata, non una colonna per desk
   if (typeof disegnaTopologia === "function") disegnaTopologia();
   if (typeof disegnaMondo === "function") disegnaMondo();
@@ -2512,8 +2557,11 @@ for (const tipo of ["pointerup", "pointercancel"]) document.addEventListener(tip
 
 // ───────────────────────────── Azioni: dove è entrato il desk, come è uscito, e le mosse grandi che non ha preso
 
-// Come sulla piattaforma del PC, ma senza le candele: qui ci sono le ore, le percentuali e i prezzi delle operazioni
-// del desk (gli stessi della schermata «Oggi»). Le barre e i prezzi della fonte restano sul PC.
+// Come la schermata «Azioni» della piattaforma di prima: un desk e una giornata alla volta, i conti della strategia in
+// alto, a sinistra le entrate e le mosse grandi non prese, a destra quella scelta col suo grafico e i suoi passi.
+// Sul PC il grafico ha le candele: le barre le dà la piattaforma (/api/azioni), sullo stesso computer. Sul sito le barre
+// e i prezzi della fonte non ci sono: il grafico ha le ore della seduta, i momenti del desk e i prezzi delle sue
+// operazioni (entrata, uscita, stop, obiettivo), gli stessi della schermata «Oggi».
 const SVGNS = "http://www.w3.org/2000/svg";
 const MIN = 60000;
 /** Un pezzo di disegno: come el(), ma nello spazio dei nomi SVG. Il testo entra sempre come testo. */
@@ -2535,191 +2583,249 @@ const orario = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String
 const dove = (fuso) => (fuso === "Europe/Rome" ? "Milano" : String(fuso || "").split("/").pop().replace(/_/g, " "));
 const conMaiuscola = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const sogliaTesto = (a) => n2.format(a.soglia).replace(/,?0+$/, "");
-/** L'istante di un'ora della borsa («09:31») quel giorno: dentro una giornata l'ora legale non cambia. */
-const istanteDi = (a, hhmm) => a.seduta.da + (minutiDi(hhmm) - minutiDi(oraDi(a.seduta.da, a.fuso))) * MIN;
 const USCITE_AZIONI = { stop: "stop preso", obiettivo: "obiettivo preso", regola: "uscita della regola", chiusura: "ora di chiusura", emergenza: "/stop", a_mano: "chiusa a mano" };
 const USCITE_FRASE = { stop: "Stop toccato", obiettivo: "Obiettivo toccato", regola: "Uscita della regola", chiusura: "Ora di chiusura del desk", emergenza: "/stop: chiuso tutto", a_mano: "Chiusa a mano" };
-
-/** La schermata Azioni del giorno che guarda quel desk: oggi (o l'ultima giornata), o un giorno passato. */
-function azioniDi(d) {
-  const g = passata(d);
-  return { g, a: g ? g.azioni || null : d.azioni || null };
-}
-/** La giornata è ancora in corso: allora i conti sono «fin qui». */
-const inCorso = (d, a) => a.giorno === d.oggi && d.mercato.aperto;
-
-/** Quale voce è aperta: quella toccata, se no la prima entrata (o la prima mossa non presa); "" se le hai chiuse. */
-function apertaAz(d, a) {
-  const k = d.id + ":" + a.giorno;
-  if (S.az.has(k)) return S.az.get(k);
-  return a.entrate.length ? chiaveEntrata(a.entrate[0], 0) : a.mancate.length ? "mancata:" + a.mancate[0].titolo : "";
-}
-const chiaveEntrata = (e, i) => "entrata:" + i + ":" + e.titolo;
-function apriAz(d, a, chiave, sempre) {
-  const k = d.id + ":" + a.giorno;
-  S.az.set(k, !sempre && apertaAz(d, a) === chiave ? "" : chiave);
-  if (chiave.startsWith("mancata:")) {
-    const i = a.mancate.findIndex((m) => "mancata:" + m.titolo === chiave);
-    if (i >= QUANTE) S.tutte.add("az:" + k);
-  }
-  disegnaDesk();
-  if (sempre) {
-    const v = $("vistaAzioni").querySelector('[data-id="' + d.id + '"] [data-az="' + CSS.escape(chiave) + '"]');
-    if (v) v.scrollIntoView({ behavior: FERMO ? "auto" : "smooth", block: "nearest" });
-  }
-}
-
-// Le strisce di tempo si disegnano quando si sa quanto sono larghe, e di nuovo quando cambia (telefono girato, M o N).
-const OSSERVA = typeof ResizeObserver === "function" ? new ResizeObserver((voci) => { for (const v of voci) if (v.target.disegna) v.target.disegna(); }) : null;
-function tempo(disegna, etichetta) {
-  const box = el("div", { class: "az-tempo", role: "img", "aria-label": etichetta });
-  box.disegna = () => {
-    const W = Math.round(box.clientWidth);
-    if (!W || Number(box.dataset.w) === W) return;
-    box.dataset.w = String(W);
-    box.replaceChildren(disegna(W));
-  };
-  if (OSSERVA) OSSERVA.observe(box);
-  return box;
-}
-function disegnaTempi() {
-  for (const b of document.querySelectorAll(".vista:not([hidden]) .az-tempo, .vista:not([hidden]) .ridisegna")) b.disegna();
-}
-let pennello;
-/** Quanto è largo un testo, per mettere le etichette una accanto all'altra senza che si coprano. */
-function larghezza(testo, px) {
-  if (pennello === undefined) pennello = document.createElement("canvas").getContext("2d");
-  if (!pennello) return testo.length * px * 0.6;
-  pennello.font = "600 " + px + "px " + getComputedStyle(document.body).fontFamily;
-  return pennello.measureText(testo).width;
-}
 const colore = (nome) => "var(--" + nome + ")";
 const mescola = (c, quanto) => "color-mix(in srgb, " + c + " " + quanto + "%, transparent)";
+const inchiostro = (a) => "rgba(var(--inchiostro)," + a + ")";
 
-/** Le ore in alto: l'inizio e la fine della seduta, e le ore piene in mezzo se c'è posto. */
-function oreInAlto(g, a, x, y, sin, des, W) {
-  const da = a.seduta.da, fino = a.seduta.a;
-  const m0 = minutiDi(oraDi(da, a.fuso));
-  const passo = (W - sin - des) / ((fino - da) / 3600000) < 34 ? 120 : 60;
-  const scritte = [[x(da), oraDi(da, a.fuso), "start"], [x(fino), oraDi(fino, a.fuso), "end"]];
-  // un'ora piena si scrive solo se non tocca la prima e l'ultima, che stanno appoggiate ai bordi
-  const lw = larghezza("00:00", 9.5) + 6;
-  let ultima = -Infinity;
-  for (let m = Math.ceil((m0 + 1) / passo) * passo; ; m += passo) {
-    const t = da + (m - m0) * MIN;
-    if (t >= fino) break;
-    g.append(sv("line", { x1: x(t), x2: x(t), y1: y - 3, y2: y + 2, style: "stroke:" + colore("testo3") + ";opacity:.5" }));
-    if (x(t) - lw / 2 > scritte[0][0] + lw && x(t) + lw / 2 < scritte[1][0] - lw && x(t) - ultima > lw) { scritte.push([x(t), orario(m), "middle"]); ultima = x(t); }
+// Le cose che si disegnano quando si sa quanto sono larghe, e di nuovo quando cambia (telefono girato, M o N).
+const OSSERVA = typeof ResizeObserver === "function" ? new ResizeObserver((voci) => { for (const v of voci) if (v.target.disegna) v.target.disegna(); }) : null;
+if (!OSSERVA) addEventListener("resize", () => { if (VISTA === "azioni" && AZ.grafico) AZ.grafico.disegna(); });
+function disegnaTempi() {
+  for (const b of document.querySelectorAll(".vista:not([hidden]) .ridisegna")) b.disegna();
+}
+
+/**
+ * Un desk e una giornata alla volta. «giorno» null: si segue l'ultima giornata, che si aggiorna da sola. Tutto resta
+ * quando arrivano dati nuovi: il desk, il giorno, la voce scelta, il tipo di grafico e i minuti.
+ */
+const AZ = {
+  desk: null, giorno: null,
+  /** la voce scelta: «entrata:0:ENI.MI» o «mancata:STLAM.MI»; se in quel giorno non c'è, si mostra la prima */
+  scelta: null,
+  /** il grafico del PC: candele, linea o area, e quanti minuti per candela (sul sito le barre non ci sono) */
+  tipo: "candele", tf: 5,
+  /** sul PC: l'ultima risposta della piattaforma, per quale richiesta, e com'era la giornata del sito quando è arrivata */
+  pc: null, chiave: "", firmaSito: "", inCarica: "", richiesta: 0, ultima: 0, errore: "", giorniPc: new Map(),
+  /** quello che si vede: se non cambia, la schermata non si rifà (e non salta sotto il dito) */
+  firma: "", grafico: null };
+try {
+  const x = JSON.parse(localStorage.getItem("desk-sito-azioni") || "{}");
+  if (["candele", "linea", "area"].includes(x.tipo)) AZ.tipo = x.tipo;
+  if ([1, 5, 15, 30, 60].includes(x.tf)) AZ.tf = x.tf;
+} catch {}
+const AZ_TF = [[1, "1 min"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 ora"]];
+const AZ_TIPI = [["candele", "Candele"], ["linea", "Linea"], ["area", "Area"]];
+const AZ_ALTO = 380;
+
+/** La giornata è ancora in corso: allora i conti sono «fin qui». */
+const inCorso = (d, a) => a.giorno === d.oggi && d.mercato.aperto;
+const chiaveEntrata = (e, i) => "entrata:" + i + ":" + e.titolo;
+
+/** Il desk delle Azioni: quello di M e N, se c'è; se no quello scelto qui; se no il primo con una giornata. */
+function azDesk() {
+  const tutti = (S.e && S.e.desk) || [];
+  return tutti.find((d) => d.id === SOLO) || tutti.find((d) => d.id === AZ.desk) || tutti.find((d) => d.giorno) || tutti[0] || null;
+}
+/** I giorni passati di un desk, dal file dei giorni passati (sul sito come sul PC). */
+function azPassati(d) {
+  const x = S.storico && S.storico.dati.desk.find((q) => q.id === d.id);
+  return (x && x.giornate) || [];
+}
+/** Le giornate che si possono guardare, dalla più vecchia: quelle con le Azioni e, sul PC, tutte quelle del registro. */
+function azGiorni(d) {
+  const g = new Set(azPassati(d).filter((x) => x.azioni).map((x) => x.giorno));
+  if (d.giorno) g.add(d.giorno);
+  if (SUL_PC) for (const x of AZ.giorniPc.get(d.id) || []) g.add(x);
+  return [...g].sort();
+}
+/** Il giorno che si guarda: quello scelto, se c'è ancora; se no l'ultimo. */
+const azGiorno = (d) => (AZ.giorno && azGiorni(d).includes(AZ.giorno) ? AZ.giorno : d.giorno);
+
+/** Le Azioni di quel giorno coi dati che ci sono: sul PC la risposta della piattaforma (barre e testi del registro), se no quelle del sito. */
+function azModello(d, quale) {
+  if (!quale) return null;
+  if (SUL_PC && AZ.pc && AZ.pc.desk === d.id && AZ.pc.giorno === quale) return Object.assign({}, AZ.pc, { pc: true });
+  const a = quale === d.giorno ? d.azioni : (azPassati(d).find((x) => x.giorno === quale) || {}).azioni;
+  return a ? Object.assign({}, a, { desk: d.id, nome: d.nome, valuta: d.valuta, titolo: null, barre: null, pc: false }) : null;
+}
+
+/** La voce scelta, se c'è in quel giorno; se no la prima entrata, o la prima mossa non presa. */
+function azScelta(v) {
+  if (!v) return null;
+  const k = AZ.scelta || "";
+  if (k.startsWith("entrata:")) {
+    const [, n, ...resto] = k.split(":");
+    const t = resto.join(":"), i = Number(n);
+    if (v.entrate[i] && v.entrate[i].titolo === t) return { e: v.entrate[i], chiave: k };
+    const j = v.entrate.findIndex((e) => e.titolo === t);
+    if (j >= 0) return { e: v.entrate[j], chiave: chiaveEntrata(v.entrate[j], j) };
+  } else if (k.startsWith("mancata:")) {
+    const m = v.mancate.find((x) => "mancata:" + x.titolo === k);
+    if (m) return { m, chiave: k };
   }
-  for (const [px, testo, ancora] of scritte) g.append(sv("text", { x: px, y: y - 6, "text-anchor": ancora, class: "ore" }, testo));
+  if (v.entrate.length) return { e: v.entrate[0], chiave: chiaveEntrata(v.entrate[0], 0) };
+  if (v.mancate.length) return { m: v.mancate[0], chiave: "mancata:" + v.mancate[0].titolo };
+  return null;
 }
+
+/** La schermata Azioni del giorno che si guarda su quel desk: «g» è il giorno passato (null se è l'ultimo), «a» le sue Azioni. */
+function azioniDi(d) {
+  const quale = d.id === AZ.desk ? azGiorno(d) : d.giorno;
+  const g = quale && quale !== d.giorno ? azPassati(d).find((x) => x.giorno === quale) || null : null;
+  return { g, a: g ? g.azioni || null : quale === d.giorno ? d.azioni || null : null };
+}
+
+/** Apre una voce da fuori (la Topologia): quel desk, il giorno di «a» e la voce «chiave», nella schermata Azioni. */
+function apriAz(d, a, chiave, sempre) {
+  if (SOLO && SOLO !== d.id) { SOLO = d.id; applicaSolo(); }
+  AZ.desk = d.id;
+  AZ.giorno = a && a.giorno && a.giorno !== d.giorno ? a.giorno : null;
+  AZ.scelta = chiave;
+  if (VISTA !== "azioni") vaiVista("azioni");
+  azDisegna();
+  if (sempre) azMostraDettaglio();
+}
+function azCambiaDesk(id) {
+  // con un desk solo (M o N) il pulsante sposta anche quello, come il tasto
+  if (SOLO && SOLO !== id) { SOLO = id; applicaSolo(); }
+  AZ.desk = id;
+  AZ.giorno = null;
+  azDisegna();
+}
+function azVaiGiorno(d, g) {
+  if (!g) return;
+  AZ.giorno = g === d.giorno ? null : g;
+  azDisegna();
+}
+function azScegli(k) {
+  AZ.scelta = k;
+  azDisegna();
+  azMostraDettaglio();
+}
+/** Quando le colonne stanno una sotto l'altra (telefono), l'operazione è sotto l'elenco: ci si porta lì. */
+function azMostraDettaglio() {
+  const box = $("vistaAzioni").querySelector(".az-dettaglio");
+  if (box && matchMedia("(max-width: 1000px)").matches) box.scrollIntoView({ behavior: FERMO ? "auto" : "smooth", block: "start" });
+}
+
+// ── sul PC: la giornata e le barre del titolo scelto, dalla piattaforma
+
+/** Com'è la giornata in diretta nei dati del sito: se cambia, sul PC si richiede la giornata. */
+const azFirmaSito = (d) => JSON.stringify(d.azioni ? [d.azioni.giorno, d.azioni.conti.giorno, d.azioni.entrate.map((e) => [e.titolo, e.alle, e.risultato]), d.azioni.mancate.length] : null);
+const azTitolo = (sel) => (sel ? (sel.e || sel.m).titolo : "");
+const azChiave = (d, quale, sel) => [d.id, d.ambito || "", quale || "", azTitolo(sel)].join("|");
 
 /**
- * La giornata di un titolo in una striscia: la seduta, la prima mezz'ora che la strategia guarda, quando il desk era
- * dentro, e i momenti (deciso, entrata, uscita, la mossa). Sotto, le etichette, su più righe se non stanno su una.
+ * Solo sul PC e solo a schermata aperta: chiede la giornata (e le barre del titolo scelto) se non le ha già. Un giorno
+ * chiuso non cambia più: si chiede una volta. Quello in diretta si richiede quando i dati del sito dicono che è
+ * cambiato, o dopo un minuto (le candele crescono).
  */
-function strisciaTitolo(d, a, segni, zone, etichetta) {
-  return tempo((W) => {
-    const sin = 4, des = 4, yb = 22, hb = 14, riga = 15, px = 10.5;
-    const da = a.seduta.da, fino = a.seduta.a;
-    const x = (t) => sin + Math.max(0, Math.min(1, (t - da) / (fino - da))) * (W - sin - des);
-    const g = sv("g");
-    oreInAlto(g, a, x, yb, sin, des, W);
-    g.append(sv("rect", { x: sin, y: yb, width: W - sin - des, height: hb, rx: 7, style: "fill:rgba(var(--inchiostro),0.06);stroke:" + colore("bordo2") }));
-    for (const z of zone) {
-      const x1 = x(z.da), x2 = Math.max(x(z.a), x1 + 3);
-      g.append(sv("rect", { x: x1, y: yb + 1, width: x2 - x1, height: hb - 2, rx: 5, style: "fill:" + z.colore }));
-    }
-    if (inCorso(d, a) && Date.now() > da && Date.now() < fino) {
-      g.append(sv("line", { x1: x(Date.now()), x2: x(Date.now()), y1: yb - 4, y2: yb + hb + 4, style: "stroke:" + colore("avviso") + ";stroke-dasharray:2 2" }));
-    }
-    // le etichette: in ordine di tempo, ognuna nella prima riga dove c'è posto
-    const ordinati = segni.filter((s) => s.t != null).sort((p, q) => p.t - q.t);
-    const righe = [];
-    const sotto = [];
-    for (const s of ordinati) {
-      const cx = x(s.t);
-      const l = larghezza(s.nome, px);
-      const lx = Math.max(l / 2, Math.min(W - l / 2, cx));
-      let r = righe.findIndex((fine) => fine + 8 <= lx - l / 2);
-      if (r < 0) { righe.push(0); r = righe.length - 1; }
-      righe[r] = lx + l / 2;
-      sotto.push({ s, cx, lx, r });
-    }
-    const y0 = yb + hb + 16;
-    for (const { s, cx, lx, r } of sotto) {
-      const yl = y0 + r * riga;
-      g.append(sv("line", { x1: cx, x2: lx, y1: yb + hb + 3, y2: yl - 10, style: "stroke:" + s.colore + ";opacity:.45" }));
-      g.append(sv("text", { x: lx, y: yl, "text-anchor": "middle", style: "fill:" + s.colore }, s.nome));
-    }
-    for (const { s, cx } of sotto) {
-      const yc = yb + hb / 2;
-      if (s.forma === "linea") g.append(sv("line", { x1: cx, x2: cx, y1: yb - 4, y2: yb + hb + 4, style: "stroke:" + s.colore + ";stroke-width:2" }));
-      else if (s.forma === "rombo") g.append(sv("path", { d: "M" + cx + " " + (yc - 6) + "l6 6l-6 6l-6-6z", style: "fill:" + s.colore + ";stroke:" + colore("superficie") + ";stroke-width:1.5" }));
-      else if (s.forma === "anello") g.append(sv("circle", { cx, cy: yc, r: 4.5, style: "fill:" + colore("superficie") + ";stroke:" + s.colore + ";stroke-width:2" }));
-      else g.append(sv("circle", { cx, cy: yc, r: 5, style: "fill:" + s.colore + ";stroke:" + colore("superficie") + ";stroke-width:1.5" }));
-    }
-    const H = y0 + Math.max(1, righe.length) * riga - 8;
-    return sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true" }, g);
-  }, etichetta);
+function azControlla(d, quale, sel) {
+  if (!SUL_PC || VISTA !== "azioni" || !d || !d.ambito || !quale || document.hidden) return;
+  const chiave = azChiave(d, quale, sel);
+  if (AZ.inCarica === chiave) return;
+  if (AZ.chiave === chiave) {
+    const vivo = quale === d.giorno && d.mercato.aperto;
+    if (!vivo || (azFirmaSito(d) === AZ.firmaSito && Date.now() - AZ.ultima < 60000)) return;
+  }
+  if (AZ.errore === chiave && Date.now() - AZ.ultima < 15000) return;
+  azCarica(d, quale, sel, chiave);
+}
+async function azCarica(d, quale, sel, chiave) {
+  const n = ++AZ.richiesta;
+  AZ.inCarica = chiave;
+  const titolo = azTitolo(sel), firma = azFirmaSito(d);
+  let v = null;
+  try {
+    v = await prendiDalPc("/api/azioni?desk=" + encodeURIComponent(d.id) + "&ambito=" + encodeURIComponent(d.ambito) + "&giorno=" + encodeURIComponent(quale) + (titolo ? "&titolo=" + encodeURIComponent(titolo) : ""));
+  } catch {
+    v = null;
+  }
+  if (n !== AZ.richiesta) return; // nel frattempo ne è partita un'altra
+  AZ.inCarica = "";
+  AZ.ultima = Date.now();
+  if (v && v.desk === d.id && v.giorno === quale && Array.isArray(v.entrate)) {
+    Object.assign(AZ, { pc: v, chiave, firmaSito: firma, errore: "" });
+    if (Array.isArray(v.giorni)) AZ.giorniPc.set(d.id, v.giorni);
+  } else AZ.errore = chiave;
+  azDisegna();
 }
 
-/**
- * La giornata del desk in un colpo d'occhio: una riga per entrata, da quando è entrato a quando è uscito (verde se ha
- * guadagnato, rossa se ha perso), e in fondo le mosse grandi non prese, quando hanno passato la soglia. Si toccano.
- */
-function strisciaGiornata(d, a) {
-  const aperta = apertaAz(d, a);
-  return tempo((W) => {
-    const etic = W < 420 ? 64 : 86, sin = etic + 6, des = 6, y0 = 22, riga = 20, px = 11;
-    const da = a.seduta.da, fino = a.seduta.a;
-    const x = (t) => sin + Math.max(0, Math.min(1, (t - da) / (fino - da))) * (W - sin - des);
-    const g = sv("g");
-    oreInAlto(g, a, x, y0, sin, des, W);
-    const fineAdesso = inCorso(d, a) ? Math.min(Date.now(), fino) : fino;
-    const righe = a.entrate.length + (a.mancate.length ? 1 : 0);
-    g.append(sv("rect", { x: sin, y: y0, width: W - sin - des, height: Math.max(1, righe) * riga, rx: 6, style: "fill:rgba(var(--inchiostro),0.035)" }));
-    if (a.scelta) {
-      const t1 = istanteDi(a, a.apertura), t2 = t1 + 30 * MIN;
-      g.append(sv("rect", { x: x(t1), y: y0, width: Math.max(2, x(t2) - x(t1)), height: Math.max(1, righe) * riga, style: "fill:" + mescola(colore("nasdaq"), 14) }));
-    }
-    a.entrate.forEach((e, i) => {
-      const k = chiaveEntrata(e, i), y = y0 + i * riga;
-      const t1 = e.dalle != null ? e.dalle : da, t2 = e.alle != null ? e.alle : fineAdesso;
-      const c = e.risultato > 0.004 ? colore("su") : e.risultato < -0.004 ? colore("giu") : colore("testo2");
-      const r = sv("g", { class: "riga" + (k === aperta ? " scelta" : "") },
-        sv("title", {}, e.titolo + " " + e.verso + " · " + oraDi(e.dalle, a.fuso) + " → " + (e.aperta ? "ancora dentro" : oraDi(e.alle, a.fuso)) + " · " + soldi(e.risultato, d.valuta)),
-        sv("rect", { x: 0, y, width: W, height: riga, style: "fill:transparent" }),
-        sv("text", { x: 2, y: y + 14, style: "font-family:var(--mono);font-size:" + px + "px" }, (e.titolo.length > (etic < 80 ? 8 : 11) ? e.titolo.slice(0, etic < 80 ? 7 : 10) + "…" : e.titolo)),
-        sv("rect", { x: x(t1), y: y + 5, width: Math.max(4, x(t2) - x(t1)), height: riga - 10, rx: 4, style: "fill:" + c + ";opacity:" + (k === aperta ? 1 : 0.75) }));
-      if (e.aperta) r.append(sv("circle", { cx: x(t2), cy: y + riga / 2, r: 3, style: "fill:" + colore("avviso") }));
-      r.addEventListener("click", () => apriAz(d, a, k, true));
-      g.append(r);
-    });
-    if (a.mancate.length) {
-      const y = y0 + a.entrate.length * riga;
-      g.append(sv("text", { x: 2, y: y + 14, style: "fill:" + colore("nasdaq") + ";font-size:10px" }, "non prese"));
-      g.append(sv("line", { x1: sin, x2: W - des, y1: y + 0.5, y2: y + 0.5, style: "stroke:" + colore("bordo") }));
-      for (const m of a.mancate) {
-        const t = m.soglia != null ? m.soglia : m.partenza, cx = x(t), cy = y + riga / 2, k = "mancata:" + m.titolo;
-        const r = sv("g", { class: "riga" + (k === aperta ? " scelta" : "") },
-          sv("title", {}, m.titolo + " " + pct(m.percento) + " · oltre ±" + sogliaTesto(a) + "% alle " + oraDi(t, a.fuso) + " · " + m.perche),
-          sv("path", { d: "M" + cx + " " + (cy - 5) + "l5 5l-5 5l-5-5z", style: "fill:" + colore("nasdaq") + ";opacity:" + (k === aperta ? 1 : 0.6) + ";stroke:" + colore("superficie") }));
-        r.addEventListener("click", () => apriAz(d, a, k, true));
-        g.append(r);
-      }
-    }
-    if (inCorso(d, a) && Date.now() > da && Date.now() < fino) g.append(sv("line", { x1: x(Date.now()), x2: x(Date.now()), y1: y0 - 3, y2: y0 + Math.max(1, righe) * riga + 3, style: "stroke:" + colore("avviso") + ";stroke-dasharray:2 2" }));
-    const H = y0 + Math.max(1, righe) * riga + 4;
-    return sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true" }, g);
-  }, "La giornata di " + d.nome + ": le entrate, dall'ora d'entrata all'ora d'uscita, e le mosse grandi non prese");
+// ── la schermata
+
+/** La schermata Azioni: la chiama disegnaDesk() a ogni giro di dati. Si rifà solo se cambia qualcosa di quello che si vede. */
+function azDisegna() {
+  const box = $("vistaAzioni");
+  if (!box || !S.e) return;
+  const d = azDesk();
+  if (!d) { box.replaceChildren(el("section", { class: "carta" }, el("div", { class: "vuoto" }, "Nessun desk nei dati, per ora."))); AZ.firma = ""; AZ.grafico = null; return; }
+  if (d.id !== AZ.desk) { AZ.desk = d.id; AZ.giorno = null; }
+  const quale = azGiorno(d);
+  const v = azModello(d, quale);
+  const sel = azScelta(v);
+  const firma = JSON.stringify([d.id, quale, sel && sel.chiave, SOLO, S.e.desk.map((x) => [x.id, x.nome]), azGiorni(d), d.oggi, d.mercato.aperto, AZ.errore,
+    Boolean(S.e.storico && !S.storico), v && inCorso(d, v) ? Math.floor(Date.now() / MIN) : 0,
+    v && Object.assign({}, v, { barre: v.barre ? [v.barre.length, v.barre.at(-1)] : null })]);
+  if (firma !== AZ.firma || !box.firstChild) {
+    AZ.firma = firma;
+    // il tasto che avevi in mano resta in mano: la schermata si rifà, ma il fuoco torna dov'era
+    const a = document.activeElement;
+    const fuoco = a && box.contains(a) && a.dataset ? a.dataset.fuoco : "";
+    AZ.grafico = null;
+    const griglia = v
+      ? [azStriscia(d, v), el("div", { class: "azioni-griglia" }, azLista(v, sel), azDettaglio(d, v, sel))]
+      : [el("div", { class: "azioni-griglia" },
+        el("section", { class: "carta az-lista" }, el("div", { class: "vuoto" }, !d.giorno ? "Il desk " + d.nome + " non ha ancora giornate registrate." : SUL_PC ? (AZ.errore ? "Non riesco a leggere il registro: riprovo tra poco." : "Leggo il registro e le barre salvate…") : "La schermata Azioni arriva col prossimo aggiornamento del PC.")),
+        el("section", { class: "carta az-dettaglio" }, el("div", { class: "vuoto" }, "Tocca un titolo per vedere il grafico della giornata.")))];
+    box.replaceChildren(azFiltri(d, quale), ...griglia);
+    if (fuoco) { const f = box.querySelector('[data-fuoco="' + CSS.escape(fuoco) + '"]'); if (f) f.focus({ preventScroll: true }); }
+    if (AZ.grafico) AZ.grafico.disegna();
+  }
+  if (OSSERVA && AZ.grafico) OSSERVA.observe(AZ.grafico);
+  azControlla(d, quale, sel);
 }
 
-const passoAz = (cl, quando, nome, ...testo) => el("div", { class: "az-passo " + (cl || "") }, el("span", { class: "quando" }, quando), el("div", {}, el("small", {}, nome), el("p", {}, ...testo)));
-const cellaDopo = (nome, valore, cl, testo) => el("div", {}, el("small", {}, nome), el("b", { class: cl || "" }, valore), el("span", {}, testo));
-const fasciaPrimaMezzora = (a) => a.apertura + "–" + orario(minutiDi(a.apertura) + 30);
-function legendaAz(voci, a) {
-  return el("div", { class: "az-legenda" }, ...voci.map(([c, t]) => el("span", {}, el("i", { style: "background:" + c }), t)), el("span", { style: "margin-left:auto" }, "ore di " + dove(a.fuso)));
+/** In alto a destra: Milano | Nasdaq (se non c'è già un desk solo con M e N) e la giornata, con le frecce. */
+function azFiltri(d, quale) {
+  const tutti = S.e.desk;
+  const desk = el("div", { class: "segmenti", role: "group", "aria-label": "Quale desk" }, ...tutti.map((x) => {
+    const b = el("button", { type: "button", "data-v": x.id, "data-fuoco": "desk:" + x.id, "aria-pressed": String(x.id === d.id) }, x.nome);
+    b.addEventListener("click", () => azCambiaDesk(x.id));
+    return b;
+  }));
+  desk.hidden = tutti.length < 2;
+  const giorni = azGiorni(d);
+  const i = giorni.indexOf(quale);
+  const sel = el("select", { "aria-label": "La giornata" }, ...[...giorni].reverse().map((g, j) => el("option", { value: g }, giorno(g) + (j === 0 ? " · l'ultima" : ""))));
+  if (S.e.storico && !S.storico) sel.append(el("option", { disabled: "" }, S.erroreStorico || "carico i giorni passati…"));
+  if (quale) sel.value = quale;
+  sel.disabled = !giorni.length;
+  sel.addEventListener("change", () => azVaiGiorno(d, sel.value));
+  const prima = el("button", { type: "button", title: "La giornata prima", "aria-label": "La giornata prima", "data-fuoco": "prima" }, "‹");
+  const dopo = el("button", { type: "button", title: "La giornata dopo", "aria-label": "La giornata dopo", "data-fuoco": "dopo" }, "›");
+  prima.disabled = i <= 0;
+  dopo.disabled = i < 0 || i >= giorni.length - 1;
+  prima.addEventListener("click", () => azVaiGiorno(d, giorni[i - 1]));
+  dopo.addEventListener("click", () => azVaiGiorno(d, giorni[i + 1]));
+  return el("div", { class: "az-filtri", role: "toolbar", "aria-label": "Quale desk e quale giornata" }, desk, el("div", { class: "az-naviga" }, prima, sel, dopo));
+}
+
+/** In alto il risultato della strategia, e basta: la giornata, le ultime giornate, da quando ci sono queste regole. */
+function azStriscia(d, v) {
+  const c = v.conti, val = v.valuta;
+  const cifra = (cl, nome, valore, clValore, sotto, stile) => el("div", { class: "cifra " + cl, style: stile || "" }, el("small", {}, nome), el("b", { class: clValore || "" }, valore), el("span", {}, sotto));
+  const quante = (k) => k.operazioni + (k.operazioni === 1 ? " operazione" : " operazioni") + (k.operazioni ? ", " + k.vinte + (k.vinte === 1 ? " vinta" : " vinte") : "");
+  const sulCapitale = (k) => (k.percento == null ? "" : pct(k.percento) + " · ");
+  const giornate = (k) => k.giornate + (k.giornate === 1 ? " giornata" : " giornate");
+  const breve = (g) => g.slice(8, 10) + "/" + g.slice(5, 7);
+  return el("div", { class: "striscia-azioni" },
+    cifra("desk-giorno", "Desk · giornata", v.nome, "", giorno(v.giorno) + " · " + (v.stesseRegole ? "le regole di adesso" : "le regole di allora"), "--colore:" + coloreDi(d)),
+    cifra("", d.oggi === v.giorno ? "Oggi" : "La giornata", soldi(c.giorno.risultato, val), classe(c.giorno.risultato), sulCapitale(c.giorno) + quante(c.giorno) + (c.giorno.aperte ? " · " + c.giorno.aperte + " aperte" : "")),
+    cifra("", c.cinque.giornate > 1 ? "Ultime " + c.cinque.giornate + " giornate" : "Ultima giornata", soldi(c.cinque.risultato, val), classe(c.cinque.risultato), sulCapitale(c.cinque) + quante(c.cinque)),
+    cifra("", v.stesseRegole ? "Con queste regole" : "Con quelle regole", soldi(c.regole.risultato, val), classe(c.regole.risultato), sulCapitale(c.regole) + (c.regole.dal ? "dal " + breve(c.regole.dal) + " · " : "") + giornate(c.regole)),
+    cifra("mancate", "Mosse grandi non prese", String(v.mancate.length), "", "titoli oltre ±" + sogliaTesto(v) + "%, senza il desk"));
 }
 
 function uscitaBreve(e, a) {
@@ -2727,60 +2833,158 @@ function uscitaBreve(e, a) {
   return USCITE_AZIONI[e.motivo] || e.motivo || "uscita";
 }
 
-/** Un'entrata aperta: la striscia del tempo, i passi dal registro (solo chi e quando), e cosa è successo dopo. */
-function dettaglioEntrata(d, a, e) {
-  const v = d.valuta, h = (t) => oraDi(t, a.fuso);
-  const fine = e.alle != null ? e.alle : inCorso(d, a) ? Math.min(Date.now(), a.seduta.a) : a.seduta.a;
-  const minuti = e.dalle != null ? Math.max(0, Math.round((fine - e.dalle) / MIN)) : null;
-  const importo = e.entrata != null ? e.quantita * e.entrata : null;
-  const pezzi = [el("p", { class: "az-fatti" }, el("b", { class: classe(e.risultato) }, soldi(e.risultato, v)),
-    pct(e.percento) + " sulla posizione" + (importo != null ? " (" + tondi(importo, v) + ")" : "") + (minuti != null ? " · " + minuti + (e.aperta ? " minuti finora" : " minuti dentro") : "") + (e.regola ? " · " + e.regola : ""))];
-  const cu = e.risultato >= 0 ? colore("su") : colore("giu");
-  const segni = [];
-  const insieme = e.deciso != null && e.dalle != null && Math.abs(e.deciso - e.dalle) < MIN;
-  if (e.deciso != null && !insieme) segni.push({ t: e.deciso, nome: "Deciso " + h(e.deciso), colore: colore("milano"), forma: "linea" });
-  if (e.dalle != null) segni.push({ t: e.dalle, nome: (insieme ? "Deciso ed entrato " : "Entrata ") + h(e.dalle), colore: colore("milano"), forma: insieme ? "linea" : "punto" });
-  if (!e.aperta && e.alle != null) segni.push({ t: e.alle, nome: "Uscita " + h(e.alle), colore: cu, forma: "punto" });
-  if (e.dopo && e.dopo.ancora) segni.push({ t: e.dopo.ancora.t, nome: "Più a favore " + h(e.dopo.ancora.t), colore: colore("su"), forma: "anello" });
-  const zone = [];
-  if (a.scelta) zone.push({ da: istanteDi(a, a.apertura), a: istanteDi(a, a.apertura) + 30 * MIN, colore: mescola(colore("nasdaq"), 30) });
-  zone.push({ da: e.dalle != null ? e.dalle : a.seduta.da, a: fine, colore: mescola(colore("milano"), 40) });
-  pezzi.push(strisciaTitolo(d, a, segni, zone, e.titolo + ": quando il desk ha deciso, quando è entrato e quando è uscito"));
-  const leg = [[mescola(colore("milano"), 40), "dentro la posizione"]];
-  if (a.scelta) leg.push([mescola(colore("nasdaq"), 30), "prima mezz'ora, quella che la strategia guarda"]);
-  pezzi.push(legendaAz(leg, a));
-  // i passi: chi e quando dal registro; i testi del registro restano sul PC
-  const P = [];
-  const passo = (chi) => e.passi.find((p) => p[1] === chi);
+/** A sinistra: le entrate, long e short, e sotto le mosse grandi che il desk non ha preso, col loro perché. */
+function azLista(v, sel) {
+  const voce = (k, ...figli) => {
+    const b = el("button", { type: "button", class: "az-voce", "data-fuoco": "voce:" + k, "aria-pressed": String(Boolean(sel) && sel.chiave === k) }, ...figli);
+    b.addEventListener("click", () => azScegli(k));
+    return b;
+  };
+  const voci = [el("h3", {}, "Entrate", el("em", {}, v.entrate.length ? v.entrate.length + " · long e short" : ""))];
+  if (!v.entrate.length) voci.push(el("div", { class: "vuoto", style: "padding:14px 10px" }, "In questa giornata il desk non è entrato su nessun titolo."));
+  v.entrate.forEach((e, i) => voci.push(voce(chiaveEntrata(e, i),
+    el("span", { class: "verso " + e.verso }, e.verso.toUpperCase()),
+    el("b", {}, e.titolo),
+    el("span", { class: "ris " + classe(e.risultato) }, soldi(e.risultato, v.valuta)),
+    el("small", {}, (e.dalle != null ? oraDi(e.dalle, v.fuso) : "da ieri") + " → " + (e.aperta ? "ancora dentro" : oraDi(e.alle, v.fuso) + " · " + uscitaBreve(e, v))))));
+  voci.push(el("hr"), el("h3", {}, "Mosse grandi non prese", el("em", {}, "oltre ±" + sogliaTesto(v) + "% dall'apertura")));
+  if (!v.mancate.length) voci.push(el("div", { class: "vuoto", style: "padding:14px 10px" }, "Nessun titolo oltre ±" + sogliaTesto(v) + "% senza il desk."));
+  for (const m of v.mancate) voci.push(voce("mancata:" + m.titolo,
+    el("span", { class: "verso non" }, "NON PRESA"),
+    el("b", {}, m.titolo),
+    el("span", { class: "ris " + classe(m.percento) }, pct(m.percento)),
+    el("small", {}, (m.verso === "long" ? "salita" : "scesa") + " dalle " + oraDi(m.partenza, v.fuso), el("br"), el("span", { class: "perche" }, m.perche))));
+  voci.push(el("p", { class: "az-nota" }, "Tocca un titolo per vedere il grafico della giornata. Le mosse non prese vanno dall'apertura all'ultimo prezzo; le ore sono quelle di " + dove(v.fuso) + "."));
+  return el("section", { class: "carta az-lista", "aria-label": "Le entrate e le mosse grandi non prese" }, ...voci);
+}
+
+/** Candele, linea o area, e i minuti: sul sito ci sono, ma spenti (le barre restano sul PC). */
+function azComandi() {
+  const gruppo = (etichetta, voci, attuale, scegli) => {
+    const g = el("div", { class: "segmenti", role: "group", "aria-label": etichetta }, ...voci.map(([k, t]) => {
+      const b = el("button", { type: "button", "aria-pressed": String(SUL_PC && attuale() === k) }, t);
+      if (!SUL_PC) { b.disabled = true; b.title = "Solo sulla piattaforma del PC"; }
+      b.addEventListener("click", () => {
+        scegli(k);
+        try { localStorage.setItem("desk-sito-azioni", JSON.stringify({ tipo: AZ.tipo, tf: AZ.tf })); } catch {}
+        for (const x of g.children) x.setAttribute("aria-pressed", String(x === b));
+        if (AZ.grafico) AZ.grafico.disegna(true);
+      });
+      return b;
+    }));
+    return g;
+  };
+  return el("div", { class: "az-comandi" },
+    gruppo("Il tipo di grafico", AZ_TIPI, () => AZ.tipo, (k) => { AZ.tipo = k; }),
+    gruppo("Quanto tempo per candela o punto", AZ_TF, () => AZ.tf, (k) => { AZ.tf = k; }),
+    SUL_PC ? null : el("p", { class: "az-solo-pc" }, "Le candele restano sul PC: qui ci sono solo le ore e i prezzi delle operazioni del desk."));
+}
+const azCartaPasso = (cl, ora, nome, ...testo) => el("div", { class: "az-passo " + (cl || "") }, el("b", {}, ora), el("small", {}, nome),
+  el("p", { title: testo.map((x) => (typeof x === "string" ? x : (x && x.textContent) || "")).join("") }, ...testo));
+const cellaDopo = (nome, valore, cl, testo) => el("div", {}, el("small", {}, nome), el("b", { class: cl || "" }, valore), el("span", {}, testo));
+const fasciaPrimaMezzora = (a) => a.apertura + "–" + orario(minutiDi(a.apertura) + 30);
+
+/** A destra: l'operazione (o la mossa non presa) scelta, col grafico della giornata, i passi e cosa è successo dopo. */
+function azDettaglio(d, v, sel) {
+  const box = el("section", { class: "carta az-dettaglio", "aria-label": "La voce scelta" });
+  if (!sel) {
+    box.append(el("div", { class: "vuoto" }, v.entrate.length || v.mancate.length ? "Tocca un titolo per vedere il grafico della giornata." : "In questa giornata niente entrate e nessuna mossa oltre ±" + sogliaTesto(v) + "%."));
+    return box;
+  }
+  const e = sel.e || null, m = sel.m || null, val = v.valuta, h = (t) => oraDi(t, v.fuso);
+  const legenda = el("div", { class: "az-legenda" });
+  const voce = (c, testo) => legenda.append(el("span", {}, el("i", { style: "background:" + c }), testo));
+  let testa, passi, dopo = null;
+  if (e) {
+    const fino = e.alle != null ? e.alle : inCorso(d, v) ? Math.min(Date.now(), v.seduta.a) : v.seduta.a;
+    const minuti = e.dalle != null ? Math.max(0, Math.round((fino - e.dalle) / MIN)) : null;
+    const importo = e.entrata != null ? e.quantita * e.entrata : null;
+    testa = el("div", { class: "az-testa" },
+      el("div", {}, el("span", { class: "etichetta" }, e.aperta ? "Posizione aperta" : "Operazione"), el("h2", {}, e.titolo, el("small", {}, e.verso + " · " + giorno(v.giorno) + (e.regola ? " · " + e.regola : "")))),
+      el("div", { class: "esito " + classe(e.risultato) }, soldi(e.risultato, val), el("small", {}, pct(e.percento) + " sulla posizione" + (importo != null ? " (" + tondi(importo, val) + ")" : "") + (minuti != null ? " · " + minuti + (e.aperta ? " minuti finora" : " minuti dentro") : ""))),
+      azComandi());
+    voce(colore("milano"), "quando ha deciso");
+    voce(mescola(colore("milano"), 35), "dentro la posizione");
+    if (e.stop != null) voce(colore("giu"), "stop");
+    if (e.obiettivo != null) voce(colore("su"), "obiettivo");
+    if (v.scelta) voce(mescola(colore("nasdaq"), 60), "prima mezz'ora, quella che la strategia guarda");
+    passi = azPassiEntrata(e, d, v);
+    if (e.dopo) {
+      const x = e.dopo, verso = e.verso === "short" ? "sceso" : "salito";
+      const fin = inCorso(d, v) && x.chiusura.t + MIN < v.seduta.a ? "Fin qui, alle " + h(x.chiusura.t + MIN) : "Alla fine della giornata";
+      dopo = el("div", { class: "az-dopo" },
+        x.ancora ? cellaDopo("Dopo l'uscita", pct(x.ancora.percento) + " a favore", "su", "è " + verso + " ancora, fino alle " + h(x.ancora.t)) : cellaDopo("Dopo l'uscita", "0,00%", "", "non è più andato a favore dell'operazione"),
+        cellaDopo(fin, pct(x.chiusura.dallApertura), classe(x.chiusura.dallApertura), "dall'apertura · " + pct(x.chiusura.dallUscita) + " a favore dall'uscita"),
+        cellaDopo("Se fosse rimasto fino alle " + h(x.seRimasto.alle), soldi(x.seRimasto.risultato, val), classe(x.seRimasto.risultato), pct(x.seRimasto.percento) + " · solo un fatto, non una regola"));
+    }
+  } else {
+    const chi = m.codice === "uscita" ? "il desk era dentro e ne è uscito prima" : m.codice === "contro" ? "il desk era nell'altro verso" : "il desk non è entrato";
+    testa = el("div", { class: "az-testa" },
+      el("div", {}, el("span", { class: "etichetta", style: "--colore:var(--nasdaq)" }, "Mossa non presa"), el("h2", {}, m.titolo, el("small", {}, (m.verso === "long" ? "in salita" : "in discesa") + " · " + giorno(v.giorno)))),
+      el("div", { class: "esito " + classe(m.percento) }, pct(m.percento), el("small", {}, "dall'apertura " + (inCorso(d, v) ? "fin qui" : "all'ultimo prezzo") + " · " + chi)),
+      azComandi());
+    if (v.scelta && m.codice !== "spento") voce(colore("milano"), "quando ha scelto (" + v.scelta.alle + ")");
+    if (operazioneDellaMossa(m, v)) voce(mescola(colore("milano"), 35), "dove il desk era dentro");
+    voce(mescola(colore("nasdaq"), 60), "soglia " + (m.verso === "long" ? "+" : "−") + sogliaTesto(v) + "%" + (v.scelta ? " e prima mezz'ora" : ""));
+    passi = azPassiMancata(m, d, v);
+    const dp = v.dopoPrimaOra, st = v.storia, su = m.verso === "long";
+    dopo = el("div", { class: "az-dopo" },
+      cellaDopo((v.giorno === d.oggi ? "Oggi" : "Quel giorno") + ", mosse così", dp.dopo + " su " + dp.totale, "viola", "partite dopo le " + dp.ora + (v.scelta ? ", quando la strategia non sceglie più" : "")),
+      cellaDopo((su ? "Un long" : "Uno short") + " dalla soglia " + (su ? "+" : "−") + sogliaTesto(v) + "%", pct(m.daSoglia), classe(m.daSoglia), "fino all'ultimo prezzo: solo un fatto, non una regola"),
+      cellaDopo(st.giornate > 1 ? "Ultime " + st.giornate + " giornate" : "Questa giornata", String(st.mosse), "viola", "mosse oltre ±" + sogliaTesto(v) + "%: " + st.dopo + " partite dopo le " + dp.ora + ", " + st.prima + " prima · il desk ne ha prese " + st.prese));
+  }
+  legenda.append(el("span", { class: "destra" }, "ore di " + dove(v.fuso)));
+  const grafico = el("div", { class: "az-grafico ridisegna" });
+  grafico.disegna = (forza) => azGrafico(grafico, d, v, sel, forza === true);
+  AZ.grafico = grafico;
+  box.append(testa, grafico, legenda, el("div", { class: "az-passi" }, ...passi));
+  if (dopo) box.append(dopo);
+  return box;
+}
+
+/** Un passo del registro di un'operazione: sul PC col suo testo, sul sito solo l'ora e chi (i testi restano sul PC). */
+function azPasso(e, chi) {
+  for (const p of e.passi || []) {
+    if (Array.isArray(p)) { if (p[1] === chi) return { t: p[0], chi, testo: "" }; }
+    else if (p && p.ruolo + "/" + p.tipo === chi) return { t: p.t, chi, testo: p.testo || "" };
+  }
+  return null;
+}
+
+/** I passi di un'operazione: cosa ha guardato, il segnale, gestore e controllore, l'entrata, l'uscita. */
+function azPassiEntrata(e, d, v) {
+  const P = [], h = (t) => oraDi(t, v.fuso), val = v.valuta;
   const sl = e.slancio;
-  if (a.scelta && sl && sl.movimento != null) P.push(passoAz("", fasciaPrimaMezzora(a), "Guarda", "Dall'apertura " + e.titolo + (sl.movimento > 0 ? " sale" : " scende") + " dello ", el("b", { class: classe(sl.movimento) }, pct(sl.movimento * 100)), ": è il " + sl.posto + "° titolo più mosso."));
-  const segnale = passo("tecnico/segnale");
-  if (segnale) P.push(passoAz("segnato", h(segnale[0]), "Tecnico · segnale", ...(a.scelta ? ["Tra i " + a.scelta.posti + " più mossi, in " + (e.verso === "short" ? "discesa" : "salita") + ": segnale ", el("b", {}, e.verso), "."] : ["Segnale ", el("b", {}, e.verso), e.regola ? " della regola " + e.regola + "." : "."])));
-  const parere = passo("gestore/parere") || passo("gestore/errore"), via = passo("controllore/via_libera");
-  if (parere || via) P.push(passoAz("segnato", h((parere || via)[0]), "Gestore e controllore", [parere ? (parere[1] === "gestore/errore" ? "Il gestore non ha dato un parere valido." : "Il gestore ha dato il suo parere.") : null, via ? "Il controllore ha dato via libera." : null].filter(Boolean).join(" ")));
+  if (v.scelta && sl && sl.movimento != null) {
+    P.push(azCartaPasso("", fasciaPrimaMezzora(v), "Guarda", "Dall'apertura " + e.titolo + (sl.movimento > 0 ? " sale" : " scende") + " dello ", el("b", { class: classe(sl.movimento) }, pct(sl.movimento * 100)), ": è il " + sl.posto + "° titolo più mosso."));
+  }
+  const segnale = azPasso(e, "tecnico/segnale");
+  if (segnale) {
+    if (v.scelta) P.push(azCartaPasso("segnato", h(segnale.t), "Tecnico · segnale", "Tra i " + v.scelta.posti + " più mossi, in " + (e.verso === "short" ? "discesa" : "salita") + ": segnale ", el("b", {}, e.verso), "."));
+    else if (segnale.testo) P.push(azCartaPasso("segnato", h(segnale.t), "Tecnico · segnale", segnale.testo));
+    else P.push(azCartaPasso("segnato", h(segnale.t), "Tecnico · segnale", "Segnale ", el("b", {}, e.verso), e.regola ? " della regola " + e.regola + "." : "."));
+  }
+  const parere = azPasso(e, "gestore/parere") || azPasso(e, "gestore/errore"), via = azPasso(e, "controllore/via_libera");
+  if (parere || via) {
+    // sul sito si dice solo chi ha parlato: i testi del registro restano sul PC
+    const testi = v.pc ? [parere && parere.testo, via && via.testo]
+      : [parere ? (parere.chi === "gestore/errore" ? "Il gestore non ha dato un parere valido." : "Il gestore ha dato il suo parere.") : null, via ? "Il controllore ha dato via libera." : null];
+    P.push(azCartaPasso("segnato", h((parere || via).t), "Gestore e controllore", testi.filter(Boolean).join(" ")));
+  }
   if (e.dalle != null && e.entrata != null) {
     const limiti = [e.stop != null ? "stop " + prezzo(e.stop) : null, e.obiettivo != null ? "obiettivo " + prezzo(e.obiettivo) : null].filter(Boolean).join(", ");
-    P.push(passoAz("", h(e.dalle), "Entrata", conMaiuscola(e.verso) + ": " + n0.format(e.quantita) + (e.quantita === 1 ? " azione" : " azioni") + " a " + prezzo(e.entrata) + " (" + tondi(e.quantita * e.entrata, v) + ")." + (limiti ? " " + conMaiuscola(limiti) + "." : "")));
-  } else P.push(passoAz("", "ieri", "Entrata", "Posizione portata dalla giornata prima" + (e.entrata != null ? ", a " + prezzo(e.entrata) : "") + "."));
-  if (e.aperta) P.push(passoAz("", inCorso(d, a) ? "adesso" : "fine", "Ancora dentro", (inCorso(d, a) ? "Adesso fa " : "A fine giornata faceva "), el("b", { class: classe(e.risultato) }, soldi(e.risultato, v)), " (" + pct(e.percento) + ")."));
+    P.push(azCartaPasso("", h(e.dalle), "Entrata", conMaiuscola(e.verso) + ": " + n0.format(e.quantita) + (e.quantita === 1 ? " azione" : " azioni") + " a " + prezzo(e.entrata) + " (" + tondi(e.quantita * e.entrata, val) + ")." + (limiti ? " " + conMaiuscola(limiti) + "." : "")));
+  } else P.push(azCartaPasso("", "ieri", "Entrata", "Posizione portata dalla giornata prima" + (e.entrata != null ? ", a " + prezzo(e.entrata) : "") + "."));
+  if (e.aperta) P.push(azCartaPasso("", inCorso(d, v) ? "adesso" : "fine", "Ancora dentro", inCorso(d, v) ? "All'ultimo prezzo fa " : "A fine giornata faceva ", el("b", { class: classe(e.risultato) }, soldi(e.risultato, val)), " (" + pct(e.percento) + ")."));
   else {
-    const frase = e.motivo === "regola" && a.scelta && e.dalle != null ? "Fuori dopo " + Math.round((e.alle - e.dalle) / MIN) + " minuti" : USCITE_FRASE[e.motivo] || conMaiuscola(e.motivo) || "Uscita";
-    P.push(passoAz(e.risultato >= 0 ? "esce-su" : "esce-giu", h(e.alle), "Uscita", frase + ": ", el("b", { class: classe(e.risultato) }, soldi(e.risultato, v)), " (" + pct(e.percento) + ")."));
+    const frase = e.motivo === "regola" && v.scelta && e.dalle != null ? "Fuori dopo " + Math.round((e.alle - e.dalle) / MIN) + " minuti" : USCITE_FRASE[e.motivo] || conMaiuscola(e.motivo) || "Uscita";
+    P.push(azCartaPasso(e.risultato >= 0 ? "esce-su" : "esce-giu", h(e.alle), "Uscita", frase + ": ", el("b", { class: classe(e.risultato) }, soldi(e.risultato, val)), " (" + pct(e.percento) + ")."));
   }
-  pezzi.push(el("div", { class: "az-passi" }, ...P));
-  if (e.dopo) {
-    const x = e.dopo, verso = e.verso === "short" ? "sceso" : "salito";
-    const fin = inCorso(d, a) && x.chiusura.t + MIN < a.seduta.a ? "Fin qui, alle " + h(x.chiusura.t + MIN) : "Alla fine della giornata";
-    pezzi.push(el("div", { class: "az-dopo" },
-      x.ancora ? cellaDopo("Dopo l'uscita", pct(x.ancora.percento) + " a favore", "su", "è " + verso + " ancora, fino alle " + h(x.ancora.t)) : cellaDopo("Dopo l'uscita", "0,00%", "", "non è più andato a favore dell'operazione"),
-      cellaDopo(fin, pct(x.chiusura.dallApertura), classe(x.chiusura.dallApertura), "dall'apertura · " + pct(x.chiusura.dallUscita) + " a favore dall'uscita"),
-      cellaDopo("Se fosse rimasto fino alle " + h(x.seRimasto.alle), soldi(x.seRimasto.risultato, v), classe(x.seRimasto.risultato), pct(x.seRimasto.percento) + " · solo un fatto, non una regola")));
-  }
-  return pezzi;
+  return P;
 }
 
 /** L'operazione del desk sul titolo di una mossa non presa: quando è uscito prima, o era nell'altro verso. */
-const operazioneDellaMossa = (m, a) => (m.codice === "uscita" || m.codice === "contro" ? a.entrate.find((x) => x.titolo === m.titolo) || null : null);
+const operazioneDellaMossa = (m, a) => (m && (m.codice === "uscita" || m.codice === "contro") ? a.entrate.find((x) => x.titolo === m.titolo) || null : null);
 
 /** Il perché di una mossa non presa, per esteso. */
 function percheLungo(m, a) {
@@ -2802,112 +3006,337 @@ function percheLungo(m, a) {
   }
 }
 
-/** Una mossa non presa aperta: la striscia del tempo, perché il desk non l'ha presa, e le mosse così nelle ultime giornate. */
-function dettaglioMancata(d, a, m) {
-  const h = (t) => oraDi(t, a.fuso), su = m.verso === "long", sl = m.slancio, spento = m.codice === "spento";
-  const chi = m.codice === "uscita" ? "il desk era dentro e ne è uscito prima" : m.codice === "contro" ? "il desk era nell'altro verso" : "il desk non è entrato";
-  const pezzi = [el("p", { class: "az-fatti" }, el("b", { class: classe(m.percento) }, pct(m.percento)), "dall'apertura " + (inCorso(d, a) ? "fin qui" : "alla fine") + " · " + chi)];
-  const op = operazioneDellaMossa(m, a);
-  const segni = [], zone = [];
-  if (a.scelta) zone.push({ da: istanteDi(a, a.apertura), a: istanteDi(a, a.apertura) + 30 * MIN, colore: mescola(colore("nasdaq"), 30) });
-  if (op) {
-    const fineOp = op.alle != null ? op.alle : inCorso(d, a) ? Math.min(Date.now(), a.seduta.a) : a.seduta.a;
-    zone.push({ da: op.dalle != null ? op.dalle : a.seduta.da, a: fineOp, colore: mescola(colore("milano"), 40) });
-  }
-  if (a.scelta && !spento) segni.push({ t: istanteDi(a, a.scelta.alle), nome: "Scelta " + a.scelta.alle, colore: colore("milano"), forma: "linea" });
-  segni.push({ t: m.partenza, nome: "Parte " + h(m.partenza), colore: colore("nasdaq"), forma: "anello" });
-  if (m.soglia != null) segni.push({ t: m.soglia, nome: (su ? "+" : "−") + sogliaTesto(a) + "% " + h(m.soglia), colore: colore("nasdaq"), forma: "rombo" });
-  pezzi.push(strisciaTitolo(d, a, segni, zone, m.titolo + ": quando è partita la mossa e quando ha passato la soglia"));
-  const leg = [];
-  if (op) leg.push([mescola(colore("milano"), 40), "dove il desk era dentro (" + op.verso + ")"]);
-  if (a.scelta) leg.push([mescola(colore("nasdaq"), 30), "prima mezz'ora"]);
-  pezzi.push(legendaAz(leg, a));
-  const P = [];
-  if (a.scelta) P.push(passoAz("", fasciaPrimaMezzora(a), "Guarda", ...(sl && sl.movimento != null ? [m.titolo + " si muove dello ", el("b", { class: classe(sl.movimento) }, pct(sl.movimento * 100)), sl.posto ? ": è il " + sl.posto + "° titolo per movimento." : "."] : ["Prezzi della prima mezz'ora incompleti."])));
-  P.push(passoAz("no", a.scelta && !spento ? a.scelta.alle : op && op.dalle != null ? h(op.dalle) : "giornata", "Perché no", ...percheLungo(m, a)));
-  P.push(passoAz("", h(m.partenza), "Parte", "Comincia a " + (su ? "salire: è il minimo prima del massimo." : "scendere: è il massimo prima del minimo.")));
-  if (m.soglia != null) P.push(passoAz("", h(m.soglia), "Oltre " + (su ? "+" : "−") + sogliaTesto(a) + "%", a.scelta && !spento ? "Il desk non guarda più: dopo le " + a.scelta.alle + " non sceglie altri titoli." : "Passa la soglia della mossa grande."));
-  P.push(passoAz("", inCorso(d, a) ? "adesso" : "fine", inCorso(d, a) ? "Fin qui" : "A fine giornata", (inCorso(d, a) ? "È a " : "Finisce a "), el("b", { class: classe(m.percento) }, pct(m.percento)), " dall'apertura."));
-  pezzi.push(el("div", { class: "az-passi" }, ...P));
-  const dp = a.dopoPrimaOra, st = a.storia;
-  pezzi.push(el("div", { class: "az-dopo" },
-    cellaDopo((a.giorno === d.oggi ? "Oggi" : "Quel giorno") + ", mosse così", dp.dopo + " su " + dp.totale, "viola", "partite dopo le " + dp.ora + (a.scelta ? ", quando la strategia non sceglie più" : "")),
-    cellaDopo((su ? "Un long" : "Uno short") + " dalla soglia", pct(m.daSoglia), classe(m.daSoglia), "da " + (su ? "+" : "−") + sogliaTesto(a) + "% alla fine: solo un fatto, non una regola"),
-    cellaDopo(st.giornate > 1 ? "Ultime " + st.giornate + " giornate" : "Questa giornata", String(st.mosse), "viola", "mosse oltre ±" + sogliaTesto(a) + "%: " + st.dopo + " dopo le " + dp.ora + ", " + st.prima + " prima · il desk ne ha prese " + st.prese)));
-  return pezzi;
+/** I passi di una mossa non presa: cosa guardava la strategia, perché no, quando è partita e quando ha passato la soglia. */
+function azPassiMancata(m, d, v) {
+  const P = [], h = (t) => oraDi(t, v.fuso), su = m.verso === "long", sl = m.slancio, spento = m.codice === "spento";
+  if (v.scelta) P.push(azCartaPasso("", fasciaPrimaMezzora(v), "Guarda", ...(sl && sl.movimento != null ? [m.titolo + " si muove dello ", el("b", { class: classe(sl.movimento) }, pct(sl.movimento * 100)), sl.posto ? ": è il " + sl.posto + "° titolo per movimento." : "."] : ["Prezzi della prima mezz'ora incompleti."])));
+  const op = operazioneDellaMossa(m, v);
+  P.push(azCartaPasso("no", v.scelta && !spento ? v.scelta.alle : op && op.dalle != null ? h(op.dalle) : "giornata", "Perché no", ...percheLungo(m, v)));
+  P.push(azCartaPasso("", h(m.partenza), "Parte", "Comincia a " + (su ? "salire: è il minimo prima del massimo." : "scendere: è il massimo prima del minimo.")));
+  if (m.soglia != null) P.push(azCartaPasso("", h(m.soglia), "Oltre " + (su ? "+" : "−") + sogliaTesto(v) + "%", v.scelta && !spento ? "Il desk non guarda più: dopo le " + v.scelta.alle + " non sceglie altri titoli." : "Passa la soglia della mossa grande."));
+  const ultima = v.titolo === m.titolo && v.barre && v.barre.length ? v.barre.at(-1)[0] + MIN : null;
+  P.push(azCartaPasso("", ultima ? h(ultima) : inCorso(d, v) ? "adesso" : "fine", "Ultimo prezzo", (inCorso(d, v) ? "È a " : "Finisce a "), el("b", { class: classe(m.percento) }, pct(m.percento)), " dall'apertura."));
+  return P;
 }
 
-/** Una voce dell'elenco: si tocca per aprirla (e richiuderla); aperta, sotto ha il suo dettaglio. */
-function voceAz(d, a, chiave, testa, dettaglio) {
-  const aperta = apertaAz(d, a) === chiave;
-  const b = el("button", { type: "button", class: "az-riga", "aria-expanded": String(aperta) }, ...testa);
-  b.addEventListener("click", () => apriAz(d, a, chiave));
-  return el("li", { class: "az-voce" + (aperta ? " aperta" : ""), "data-az": chiave }, b, aperta ? el("div", { class: "az-dettaglio" }, ...dettaglio()) : null);
+// ── il grafico della giornata
+
+/** Valori «tondi» per un asse. */
+function azTacche(min, max, quante) {
+  const span = max - min || Math.abs(max) || 1;
+  const grezzo = span / Math.max(1, quante);
+  const p = Math.pow(10, Math.floor(Math.log10(grezzo)));
+  const passo = [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x >= grezzo) || 10 * p;
+  const fuori = [];
+  for (let v = Math.ceil(min / passo) * passo; v <= max + passo * 1e-9; v += passo) fuori.push(Math.abs(v) < passo * 1e-9 ? 0 : v);
+  return fuori;
+}
+/** Le barre al minuto raggruppate in candele da «tf» minuti. */
+function azAggrega(barre, tf) {
+  if (tf <= 1 || !barre.length) return barre.map((b) => ({ t: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: b[5], fine: b[0] + MIN }));
+  const t0 = barre[0][0], passo = tf * MIN, fuori = [];
+  for (const b of barre) {
+    const t = t0 + Math.floor((b[0] - t0) / passo) * passo;
+    const ultima = fuori.at(-1);
+    if (ultima && ultima.t === t) { ultima.h = Math.max(ultima.h, b[2]); ultima.l = Math.min(ultima.l, b[3]); ultima.c = b[4]; ultima.v += b[5]; ultima.fine = b[0] + MIN; }
+    else fuori.push({ t, o: b[1], h: b[2], l: b[3], c: b[4], v: b[5], fine: b[0] + MIN });
+  }
+  return fuori;
 }
 
-/** Il desk nella schermata «Azioni»: i conti della strategia, la giornata in un colpo d'occhio, le entrate e le mosse non prese. */
-function cartaAzioni(d) {
-  const v = d.valuta;
-  const { g, a } = azioniDi(d);
-  const mostrato = g ? g.giorno : d.giorno;
-  const quale = g ? "Giornata di " + giorno(g.giorno) : !d.giorno || d.giorno === d.oggi ? "Oggi" : "Giornata di " + giorno(d.giorno);
-  const avviso = el("div", { class: "stato-lato" }, el("i"), el("span", {}, a ? (a.stesseRegole ? "Con le regole di adesso" : "Con le regole di allora: i conti sono di quelle") + " · ore di " + dove(a.fuso) : "Dove è entrato il desk, come è uscito, e le mosse grandi che non ha preso."));
-  const stile = "--colore: " + coloreDi(d);
-  if (!d.giorno) return sezioneDesk(d, "azioni-desk", [testaDesk(d, null, avviso), el("section", { class: "carta", style: stile }, el("p", { class: "vuoto" }, "Nessuna giornata registrata, per ora."))]);
-  const c = a && a.conti;
-  const pezzi = [testaDesk(d, c ? [
-    [g || d.giorno !== d.oggi ? "La giornata" : "Oggi", soldi(c.giorno.risultato, v), classe(c.giorno.risultato)],
-    [c.cinque.giornate > 1 ? "Ultime " + c.cinque.giornate + " giornate" : "Ultima giornata", soldi(c.cinque.risultato, v), classe(c.cinque.risultato)],
-    [a.stesseRegole ? "Con queste regole" : "Con quelle regole", soldi(c.regole.risultato, v), classe(c.regole.risultato)],
-    ["Mosse non prese", String(a.mancate.length)],
-  ] : null, avviso)];
-  let passato = null;
-  if (g) {
-    const torna = el("button", { type: "button" }, d.giorno === d.oggi ? "Torna a oggi" : "Torna all'ultima");
-    torna.addEventListener("click", () => vai(d, null));
-    passato = el("div", { class: "passato" }, el("span", {}, "Giorno passato: le azioni come sono andate quel giorno."), torna);
-  }
-  const testa = el("div", { class: "testa-carta" }, el("span", { class: "etichetta" }, quale), navigatore(d, mostrato));
-  if (!a) {
-    pezzi.push(el("section", { class: "carta az-giornata", style: stile }, testa, passato,
-      el("p", { class: "vuoto" }, g ? (SUL_PC ? "Per questo giorno la schermata Azioni c'è solo nella piattaforma di prima (indirizzo /piattaforma): qui ci sono le ultime 20 giornate." : "Per questo giorno la schermata Azioni c'è solo sulla piattaforma del PC: sul sito ci sono le ultime 20 giornate.") : "La schermata Azioni arriva col prossimo aggiornamento del PC.")));
-    return sezioneDesk(d, "azioni-desk", pezzi);
-  }
-  const lunghi = a.entrate.filter((e) => e.verso === "long").length, corti = a.entrate.length - lunghi;
-  const dp = a.dopoPrimaOra;
-  pezzi.push(el("section", { class: "carta az-giornata", style: stile }, testa, passato,
-    el("p", { class: "az-riassunto" },
-      el("b", {}, a.entrate.length ? a.entrate.length + (a.entrate.length === 1 ? " entrata" : " entrate") : "Nessuna entrata"),
-      a.entrate.length ? " (" + [lunghi ? lunghi + " long" : "", corti ? corti + " short" : ""].filter(Boolean).join(", ") + ")" : "",
-      " · ", el("b", {}, String(a.mancate.length)), " mosse oltre ±" + sogliaTesto(a) + "% senza il desk" + (a.mancate.length ? ", " + dp.dopo + " partite dopo le " + dp.ora : "") + (a.scelta ? " · la strategia sceglie alle " + a.scelta.alle : "")),
-    a.entrate.length || a.mancate.length ? strisciaGiornata(d, a) : null,
-    a.entrate.length || a.mancate.length ? legendaAz([[colore("su"), "entrata chiusa in guadagno"], [colore("giu"), "in perdita"], [colore("nasdaq"), "mossa non presa, quando passa la soglia"]].concat(a.scelta ? [[mescola(colore("nasdaq"), 30), "prima mezz'ora"]] : []), a) : null));
-  const entrate = el("section", { class: "carta", style: stile },
-    el("div", { class: "testa-carta" }, el("h3", {}, "Entrate", a.entrate.length ? el("b", {}, String(a.entrate.length)) : null), el("span", { class: "nota-h" }, "long e short, tocca per i passi")),
-    a.entrate.length ? el("ul", { class: "az-voci" }, ...a.entrate.map((e, i) => voceAz(d, a, chiaveEntrata(e, i), [
-      el("span", { class: "verso " + e.verso }, e.verso),
-      el("b", {}, e.titolo),
-      el("span", { class: "ris " + classe(e.risultato) }, soldi(e.risultato, v)),
-      el("small", {}, (e.dalle != null ? oraDi(e.dalle, a.fuso) : "da ieri") + " → " + (e.aperta ? "ancora dentro" : oraDi(e.alle, a.fuso) + " · " + uscitaBreve(e, a)) + " · " + pct(e.percento)),
-    ], () => dettaglioEntrata(d, a, e)))) : el("p", { class: "vuoto" }, "In questa giornata il desk non è entrato su nessun titolo."));
-  const k = "az:" + d.id + ":" + a.giorno, tutte = S.tutte.has(k);
-  const mancate = el("section", { class: "carta", style: stile },
-    el("div", { class: "testa-carta" }, el("h3", {}, "Mosse grandi non prese", a.mancate.length ? el("b", {}, String(a.mancate.length)) : null), el("span", { class: "nota-h" }, "oltre ±" + sogliaTesto(a) + "% dall'apertura")),
-    a.mancate.length ? el("ul", { class: "az-voci" }, ...(tutte ? a.mancate : a.mancate.slice(0, QUANTE)).map((m) => voceAz(d, a, "mancata:" + m.titolo, [
-      el("span", { class: "verso non" }, "non presa"),
-      el("b", {}, m.titolo),
-      el("span", { class: "ris " + classe(m.percento) }, pct(m.percento)),
-      el("small", {}, (m.verso === "long" ? "salita" : "scesa") + " dalle " + oraDi(m.partenza, a.fuso) + " · ", el("span", { class: "perche" }, m.perche)),
-    ], () => dettaglioMancata(d, a, m)))) : el("p", { class: "vuoto" }, "Nessun titolo oltre ±" + sogliaTesto(a) + "% senza il desk."));
-  if (a.mancate.length > QUANTE) {
-    const b = el("button", { type: "button", class: "piu" }, tutte ? "Mostra solo le prime " + QUANTE : "Mostra tutte (" + a.mancate.length + ")");
-    b.addEventListener("click", () => { if (tutte) S.tutte.delete(k); else S.tutte.add(k); disegnaDesk(); });
-    mancate.append(b);
-  }
-  mancate.append(el("p", { class: "az-nota" }, "Le mosse vanno dall'apertura all'ultimo prezzo. Il grafico a candele di ogni titolo è " + (SUL_PC ? "nella piattaforma di prima (indirizzo /piattaforma, tasto A)" : "sulla piattaforma del PC (tasto A)") + ": qui ci sono le ore, le percentuali e i prezzi delle operazioni del desk, non quelli della fonte."));
-  pezzi.push(entrate, mancate);
-  return sezioneDesk(d, "azioni-desk", pezzi);
+/** Il riquadro del grafico, uguale sul PC e sul sito: le misure, le ore in basso, i pezzi che servono a tutti e due. */
+function azCornice(W, v, t0, fine, aria) {
+  // sul telefono un po' più basso, perché resti largo quanto lo schermo
+  const f = { W, H: W < 560 ? 300 : AZ_ALTO, sin: 64, des: 14, sopra: 18, sotto: 28, t0, fine };
+  const m0 = minutiDi(oraDi(t0, v.fuso));
+  f.alle = (minuti) => t0 + (minuti - m0) * MIN;
+  f.x = (t) => f.sin + Math.max(0, Math.min(1, (t - t0) / (fine - t0))) * (W - f.sin - f.des);
+  f.s = sv("svg", { viewBox: "0 0 " + W + " " + f.H, width: W, height: f.H, role: "img", "aria-label": aria });
+  f.testo = (attr, c, t) => f.s.append(sv("text", Object.assign({ "font-size": 11 }, attr, { style: "fill:" + c }), t));
+  f.ancora = (xx, larga) => (xx + larga > W - f.des ? { x: xx - 8, "text-anchor": "end" } : { x: xx + 8 });
+  f.griglia = (lo, hi, y, scrivi) => {
+    for (const q of azTacche(lo, hi, 5)) {
+      f.s.append(sv("line", { x1: f.sin, x2: W - f.des, y1: y(q), y2: y(q), style: "stroke:" + inchiostro(0.06) }));
+      f.testo({ x: f.sin - 8, y: y(q) + 4, "text-anchor": "end", class: "mono" }, colore("testo3"), scrivi(q));
+    }
+  };
+  // le ore della borsa, in basso
+  f.ore = () => {
+    const passo = W < 640 ? 120 : 60;
+    for (let m = Math.ceil(m0 / passo) * passo; f.alle(m) <= fine; m += passo) f.testo({ x: Math.min(f.x(f.alle(m)), W - 20), y: f.H - 8, "text-anchor": "middle", class: "mono" }, colore("testo3"), orario(m));
+  };
+  // la prima mezz'ora, quella che guarda Slancio
+  f.primaMezzora = () => {
+    if (!v.scelta) return;
+    const apM = minutiDi(v.apertura), a0 = f.x(f.alle(apM)), a1 = f.x(f.alle(apM + 30));
+    f.s.append(sv("rect", { x: a0, y: f.sopra, width: Math.max(0, a1 - a0), height: f.H - f.sopra - f.sotto, "fill-opacity": 0.08, style: "fill:" + colore("nasdaq") }));
+    if (a1 - a0 >= 48) f.testo({ x: (a0 + a1) / 2, y: f.sopra + 12, "font-size": 10, "text-anchor": "middle" }, colore("nasdaq"), "prima ½ ora");
+  };
+  // dentro la posizione: la zona, e se c'è la scala dei prezzi lo stop e l'obiettivo
+  f.dentro = (e, tOut, y, conPrezzi, scritte) => {
+    const tIn = e.dalle != null ? Math.max(t0, e.dalle) : t0;
+    f.s.append(sv("rect", { x: f.x(tIn), y: f.sopra, width: Math.max(1, f.x(tOut) - f.x(tIn)), height: f.H - f.sopra - f.sotto, "fill-opacity": 0.07, style: "fill:" + colore("milano") }));
+    if (!conPrezzi) return;
+    for (const [p, c, nome, su] of [[e.stop, colore("giu"), "stop", e.verso === "short"], [e.obiettivo, colore("su"), "obiettivo", e.verso !== "short"]]) {
+      if (p == null) continue;
+      f.s.append(sv("line", { x1: f.x(tIn), x2: f.x(tOut), y1: y(p), y2: y(p), "stroke-width": 1.5, "stroke-dasharray": "5 4", style: "stroke:" + c }));
+      if (scritte && !(e.uscita != null && Math.abs(e.uscita - p) <= Math.abs(p) * 1e-6)) f.testo(Object.assign(f.ancora(f.x(tIn) + 2, 120), { y: y(p) + (su ? -6 : 14) }), c, nome + " " + prezzo(p));
+    }
+  };
+  // quando ha deciso: il segnale dell'entrata, o l'ora della scelta unica. La scritta va dove c'è posto, in basso o in alto
+  // (se in alto e in basso c'è già scritto qualcosa, si cerca un posto libero anche in mezzo; sul sito sempre)
+  f.deciso = (t, scritto, pieni, ovunque) => {
+    if (t == null || t < t0 || t > fine) return;
+    const xd = f.x(t);
+    f.s.append(sv("line", { x1: xd, x2: xd, y1: f.sopra, y2: f.H - f.sotto, "stroke-width": 1.5, style: "stroke:" + colore("milano") }));
+    const larga = scritto.length * 6.4 + 18;
+    const bx = xd + 6 + larga > W - f.des ? xd - 6 - larga : xd + 6;
+    let by = pieni(bx, larga, f.H - f.sotto - 36, f.H - f.sotto) > pieni(bx, larga, f.sopra + 16, f.sopra + 46) ? f.sopra + 20 : f.H - f.sotto - 30;
+    const conta = (yy) => pieni(bx, larga, yy - 5, yy + 26);
+    // sul PC le candele sotto la scritta vanno bene come prima; una scritta sopra un'altra no (pesa 99)
+    if (ovunque || conta(by) >= 99) {
+      for (let yy = f.sopra + 48; yy <= f.H - f.sotto - 58 && conta(by) > 0; yy += 7) if (conta(yy) < conta(by)) by = yy;
+    }
+    f.s.append(sv("rect", { x: bx, y: by, width: larga, height: 22, rx: 6, "fill-opacity": 0.14, "stroke-opacity": 0.6, style: "fill:" + colore("milano") + ";stroke:" + colore("milano") }));
+    f.testo({ x: bx + 9, y: by + 15, "font-size": 11.5, "font-weight": 700 }, colore("milano"), scritto);
+  };
+  // un segno sul grafico: l'entrata (un cerchio col triangolo), l'uscita (con la croce), o un anello
+  f.segno = (xx, yy, forma, c) => {
+    const g = sv("g", { transform: "translate(" + xx.toFixed(1) + "," + yy.toFixed(1) + ")" });
+    if (forma === "anello") g.append(sv("circle", { r: 4.5, "stroke-width": 2, style: "fill:" + colore("superficie") + ";stroke:" + c }));
+    else {
+      g.append(sv("circle", { r: 7, "stroke-width": 2, style: "fill:" + colore("superficie") + ";stroke:" + c }));
+      if (forma === "croce") g.append(sv("path", { d: "M-3,-3 L3,3 M3,-3 L-3,3", "stroke-width": 2, style: "stroke:" + c }));
+      else g.append(sv("path", { d: forma === "giu" ? "M-3.5,-2 L3.5,-2 L0,3.5 Z" : "M-3.5,2 L3.5,2 L0,-3.5 Z", style: "fill:" + c }));
+    }
+    f.s.append(g);
+  };
+  return f;
 }
+
+/** Disegna il grafico quando si sa quanto è largo, e di nuovo quando cambia (telefono girato, M o N, candele o minuti). */
+function azGrafico(box, d, v, sel, forza) {
+  const W = Math.round(box.clientWidth);
+  if (!W || (!forza && Number(box.dataset.w) === W)) return;
+  box.dataset.w = String(W);
+  const titolo = azTitolo(sel);
+  if (SUL_PC && (v.titolo !== titolo || !v.barre || !v.barre.length)) {
+    const errore = AZ.errore && AZ.errore === azChiave(d, v.giorno, sel);
+    box.replaceChildren(el("div", { class: "vuoto", style: "padding:150px 10px" }, v.titolo !== titolo ? (errore ? "Non riesco a leggere i prezzi di " + titolo + ": riprovo tra poco." : "Carico i prezzi di " + titolo + "…") : "Per " + titolo + " non ci sono prezzi salvati di questa giornata."));
+    return;
+  }
+  box.replaceChildren(SUL_PC ? azCandele(Math.max(320, W), v, sel) : azSenzaCandele(Math.max(320, W), d, v, sel));
+}
+
+/** Sul PC: il grafico della giornata del titolo scelto, a candele, linea o area coi minuti scelti, e i momenti del desk. */
+function azCandele(W, v, sel) {
+  const barre = v.barre, e = sel.e || operazioneDellaMossa(sel.m, v), m = sel.m || null;
+  const titolo = azTitolo(sel);
+  const t0 = barre[0][0], fine = Math.max(barre.at(-1)[0] + MIN, v.seduta.a);
+  const f = azCornice(W, v, t0, fine, "I prezzi di " + titolo + " il " + giorno(v.giorno) + ", ogni " + (AZ.tf === 60 ? "ora" : AZ.tf + " minuti"));
+  const { H, sopra, sotto, des, sin, x, s } = f;
+  const candele = azAggrega(barre, AZ.tf);
+  const apertura = barre[0][1];
+  const livello = m ? apertura * (1 + (m.verso === "long" ? 1 : -1) * v.soglia / 100) : null;
+  let lo = Infinity, hi = -Infinity;
+  for (const c of candele) { lo = Math.min(lo, c.l); hi = Math.max(hi, c.h); }
+  for (const p of e ? [e.entrata, e.uscita, e.stop, e.obiettivo, livello] : [livello]) if (p != null && Number.isFinite(p)) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
+  const pad = (hi - lo) * 0.08 || hi * 0.002 || 1;
+  lo -= pad; hi += pad;
+  const y = (p) => sopra + (H - sopra - sotto) * (1 - (p - lo) / (hi - lo));
+  f.griglia(lo, hi, y, prezzo);
+  f.ore();
+  f.primaMezzora();
+  // l'apertura
+  s.append(sv("line", { x1: sin, x2: W - des, y1: y(apertura), y2: y(apertura), "stroke-dasharray": "3 5", style: "stroke:" + inchiostro(0.28) }));
+  f.testo({ x: W - des, y: y(apertura) - 5, "font-size": 10.5, "text-anchor": "end" }, colore("testo2"), "apertura");
+  if (e && e.dalle != null) f.dentro(e, e.alle != null ? e.alle : barre.at(-1)[0] + MIN, y, true, Boolean(sel.e));
+  // la soglia della mossa grande
+  if (m) {
+    s.append(sv("line", { x1: sin, x2: W - des, y1: y(livello), y2: y(livello), "stroke-opacity": 0.55, "stroke-dasharray": "2 6", style: "stroke:" + colore("nasdaq") }));
+    f.testo({ x: sin + 6, y: y(livello) - 5, "font-size": 10.5 }, colore("nasdaq"), (m.verso === "long" ? "+" : "−") + sogliaTesto(v) + "%");
+  }
+  // i prezzi
+  const mezzo = (c) => x(c.t + (c.fine - c.t) / 2);
+  if (AZ.tipo === "candele") {
+    const passo = ((W - sin - des) * AZ.tf * MIN) / (fine - t0);
+    const larga = Math.max(1, Math.min(14, passo * 0.62));
+    for (const c of candele) {
+      const col = c.c >= c.o ? colore("su") : colore("giu"), cx = mezzo(c);
+      s.append(sv("line", { x1: cx, x2: cx, y1: y(c.h), y2: y(c.l), "stroke-width": 1, style: "stroke:" + col }),
+        sv("rect", { x: cx - larga / 2, y: Math.min(y(c.o), y(c.c)), width: larga, height: Math.max(1, Math.abs(y(c.o) - y(c.c))), rx: larga > 3 ? 1 : 0, style: "fill:" + col }));
+    }
+  } else {
+    const punti = candele.map((c) => mezzo(c).toFixed(1) + "," + y(c.c).toFixed(1)).join(" ");
+    if (AZ.tipo === "area") {
+      s.append(sv("defs", {}, sv("linearGradient", { id: "azArea", x1: 0, y1: 0, x2: 0, y2: 1 },
+        sv("stop", { offset: 0, style: "stop-color:" + colore("milano") + ";stop-opacity:0.28" }), sv("stop", { offset: 1, style: "stop-color:" + colore("milano") + ";stop-opacity:0" }))),
+      sv("polygon", { points: mezzo(candele[0]).toFixed(1) + "," + (H - sotto) + " " + punti + " " + mezzo(candele.at(-1)).toFixed(1) + "," + (H - sotto), fill: "url(#azArea)" }));
+    }
+    s.append(sv("polyline", { points: punti, fill: "none", "stroke-width": 1.8, "stroke-linejoin": "round", style: "stroke:" + colore("milano") }));
+  }
+  // quando ha deciso: la scritta va in basso, o in alto se in basso passano i prezzi o i segni già scritti
+  const apM = minutiDi(v.apertura);
+  const deciso = sel.e ? sel.e.deciso : v.scelta && !(m && m.codice === "spento") ? f.alle(minutiDi(v.scelta.alle) || apM + 31) : null;
+  const preso = m && (m.codice === "uscita" || m.codice === "contro");
+  const bp = m ? barre.find((b) => b[0] === m.partenza) : null;
+  const punti = [];
+  if (bp) for (let k = -60; k <= 60; k += 20) punti.push([x(bp[0]) + k, y(m.verso === "long" ? bp[3] : bp[2]) + (m.verso === "long" ? 12 : -6)]);
+  if (e && e.dalle != null && e.entrata != null) punti.push([x(e.dalle), y(e.entrata)]);
+  if (e && e.alle != null && e.uscita != null) punti.push([x(e.alle), y(e.uscita)]);
+  if (e && e.dalle != null) for (const [q, su] of [[e.stop, e.verso === "short"], [e.obiettivo, e.verso !== "short"]]) if (q != null) for (let k = 0; k <= 100; k += 20) punti.push([x(Math.max(t0, e.dalle)) + 2 + k, y(q) + (su ? -10 : 10)]);
+  const pieni = (bx, larga, y1, y2) => candele.filter((c) => mezzo(c) >= bx - 4 && mezzo(c) <= bx + larga + 4 && y(c.h) < y2 && y(c.l) > y1).length
+    + 99 * punti.filter(([px, py]) => px >= bx - 10 && px <= bx + larga + 10 && py > y1 - 12 && py < y2 + 12).length;
+  if (deciso != null) f.deciso(deciso, sel.e ? oraDi(deciso, v.fuso) + " · deciso" : v.scelta.alle + " · scelti i " + v.scelta.posti + ": " + titolo + (preso ? " sì" : " no"), pieni);
+  // l'entrata, l'uscita e il punto più a favore dopo l'uscita
+  if (e) {
+    if (e.dalle != null && e.entrata != null && e.dalle >= t0) {
+      const xe = x(e.dalle), ye = y(e.entrata);
+      f.segno(xe, ye, e.verso === "short" ? "giu" : "su", colore("avviso"));
+      const scritto = sel.e ? "entrata " + e.verso + " " + prezzo(e.entrata) : "il desk: " + e.verso + " " + oraDi(e.dalle, v.fuso) + (e.alle != null ? " → " + oraDi(e.alle, v.fuso) + (USCITE_AZIONI[e.motivo] ? ", " + USCITE_AZIONI[e.motivo] : "") : "");
+      f.testo(Object.assign(f.ancora(xe, scritto.length * 6.6), { y: ye - 11, "font-size": 11.5, "font-weight": 700 }), colore("avviso"), scritto);
+    }
+    if (e.alle != null && e.uscita != null) {
+      const xu = x(e.alle), yu = y(e.uscita), col = e.risultato >= 0 ? colore("su") : colore("giu");
+      f.segno(xu, yu, "croce", col);
+      const scritto = "uscita " + prezzo(e.uscita) + " · " + soldi(e.risultato, v.valuta);
+      const destra = xu - 10 < sin + scritto.length * 6.4;
+      if (sel.e) f.testo({ x: destra ? xu + 10 : xu - 10, "text-anchor": destra ? "start" : "end", y: yu + 24, "font-size": 11.5, "font-weight": 700 }, col, scritto);
+    }
+    if (sel.e && e.dopo && e.dopo.ancora) {
+      const b = barre.find((q) => q[0] === e.dopo.ancora.t);
+      if (b) {
+        const xa = x(b[0]), ya = y(e.verso === "short" ? b[3] : b[2]);
+        s.append(sv("circle", { cx: xa, cy: ya, r: 4, fill: "none", "stroke-width": 1.5, style: "stroke:" + colore("nasdaq") }));
+        f.testo(Object.assign(f.ancora(xa, W < 640 ? 120 : 210), { y: ya + (e.verso === "short" ? 16 : -9) }), colore("nasdaq"), (W < 640 ? "più a favore · " : "più a favore dopo l'uscita · ") + oraDi(b[0], v.fuso));
+      }
+    }
+  }
+  // la mossa non presa: dove parte e quando passa la soglia
+  if (m) {
+    if (bp) {
+      const xp = x(bp[0]), yp = y(m.verso === "long" ? bp[3] : bp[2]);
+      s.append(sv("circle", { cx: xp, cy: yp, r: 4.5, "stroke-width": 2, style: "fill:" + colore("superficie") + ";stroke:" + colore("nasdaq") }));
+      f.testo(Object.assign(f.ancora(xp, 110), { y: yp + (m.verso === "long" ? 17 : -10), "font-weight": 700 }), colore("nasdaq"), "parte · " + oraDi(bp[0], v.fuso));
+    }
+    if (m.soglia != null) {
+      const xs = x(m.soglia), ys = y(livello);
+      s.append(sv("circle", { cx: xs, cy: ys, r: 5, "stroke-width": 2, style: "fill:" + colore("superficie") + ";stroke:" + colore("nasdaq") }));
+      const aDestra = xs - 8 - 120 < sin + 50;
+      f.testo({ x: aDestra ? xs + 8 : xs - 8, "text-anchor": aDestra ? "start" : "end", y: ys + (m.verso === "long" ? -10 : 18), "font-size": 11.5, "font-weight": 700 }, colore("nasdaq"), oraDi(m.soglia, v.fuso) + " · passa " + (m.verso === "long" ? "+" : "−") + sogliaTesto(v) + "%");
+    }
+  }
+  return s;
+}
+
+/**
+ * Sul sito: lo stesso riquadro, senza candele e senza linea dei prezzi (le barre restano sul PC). Ci sono le ore della
+ * seduta, l'apertura, la prima mezz'ora, quando il desk ha deciso e quando era dentro. Per un'entrata la scala è fatta
+ * coi prezzi della sua operazione (entrata, uscita, stop, obiettivo); per una mossa non presa, con le percentuali
+ * dall'apertura che il sito ha già.
+ */
+function azSenzaCandele(W, d, v, sel) {
+  const m = sel.m || null, e = sel.e || operazioneDellaMossa(m, v);
+  const titolo = azTitolo(sel);
+  const t0 = v.seduta.da, fine = v.seduta.a;
+  const f = azCornice(W, v, t0, fine, titolo + " il " + giorno(v.giorno) + ": le ore e i momenti del desk, " + (m ? "in percentuale dall'apertura" : "coi prezzi della sua operazione") + " (le candele restano sul PC)");
+  const { H, sopra, sotto, des, sin, x, s } = f;
+  const adesso = inCorso(d, v) ? Math.max(t0, Math.min(Date.now(), fine)) : fine;
+  const livello = m ? (m.verso === "long" ? 1 : -1) * v.soglia : null;
+  let lo = Infinity, hi = -Infinity;
+  for (const p of m ? [0, livello, m.percento] : e ? [e.entrata, e.uscita, e.stop, e.obiettivo] : []) if (p != null && Number.isFinite(p)) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
+  const scala = Number.isFinite(lo);
+  // pochi prezzi: si lascia aria sopra e sotto per le scritte (la decisione, stop e obiettivo)
+  if (scala) { const pad = (hi - lo) * 0.35 || Math.abs(hi) * 0.004 || 1; lo -= pad; hi += pad; }
+  const y = (p) => sopra + (H - sopra - sotto) * (1 - (p - lo) / (hi - lo));
+  if (scala) f.griglia(lo, hi, y, m ? pct : prezzo);
+  // le ore piene, appena segnate: sul sito il tempo è tutto quello che c'è
+  const m0 = minutiDi(oraDi(t0, v.fuso));
+  for (let mm = Math.ceil(m0 / 60) * 60; f.alle(mm) < fine; mm += 60) if (f.alle(mm) > t0) s.append(sv("line", { x1: x(f.alle(mm)), x2: x(f.alle(mm)), y1: sopra, y2: H - sotto, style: "stroke:" + inchiostro(0.04) }));
+  s.append(sv("line", { x1: sin, x2: W - des, y1: H - sotto, y2: H - sotto, style: "stroke:" + inchiostro(0.12) }));
+  f.ore();
+  f.primaMezzora();
+  // l'apertura: per una mossa non presa è lo 0%, per un'entrata l'ora in cui apre la borsa
+  const apM = minutiDi(v.apertura);
+  if (m) {
+    s.append(sv("line", { x1: sin, x2: W - des, y1: y(0), y2: y(0), "stroke-dasharray": "3 5", style: "stroke:" + inchiostro(0.28) }));
+    f.testo({ x: W - des, y: y(0) - 5, "font-size": 10.5, "text-anchor": "end" }, colore("testo2"), "apertura");
+  } else {
+    const xa = x(f.alle(apM));
+    s.append(sv("line", { x1: xa, x2: xa, y1: sopra, y2: H - sotto, "stroke-dasharray": "3 5", style: "stroke:" + inchiostro(0.28) }));
+    s.append(sv("text", { transform: "translate(" + (xa + 12).toFixed(1) + "," + (H - sotto - 8) + ") rotate(-90)", "font-size": 10.5, style: "fill:" + colore("testo2") }, "apertura " + v.apertura));
+  }
+  // dentro la posizione
+  const tOut = e ? (e.alle != null ? e.alle : adesso) : null;
+  if (e) f.dentro(e, tOut, y, scala && !m, Boolean(sel.e));
+  // la soglia della mossa grande
+  if (m) {
+    s.append(sv("line", { x1: sin, x2: W - des, y1: y(livello), y2: y(livello), "stroke-opacity": 0.55, "stroke-dasharray": "2 6", style: "stroke:" + colore("nasdaq") }));
+    f.testo({ x: sin + 6, y: y(livello) - 5, "font-size": 10.5 }, colore("nasdaq"), (m.verso === "long" ? "+" : "−") + sogliaTesto(v) + "%");
+  }
+  // i punti già scritti, perché la scritta della decisione non ci vada sopra
+  const punti = [];
+  if (sel.e && scala && e.dalle != null && e.entrata != null) punti.push([x(e.dalle), y(e.entrata)]);
+  if (sel.e && scala && e.alle != null && e.uscita != null) punti.push([x(e.alle), y(e.uscita)]);
+  if (sel.e && scala && e.dalle != null) for (const [q, su] of [[e.stop, e.verso === "short"], [e.obiettivo, e.verso !== "short"]]) if (q != null) for (let k = 0; k <= 100; k += 20) punti.push([x(Math.max(t0, e.dalle)) + 2 + k, y(q) + (su ? -10 : 10)]);
+  // e le scritte dell'entrata e dell'uscita, che vengono dopo
+  const scrittoUscita = sel.e && scala && e.alle != null && e.uscita != null ? "uscita " + prezzo(e.uscita) + " · " + soldi(e.risultato, v.valuta) : "";
+  if (scrittoUscita) {
+    const xu = x(e.alle), larga = scrittoUscita.length * 6.4, destra = xu - 10 < sin + larga;
+    for (let k = 0; k <= larga; k += 20) punti.push([destra ? xu + 10 + k : xu - 10 - k, y(e.uscita) + 20]);
+  }
+  if (sel.e && scala && e.dalle != null && e.entrata != null && e.dalle >= t0) {
+    const larga = ("entrata " + e.verso + " " + prezzo(e.entrata)).length * 6.6, a = f.ancora(x(e.dalle), larga), x0 = a["text-anchor"] === "end" ? a.x - larga : a.x;
+    for (let k = 0; k <= larga; k += 20) punti.push([x0 + k, y(e.entrata) - 15]);
+  }
+  if (m) for (let k = -10; k <= 90; k += 20) punti.push([x(m.partenza) + k, H - sotto - 10]);
+  if (m && m.soglia != null) punti.push([x(m.soglia), y(livello)]);
+  if (m) punti.push([x(adesso), y(m.percento)]);
+  if (!sel.e && e) punti.push([x(e.dalle != null ? Math.max(t0, e.dalle) : t0) + 40, sopra + 26]);
+  const pieni = (bx, larga, y1, y2) => punti.filter(([px, py]) => px >= bx - 10 && px <= bx + larga + 10 && py > y1 - 12 && py < y2 + 12).length;
+  const preso = m && (m.codice === "uscita" || m.codice === "contro");
+  const deciso = sel.e ? sel.e.deciso : v.scelta && !(m && m.codice === "spento") ? f.alle(minutiDi(v.scelta.alle) || apM + 31) : null;
+  if (deciso != null) f.deciso(deciso, sel.e ? oraDi(deciso, v.fuso) + " · deciso" : v.scelta.alle + " · scelti i " + v.scelta.posti + ": " + titolo + (preso ? " sì" : " no"), pieni, true);
+  // l'entrata e l'uscita, coi prezzi dell'operazione del desk
+  if (sel.e && scala) {
+    if (e.dalle != null && e.entrata != null && e.dalle >= t0) {
+      const xe = x(e.dalle), ye = y(e.entrata), scritto = "entrata " + e.verso + " " + prezzo(e.entrata);
+      f.segno(xe, ye, e.verso === "short" ? "giu" : "su", colore("avviso"));
+      f.testo(Object.assign(f.ancora(xe, scritto.length * 6.6), { y: ye - 11, "font-size": 11.5, "font-weight": 700 }), colore("avviso"), scritto);
+    }
+    if (scrittoUscita) {
+      const xu = x(e.alle), yu = y(e.uscita), col = e.risultato >= 0 ? colore("su") : colore("giu");
+      const scritto = scrittoUscita;
+      const destra = xu - 10 < sin + scritto.length * 6.4;
+      f.segno(xu, yu, "croce", col);
+      f.testo({ x: destra ? xu + 10 : xu - 10, "text-anchor": destra ? "start" : "end", y: yu + 24, "font-size": 11.5, "font-weight": 700 }, col, scritto);
+    }
+  }
+  // la mossa non presa: quando parte (solo l'ora), quando passa la soglia, e dove è adesso (o a fine giornata)
+  if (m) {
+    if (!sel.e && e) {
+      const scritto = "il desk: " + e.verso + " " + (e.dalle != null ? oraDi(e.dalle, v.fuso) : "da ieri") + (e.alle != null ? " → " + oraDi(e.alle, v.fuso) + (USCITE_AZIONI[e.motivo] ? ", " + USCITE_AZIONI[e.motivo] : "") : "");
+      f.testo(Object.assign(f.ancora(x(e.dalle != null ? Math.max(t0, e.dalle) : t0) - 4, scritto.length * 6.6), { y: sopra + 28, "font-size": 11.5, "font-weight": 700 }), colore("avviso"), scritto);
+    }
+    const xp = x(m.partenza);
+    s.append(sv("line", { x1: xp, x2: xp, y1: H - sotto - 6, y2: H - sotto, "stroke-width": 2, style: "stroke:" + colore("nasdaq") }));
+    f.segno(xp, H - sotto, "anello", colore("nasdaq"));
+    f.testo(Object.assign(f.ancora(xp, 110), { y: H - sotto - 10, "font-weight": 700 }), colore("nasdaq"), "parte · " + oraDi(m.partenza, v.fuso));
+    if (m.soglia != null) {
+      const xs = x(m.soglia), ys = y(livello);
+      f.segno(xs, ys, "anello", colore("nasdaq"));
+      const aDestra = xs - 8 - 120 < sin + 50;
+      f.testo({ x: aDestra ? xs + 8 : xs - 8, "text-anchor": aDestra ? "start" : "end", y: ys + (m.verso === "long" ? -10 : 18), "font-size": 11.5, "font-weight": 700 }, colore("nasdaq"), oraDi(m.soglia, v.fuso) + " · passa " + (m.verso === "long" ? "+" : "−") + sogliaTesto(v) + "%");
+    }
+    const xf = x(adesso), yf = y(m.percento), c = m.percento >= 0 ? colore("su") : colore("giu");
+    f.segno(xf, yf, "anello", c);
+    f.testo({ x: xf - 10, "text-anchor": "end", y: yf + (m.percento >= 0 ? -10 : 18), "font-size": 11.5, "font-weight": 700 }, c, (inCorso(d, v) ? "adesso " : "a fine giornata ") + pct(m.percento));
+  }
+  return s;
+}
+
+// M e N: resta un desk solo, ed è quello delle Azioni (come sulla piattaforma di prima)
+new MutationObserver(() => { if (S.e) azDisegna(); }).observe(document.body, { attributes: true, attributeFilter: ["data-solo"] });
 
 // ───────────────────────────── il nastro in fondo: gli indici del mondo e i titoli dei due desk
 
@@ -2955,7 +3384,7 @@ const VISTE = {
   oggi: ["Oggi", "Il risultato, le posizioni e le operazioni", "vistaOggi"],
   giornate: ["Giornate", "Tutta la prova, giorno per giorno", "vistaGiornate"],
   strategia: ["Strategia", "Le regole in uso e il report di fine giornata", "vistaStrategia"],
-  azioni: ["Azioni", "Dove è entrato il desk, come è uscito, e le mosse grandi che non ha preso", "vistaAzioni"],
+  azioni: ["Azioni", "Dove è entrato il desk, quando ha deciso, come è uscito, e le mosse grandi che non ha preso", "vistaAzioni"],
   topologia: ["Topologia", "Borse → desk → regole → esiti di oggi", "vistaTopologia"],
   mondo: ["Mondo", "Il mappamondo, la giornata in 3D e gli indici delle borse", "vistaMondo"],
 };
@@ -2979,6 +3408,8 @@ function vaiVista(v) {
   for (const b of document.querySelectorAll(".binario [data-vai]")) { if (b.dataset.vai === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
   disegnaCollegamento();
   if (cambia) { entra($(VISTE[v][2])); scrollTo(0, 0); }
+  // le Azioni sul PC chiedono la giornata e le barre solo quando le guardi
+  if (v === "azioni" && S.e) azDisegna();
   disegnaTempi();
 }
 
@@ -3807,14 +4238,18 @@ const tpSez = (n, testo) => el("div", { class: "tp-sez", "aria-hidden": "true" }
 /** Un clic su un'operazione: la si apre nelle Azioni (la piattaforma la portava nel grafico del terminale). */
 function tpVaiAzione(d, titolo, dalle) {
   vaiVista("azioni");
-  if (typeof azioniDi === "function" && typeof apriAz === "function" && typeof chiaveEntrata === "function") {
-    const { g, a } = azioniDi(d);
-    if (!g && a && a.giorno === d.giorno) {
-      const i = (a.entrate || []).findIndex((e) => e.titolo === titolo && (dalle == null || e.dalle === dalle));
-      if (i >= 0) { apriAz(d, a, chiaveEntrata(a.entrate[i], i), true); return; }
+  if (typeof apriAz === "function" && typeof chiaveEntrata === "function") {
+    // la Topologia mostra la giornata in alto: l'operazione si cerca lì, anche se nelle Azioni guardavi un altro giorno
+    const a = d.azioni;
+    if (a && a.giorno === d.giorno) {
+      const entrate = a.entrate || [];
+      let i = entrate.findIndex((e) => e.titolo === titolo && (dalle == null || e.dalle === dalle));
+      if (i < 0) i = entrate.findIndex((e) => e.titolo === titolo);
+      if (i >= 0) { apriAz(d, a, chiaveEntrata(entrate[i], i), true); return; }
     }
   }
-  if (typeof richiamaDesk === "function") richiamaDesk(d.id);
+  if (typeof azCambiaDesk === "function") azCambiaDesk(d.id);
+  else if (typeof richiamaDesk === "function") richiamaDesk(d.id);
 }
 function tpScegli(id) {
   TP.scelto = id;
