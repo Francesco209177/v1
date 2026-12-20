@@ -364,6 +364,17 @@ describe("la tabella copertura", () => {
     expect(tutto).not.toMatch(/Q\d|XS\d|100\.5|100\.25/);
   });
 
+  test("note: le titolo-sedute di chi non ha un codice non si dicono «da scaricare»", () => {
+    // il titolo 4 non ha barre: senza codice, le sue sedute passano da «non ancora scaricate» a «non si possono scaricare»
+    const codici = new Map([...a.composizione.codici].map(([id, c]) => [id, c.has(tick(4)) ? new Set<string>() : c]));
+    const note = calcolaCopertura({ ...a, composizione: { ...a.composizione, codici }, fine: FINE }).note.join("\n");
+    const daScaricare = Number(/Titolo-sedute non ancora scaricate: (\d+)/.exec(note)?.[1]);
+    const senza = /Titoli senza un codice[^:]*: 1 \((\d+) titolo-sedute: non si possono scaricare/.exec(note);
+    expect(senza).not.toBeNull();
+    expect(Number(senza![1])).toBeGreaterThan(0);
+    expect(daScaricare + Number(senza![1])).toBe(661);
+  });
+
   test("timestamp alla fine del minuto: lo riconosce e conta gli stessi minuti", () => {
     const fine = preparaAudit(1);
     const x = calcolaCopertura({ ...fine, fine: FINE });

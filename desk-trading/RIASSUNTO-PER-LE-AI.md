@@ -96,7 +96,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **573 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **574 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -337,7 +337,7 @@ Nessuna regola o strategia è stata cambiata con i lavori grafici.
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 573 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 574 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -391,7 +391,8 @@ Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito
 7. **Piattaforma di prima** (`/piattaforma`, sei schermate): l'utente deve decidere se toglierla o tenerne qualche
    schermata dentro la pagina del sito. Da decidere anche se l'app 08/18/28 debba mostrare la pagina del sito.
 8. **Strategia di Londra**: la cerca Codex, solo in backtest, con il prompt di
-   `ricerca/londra/PROMPT-CODEX-STRATEGIA.md`. Si parte quando sul PC c'è la tabella `bun run londra copertura`.
+   `ricerca/londra/PROMPT-CODEX-STRATEGIA.md`. La tabella `copertura` è fatta (20/12): i suoi numeri sono nel prompt.
+   In breve: FTSE 100 con circa due terzi dei minuti, FTSE 250 con circa un quarto; nessuna barra prima di fine maggio 2020.
    Nessun desk dal vivo per Londra: non è chiesto.
 
 ---

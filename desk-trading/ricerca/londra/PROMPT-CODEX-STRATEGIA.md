@@ -2,7 +2,7 @@
 
 > Per l'utente: incolla a Codex tutto quello che c'è sotto la riga. Se Codex vede il repository, basta anche scrivergli:
 > «Leggi `desk-trading/ricerca/londra/PROMPT-CODEX-STRATEGIA.md` sul branch `claude/new-session-iqz96h` e seguilo».
-> Prima va finita la tabella: `bun run londra scarica` (per riprovare i pezzi falliti) e `bun run londra copertura`.
+> La tabella `copertura` è già fatta (20 dicembre 2026): i suoi numeri sono qui sotto, nella sezione «Cosa dice la tabella».
 
 ---
 
@@ -100,6 +100,60 @@ La cartella è `~/.desk-ricerca-londra/`, oppure quella della variabile `DESK_RI
 - I file sono `copertura.csv` e `copertura-note.txt`.
 - Le note dicono se il timestamp di una barra indica **l'inizio o la fine** del minuto. Usa quella convenzione.
 
+## Cosa dice la tabella copertura
+
+Sono i numeri veri, presi sul PC il 20 dicembre 2026, dal 2020-01-01 al 2026-12-18. Le percentuali sono sui minuti attesi
+del continuo, sedute standard, gruppo «tutti».
+
+**Composizione**
+
+- Verificata in 1761 sedute su 1761 per tutti e due gli indici, nessuna lacuna.
+- Nei file ci sono 147 titoli del FTSE 100 e 436 del FTSE 250.
+- 10 titoli non hanno né un codice né un ISIN tra i simboli di EODHD: non hanno barre.
+- Richieste di dati fallite: 0.
+
+**Timestamp e orari**
+
+- Il timestamp indica l'**inizio** del minuto: la barra delle 10:05 copre 10:05:00–10:05:59.
+- La barra delle 08:00 c'è nel 67,9% delle titolo-sedute, quella delle 08:01 nel 48,4%. Probabilmente la barra delle 08:00
+  comprende gli scambi dell'asta d'apertura: non trattarla come un minuto qualsiasi.
+- La barra delle 16:29 c'è nel 76,6% dei casi, quella delle 16:30 nel 13,2%. Dalle 16:30 è già asta di chiusura.
+
+**Sedute senza dati**
+
+- Gennaio–maggio 2020: nessuna barra. Le prime arrivano verso fine maggio 2020.
+- Nessuna barra valida per nessun titolo in una seduta del 2022 e nelle due sedute corte del 2023 (22 e 29 dicembre).
+- Il 2020-10-27 è una seduta standard, ma di solito le barre finiscono alle 11:33.
+- Nel 2021, 12 sedute hanno barre per il FTSE 100 ma nessuna per il FTSE 250.
+
+**Quanti minuti ci sono**
+
+Nessun minuto ha volume zero: un minuto senza scambi visti dalla fonte non ha barra, quindi è assente.
+
+| Anno | FTSE 100: minuti validi | FTSE 100: titolo-sedute ≥80% | FTSE 250: minuti validi | FTSE 250: titolo-sedute ≥80% |
+|---|---|---|---|---|
+| 2020 (barre da fine maggio) | 30,6% | 21,7% | 13,2% | 1,9% |
+| 2021 | 64,5% | 43,9% | 28,1% | 3,5% |
+| 2022 | 68,4% | 46,7% | 25,9% | 2,5% |
+| 2023 | 68,3% | 33,7% | 20,7% | 0,7% |
+| 2024 | 67,9% | 34,0% | 22,6% | 0,4% |
+| 2025 | 70,0% | 39,4% | 27,8% | 1,2% |
+| 2026 | 73,7% | 45,6% | 30,9% | 1,8% |
+
+Titolo-sedute ≥90%, FTSE 100: dal 12% al 26% secondo l'anno. FTSE 250: sotto l'1,5%.
+
+**Minuti invalidi o discordanti** (barre incoerenti o doppioni diversi nello stesso minuto)
+
+- FTSE 100: 6,5% dei minuti attesi nel 2020, 9,8% nel 2022, 2,7% nel 2023, 1,0% nel 2024, quasi zero nel 2025 e nel
+  2026.
+- FTSE 250: 7,3% nel 2022, 5,0% nel 2023, quasi zero nel 2025 e nel 2026.
+
+**Cosa ne segue per il backtest**
+
+- Una soglia dell'80% per titolo-seduta lascerebbe fuori più di metà del FTSE 100 e quasi tutto il FTSE 250. Per questo
+  le regole qui sotto usano il 50%, e l'80% solo come confronto.
+- Il FTSE 250 ha circa un minuto su quattro: si studia a parte e non entra nella scelta della regola.
+
 ## Se lavori senza il PC
 
 Se lavori nel cloud, non hai i dati. Scrivi il codice e i test con dati finti. Poi dai all'utente il comando da lanciare
@@ -109,9 +163,12 @@ sul PC: lui ti incolla l'output, che contiene solo percentuali e conteggi.
 
 1. **Chi si può tradare.** In ogni seduta, solo i membri dell'indice di quel giorno, compresi chi poi è uscito o è stato
    delistato.
-   - Una titolo-seduta entra solo se ha almeno l'**80%** dei minuti attesi validi.
-   - Una seduta conta solo se almeno **metà** dei membri entra.
+   - L'universo su cui si sceglie è il **FTSE 100**. Il FTSE 250 si fa girare con la stessa regola e si riporta a parte.
+   - Una titolo-seduta entra se ha almeno il **50%** dei minuti attesi validi.
+   - Una seduta conta se almeno **metà** dei membri del FTSE 100 entra. Le sedute senza dati o finite presto (vedi la
+     tabella) restano fuori.
    - Le escluse restano fuori dai conti, e si contano a parte con il motivo.
+   - Per la regola finale, riporta anche il risultato con la soglia dell'80%.
 2. **Niente senno di poi.** Una decisione presa al minuto m usa solo barre già finite.
    - Fai un test che lo dimostri: se cambi le barre future, la decisione non cambia.
    - Se serve «il mercato», calcolalo come media dei rendimenti dei membri. Non servono dati nuovi.
@@ -124,6 +181,13 @@ sul PC: lui ti incolla l'output, che contiene solo percentuali e conteggi.
    - si entra e si esce solo in minuti del continuo, mai nelle aste.
 
    Riporta anche il risultato con le convenzioni esatte di `studio.ts`, per confronto.
+
+   I minuti mancano spesso. Per questo:
+   - **non riempire i buchi**: entrate e uscite avvengono solo su barre valide vere;
+   - se dopo il tocco non c'è una barra valida entro un'attesa massima dichiarata prima, l'entrata salta e si conta;
+   - un'uscita senza barre valide fino alla fine è un problema d'esecuzione: il suo valore è una stima e si conta a parte,
+     come in «Alle dieci»;
+   - una regola che guarda una finestra (per esempio la prima mezz'ora) dichiara prima quanti minuti validi le servono lì.
 4. **I costi.** Si sceglie sullo scenario **A**; gli altri si riportano accanto.
    - **A**: 0,10% per lato, come in «Alle dieci», più lo **0,5% di imposta di bollo britannica su ogni acquisto**
      (entrata long e chiusura short). È un'ipotesi prudente: vale per tutti i titoli, anche se in realtà alcuni ne
@@ -145,8 +209,7 @@ sul PC: lui ti incolla l'output, che contiene solo percentuali e conteggi.
 
 **I tre periodi** (si decidono prima, per data):
 
-- **Sviluppo**: dal primo mese con una copertura sufficiente secondo `copertura.csv` (probabilmente metà 2020) fino al
-  31 dicembre 2023;
+- **Sviluppo**: dal 1° giugno 2020 (prima non ci sono barre) fino al 31 dicembre 2023;
 - **Validazione**: tutto il 2024;
 - **Prova finale**: dal 1° gennaio 2025 all'ultima seduta LSE completa.
 
@@ -209,6 +272,7 @@ estrazioni, seme fisso). Di' dove cade la regola tra le 100.
 5. **I test**, in `test/londra-strategia.test.ts`, solo con dati finti. Controllano almeno:
    - il senno di poi;
    - il ritardo del tocco;
+   - i minuti mancanti: nessun riempimento, entrata saltata dopo l'attesa massima;
    - aste e sedute corte escluse;
    - i membri giusti per seduta;
    - i costi A, B e C;
@@ -216,7 +280,7 @@ estrazioni, seme fisso). Di' dove cade la regola tra le 100.
    - una seduta esclusa per copertura;
    - il salto ×100.
 
-   `bun test` deve essere **tutto verde** (oggi sono 573 test).
+   `bun test` deve essere **tutto verde** (oggi sono 574 test).
 6. **La documentazione.**
    - Una sezione in `ricerca/README.md`.
    - In `RIASSUNTO-PER-LE-AI.md`, la cronologia e le «Cose aperte». Tra le cose aperte va anche il desk dal vivo di

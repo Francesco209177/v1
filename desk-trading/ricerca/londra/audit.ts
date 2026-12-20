@@ -339,7 +339,7 @@ export function calcolaCopertura(o: OpzioniCopertura): Risultato {
   const risposte = new Map<string, number>();
   const conValide: Record<Convenzione, Map<string, number>> = { inizio: new Map(), fine: new Map() };
   const sommaA = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
-  const contatori = { nonScaricate: 0, perFallite: 0, senzaCodice: 0, illeggibili: 0, nonAllineate: 0 };
+  const contatori = { nonScaricate: 0, perFallite: 0, senzaCodice: 0, seduteSenzaCodice: 0, illeggibili: 0, nonAllineate: 0 };
   const sospensioni = comp.sospensioni;
   const eDelistato = delistati(comp, o.simboli);
   let fatti = 0;
@@ -395,6 +395,7 @@ export function calcolaCopertura(o: OpzioniCopertura): Risultato {
       };
       if (conRisposta.length) sommaA(risposte, giorno);
       else if (fallite.length) contatori.perFallite++;
+      else if (!codici.length) contatori.seduteSenzaCodice++;
       else contatori.nonScaricate++;
 
       for (const conv of CONVENZIONI) {
@@ -484,7 +485,7 @@ export function calcolaCopertura(o: OpzioniCopertura): Risultato {
   for (const i of ipotesiCalendario(INIZIO, fine)) note.push(`Ipotesi del calendario: ${i}`);
   if (contatori.nonScaricate) note.push(`Titolo-sedute non ancora scaricate: ${contatori.nonScaricate}. I loro minuti restano tra gli attesi ma non sono in nessuna classe: rilancia «bun run londra scarica».`);
   if (contatori.perFallite) note.push(`Titolo-sedute senza risposta per richieste fallite: ${contatori.perFallite}. I loro minuti restano tra gli attesi ma non sono in nessuna classe.`);
-  if (contatori.senzaCodice) note.push(`Titoli senza un codice di Borsa nei file né un ISIN trovato tra i simboli di EODHD: ${contatori.senzaCodice} (le loro titolo-sedute restano non scaricate).`);
+  if (contatori.senzaCodice) note.push(`Titoli senza un codice di Borsa nei file né un ISIN trovato tra i simboli di EODHD: ${contatori.senzaCodice} (${contatori.seduteSenzaCodice} titolo-sedute: non si possono scaricare; i loro minuti restano tra gli attesi ma non sono in nessuna classe).`);
   if (contatori.illeggibili) note.push(`Righe della fonte senza un orario leggibile, lasciate fuori: ${contatori.illeggibili}.`);
   if (contatori.nonAllineate) note.push(`Barre con un orario che non cade all'inizio esatto di un minuto: ${contatori.nonAllineate} (contate nel minuto in cui cadono).`);
   note.push(sospensioni ? "Sospensioni: quelle di sospensioni.csv, contate a parte tra i minuti attesi." : "Sospensioni: non c'è sospensioni.csv, quindi nessuna sospensione è confermata e la colonna è ND.");
