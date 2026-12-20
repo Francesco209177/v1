@@ -1256,7 +1256,9 @@ export function servitorePiattaforma(
       if (richiesta.method !== "POST") return json({ errore: "si chiede col tasto della pagina" }, 405);
       const host = richiesta.headers.get("host");
       if (richiesta.headers.get("origin") !== `http://${host}` || richiesta.headers.get("x-desk-tasto") !== "chiudi-posizioni") return json({ errore: "si chiede solo dalla pagina della piattaforma" }, 403);
-      const esito = p.chiediChiusura(url.searchParams.get("desk") ?? "");
+      // Una posizione sola: la chiede la pagina del sito sul PC, col tasto «Chiudi» accanto alla posizione.
+      const titolo = url.searchParams.get("titolo");
+      const esito = p.chiediChiusura(url.searchParams.get("desk") ?? "", titolo === null ? {} : { da: "piattaforma", titolo });
       return json(esito.status === 202 ? { ok: true, testo: esito.testo } : { errore: esito.testo }, esito.status);
     }
     if (richiesta.method !== "GET" && richiesta.method !== "HEAD") return json({ errore: "la piattaforma si può solo guardare: non dà ordini" }, 405);
@@ -1314,8 +1316,10 @@ if (import.meta.main) {
   // Di suo ascolta solo su questo computer. Per guardarla dal telefono sulla rete di casa: DESK_WEB_HOST=0.0.0.0 bun run piattaforma
   const hostname = process.env.DESK_WEB_HOST ?? "127.0.0.1";
   const port = Number(process.env.DESK_PIATTAFORMA_PORT) || PORTA_PIATTAFORMA;
-  Bun.serve({ hostname, port, fetch: servitorePiattaforma() });
-  console.log(`Piattaforma su http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port} — Milano e Nasdaq insieme. Non dà ordini: il tasto «Chiudi posizioni aperte» manda solo una richiesta al desk acceso.`);
+  // Sul computer la stessa pagina del sito (src/sito-pc.ts); la piattaforma di prima resta a /piattaforma.
+  const { servitoreConSito } = await import("./sito-pc.ts");
+  Bun.serve({ hostname, port, fetch: servitoreConSito() });
+  console.log(`Piattaforma su http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port} — la stessa pagina del sito, coi dati di questo computer (quella di prima: /piattaforma). Non dà ordini: «Chiudi» manda solo una richiesta al desk acceso.`);
   if (hostname !== "127.0.0.1" && hostname !== "localhost") {
     console.log("Attenzione: così la pagina è visibile a chiunque sia sulla stessa rete.");
     const casa = indirizziDiCasa().map((a) => (port === PORTA_PIATTAFORMA ? a : `${a}:${port}`));

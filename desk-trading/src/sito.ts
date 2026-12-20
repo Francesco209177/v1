@@ -16,7 +16,7 @@
 //
 // Il bot del sito, da solo, scrive solo tre cose: il report di fine giornata di ogni desk, l'avviso se una prova si
 // ferma a borsa aperta (e quando riparte), e se il sito non riesce più ad aggiornarsi.
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { titoloValido } from "./chiusura-a-mano.ts";
@@ -40,10 +40,10 @@ import { difettoPasswordApp, ErrorePosta, indirizzoEmail, mandaEmail, type Posta
 import { riavviaPerRegole } from "./prove.ts";
 import { giorniRegistrati } from "./registro.ts";
 import { leggiRegole } from "./regole.ts";
-import { type ProvaDelGiorno, Reports, type SintesiReport } from "./report.ts";
+import { type OpzioniReport, type ProvaDelGiorno, Reports, type SintesiReport } from "./report.ts";
 import { chiediNascosto } from "./segreti.ts";
 import { fileUnita, percorsoServizio, type Sistema, sc, sistemaVero, testoServizio, variabiliServizio } from "./servizio.ts";
-import { alLavoro, type Cambio, CambiRegole, etichettaStrategia, MENU, MODI, type Modo, NOME_COPIA, RegistroStrategie, type StrategiaSito } from "./strategia.ts";
+import { alLavoro, type Cambio, CambiRegole, type DeskRegole, etichettaStrategia, MENU, MODI, type Modo, NOME_COPIA, RegistroStrategie, type StrategiaSito } from "./strategia.ts";
 import { ErroreTelegram, type FileDaMandare, mandaFile, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
 import { type Movimento, type Posizione, valoreA } from "./tipi.ts";
 import { prendiLucchetto } from "./vivo.ts";
@@ -86,6 +86,28 @@ export const fileRegoleInAttesa = (casa = casaSito()) => join(casa, "regole-in-a
 export const fileStrategie = (casa = casaSito()) => join(casa, "strategie.json");
 /** L'ultimo report di fine giornata mandato su Telegram, desk per desk. */
 export const fileReportMandati = (casa = casaSito()) => join(casa, "report-mandati.json");
+/**
+ * Il nome del bot del sito (non è un segreto: è quello che si cerca su Telegram). Il sito lo scrive qui quando lo sa;
+ * la piattaforma del PC lo legge per i tasti che aprono Telegram, come «Cambia strategia».
+ */
+export const fileBot = (casa = casaSito()) => join(casa, "bot.json");
+const NOME_BOT = /^[A-Za-z0-9_]{3,40}$/;
+
+export function salvaBot(nome: string, file = fileBot()): void {
+  if (!NOME_BOT.test(nome)) return;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.tmp`, JSON.stringify({ bot: nome }));
+  renameSync(`${file}.tmp`, file);
+}
+
+export function leggiBot(file = fileBot()): string | null {
+  try {
+    const { bot } = JSON.parse(readFileSync(file, "utf8")) as { bot?: unknown };
+    return typeof bot === "string" && NOME_BOT.test(bot) ? bot : null;
+  } catch {
+    return null;
+  }
+}
 
 interface FileSegretiSito {
   telegram_token?: string;
@@ -601,6 +623,18 @@ export function versionePagina(sorgente = sorgentePagina()): string {
 export function testoPagina(repo: string, sorgente = sorgentePagina()): string {
   if (!REPO.test(repo)) throw new Error("repository non valido");
   return sorgente.replaceAll("__REPO__", repo).replaceAll("__VERSIONE__", versionePagina(sorgente));
+}
+
+/** Dove la pagina del sito va a prendere i dati: GitHub. Sul PC li chiede al computer stesso. */
+const VERSO_GITHUB = "connect-src https://api.github.com https://raw.githubusercontent.com";
+
+/**
+ * La stessa pagina per la piattaforma del PC: senza repository (così la pagina sa di essere sul PC e chiede i dati al
+ * computer stesso, in chiaro e senza codice) e con la regola di sicurezza che le lascia parlare solo con il PC.
+ */
+export function testoPaginaPc(sorgente = sorgentePagina()): string {
+  if (!sorgente.includes(VERSO_GITHUB)) throw new Error("nella pagina del sito non trovo la regola connect-src");
+  return sorgente.replaceAll("__REPO__", "").replaceAll("__VERSIONE__", versionePagina(sorgente)).replace(VERSO_GITHUB, "connect-src 'self'");
 }
 
 /** L'impronta che git darebbe a quel contenuto: se è uguale a quella su GitHub, il file è già quello giusto. */
@@ -1363,6 +1397,62 @@ async function reportAParte(desk: string, giorni: string[]): Promise<void> {
   }
 }
 
+export interface OpzioniPartiSito {
+  /** il nome del bot del sito, per i tasti che aprono Telegram; "" se non si sa */
+  bot: () => string;
+  /** riavvia la prova dopo un cambio di regole: serve solo al sito, che è l'unico a metterle */
+  riavvia: (d: DeskRegole) => string;
+  /** fa i report che mancano: serve solo al sito, la piattaforma del PC legge quelli già fatti */
+  calcola: OpzioniReport["calcola"];
+  di?: (riga: string) => void;
+  /** la cartella del sito: ~/.desk-trading-sito */
+  casa?: string;
+}
+
+/**
+ * Quello che il sito mostra, messo insieme in un posto solo: la strategia di ogni desk, i report, la strategia di ogni
+ * giorno e il riassunto della pagina. Lo usano il sito (che lo cifra e lo mette su GitHub) e la piattaforma del PC (che
+ * lo dà in chiaro alla stessa pagina, solo su questo computer): così le due pagine mostrano gli stessi numeri.
+ */
+export function partiDelSito(piattaforma: Piattaforma, o: OpzioniPartiSito) {
+  const cambi = new CambiRegole({ desk: piattaforma.desk, file: fileRegoleInAttesa(o.casa), adesso: Date.now, riavvia: o.riavvia });
+  const strategie = new RegistroStrategie(fileStrategie(o.casa));
+  const strategiaDi = (desk: string, giorno: string) => strategie.di(desk, giorno);
+  const report = new Reports({
+    desk: piattaforma.desk,
+    adesso: Date.now,
+    calcola: o.calcola,
+    giorniProva: (desk) => giorniDellaProva(piattaforma, desk),
+    prova: (desk, giorno) => provaDelGiorno(piattaforma, desk, giorno),
+    strategiaDi,
+    fileMandati: fileReportMandati(o.casa),
+    di: o.di,
+  });
+  const delGiorno: DelGiorno = {
+    firma: () => `${report.firma()}|${JSON.stringify(strategie.leggi())}`,
+    di: (desk, giorno) => {
+      const s = strategiaDi(desk, giorno);
+      return { report: report.sintesi(desk, giorno), strategia: s ? etichettaStrategia(s) : null };
+    },
+  };
+  const riassunto = () => {
+    const r = riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica());
+    return {
+      ...r,
+      desk: r.desk.map((d) => ({
+        ...d,
+        strategia: cambi.stato(d.id),
+        giornate: d.giornate.map((x) => ({ ...x, strategia: delGiorno.di(d.id, x.giorno).strategia })),
+        report: d.giorno ? report.sintesi(d.id, d.giorno) : null,
+        azioni: azioniDelDesk(piattaforma, d.id, d.ambito, d.giorno),
+      })),
+      bot: o.bot() || null,
+      menu: MENU,
+    };
+  };
+  return { cambi, strategie, strategiaDi, report, delGiorno, riassunto };
+}
+
 /**
  * Come stanno le prove: un problema solo nell'orario del desk (dall'apertura alla chiusura di REGOLE.md) a borsa
  * aperta, e solo se la prova è spenta, ferma o senza regole. «/stop» e la pausa li hai chiesti tu: non sono problemi.
@@ -1468,47 +1558,28 @@ async function avvia(): Promise<void> {
   }
   const piattaforma = new Piattaforma();
   // Il nome del bot serve ai tasti della pagina: senza, il sito si legge lo stesso, ma senza tasti.
-  let bot = await nomeDelBot(trasporto).catch(() => "");
+  // Lo si scrive anche in un file: la piattaforma del PC, che mostra la stessa pagina, lo usa per gli stessi tasti.
+  const ricordaBot = (nome: string) => {
+    try {
+      if (nome) salvaBot(nome);
+    } catch {
+      // la piattaforma del PC farà senza i tasti di Telegram
+    }
+    return nome;
+  };
+  let bot = ricordaBot(await nomeDelBot(trasporto).catch(() => ""));
   // Il menu dei comandi che Telegram mostra toccando «/»: solo quelli che ci sono (via quelli di prima, come /ogni15).
   await trasporto("setMyCommands", { commands: COMANDI_DEL_MENU }).catch(() => undefined);
-  const cambi = new CambiRegole({ desk: piattaforma.desk, file: fileRegoleInAttesa(), adesso: Date.now, riavvia: (d) => riavviaPerRegole(d.nome) });
-  const strategie = new RegistroStrategie(fileStrategie());
-  const strategiaDi = (desk: string, giorno: string) => strategie.di(desk, giorno);
-  const report = new Reports({
-    desk: piattaforma.desk,
-    adesso: Date.now,
+  const { cambi, strategie, report, delGiorno, riassunto } = partiDelSito(piattaforma, {
+    bot: () => bot,
+    riavvia: (d) => riavviaPerRegole(d.nome),
     calcola: (d, giorni) => reportAParte(d.id, giorni),
-    giorniProva: (desk) => giorniDellaProva(piattaforma, desk),
-    prova: (desk, giorno) => provaDelGiorno(piattaforma, desk, giorno),
-    strategiaDi,
-    fileMandati: fileReportMandati(),
     di: (riga) => console.log(`${oraLocale(Date.now(), fuso)} ${riga}`),
   });
-  const delGiorno: DelGiorno = {
-    firma: () => `${report.firma()}|${JSON.stringify(strategie.leggi())}`,
-    di: (desk, giorno) => {
-      const s = strategiaDi(desk, giorno);
-      return { report: report.sintesi(desk, giorno), strategia: s ? etichettaStrategia(s) : null };
-    },
-  };
   const sito = new Sito({
     telegram,
     porta: g,
-    riassunto: () => {
-      const r = riassuntoDa(piattaforma.essenziale(), piattaforma.panoramica());
-      return {
-        ...r,
-        desk: r.desk.map((d) => ({
-          ...d,
-          strategia: cambi.stato(d.id),
-          giornate: d.giornate.map((x) => ({ ...x, strategia: delGiorno.di(d.id, x.giorno).strategia })),
-          report: d.giorno ? report.sintesi(d.id, d.giorno) : null,
-          azioni: azioniDelDesk(piattaforma, d.id, d.ambito, d.giorno),
-        })),
-        bot: bot || null,
-        menu: MENU,
-      };
-    },
+    riassunto,
     azioni: {
       chiudi: (desk, titolo) => piattaforma.chiediChiusura(desk, { da: "sito", titolo }),
       inAttesa: (desk, titolo) => piattaforma.chiusuraInAttesa(desk, titolo !== null),
@@ -1558,7 +1629,7 @@ async function avvia(): Promise<void> {
   })();
   for (;;) {
     await Bun.sleep(GIRO_MS);
-    if (!bot) bot = await nomeDelBot(trasporto).catch(() => "");
+    if (!bot) bot = ricordaBot(await nomeDelBot(trasporto).catch(() => ""));
     await sito.giro().catch((e) => console.error("Errore nel giro:", e instanceof Error ? e.message : "imprevisto"));
   }
 }

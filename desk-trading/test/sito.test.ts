@@ -46,7 +46,10 @@ import {
   type SaluteDesk,
   saluteProve,
   Sito,
+  leggiBot,
+  salvaBot,
   testoPagina,
+  testoPaginaPc,
   testoUnitaSito,
   versionePagina,
 } from "../src/sito.ts";
@@ -1227,5 +1230,31 @@ describe("Il foglio Excel dal sito", () => {
       expect(foglioDelDesk(p, "milano")).toBeNull();
       expect(await mandaFogli(p, null, async () => ({ partito: true }))).toBe("Milano: ancora nessuna operazione, il foglio sarebbe vuoto.");
     }
+  });
+});
+
+describe("La stessa pagina sul PC", () => {
+  test("senza repository e coi dati chiesti al computer stesso; tutto il resto uguale", () => {
+    const pc = testoPaginaPc();
+    const sito = testoPagina("utente/risultati");
+    expect(pc).toContain('const REPO = "";');
+    expect(pc).toContain("connect-src 'self'");
+    expect(pc).not.toContain("api.github.com https://raw");
+    expect(pc).toContain(`const VERSIONE = "${versionePagina()}";`);
+    // a parte il repository e la regola connect-src, la pagina è la stessa riga per riga
+    const diverse = pc.split("\n").filter((riga, i) => riga !== sito.split("\n")[i]);
+    expect(diverse).toHaveLength(2);
+    expect(() => testoPaginaPc("<p>senza regola</p>")).toThrow();
+  });
+
+  test("il nome del bot: il sito lo scrive, la piattaforma lo legge; un nome storto non vale", () => {
+    const file = join(cartellaNuova(), "sito", "bot.json");
+    expect(leggiBot(file)).toBeNull();
+    salvaBot("desk_sito_bot", file);
+    expect(leggiBot(file)).toBe("desk_sito_bot");
+    salvaBot("no; davvero", file);
+    expect(leggiBot(file)).toBe("desk_sito_bot");
+    writeFileSync(file, JSON.stringify({ bot: "<script>" }));
+    expect(leggiBot(file)).toBeNull();
   });
 });

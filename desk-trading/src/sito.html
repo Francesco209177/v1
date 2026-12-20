@@ -528,8 +528,13 @@ footer { position: relative; z-index: 1; text-align: center; font-size: 11.5px; 
 <script>
 "use strict";
 const REPO = "__REPO__";
+/**
+ * Sul PC (la piattaforma del menu, «Desk · piattaforma») questa stessa pagina arriva senza repository: i dati li chiede
+ * al computer stesso, in chiaro e senza codice, e non passano da GitHub. Tutto il resto è uguale al sito.
+ */
+const SUL_PC = REPO === "";
 /** il PC aggiorna ogni due minuti: guardare più spesso non porta niente di nuovo, e GitHub conta le letture */
-const OGNI_MS = 120000;
+const OGNI_MS = SUL_PC ? 15000 : 120000;
 /** appena chiesto, il link può arrivare prima della busta nuova: si riprova ogni 15 secondi per un paio di minuti */
 const RIPROVA_MS = 15000;
 const TENTATIVI = 8;
@@ -702,8 +707,8 @@ async function caricaStorico() {
   if (!k || (S.storico && S.storico.k === k) || S.caricoStorico) return;
   S.caricoStorico = true;
   try {
-    const { busta } = await prendiFile("storico", "storico.json");
-    const dati = busta ? await apriStorico(busta, k) : null;
+    const { busta } = SUL_PC ? { busta: null } : await prendiFile("storico", "storico.json");
+    const dati = SUL_PC ? await prendiDalPc("/api/sito/storico") : busta ? await apriStorico(busta, k) : null;
     if (dati && S.e && S.e.storico && S.e.storico.k === k) {
       S.storico = { k, dati };
       S.erroreStorico = null;
@@ -731,12 +736,15 @@ function disegnaCollegamento() {
   if (!dentro) testo.textContent = "";
   else if (S.errori >= 2) {
     c.className = "collegamento giu";
-    testo.textContent = "GitHub non risponde" + (S.letto ? " · dati delle " + ora(S.e.ora) : "");
+    testo.textContent = (SUL_PC ? "La piattaforma non risponde" : "GitHub non risponde") + (S.letto ? " · dati delle " + ora(S.e.ora) : "");
+  } else if (SUL_PC && S.e && S.e.daRiavviare) {
+    c.className = "collegamento giu";
+    testo.textContent = "aggiornata: chiudi e riapri dal menu";
   } else if (S.letto) {
     c.className = "collegamento";
     testo.textContent = "dati delle " + ora(S.e.ora) + (S.copia ? " (copia)" : "");
   }
-  $("chiave").hidden = !dentro;
+  $("chiave").hidden = !dentro || SUL_PC;
   if (S.fino) $("chiaveTesto").textContent = "🔑 valido fino alle " + ora(S.fino);
   scriviTitolo();
 }
@@ -779,7 +787,40 @@ function usa(codice) {
   leggi();
 }
 
+/** Sul PC: i dati li dà la piattaforma, sullo stesso computer. */
+async function prendiDalPc(percorso) {
+  const r = await fetch(percorso, { cache: "no-store" });
+  if (!r.ok) throw new Error("risposta " + r.status);
+  return r.json();
+}
+
+async function leggiDalPc() {
+  let dati;
+  try {
+    dati = await prendiDalPc("/api/sito");
+    S.errori = 0;
+  } catch {
+    S.errori++;
+    if (!S.aperto) mostraPorta("La piattaforma non risponde: riprovo tra poco.", true);
+    disegnaCollegamento();
+    return programma(S.aperto ? OGNI_MS : RIPROVA_MS);
+  }
+  const primaVolta = !S.aperto;
+  S.aperto = true;
+  S.e = dati;
+  S.copia = false;
+  S.letto = Date.now();
+  $("porta").hidden = true;
+  applicaSolo();
+  disegnaDesk(false);
+  disegnaCollegamento();
+  if (primaVolta) entra($(VISTE[VISTA][2]));
+  caricaStorico();
+  programma(OGNI_MS);
+}
+
 async function leggi() {
+  if (SUL_PC) return leggiDalPc();
   if (!S.codice) return;
   if (S.fino && Date.now() >= S.fino) return chiudi("Il link è scaduto alle " + ora(S.fino) + ". Chiedine uno nuovo al bot del sito con /codice o /email.");
   let preso;
@@ -892,6 +933,8 @@ function curva(d) {
  * tocco che manda la richiesta.
  */
 function tastoBot(testo, carico, domanda, classi) {
+  const sulPc = SUL_PC ? tastoPc(testo, carico, domanda, classi) : null;
+  if (sulPc) return sulPc;
   const href = linkBot(S.e && S.e.bot, carico);
   if (!href) return null;
   const a = el("a", { class: "tasto" + (classi ? " " + classi : ""), href, target: "_blank", rel: "noopener noreferrer" }, testo);
@@ -900,7 +943,34 @@ function tastoBot(testo, carico, domanda, classi) {
 }
 
 /** I tasti «Chiudi» solo sulla giornata in corso, a borsa aperta, e se il sito conosce il suo bot. */
-const siChiude = (d, g) => !g && d.mercato.aperto && d.giorno === d.oggi && Boolean(S.e && S.e.bot);
+const siChiude = (d, g) => !g && d.mercato.aperto && d.giorno === d.oggi && Boolean(S.e && (S.e.bot || SUL_PC));
+
+/**
+ * Sul PC «Chiudi» ed «Excel» non passano da Telegram: «Chiudi» lascia la richiesta al desk acceso (come il tasto di
+ * sempre della piattaforma), «Excel» scarica il foglio. «Cambia strategia» invece apre Telegram anche qui: null.
+ */
+function tastoPc(testo, carico, domanda, classi) {
+  const m = /^([cx])-([a-z0-9]+)(?:-([A-Za-z0-9_-]+))?$/.exec(carico);
+  if (!m) return null;
+  const cls = "tasto" + (classi ? " " + classi : "");
+  if (m[1] === "x") return el("a", { class: cls, href: "/api/sito/excel?desk=" + encodeURIComponent(m[2]), download: "" }, testo);
+  const titolo = m[3] ? new TextDecoder().decode(daB64(m[3])) : null;
+  const b = el("button", { type: "button", class: cls }, testo);
+  b.addEventListener("click", async () => {
+    if (!confirm(domanda + "\n\nIl desk acceso lo fa al suo prossimo minuto, coi controlli di sempre.")) return;
+    b.disabled = true;
+    let detto = "La piattaforma non risponde: non è partito niente.";
+    try {
+      const r = await fetch("/api/chiudi-posizioni?desk=" + encodeURIComponent(m[2]) + (titolo ? "&titolo=" + encodeURIComponent(titolo) : ""), { method: "POST", headers: { "x-desk-tasto": "chiudi-posizioni" }, cache: "no-store" });
+      const x = await r.json().catch(() => ({}));
+      detto = x.testo || x.errore || "Risposta " + r.status;
+    } catch {}
+    alert(detto);
+    b.disabled = false;
+    leggi();
+  });
+  return b;
+}
 
 function posizione(p, v, d) {
   const tasto = d ? tastoBot("Chiudi", caricoChiudi(d.id, p.titolo), "Chiudere " + p.titolo + " (" + p.verso + ") su " + d.nome + "? Le altre posizioni restano aperte.", "rosso") : null;
@@ -1700,7 +1770,7 @@ function cartaAzioni(d) {
   const testa = el("div", { class: "testa-carta" }, el("span", { class: "etichetta" }, quale), navigatore(d, mostrato));
   if (!a) {
     pezzi.push(el("section", { class: "carta az-giornata", style: stile }, testa, passato,
-      el("p", { class: "vuoto" }, g ? "Per questo giorno la schermata Azioni c'è solo sulla piattaforma del PC: sul sito ci sono le ultime 20 giornate." : "La schermata Azioni arriva col prossimo aggiornamento del PC.")));
+      el("p", { class: "vuoto" }, g ? (SUL_PC ? "Per questo giorno la schermata Azioni c'è solo nella piattaforma di prima (indirizzo /piattaforma): qui ci sono le ultime 20 giornate." : "Per questo giorno la schermata Azioni c'è solo sulla piattaforma del PC: sul sito ci sono le ultime 20 giornate.") : "La schermata Azioni arriva col prossimo aggiornamento del PC.")));
     return sezioneDesk(d, "azioni-desk", pezzi);
   }
   const lunghi = a.entrate.filter((e) => e.verso === "long").length, corti = a.entrate.length - lunghi;
@@ -1734,7 +1804,7 @@ function cartaAzioni(d) {
     b.addEventListener("click", () => { if (tutte) S.tutte.delete(k); else S.tutte.add(k); disegnaDesk(); });
     mancate.append(b);
   }
-  mancate.append(el("p", { class: "az-nota" }, "Le mosse vanno dall'apertura all'ultimo prezzo. Il grafico a candele di ogni titolo è sulla piattaforma del PC (tasto A): qui ci sono le ore, le percentuali e i prezzi delle operazioni del desk, non quelli della fonte."));
+  mancate.append(el("p", { class: "az-nota" }, "Le mosse vanno dall'apertura all'ultimo prezzo. Il grafico a candele di ogni titolo è " + (SUL_PC ? "nella piattaforma di prima (indirizzo /piattaforma, tasto A)" : "sulla piattaforma del PC (tasto A)") + ": qui ci sono le ore, le percentuali e i prezzi delle operazioni del desk, non quelli della fonte."));
   pezzi.push(entrate, mancate);
   return sezioneDesk(d, "azioni-desk", pezzi);
 }
@@ -1888,7 +1958,14 @@ vaiVista("oggi");
 applicaSolo();
 
 // Il codice arriva dopo il «#»: quella parte del link non va mai a GitHub. Lo si toglie subito dalla barra degli indirizzi.
-const dalLink = codiceDa(location.hash);
+if (SUL_PC) {
+  // Sul PC niente link e niente codice: la pagina è già dentro.
+  S.codice = "pc";
+  document.querySelector("footer").textContent = "Solo portafogli di prova, nessun conto vero. È la pagina del sito, sul PC: i dati arrivano da questo computer e non vanno su internet. «Chiudi» chiede al desk acceso di chiudere, coi suoi controlli; «Excel» scarica il foglio; «Cambia strategia» apre Telegram sul bot del sito.";
+  mostraPorta("Apro i risultati…", true);
+  leggi();
+}
+const dalLink = SUL_PC ? null : codiceDa(location.hash);
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 // Un link nuovo toccato con la pagina già aperta non la ricarica: cambia solo la parte dopo il «#».
 window.addEventListener("hashchange", () => {
@@ -1898,7 +1975,9 @@ window.addEventListener("hashchange", () => {
 });
 let tenuto = null;
 try { tenuto = deposito().getItem(MEMORIA); } catch {}
-if (dalLink || codiceDa(tenuto)) usa(dalLink || codiceDa(tenuto));
+if (SUL_PC) {
+  // già aperta qui sopra
+} else if (dalLink || codiceDa(tenuto)) usa(dalLink || codiceDa(tenuto));
 else mostraPorta($("portaPerche").textContent);
 </script>
 </body>

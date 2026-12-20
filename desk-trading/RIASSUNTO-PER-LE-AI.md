@@ -96,7 +96,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **527 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **553 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -123,6 +123,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 | `src/piattaforma.ts` + `src/piattaforma.html` | la piattaforma sul PC (porta 4180) |
 | `src/telefono.html` | la pagina semplice per il telefono (anche dentro l'app 08/18/28) |
 | `src/sito.ts` + `src/sito.html` | il sito cifrato su GitHub Pages, il bot del sito, i report serali |
+| `src/sito-pc.ts` | la stessa pagina del sito servita dalla piattaforma del PC, coi dati del PC in chiaro |
 | `src/report.ts`, `posta.ts`, `xlsx.ts`, `foglio.ts` | report di fine giornata, email, fogli Excel |
 | `src/slancio.ts` | il profilo «Slancio Milano» |
 | `ricerca/*.ts` | studi: `studio`, `metti` (cambia strategia), `occasioni`, `oggi`, `verifica`, `settimana`, … |
@@ -190,7 +191,7 @@ titoli per qualche minuto non hanno prezzi nuovi.
 | App | Dove | Cosa fa |
 |---|---|---|
 | **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 5 ore), `/email`, `/basta`, `/stato`, `/excel` |
-| **Piattaforma** | sul PC: `http://127.0.0.1:4180` | Milano e Nasdaq in diretta, in cinque schermate (vedi sotto) |
+| **Piattaforma** | sul PC: `http://127.0.0.1:4180` | dal 20/12 **la stessa pagina del sito** (Oggi, Giornate, Strategia, Azioni), coi dati del PC; quella di prima, con le sei schermate qui sotto, resta a `/piattaforma` |
 | **Programma Ubuntu** `desk-piattaforma` **1.3.0** | `pacchetti/desk-piattaforma_1.3.0_all.deb` | nel menu: «Desk · piattaforma», «Desk · anche sul telefono», «Chiudi la piattaforma» |
 | **App Android 08/18/28** **1.2** | `pacchetti/desk.apk` | finestra sulla piattaforma del PC, solo sulla Wi-Fi di casa |
 | **Sito dei risultati** | GitHub Pages di un repository dell'utente | dati **cifrati**; si apre col link del bot del sito; funziona anche fuori casa |
@@ -203,7 +204,7 @@ titoli per qualche minuto non hanno prezzi nuovi.
 - `desk-piattaforma spegni` la chiude;
 - `desk-piattaforma strategia-milano` applica Slancio Milano.
 
-**Le schermate della piattaforma** (binario di icone a sinistra; tasti tra parentesi):
+**Le schermate della piattaforma di prima** (oggi a `http://127.0.0.1:4180/piattaforma`; binario di icone a sinistra; tasti tra parentesi):
 
 - **Terminale** (T): i due desk affiancati, con al centro ore, mappamondo e sedute.
 - **Topologia** (G): borse → desk → regole → esiti di oggi.
@@ -301,6 +302,14 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
 12. **Audit di copertura di Londra** (`bun run londra prepara | scarica | copertura`, `ricerca/londra/`): quanti minuti di
     continuo EODHD ha per FTSE 100 e FTSE 250 dal 2020, con la composizione storica da file sul PC (EODHD non la dà con
     l'abbonamento di adesso). Nessun backtest; non tocca i desk e lascia loro la quota; dati in `~/.desk-ricerca-londra/`.
+13. **La piattaforma del PC uguale al sito** (richiesta dell'utente: «il mio .deb identico al sito»). Su
+    `http://127.0.0.1:4180/` il computer riceve la pagina del sito (`src/sito.html`), servita da `src/sito-pc.ts`: senza
+    repository la pagina sa di essere sul PC e chiede i dati a `/api/sito` (gli stessi del sito, costruiti da
+    `partiDelSito` in `src/sito.ts`, ma in chiaro e senza codice; non escono dal PC). Sul PC «Chiudi» lascia la richiesta
+    al desk acceso (`/api/chiudi-posizioni`, ora anche con `titolo` per una posizione sola), «Excel» scarica il foglio
+    (`/api/sito/excel`), «Cambia strategia» apre Telegram sul bot del sito come sul sito: il nome del bot lo scrive il
+    sito in `~/.desk-trading-sito/bot.json`. La piattaforma di prima resta a `/piattaforma`; il telefono (app 08/18/28)
+    vede ancora la sua pagina semplice. Il `.deb` non va reinstallato: il lanciatore usa quello del progetto.
 
 Nessuna regola o strategia è stata cambiata con i lavori grafici.
 
@@ -312,7 +321,7 @@ Nessuna regola o strategia è stata cambiata con i lavori grafici.
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 527 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 553 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -363,6 +372,8 @@ Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito
    del PC anche senza entrare.
 6. Desiderio futuro dell'utente: operare davvero sul mercato. **Oggi è escluso**: sarebbe una decisione grossa, da
    prendere esplicitamente con lui.
+7. **Piattaforma di prima** (`/piattaforma`, sei schermate): l'utente deve decidere se toglierla o tenerne qualche
+   schermata dentro la pagina del sito. Da decidere anche se l'app 08/18/28 debba mostrare la pagina del sito.
 
 ---
 

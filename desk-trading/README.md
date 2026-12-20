@@ -407,6 +407,14 @@ Di suo ascolta solo su questo computer (`127.0.0.1`). Per guardarla da un altro 
 
 ### La piattaforma: Milano e Nasdaq su una pagina
 
+**Dal 20 dicembre, sul computer la piattaforma mostra la stessa pagina del sito** (Oggi, Giornate, Strategia, Azioni):
+`http://127.0.0.1:4180/` dà la pagina del sito (`src/sito-pc.ts`), che qui chiede i dati alla piattaforma stessa, in
+chiaro e senza link né codice; i dati non vanno su internet. Sul PC «Chiudi» lascia la richiesta al desk acceso (come il
+tasto di sempre, anche per una posizione sola), «Excel» scarica il foglio, «Cambia strategia» apre Telegram sul bot del
+sito come sul sito (il nome del bot lo scrive il sito quando parte: dopo l'aggiornamento serve `bun run sito riavvia`).
+La piattaforma descritta qui sotto, con le sue sei schermate, resta a `http://127.0.0.1:4180/piattaforma`; sul telefono
+(app 08/18/28) si apre ancora la pagina semplice.
+
 `bun run piattaforma` apre `http://127.0.0.1:4180`, che guarda **tutti e due i desk insieme**, mentre lavorano. Non dà
 ordini: tutto è in lettura tranne un tasto, «Chiudi posizioni aperte» (più sotto), che manda solo una richiesta al desk
 acceso. Risponde solo dalla rete locale e non prende niente da internet. Si lancia in un terminale a parte e non disturba

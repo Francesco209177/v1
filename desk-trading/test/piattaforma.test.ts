@@ -7,6 +7,7 @@ import { partitoAlle } from "../src/lucchetto.ts";
 import { ambienteDi, dirBarreOggi, dirEventi, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileStato } from "../src/percorsi.ts";
 import { borseDelMondo, contiEssenziali, curvaGiorno, operazioniChiuse, daTelefono, indirizziDiCasa, riduciCurva, type DeskPiattaforma, deskDiCasa, Piattaforma, riassuntoStudio, servitorePiattaforma, sogliaDi, statisticheGiorno } from "../src/piattaforma.ts";
 import type { Evento } from "../src/registro.ts";
+import { servitoreConSito } from "../src/sito-pc.ts";
 import type { Barra } from "../src/tipi.ts";
 import { alle, cartellaNuova, GIORNO, REGOLE_PROVA } from "./aiuti.ts";
 
@@ -602,5 +603,95 @@ describe("La piattaforma si guarda; l'unico tasto chiede al desk di chiudere le 
     expect(chiusa.status).toBe(409);
     expect(await errore(chiusa)).toContain("adesso è chiusa");
     expect(existsSync(file)).toBe(false);
+  });
+});
+
+describe("Sul PC la stessa pagina del sito, coi dati di questo computer", () => {
+  const pc = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+  const app = "Mozilla/5.0 (Linux; Android 13; Pixel 7 Build/TQ3A.230805.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/116.0.0.0 Mobile Safari/537.36";
+  const montata = (bot: string | null = null) => {
+    const { piattaforma, desk } = casaConProva();
+    const prima = servitorePiattaforma(piattaforma, () => "<p>COMPLETA SIMULAZIONE</p>", undefined, undefined, () => "<p>SEMPLICE SIMULAZIONE</p>");
+    const rispondi = servitoreConSito(piattaforma, { casa: cartellaNuova(), bot: () => bot, piattaforma: prima });
+    const con = (percorso: string, agente = pc, opzioni: RequestInit = {}, host = "localhost:4180") =>
+      rispondi(new Request(`http://localhost:4180${percorso}`, { ...opzioni, headers: { host, "user-agent": agente, ...(opzioni.headers as Record<string, string> | undefined) } }));
+    return { piattaforma, desk, con };
+  };
+
+  test("sul computer la pagina del sito, senza GitHub e senza codice; quella di prima a /piattaforma; il telefono resta com'è", async () => {
+    const { con } = montata();
+    const pagina = con("/");
+    const html = await pagina.text();
+    expect(html).toContain('const REPO = "";');
+    expect(html).toContain('const SUL_PC = REPO === "";');
+    expect(html).not.toContain("__VERSIONE__");
+    // la pagina parla solo col computer da cui arriva, e la regola di sicurezza lo dice due volte
+    expect(html).not.toContain("connect-src https://api.github.com");
+    expect(html).toContain("connect-src 'self'");
+    expect(pagina.headers.get("content-security-policy")).toContain("connect-src 'self'");
+    expect(pagina.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(html).toContain("SIMULAZIONE");
+    // il telefono (l'app 08/18/28) ha ancora la sua pagina; la piattaforma di prima resta a un indirizzo
+    expect(await con("/", app).text()).toContain("SEMPLICE");
+    expect(await con("/?completa=1").text()).toContain("COMPLETA");
+    expect(await con("/piattaforma").text()).toContain("COMPLETA");
+    expect(await con("/sito", app).text()).toContain('const REPO = "";');
+    // icone e manifesto, per la finestra
+    expect(con("/manifest.webmanifest").status).toBe(200);
+    expect(con("/icona-192.png").headers.get("content-type")).toBe("image/png");
+    // le letture della piattaforma di prima passano come prima; le scritture e gli ospiti di fuori no
+    expect(((await con("/api/panoramica").json()) as { desk: { id: string }[] }).desk.map((d) => d.id)).toEqual(["milano", "nasdaq"]);
+    expect(con("/api/sito", pc, { method: "POST" }).status).toBe(405);
+    expect(con("/", pc, {}, "sito-cattivo.example:4180").status).toBe(403);
+    expect(con("/api/sito", pc, {}, "sito-cattivo.example:4180").status).toBe(403);
+  });
+
+  test("i dati sono quelli del sito, in chiaro: desk, giornate, strategia, Azioni, menu; il bot solo se il sito l'ha scritto", async () => {
+    const { con } = montata();
+    const dati = (await con("/api/sito").json()) as {
+      desk: { id: string; giornate: unknown[]; azioni: unknown; strategia: unknown }[];
+      bot: string | null;
+      menu: { ingressi: unknown[] };
+      storico: { k: string };
+      daRiavviare: boolean;
+    };
+    expect(dati.desk.map((d) => d.id)).toEqual(["milano", "nasdaq"]);
+    expect(dati.desk[0]!.giornate.length).toBeGreaterThan(0);
+    expect(dati.desk[0]).toHaveProperty("azioni");
+    expect(dati.desk[0]!.strategia).not.toBeNull();
+    expect(dati.bot).toBeNull();
+    expect(dati.menu.ingressi.length).toBeGreaterThan(0);
+    expect(typeof dati.storico.k).toBe("string");
+    expect(typeof dati.daRiavviare).toBe("boolean");
+    expect(con("/api/sito/storico").status).toBe(200);
+    expect(((await montata("desk_prova_bot").con("/api/sito").json()) as { bot: string }).bot).toBe("desk_prova_bot");
+  });
+
+  test("Excel: il foglio si scarica; senza operazioni, niente foglio", async () => {
+    const { con, desk } = montata();
+    expect(con("/api/sito/excel?desk=milano").status).toBe(404);
+    expect(con("/api/sito/excel?desk=broker").status).toBe(404);
+    const movimenti = GIORNATA.filter((e) => e.ruolo === "esecutore").map((e) => e.dati!.movimento);
+    writeFileSync(join(ambienteDi("replay", "automatica", desk[0]!.casa).base, "simulato.json"), JSON.stringify({ saldo: 10006, posizioni: {}, movimenti }));
+    const foglio = con("/api/sito/excel?desk=milano");
+    expect(foglio.status).toBe(200);
+    expect(foglio.headers.get("content-type")).toContain("spreadsheetml");
+    expect(foglio.headers.get("content-disposition")).toMatch(/^attachment; filename="milano-prova-[0-9-]+\.xlsx"$/);
+    expect([...new Uint8Array(await foglio.arrayBuffer()).slice(0, 2)]).toEqual([0x50, 0x4b]);
+  });
+
+  test("«Chiudi» accanto a una posizione: la richiesta di quella sola, segnata come della piattaforma, coi controlli di sempre", async () => {
+    const { con, desk } = montata();
+    const dallaPagina = { origin: "http://localhost:4180", "x-desk-tasto": "chiudi-posizioni" };
+    const tocca = (percorso: string) => con(percorso, pc, { method: "POST", headers: dallaPagina });
+    writeFileSync(fileLucchetto(desk[0]!.casa), JSON.stringify({ pid: process.pid, partito: partitoAlle(process.pid) }));
+    expect(tocca("/api/chiudi-posizioni?desk=milano&titolo=..%2Fstorto").status).toBe(400);
+    expect(con("/api/chiudi-posizioni?desk=milano&titolo=ENI.MI", pc, { method: "POST", headers: { origin: "http://sito-cattivo.example" } }).status).toBe(403);
+    const sola = tocca("/api/chiudi-posizioni?desk=milano&titolo=ENI.MI");
+    expect(sola.status).toBe(202);
+    expect(((await sola.json()) as { testo: string }).testo).toContain("chiudere ENI.MI");
+    expect(JSON.parse(readFileSync(fileChiusuraUna(desk[0]!.casa), "utf8"))).toEqual({ chiesta: alle(GIORNO, "10:31"), da: "piattaforma", titolo: "ENI.MI" });
+    // quella per tutte resta un'altra cosa
+    expect(existsSync(fileChiusuraChiesta(desk[0]!.casa))).toBe(false);
   });
 });
