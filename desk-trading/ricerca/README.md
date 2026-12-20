@@ -85,6 +85,41 @@ dalle 9:35 alle 15:40 (come nello studio «+1% al giorno»: i giorni salvati dal
 15:45); le altre, come le mezze giornate, restano fuori e a schermo si vede perché. È una SIMULAZIONE sul passato, nessun
 parametro è stato cercato sui dati: non dice come andrà domani.
 
+## Londra: audit di copertura dei minuti (FTSE 100 e FTSE 250)
+
+```
+bun run londra prepara                     # cartella, modelli dei file di composizione, elenco dei simboli di Londra
+bun run londra scarica                     # scarica solo i pezzi di barre che mancano (si può rilanciare quando si vuole)
+bun run londra copertura                   # la tabella «copertura» e le note
+bun run londra copertura --fino 2025-12-31 # fino a un altro giorno (l'ultima seduta LSE fino a quel giorno)
+```
+
+Non è un backtest: conta quanti minuti di continuo EODHD ha per i titoli che erano in FTSE 100 e FTSE 250, giorno per
+giorno, dal 1° gennaio 2020 all'ultima seduta LSE finita. Non tocca i desk, le regole, i servizi, le posizioni o il
+sito: legge i file `REGOLE*.md` solo per lasciare ai desk accesi le richieste che servono loro fino alla mezzanotte UTC
+(quando EODHD azzera il conto), e mentre un desk è in seduta scarica una richiesta alla volta. Tutto resta sul PC in
+`~/.desk-ricerca-londra/` (barre, ticker, ISIN); la chiave di EODHD è quella dei desk e non si stampa mai.
+
+- **Composizione**: EODHD, con l'abbonamento di adesso, non dà i componenti degli indici. Servono dei file in
+  `~/.desk-ricerca-londra/composizione/` (formati in `LEGGIMI.txt` lì): la composizione iniziale verificabile, le
+  variazioni FTSE Russell con la data effettiva, i collegamenti dei cambi di ticker o ISIN, e se ci sono i periodi
+  documentati e le sospensioni confermate. L'identificativo stabile è l'ISIN. Dove la composizione non è documentata, o
+  il numero di membri è fuori tolleranza (98–102 e 245–255), c'è una lacuna: si segnala e lì non si conta.
+- **Calendario**: festività di Inghilterra e Galles, sedute corte il 24 e il 31 dicembre (12:30; nel fine settimana il
+  venerdì prima, come ipotesi segnalata), continuo 08:00–12:00 e 12:02–16:30 (ora di Londra), senza l'asta EDSP
+  10:10–10:15 del terzo venerdì (FTSE 100 ogni mese, FTSE 250 a marzo, giugno, settembre, dicembre). I timestamp restano
+  in UTC; dai dati si vede se indicano l'inizio o la fine del minuto, e il calendario si confronta con le barre.
+- **Minuti**: valido = una sola barra coerente con volume positivo (i doppioni identici contano una volta); poi assenti,
+  a volume zero, invalidi o discordanti, sospesi. Niente riempimenti. Una titolo-seduta è coperta con almeno l'80% (e il
+  90%) dei minuti attesi validi. Gennaio–maggio 2020 resta nel denominatore anche se EODHD lì non ha barre.
+- **Tabella** `copertura.csv` (e note in `copertura-note.txt`): una riga per anno, indice, tipo di seduta (standard o
+  corta) e gruppo (tutti, ancora nell'indice alla data finale, usciti: i gruppi si sovrappongono). Solo etichette,
+  conteggi e percentuali; ND dove il denominatore è zero o non si conosce. Una richiesta fallita resta distinta da una
+  risposta valida senza barre: i suoi minuti restano tra gli attesi senza classe, e si conta in
+  `richieste_dati_fallite`.
+
+La cache delle barre può arrivare a circa 2 GB; il conto completo dura qualche minuto.
+
 ## Obiettivo +1% al giorno (Nasdaq)
 
 ```

@@ -28,6 +28,7 @@
     "sito": "bun run src/sito.ts",
     "report": "bun run src/report.ts",
     "occasioni": "bun run ricerca/occasioni.ts",
-    "alle-dieci": "bun run ricerca/alle-dieci.ts"
+    "alle-dieci": "bun run ricerca/alle-dieci.ts",
+    "londra": "bun run ricerca/londra/audit.ts"
   }
 }

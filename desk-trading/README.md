@@ -644,7 +644,7 @@ per `claude -p`), `DESK_TEMPO_GESTORE_SEC` (60), `DESK_WEB_HOST`, `DESK_WEB_PORT
   salta); gli orari di `REGOLE.nasdaq.md` sono nell'ora di New York (apertura 09:30) e i messaggi li mostrano accanto
   alla mia. I titoli si scrivono come li vuole EODHD (`AAPL.US`); gli importi sono in dollari. `bun run nasdaq token`
   salva il token del bot nuovo senza mostrarlo, `bun run nasdaq fonte eodhd --ho-letto` riusa la chiave già salvata
-  per il desk di sempre, `bun run nasdaq scarica` prende i 120 giorni di minuti che EODHD ha per i titoli americani
+  per il desk di sempre, `bun run nasdaq scarica` prende gli ultimi 120 giorni di minuti dei titoli americani (EODHD li ha dal 2004)
   (solo la seduta regolare, tre titoli alla volta: per cento titoli sono circa 250 MB e qualche minuto). Fuori seduta
   la fonte dà i minuti di prima dell'apertura e del dopo chiusura: `bun run nasdaq fonte` dice che il titolo risponde
   e non li scambia per una sigla sbagliata. I comandi che il programma suggerisce, a schermo e su Telegram, portano

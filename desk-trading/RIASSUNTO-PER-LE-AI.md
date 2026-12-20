@@ -126,6 +126,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 | `src/report.ts`, `posta.ts`, `xlsx.ts`, `foglio.ts` | report di fine giornata, email, fogli Excel |
 | `src/slancio.ts` | il profilo «Slancio Milano» |
 | `ricerca/*.ts` | studi: `studio`, `metti` (cambia strategia), `occasioni`, `oggi`, `verifica`, `settimana`, … |
+| `ricerca/londra/` | l'audit di copertura dei minuti di Londra (calendario LSE, composizione, scarico, tabella) |
 | `pacchetti/` | il programma per Ubuntu (`.deb`) e l'app Android (`android/`, `desk.apk`) |
 
 ## 5. Com'è fatto il desk
@@ -297,6 +298,9 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
     (direzione dai portafogli virtuali delle ultime 5 sedute, le 5 salite 9:56→9:59 sopra +0,40% alle 10:00, uscita alle
     12:00 o con la protezione dei Profili A e B, controllo a tempo), rifatta sulle barre salvate del PC. Non tocca il
     desk né le regole; conti di prova da 10.000 $; solo percentuali e simboli.
+12. **Audit di copertura di Londra** (`bun run londra prepara | scarica | copertura`, `ricerca/londra/`): quanti minuti di
+    continuo EODHD ha per FTSE 100 e FTSE 250 dal 2020, con la composizione storica da file sul PC (EODHD non la dà con
+    l'abbonamento di adesso). Nessun backtest; non tocca i desk e lascia loro la quota; dati in `~/.desk-ricerca-londra/`.
 
 Nessuna regola o strategia è stata cambiata con i lavori grafici.
 
