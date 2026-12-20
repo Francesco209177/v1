@@ -188,7 +188,7 @@ titoli per qualche minuto non hanno prezzi nuovi.
 
 | App | Dove | Cosa fa |
 |---|---|---|
-| **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 2 ore), `/email`, `/basta`, `/stato`, `/excel` |
+| **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 5 ore), `/email`, `/basta`, `/stato`, `/excel` |
 | **Piattaforma** | sul PC: `http://127.0.0.1:4180` | Milano e Nasdaq in diretta, in cinque schermate (vedi sotto) |
 | **Programma Ubuntu** `desk-piattaforma` **1.3.0** | `pacchetti/desk-piattaforma_1.3.0_all.deb` | nel menu: «Desk · piattaforma», «Desk · anche sul telefono», «Chiudi la piattaforma» |
 | **App Android 08/18/28** **1.2** | `pacchetti/desk.apk` | finestra sulla piattaforma del PC, solo sulla Wi-Fi di casa |
@@ -223,7 +223,7 @@ titoli per qualche minuto non hanno prezzi nuovi.
 
 **Il sito.** Schermate **Oggi**, **Giornate** e **Strategia**, più M e N. Funziona così:
 
-- si entra solo con il link del bot del sito, che vale 2 ore;
+- si entra solo con il link del bot del sito, che vale 5 ore;
 - i dati sono cifrati;
 - i tasti (chiudi, cambia strategia, Excel) **aprono Telegram dell'utente**: il sito da solo non manda niente.
 
@@ -280,6 +280,7 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
 6. **App Android 1.2**: colori e tasti nuovi nelle schermate dell'indirizzo e dell'errore.
 7. **Strategy Lab**: le sei cifre (risultato, media al giorno, vinte %, long, short, minuti dentro) ora sono caselle
    ordinate: prima si sovrapponevano.
+8. **Link del sito**: ogni link del bot del sito ora vale **5 ore** invece di 2.
 
 Nessuna regola o strategia è stata cambiata con i lavori grafici.
 

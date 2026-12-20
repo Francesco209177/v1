@@ -343,12 +343,12 @@ describe("Il bot del sito", () => {
     const b = banco();
     await b.sito.comando("/codice");
     expect(b.mandati).toHaveLength(1);
-    expect(b.mandati[0]).toContain("vale fino alle 17:00 (due ore)");
+    expect(b.mandati[0]).toContain("vale fino alle 20:00 (cinque ore)");
     expect(b.mandati[0]).toContain("https://utente.github.io/risultati/#");
     const codice = codiceDalTesto(b.mandati[0]!)!;
     const aperta = await apri(b.ultima(), codice);
-    expect(aperta?.fino).toBe(INIZIO + 2 * 60 * MINUTO);
-    expect(DURATA_LINK_MS).toBe(2 * 60 * MINUTO);
+    expect(aperta?.fino).toBe(INIZIO + 5 * 60 * MINUTO);
+    expect(DURATA_LINK_MS).toBe(5 * 60 * MINUTO);
     expect(aperta?.dati.desk[0].nome).toBe("Milano");
     // il codice sta in un file leggibile solo da me
     expect(statSync(b.fileCodici).mode & 0o777).toBe(0o600);
@@ -356,19 +356,19 @@ describe("Il bot del sito", () => {
     await b.sito.comando("/codice 24h");
     const secondo = codiceDalTesto(b.mandati[1]!)!;
     expect(secondo).not.toBe(codice);
-    expect(b.mandati[1]).toContain("(due ore)");
+    expect(b.mandati[1]).toContain("(cinque ore)");
     // tutti e due aprono la busta nuova
     expect(await apri(b.ultima(), codice)).not.toBeNull();
     expect(await apri(b.ultima(), secondo)).not.toBeNull();
   });
 
-  test("nessun link vale più di due ore, neanche uno di prima che durava 24 ore", async () => {
+  test("nessun link vale più di cinque ore, neanche uno di prima che durava 24 ore", async () => {
     const b = banco();
     salvaCodici([{ codice: "A".repeat(22), fino: INIZIO + 24 * 60 * MINUTO, creato: INIZIO - 30 * MINUTO }], b.fileCodici);
-    expect(codiciValidi(INIZIO, b.fileCodici)).toEqual([{ codice: "A".repeat(22), creato: INIZIO - 30 * MINUTO, fino: INIZIO + 90 * MINUTO }]);
+    expect(codiciValidi(INIZIO, b.fileCodici)).toEqual([{ codice: "A".repeat(22), creato: INIZIO - 30 * MINUTO, fino: INIZIO + 270 * MINUTO }]);
     await b.sito.giro();
-    expect((await apri(b.ultima(), "A".repeat(22)))?.fino).toBe(INIZIO + 90 * MINUTO);
-    b.avanza(90 * MINUTO);
+    expect((await apri(b.ultima(), "A".repeat(22)))?.fino).toBe(INIZIO + 270 * MINUTO);
+    b.avanza(270 * MINUTO);
     await b.sito.giro();
     expect(b.ultima().chiavi).toEqual([]);
     expect(await apri(b.ultima(), "A".repeat(22))).toBeNull();
@@ -386,7 +386,7 @@ describe("Il bot del sito", () => {
     await b.sito.giro();
     expect(b.pubblicate).toHaveLength(quante + 1);
     expect(await apri(b.ultima(), codice)).not.toBeNull();
-    b.avanza(2 * 60 * MINUTO - 2 * MINUTO - 1);
+    b.avanza(5 * 60 * MINUTO - 2 * MINUTO - 1);
     await b.sito.giro();
     expect(await apri(b.ultima(), codice)).not.toBeNull();
     b.avanza(1);
@@ -464,12 +464,12 @@ describe("Il bot del sito", () => {
     expect(email).toHaveLength(1);
     const link = codiceDalTesto(email[0]!.testo)!;
     expect(email[0]!.oggetto).toBe(OGGETTO_EMAIL);
-    expect(email[0]!.testo).toContain("vale fino alle 17:00 (due ore)");
+    expect(email[0]!.testo).toContain("vale fino alle 20:00 (cinque ore)");
     expect(email[0]!.testo).toContain(`https://utente.github.io/risultati/#${link}`);
     expect(email[0]!.html).toContain(`href="https://utente.github.io/risultati/#${link}"`);
     expect(email[0]!.testo).toContain("/basta");
-    expect((await apri(b.ultima(), link))?.fino).toBe(INIZIO + 2 * 60 * MINUTO);
-    expect(b.mandati.at(-1)).toBe("📧 Link nuovo mandato per email a r•••@example.com: vale fino alle 17:00 (due ore). Per chiuderlo prima: /basta");
+    expect((await apri(b.ultima(), link))?.fino).toBe(INIZIO + 5 * 60 * MINUTO);
+    expect(b.mandati.at(-1)).toBe("📧 Link nuovo mandato per email a r•••@example.com: vale fino alle 20:00 (cinque ore). Per chiuderlo prima: /basta");
     expect(b.mandati.at(-1)).not.toContain(link);
     expect(nascosto("io@gmail.com")).toBe("i•••@gmail.com");
     await b.sito.comando("/stato");

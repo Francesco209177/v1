@@ -79,7 +79,7 @@ bun run stato                             # acceso o spento, e le ultime righe c
 bun run prove accendi                     # le due prove automatiche (Milano e Nasdaq) come servizi: partono ora e a ogni
                                           #   avvio del PC, e da sole ogni giorno di borsa. Anche: spegni, stato, riavvia
 bun run sito accendi                      # il sito dei risultati, da guardare fuori casa: si apre col link che manda
-                                          #   il bot del sito (/codice su Telegram, /email per email; vale due ore); i suoi
+                                          #   il bot del sito (/codice su Telegram, /email per email; vale cinque ore); i suoi
                                           #   tasti chiudono posizioni e cambiano strategia passando dal tuo Telegram.
                                           #   Ogni sera il suo bot manda il report di fine giornata.
                                           #   Prima, una volta: sito github, sito bot (facoltativo: sito email)
@@ -281,12 +281,12 @@ e le regole delle prove, **cifrati**: le candele e i prezzi della fonte restano 
 sotto l'altro, sul PC affiancati. Nessun conto vero: solo i portafogli di prova.
 
 **Come app sul telefono.** Dal browser del telefono, sul sito: «Aggiungi a schermata Home» (Safari: tasto Condividi;
-Chrome: menu ⋮). Si apre a tutto schermo con la sua icona. Il link scade lo stesso dopo due ore: quando è scaduto, la
+Chrome: menu ⋮). Si apre a tutto schermo con la sua icona. Il link scade lo stesso dopo cinque ore: quando è scaduto, la
 pagina ha il tasto «Chiedi un link nuovo su Telegram», che apre il bot del sito; il link nuovo lo tocchi da lì.
 
 **Come si entra.** Niente password fissa: chiedi un link nuovo al bot del sito su Telegram. Con `/codice` te lo manda
 lì, in chat; con `/email` lo manda all'indirizzo che hai preparato (vedi sotto), e su Telegram arriva solo la conferma.
-Ogni link vale **due ore**, non di più (anche quelli chiesti prima di questa versione). Il codice è di 22 caratteri a
+Ogni link vale **cinque ore**, non di più (anche quelli chiesti prima di questa versione). Il codice è di 22 caratteri a
 caso, ogni volta diverso: indovinarlo non si può. Sta nel link dopo il `#`, una parte che il browser non manda mai a
 GitHub. Dopo l'ora scritta il link muore: chi l'aveva non legge più niente di quello che si pubblica dopo. `/basta`
 chiude subito tutti i link; `/stato` dice cosa è aperto. Il bot risponde solo alla tua chat.
@@ -356,7 +356,7 @@ morti. Se l'email non parte il bot te lo dice e chiude subito quel link: riprovi
 Attenzione: la password per le app apre tutta la casella di quell'account. Sta solo nel file dei segreti del sito,
 leggibile solo da te; più tranquillo ancora è un account Gmail nuovo, solo per mandare, che scrive alla tua casella di
 sempre. Se il PC finisce in mani sbagliate la revochi da Google in un clic (Password per le app → cestino). E come per
-Telegram, chi gestisce la posta può leggere il link: dura due ore.
+Telegram, chi gestisce la posta può leggere il link: dura cinque ore.
 
 ### Il report di fine giornata
 

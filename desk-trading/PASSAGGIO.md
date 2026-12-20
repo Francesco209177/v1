@@ -125,7 +125,7 @@ gira direttamente sul PC (vedi il punto 12).
 
 - Comandi dei bot. Bot di Milano/Nasdaq (prova automatica): `/stato`, `/excel`, `/stop`; desk dal vivo: `/stato`,
   `/stop`, `/riprendi`, `/diario`, `/riproponi`, `/sblocca TITOLO`. Bot del sito: `/codice` (link al sito in chat),
-  `/email` (link per email), `/basta` (chiude tutti i link), `/stato`, `/excel`. Ogni link al sito vale **due ore**.
+  `/email` (link per email), `/basta` (chiude tutti i link), `/stato`, `/excel`. Ogni link al sito vale **cinque ore** (due ore fino al 20/12).
 - I bot rispondono **solo** alla chat privata dell'utente. Un bot ha un solo ascoltatore alla volta (long polling).
 - Nell'account claude.ai dell'utente sono collegati anche dei **connettori** (tra cui EODHD, Gmail, Firecrawl): una
   chat nuova nello stesso account li vede. Servono per controlli al volo, non al desk (il desk usa la sua chiave).

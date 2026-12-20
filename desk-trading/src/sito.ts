@@ -1,6 +1,6 @@
 // Il sito dei risultati: il PC pubblica su GitHub un riassunto delle due prove, chiuso a chiave. Si apre solo con un
 // link che chiedi al bot del sito su Telegram: /codice te lo manda lì, /email all'indirizzo preparato sul PC. Ogni link
-// è nuovo, vale due ore e poi muore.
+// è nuovo, vale cinque ore e poi muore.
 //
 //   bun run sito github <utente/repository>   il repository del sito e il token per scriverci (una volta sola)
 //   bun run sito bot                          il bot di Telegram del sito (una volta sola); «sito chat» rifà solo la chat
@@ -47,8 +47,8 @@ import { type Movimento, type Posizione, valoreA } from "./tipi.ts";
 import { prendiLucchetto } from "./vivo.ts";
 
 const MINUTO = 60_000;
-/** Ogni link vale due ore, non di più: quello di /codice e quello di /email. */
-export const DURATA_LINK_MS = 2 * 60 * MINUTO;
+/** Ogni link vale cinque ore, non di più: quello di /codice e quello di /email. */
+export const DURATA_LINK_MS = 5 * 60 * MINUTO;
 /** Oltre, il bot non ne apre altri: prima si chiudono con /basta. */
 export const LINK_AL_MASSIMO = 10;
 /** Con un link aperto il sito si aggiorna ogni due minuti; la pagina guarda con lo stesso passo. */
@@ -188,7 +188,7 @@ export function nuovoCodice(casuale: (n: number) => Uint8Array = (n) => crypto.g
   return Buffer.from(casuale(16)).toString("base64url");
 }
 
-/** I codici salvati; quelli rovinati o scaduti non contano. Nessuno vale più di due ore, anche se è di prima. */
+/** I codici salvati; quelli rovinati o scaduti non contano. Nessuno vale più di cinque ore, anche se è di prima. */
 export function codiciValidi(adesso: number, file = fileCodici()): Codice[] {
   let lista: unknown = [];
   try {
@@ -610,7 +610,7 @@ export function leggiComando(testo: string): Comando {
   const dalSito = avvio ? daSito(avvio[1]!) : null;
   if (dalSito) return dalSito;
   const t = testo.trim().toLowerCase().replace(/^\/(\w+)@\w+/, "/$1");
-  // «/codice 60» era la durata: adesso ogni link vale due ore, e il numero non conta.
+  // «/codice 60» era la durata: adesso ogni link vale cinque ore, e il numero non conta.
   if (/^\/?(?:codice|link|sito)(?:\s+\S+)?$/.test(t)) return { tipo: "codice" };
   if (/^\/?(?:email|e-mail|mail|posta)$/.test(t)) return { tipo: "email" };
   if (/^\/?(basta|chiudi|chiudili|stop)$/.test(t)) return { tipo: "basta" };
@@ -630,7 +630,7 @@ export const OGGETTO_EMAIL = "🔑 Link del sito dei risultati";
 const html_ = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const AIUTO = [
-  "Sono il bot del sito dei risultati. Ogni link è nuovo e vale due ore.",
+  "Sono il bot del sito dei risultati. Ogni link è nuovo e vale cinque ore.",
   "",
   "/codice — un link nuovo, qui su Telegram",
   "/email — un link nuovo, all'indirizzo email preparato sul PC («bun run sito email»)",
@@ -645,8 +645,8 @@ const AIUTO = [
 
 /** Il menu dei comandi del bot su Telegram. */
 export const COMANDI_DEL_MENU = [
-  { command: "codice", description: "Un link nuovo al sito, qui (vale due ore)" },
-  { command: "email", description: "Un link nuovo al sito, per email (vale due ore)" },
+  { command: "codice", description: "Un link nuovo al sito, qui (vale cinque ore)" },
+  { command: "email", description: "Un link nuovo al sito, per email (vale cinque ore)" },
   { command: "basta", description: "Chiude subito tutti i link aperti" },
   { command: "stato", description: "Quali link sono aperti" },
   { command: "excel", description: "Il foglio Excel delle operazioni delle prove" },
@@ -882,9 +882,9 @@ export class Sito {
     const link = `${this.o.indirizzo}#${nuovo.codice}`;
     const nota = ok ? "" : "GitHub adesso non risponde: il link funziona appena il sito si aggiorna.";
     const fine = "Chi lo apre vede i risultati fino a quell'ora: giralo solo a chi vuoi. Per chiuderlo prima scrivi /basta al bot del sito, su Telegram.";
-    const testo = [`Link nuovo, vale fino alle ${this.ora(nuovo.fino)} (due ore):`, link, "", ...(nota ? [nota, ""] : []), fine].join("\n");
+    const testo = [`Link nuovo, vale fino alle ${this.ora(nuovo.fino)} (cinque ore):`, link, "", ...(nota ? [nota, ""] : []), fine].join("\n");
     const html = [
-      `<p>Link nuovo, vale fino alle <b>${this.ora(nuovo.fino)}</b> (due ore).</p>`,
+      `<p>Link nuovo, vale fino alle <b>${this.ora(nuovo.fino)}</b> (cinque ore).</p>`,
       `<p><a href="${html_(link)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#1f6feb;color:#fff;text-decoration:none">Apri il sito dei risultati</a></p>`,
       ...(nota ? [`<p>${html_(nota)}</p>`] : []),
       `<p style="color:#666;font-size:13px">${html_(fine)}</p>`,
@@ -903,7 +903,7 @@ export class Sito {
       await this.o.telegram.manda(`⚠️ L'email non è partita: ${frase} Il link l'ho già chiuso. Riprova con /email, oppure /codice per averlo qui.`);
       return;
     }
-    await this.o.telegram.manda(`📧 Link nuovo mandato per email a ${nascosto(a)}: vale fino alle ${this.ora(nuovo.fino)} (due ore).${ok ? "" : " GitHub adesso non risponde: funziona appena il sito si aggiorna."} Per chiuderlo prima: /basta`);
+    await this.o.telegram.manda(`📧 Link nuovo mandato per email a ${nascosto(a)}: vale fino alle ${this.ora(nuovo.fino)} (cinque ore).${ok ? "" : " GitHub adesso non risponde: funziona appena il sito si aggiorna."} Per chiuderlo prima: /basta`);
   }
 
   /** Un messaggio arrivato dalla tua chat. */
@@ -965,7 +965,7 @@ export class Sito {
     const { nuovo, ok } = fatto;
     await this.o.telegram.manda(
       [
-        `🔑 Link nuovo, vale fino alle ${this.ora(nuovo.fino)} (due ore):`,
+        `🔑 Link nuovo, vale fino alle ${this.ora(nuovo.fino)} (cinque ore):`,
         `${this.o.indirizzo}#${nuovo.codice}`,
         "",
         ok ? "Chi lo apre vede i risultati fino a quell'ora: giralo solo a chi vuoi. Per chiuderlo prima: /basta" : "GitHub adesso non risponde: il link funziona appena il sito si aggiorna, riprovo da solo.",
