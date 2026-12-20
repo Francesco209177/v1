@@ -84,7 +84,7 @@ export function addestraDaGiornate(days: GiornoRicerca[], quante = PERIODO.addes
   return { pesi, campioni: righe.length, eventi: righe.filter((r) => r.y >= STRATEGIA.sogliaEvento).length };
 }
 
-export const versioneDi = (pesi: ArrayLike<number>): string => `D-2023H2-${createHash("sha256").update(Float64Array.from(pesi as number[]).buffer as ArrayBuffer).digest("hex").slice(0, 10)}`;
+export const versioneDi = (pesi: ArrayLike<number>): string => `D-2023H2-${createHash("sha256").update(new Uint8Array(Float64Array.from(pesi as number[]).buffer)).digest("hex").slice(0, 10)}`;
 
 export interface Replica {
   sedute: number;

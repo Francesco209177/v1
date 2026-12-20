@@ -446,3 +446,31 @@ describe("Londra D: casi scritti a mano", () => {
     expect(scegli(cinquanta, w)!.titoli.map((x) => x.codice)).toEqual(["Z00", "Z01", "Z02"]);
   });
 });
+
+describe("Londra D: il modello datato", () => {
+  test("la versione è un'impronta dei pesi: sempre uguale per gli stessi pesi, diversa per pesi diversi", async () => {
+    const { versioneDi } = await import("../src/londra/modello.ts");
+    const a = versioneDi([0.1, -0.2, 0.3]);
+    expect(a).toMatch(/^D-2023H2-[0-9a-f]{10}$/);
+    expect(versioneDi([0.1, -0.2, 0.3])).toBe(a);
+    expect(versioneDi(new Float64Array([0.1, -0.2, 0.3]))).toBe(a);
+    expect(versioneDi([0.1, -0.2, 0.31])).not.toBe(a);
+  });
+
+  test("senza i dati di ricerca non si congela niente, e lo dice", async () => {
+    const { mkdtempSync, existsSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { congela } = await import("../src/londra/modello.ts");
+    const { fileModello } = await import("../src/londra/archivio.ts");
+    const casa = mkdtempSync(join(tmpdir(), "londra-modello-"));
+    const ricerca = mkdtempSync(join(tmpdir(), "londra-ricerca-"));
+    try {
+      expect(() => congela(casa, ricerca)).toThrow("Non trovo i dati di ricerca di Londra");
+      expect(existsSync(fileModello(casa))).toBe(false);
+    } finally {
+      rmSync(casa, { recursive: true, force: true });
+      rmSync(ricerca, { recursive: true, force: true });
+    }
+  });
+});
