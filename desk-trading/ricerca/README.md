@@ -136,6 +136,31 @@ sito: legge i file `REGOLE*.md` solo per lasciare ai desk accesi le richieste ch
 
 La cache delle barre può arrivare a circa 2 GB; il conto completo dura qualche minuto.
 
+## Londra: il muro dei costi (25% l'anno netto)
+
+```
+bun ricerca/londra/muro.ts
+```
+
+Non è una strategia e non sceglie parametri: misura se il 25% l'anno al netto dei costi è alla portata di una regola,
+prima di cercarla. Sui minuti già salvati sul PC (FTSE 100 e FTSE 250 della seduta, dal 2021 al 2023; da novembre 2020
+solo per la volatilità di partenza) prende il prezzo alle 08:31, 09:31, 11:15, 13:30, 14:30 e 16:15 di Londra (l'ultimo
+nei 10 minuti prima) e calcola, per ogni tenuta (in giornata fino alle 16:15, oppure 1, 5 o 20 sedute):
+
+- il **movimento medio** in su o in giù: quanto prenderebbe chi indovina sempre la direzione, prima dei costi;
+- in giornata, il **meglio possibile**: direzione giusta e uscita nel minuto migliore prima delle 16:15 (nessuna regola,
+  con stop o obiettivi, fa di più in media);
+- quanto **serve** a giro per il 25% l'anno con 0,70% di costi (0,10% per lato e 0,50% di bollo sull'acquisto, come il
+  desk di Londra) e con 0,20% (senza bollo), con il capitale sempre tutto investito: il conto più favorevole;
+- quante volte su 100 bisognerebbe **indovinare** la direzione, a parità di movimento: (2p − 1) × movimento = serve;
+  «impossibile» se non basta nemmeno indovinare sempre;
+- **comprare e tenere** tutti i titoli, un giro dopo l'altro, coi costi a ogni giro (dividendi esclusi).
+
+Per tutti i titoli e per i «più mossi» (il quinto con la volatilità più alta nelle 20 sedute prima, che si sa prima di
+entrare). I movimenti troppo grandi per essere veri (oltre il 20% in giornata, 25%, 40% e 60% a 1, 5 e 20 sedute) si
+scartano e si contano. Il 2024, il 2025 e il 2026 restano chiusi: nessuna data dopo il 2023, nemmeno per le uscite.
+A schermo e in `~/.desk-ricerca-londra/muro.csv` solo etichette, conteggi e percentuali. Non tocca nessun desk.
+
 ## Obiettivo +1% al giorno (Nasdaq)
 
 ```

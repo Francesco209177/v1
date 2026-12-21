@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **638 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **648 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -130,7 +130,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 | `src/slancio.ts` | il profilo «Slancio Milano» |
 | `ricerca/*.ts` | studi: `studio`, `metti` (cambia strategia), `occasioni`, `oggi`, `verifica`, `settimana`, … |
 | `src/londra/` | **Londra, simulazione sperimentale**: `d.ts` (la strategia D, funzioni pure), `giornata.ts` (la giornata minuto per minuto), `fonte.ts` (EODHD dal vivo o intraday), `archivio.ts` (conto, giornate, modello), `modello.ts` (modello datato e replica 2023), `servizio.ts` (servizio utente `desk-londra`, verifiche, lucchetto), `sito.ts` (i dati per sito e piattaforma, senza prezzi), `nomi.ts` |
-| `ricerca/londra/` | l'audit di copertura dei minuti di Londra (calendario LSE, fonti ufficiali e ricostruzione della composizione, scarico, tabella) |
+| `ricerca/londra/` | l'audit di copertura dei minuti di Londra (calendario LSE, fonti ufficiali e ricostruzione della composizione, scarico, tabella) e il «muro dei costi» (`muro.ts`) |
 | `pacchetti/` | il programma per Ubuntu (`.deb`) e l'app Android (`android/`, `desk.apk`) |
 
 ## 5. Com'è fatto il desk
@@ -370,6 +370,13 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
     percentuali, senza prezzi; `testoLondraTelegram` in `src/londra/sito.ts`). Il menu dei comandi si aggiorna da solo
     quando il sito riparte.
     Milano e Nasdaq non sono stati toccati: regole, strategie, portafogli, servizi e avvio automatico uguali.
+16. **Il muro dei costi di Londra** (21/12, `bun ricerca/londra/muro.ts`, solo ricerca). L'utente vuole il 25% l'anno
+    al netto dei costi; Codex non ha trovato nessuna regola che ci arrivi (più di cento configurazioni su FTSE 100 e
+    FTSE 250, tutte sotto l'1% l'anno). Invece di cercare altre combinazioni, che portano solo a regole che funzionano
+    sul passato, il programma misura sul 2021–2023 quante volte su 100 bisognerebbe indovinare la direzione per fare il
+    25% con 0,70% di costi a giro (quelli del desk, bollo compreso) e con 0,20% (senza bollo), in giornata e tenendo 1,
+    5 o 20 sedute; per la giornata anche il «meglio possibile» (direzione giusta e uscita nel minuto migliore). È il
+    conto più favorevole: capitale sempre investito. Il 2024–2026 resta chiuso.
 
 Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori grafici o con Londra.
 
@@ -381,7 +388,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 638 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 648 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -440,14 +447,15 @@ del sito per Londra.
 7. **Piattaforma di prima** (`/piattaforma`, sei schermate): l'utente deve decidere se toglierla o tenerne qualche
    schermata dentro la pagina del sito. Da decidere anche se l'app 08/18/28 debba mostrare la pagina del sito.
 8. **Londra**: simulazione sperimentale da lunedì 21/12. Da seguire:
-   - il 21/12 è il giorno della revisione trimestrale del FTSE 100: se la composizione della seduta non si verifica,
-     Londra resta in osservazione (è voluto). Primo giorno pieno probabile: martedì 22/12. Il 24 e il 31 sono sedute
-     corte (niente ingressi), il 25 e il 28 la borsa è chiusa;
-   - il feed dal vivo di EODHD per la Borsa di Londra non è mai stato provato a borsa aperta: lo dice la verifica
-     «Feed e latenza» del mattino;
-   - **bot Telegram**: `/londra` nel bot del sito è pronto (niente secondo bot in ascolto); da provare con l'utente
-     dopo `bun run sito riavvia`. Eventuali avvisi automatici di Londra su Telegram non ci sono: da decidere con lui;
-   - il modello si congela una volta con `bun run desk-londra modello` dai dati di ricerca del PC.
+   - il 21/12 (revisione trimestrale del FTSE 100) la composizione non si è potuta verificare e Londra è rimasta in
+     osservazione, come previsto; tutte le altre verifiche sono passate, compreso il feed dal vivo a borsa aperta
+     (latenza mediana 16 s). Primo giorno pieno atteso: martedì 22/12 (provato con l'orologio finto). Il 24 e il 31
+     sono sedute corte (niente ingressi), il 25 e il 28 la borsa è chiusa;
+   - `/londra` nel bot del sito funziona. Avvisi automatici di Londra su Telegram non ci sono: da decidere con lui;
+   - il modello è congelato sul PC (`D-2023H2-…`); non si riaddestra;
+   - il 21/12 alle 07:06 il PC era senza rete: la prova di Milano si è fermata (riaccesa con `bun run prove accendi`),
+     Londra ha riprovato da sola. L'utente non vuole, per ora, che la prova di Milano riprovi più a lungo;
+   - **obiettivo 25% l'anno netto**: prima di cercare altre regole, il risultato di `bun ricerca/londra/muro.ts`.
 
 ---
 
