@@ -525,6 +525,18 @@ describe("Londra · il servizio, una giornata con orologio finto", () => {
     expect(g.operazioni).toEqual([]);
   });
 
+  test("il giorno dopo la revisione: la lista della Borsa basta, verifiche superate e simulazione attiva", async () => {
+    await giornata(finto("2026-12-21"));
+    expect(leggiGiornata("2026-12-21", casa)!.modalita).toBe("osservazione");
+    await giornata(finto("2026-12-22"));
+    const g = leggiGiornata("2026-12-22", casa)!;
+    expect(g.verifiche?.composizione?.ok).toBe(true);
+    expect(g.verifiche?.composizione?.perche).toContain("FTSE 100 della seduta");
+    expect(Object.values(g.verifiche ?? {}).every((v) => v.ok === true)).toBe(true);
+    expect(g.modalita).toBe("simulazione");
+    expect(g.titoli.length).toBe(3);
+  });
+
   test("mercato chiuso: verifica in attesa, nessuna giornata, nessuna richiesta", async () => {
     const f = finto("2026-11-14");
     const s = await giornata(f);
