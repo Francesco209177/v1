@@ -169,6 +169,20 @@ farebbe in un anno indovinando 53 o 55 volte su 100:
 bun ricerca/muro-nasdaq.ts
 ```
 
+## Londra: prezzi dal vivo contro storico
+
+La strategia D è nata sui minuti storici di EODHD, ma dal vivo legge un altro canale. `ricerca/londra/vivo.ts` conta, sui
+titoli del FTSE 100, quanti minuti hanno un prezzo nell'uno e nell'altro, e quanti titoli sarebbero idonei alle 09:01.
+
+```
+bun ricerca/londra/vivo.ts
+```
+
+Va lanciato due volte: il giorno stesso, dopo le 11:00 di Londra, e la mattina dopo, quando esce lo storico. Costa circa
+100 richieste per i minuti dal vivo e 500 per ogni finestra di storico, e parte solo se restano libere dopo la riserva dei
+desk. I minuti restano in `~/.desk-ricerca-londra/vivo/`; a schermo solo conteggi. Non calcola rendimenti e non tocca il
+servizio di Londra.
+
 ## Londra: regole da circa 20 sedute
 
 `ricerca/londra/venti.ts` prova regole lente, dove il bollo si paga poche volte l'anno. Legge i minuti già salvati sul PC
