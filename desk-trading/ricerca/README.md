@@ -161,6 +161,14 @@ entrare). I movimenti troppo grandi per essere veri (oltre il 20% in giornata, 2
 scartano e si contano. Il 2024, il 2025 e il 2026 restano chiusi: nessuna data dopo il 2023, nemmeno per le uscite.
 A schermo e in `~/.desk-ricerca-londra/muro.csv` solo etichette, conteggi e percentuali. Non tocca nessun desk.
 
+La stessa misura sul Nasdaq, sulle barre già salvate del desk (`dati/barre-nasdaq`), coi suoi costi (0,2% il giro, niente
+bollo), dalle 9:31, 10:00, 11:00, 12:00 e 14:00 alle 15:45 di New York oppure a 1, 5 e 20 sedute. Dice anche quanto si
+farebbe in un anno indovinando 53 o 55 volte su 100:
+
+```
+bun ricerca/muro-nasdaq.ts
+```
+
 ## Obiettivo +1% al giorno (Nasdaq)
 
 ```

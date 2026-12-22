@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **648 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **652 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -377,6 +377,11 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
     25% con 0,70% di costi a giro (quelli del desk, bollo compreso) e con 0,20% (senza bollo), in giornata e tenendo 1,
     5 o 20 sedute; per la giornata anche il «meglio possibile» (direzione giusta e uscita nel minuto migliore). È il
     conto più favorevole: capitale sempre investito. Il 2024–2026 resta chiuso.
+    **Risultato sul PC (22/12)**: coi costi del desk, in giornata serve indovinare almeno 74 volte su 100 (FTSE 250, i
+    più mossi, dalle 08:31) e spesso non basta indovinare sempre; il punto più vicino è 62 su 100 (FTSE 250, i più
+    mossi, tenuti 5 sedute). Senza bollo scende a 57, ma è un conto teorico: quasi tutti quei titoli il bollo lo pagano.
+    Il miglior lordo di Codex, scelto tra tante prove, vale 55 su 100. Quindi a Londra non si cercano altre regole in
+    giornata per il 25%. La stessa misura sul Nasdaq, dove il bollo non c'è: `bun ricerca/muro-nasdaq.ts`.
 
 Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori grafici o con Londra.
 
@@ -388,7 +393,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 648 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 652 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -455,7 +460,12 @@ del sito per Londra.
    - il modello è congelato sul PC (`D-2023H2-…`); non si riaddestra;
    - il 21/12 alle 07:06 il PC era senza rete: la prova di Milano si è fermata (riaccesa con `bun run prove accendi`),
      Londra ha riprovato da sola. L'utente non vuole, per ora, che la prova di Milano riprovi più a lungo;
-   - **obiettivo 25% l'anno netto**: prima di cercare altre regole, il risultato di `bun ricerca/londra/muro.ts`.
+   - **da correggere prima della revisione del 22/03/2027** (`universoDelGiorno` in `src/londra/fonte.ts`): il giorno
+     dopo una revisione la composizione passa senza controllare che la lista contenga le variazioni, perché il
+     confronto è con la lista del giorno prima, non verificata. L'avviso della Borsa ha le variazioni solo in un
+     allegato, ma il comunicato stampa di LSEG le elenca per nome. A dicembre 2026 controllato a mano il 22/12: un
+     titolo entrato e uno uscito, la lista della Borsa li riporta;
+   - **obiettivo 25% l'anno netto**: vedi il punto 16 della cronologia; adesso si guarda il risultato del Nasdaq.
 
 ---
 
