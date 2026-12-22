@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **652 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **663 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -382,6 +382,9 @@ Le pagine non caricano niente da fuori: niente CDN, niente font esterni.
     mossi, tenuti 5 sedute). Senza bollo scende a 57, ma è un conto teorico: quasi tutti quei titoli il bollo lo pagano.
     Il miglior lordo di Codex, scelto tra tante prove, vale 55 su 100. Quindi a Londra non si cercano altre regole in
     giornata per il 25%. La stessa misura sul Nasdaq, dove il bollo non c'è: `bun ricerca/muro-nasdaq.ts`.
+    **Regole da 20 sedute** (chieste dall'utente il 22/12): `bun ricerca/londra/venti.ts`, 24 prove decise prima, solo
+    2021–2023. Risultato sul PC ancora da leggere. Al massimo UNA regola va poi verificata sul 2024–2026, una volta
+    sola, e solo se lo chiede l'utente. Non è collegata a nessun desk.
 
 Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori grafici o con Londra.
 
@@ -393,7 +396,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 652 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 663 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 

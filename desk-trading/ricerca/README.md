@@ -169,6 +169,26 @@ farebbe in un anno indovinando 53 o 55 volte su 100:
 bun ricerca/muro-nasdaq.ts
 ```
 
+## Londra: regole da circa 20 sedute
+
+`ricerca/londra/venti.ts` prova regole lente, dove il bollo si paga poche volte l'anno. Legge i minuti già salvati sul PC
+(nessuna richiesta nuova), solo 2021–2023; il 2024–2026 resta chiuso.
+
+```
+bun ricerca/londra/venti.ts
+```
+
+- **24 prove decise prima**, nessun parametro cercato: forza (6 mesi senza l'ultimo), rimbalzo (1 mese), calma
+  (volatilità di 60 sedute), massimi (vicinanza al massimo di 120 sedute); solo long, long col freno (indice sopra la
+  media di 100 sedute), long e short; FTSE 100 e FTSE 250 della seduta.
+- 10 titoli in parti uguali (long e short: metà e metà), 4 quote sfasate di 5 sedute, decisione con le chiusure fino al
+  giorno prima, scambi alle 16:15. Costi del desk più 1% l'anno di prestito sugli short. Mai leva.
+- Confronto: comprare tutto l'indice in parti uguali, stessi costi. «Fortuna» tiene conto di tutte le 24 prove insieme.
+- Su 75 mercati finti fatti a caso non ha mai detto «promettente»; «da verificare» invece esce quasi una volta su due.
+- Limiti: niente dividendi; un titolo tolto dalla Borsa si chiude all'ultimo prezzo noto.
+- La prima volta salva i prezzi alle ore fisse in `~/.desk-ricerca-londra/prezzi-ore-fisse.gz` (resta sul PC);
+  `--rileggi` li rifà.
+
 ## Obiettivo +1% al giorno (Nasdaq)
 
 ```
