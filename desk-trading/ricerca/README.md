@@ -307,6 +307,21 @@ prezzi completi e per ogni titolo da prendere dice se il desk l'ha preso o perch
 fermo, limite, minuti mancanti. «Arrivati dopo» si ricava per esclusione, perché il registro non segna i secondi. A
 schermo titoli, movimenti in percento e motivi, nessun prezzo. Legge soltanto.
 
+## Slancio che aspetta, e gli estremi contro il 25% l'anno
+
+```
+bun ricerca/estremi.ts            # Milano: tutte e due le domande
+bun ricerca/estremi.ts nasdaq     # Nasdaq: solo gli estremi
+```
+
+- **Slancio che aspetta** (Milano): stessa scelta sui prezzi fino alle 09:30, ma decisa alle 09:31, 09:34 o 09:36, con
+  l'ingresso al prezzo di quel momento. Alle 09:31 dà gli stessi conti dello studio e del report.
+- **Gli estremi**: `nuovo-estremo-60` con le 28 uscite, solo long, solo short e insieme (84 prove), coi posti e gli importi
+  del desk. Serve lo 0,101% netto al giorno sul capitale (composto per 220 sedute fa il 25%). Si sceglie sul primo 70% delle
+  giornate e si controlla sul resto; per il verdetto servono almeno 15 giornate di controllo.
+
+Costi contati: 0,2% a operazione. A schermo solo conteggi e percentuali. Legge i prezzi salvati, non tocca nessun desk.
+
 ## Se il gestore avesse detto sì
 
 ```
