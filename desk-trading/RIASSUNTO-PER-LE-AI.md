@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **674 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **676 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -398,7 +398,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 674 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 676 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -465,6 +465,11 @@ del sito per Londra.
    - il modello è congelato sul PC (`D-2023H2-…`); non si riaddestra;
    - il 21/12 alle 07:06 il PC era senza rete: la prova di Milano si è fermata (riaccesa con `bun run prove accendi`),
      Londra ha riprovato da sola. L'utente non vuole, per ora, che la prova di Milano riprovi più a lungo;
+   - **Slancio Milano perde titoli alle 09:31** (22/12): il report ne rifà 7, la prova ne ha presi 2. Il desk chiede i
+     prezzi 5 secondi dopo la fine del minuto e la scelta è una sola: il titolo di cui il minuto delle 09:30 arriva dopo
+     resta fuori tutto il giorno (riprodotto in `test/slancio-persi.test.ts`; sul PC lo dice
+     `bun ricerca/slancio-persi.ts`). Il desk NON è stato cambiato: riprovare più volte entro le 09:31 va deciso
+     dall'utente;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo

@@ -295,6 +295,18 @@ Il riepilogo dell'ora su Telegram conta le operazioni e i rifiuti del controllor
 (Claude) ha scartato. Questo li elenca tutti, uno per riga: ora, titolo, long o short, prezzo, e come è finita
 (rifiutato dai limiti, scartato dal gestore col suo perché, diventato operazione). Legge solo il registro della prova.
 
+## I titoli che Slancio non ha preso (Milano)
+
+```
+bun ricerca/slancio-persi.ts                # tutte le sedute con Slancio acceso
+bun ricerca/slancio-persi.ts 2026-12-22     # quella seduta
+```
+
+Slancio sceglie una volta sola, alle 09:31 e 5 secondi, coi prezzi arrivati fino a lì. Questo rifà la stessa scelta coi
+prezzi completi e per ogni titolo da prendere dice se il desk l'ha preso o perché no: prezzi arrivati dopo, prezzo
+fermo, limite, minuti mancanti. «Arrivati dopo» si ricava per esclusione, perché il registro non segna i secondi. A
+schermo titoli, movimenti in percento e motivi, nessun prezzo. Legge soltanto.
+
 ## Se il gestore avesse detto sì
 
 ```
