@@ -66,7 +66,7 @@ describe("dal vivo contro storico", () => {
     expect(primo).toContain("0–9: 0 titoli, 10–14: 0 titoli, 15–19: 71 titoli, 20–24: 0 titoli, 25–30: 26 titoli");
     expect(primo).toContain("Lo storico di questo giorno non è ancora uscito");
     // ieri dal vivo resta solo dalle 16:16: 13 minuti, 6 dal vivo e 12 nello storico
-    expect(primo).toContain("dal vivo la mattina c'è solo per 0 titoli".replace("dal", "Dal"));
+    expect(primo).toContain("Dal vivo la mattina c'è solo per 0 titoli");
     expect(primo).toContain("Fine seduta, dal primo minuto rimasto dal vivo: storico 12,0 minuti su 13,0, dal vivo 6,0 (il 50% dello storico; 97 titoli)");
     expect(chieste.filter((x) => x === "vivo")).toHaveLength(97);
 
@@ -82,6 +82,22 @@ describe("dal vivo contro storico", () => {
     expect(chieste.filter((x) => x === "intraday")).toHaveLength(98); // una spia e 97 titoli: ieri non si richiede
     for (const x of [primo, dopo]) expect(x).not.toMatch(/777|F0\d\d|GB0/);
     expect(readdirSync(join(d, "vivo")).sort()).toEqual([`${IERI}.json.gz`, `${OGGI}.json.gz`]);
+  });
+
+  test("i più scambiati hanno già perso la mattina: gli idonei dal vivo li dice il servizio, i minuti gli altri titoli", async () => {
+    scriviJson(join(d, "giornate", `${OGGI}.json`), { giorno: OGGI, scelta: { idonei: 31 } });
+    adesso = inizioBarra(DOMANI, -30);
+    uscito = [IERI, OGGI];
+    // una fonte che tiene le ultime 150 barre: di chi scambia ogni minuto resta solo il pomeriggio; un giorno vecchio per due titoli
+    dalVivo = (k) => (k < 29 ? giornata(OGGI, () => true) : [...(k < 31 ? giornata("2026-12-18", (m) => m > 400 && m % 9 === 0) : []), ...giornata(OGGI, (m) => m % 4 === 0)]).slice(-150);
+    const t = await lancia();
+    expect(t).toContain("idonei alle 09:01 dal vivo: 31 (ne servono 50)");
+    expect(t).toContain("idonei alle 09:01 con lo storico: 97");
+    expect(t).toContain("la causa è il canale dal vivo");
+    expect(t).toContain("Mancano 26 titoli");
+    expect(t).toMatch(/Scelta, 08:31–09:00: storico 27,0 minuti su 30,0, dal vivo 8,0 .*71 titoli/);
+    expect(t).not.toContain("2026-12-18 —"); // due titoli soli: niente confronto e niente richieste
+    expect(chieste.filter((x) => x === "intraday")).toHaveLength(98);
   });
 
   test("se la fonte ha già perso la mattina non si conta come «pochi minuti»", async () => {

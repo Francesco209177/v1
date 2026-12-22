@@ -9,15 +9,17 @@
 //   2. per ogni giorno messo da parte chiede lo storico, quando è uscito (di solito la mattina dopo; 5 richieste a
 //      titolo e a finestra), e confronta gli stessi minuti degli stessi titoli.
 // Lanciato due volte, oggi e domani, dà il confronto completo di oggi. Lo stesso criterio di idoneità della strategia.
+// Quanti titoli erano idonei dal vivo lo dice il servizio di Londra, che li conta alle 09:01 (la sua giornata si legge
+// soltanto): la fonte tiene poche barre per titolo, e dei più scambiati perde la mattina dopo poche ore.
 // Prima di chiedere si lascia ai desk la loro riserva di richieste. I minuti restano in ~/.desk-ricerca-londra/vivo/;
 // a schermo solo conteggi: nessun prezzo e nessun titolo.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { casaLondra, leggiJson } from "../../src/londra/archivio.ts";
+import { casaLondra, fileGiornata, leggiJson } from "../../src/londra/archivio.ts";
 import { type BarraGrezza, type BarraM, barreBuone, FINE_SEGNALI, FINESTRA_DA, idoneita, STRATEGIA, T } from "../../src/londra/d.ts";
 import { abbina, chiaveEodhd, type FonteLondra, fonteEodhdLondra, type Membro } from "../../src/londra/fonte.ts";
-import { barreDelGiorno, FUSO_LONDRA, inizioBarra } from "../../src/londra/giornata.ts";
+import { barreDelGiorno, FUSO_LONDRA, type Giornata, inizioBarra } from "../../src/londra/giornata.ts";
 import { giornoLocale } from "../../src/orologio.ts";
 import { minutiAttesi } from "./calendario.ts";
 import type { Barra } from "../../src/tipi.ts";
@@ -84,14 +86,15 @@ function buone(giorno: string, barre: Barra[] | undefined): BarraM[] {
 const quanti = (b: BarraM[], da: number, a: number) => b.filter((x) => x.m >= da && x.m <= a).length;
 const media = (x: number[]) => (x.length ? x.reduce((s, y) => s + y, 0) / x.length : Number.NaN);
 
-export function confronta(g: Giorno, codici: string[]): Confronto {
+/** «contati»: i titoli idonei contati dal servizio alle 09:01; null se quel giorno non ha fatto la scelta. */
+export function confronta(g: Giorno, codici: string[], contati: number | null = null): Confronto {
   const mappa = (x: PerTitolo) => new Map(codici.map((c) => [c, buone(g.giorno, x[c])]));
   const vivo = mappa(g.vivo);
   const mattina = g.mattina && mappa(g.mattina);
   const coda = g.coda && mappa(g.coda);
-  // La mattina si giudica solo sui titoli che dal vivo si hanno dall'inizio, e solo se sono quasi tutti.
+  // I minuti della mattina si confrontano sui titoli che dal vivo si hanno dall'inizio, se sono almeno metà.
   const interi = codici.filter((c) => g.interi.includes(c));
-  const daCapo = interi.length >= 0.9 * codici.length && g.presoAlle >= inizioBarra(g.giorno, T);
+  const daCapo = interi.length >= 0.5 * codici.length && g.presoAlle >= inizioBarra(g.giorno, T);
   const finiti = daCapo && g.presoAlle >= inizioBarra(g.giorno, ULTIMO_SEGNALE + 1);
   const idonei = (x: PerTitolo) => codici.filter((c) => "ok" in idoneita(comeIlServizio(g.giorno, x[c]))).length;
   const fetta = (storico: Map<string, BarraM[]>, da: number, a: number): Fetta => ({
@@ -102,7 +105,7 @@ export function confronta(g: Giorno, codici: string[]): Confronto {
   });
   // La coda: titolo per titolo, dal primo minuto che resta dal vivo (escluso) alla fine.
   let fine: Fetta | null = null;
-  if (coda && !daCapo) {
+  if (coda) {
     const righe = codici.flatMap((c) => {
       const primo = vivo.get(c)![0]?.m;
       const da = Math.max(primo ?? ULTIMO, PRIMO_CODA) + 1;
@@ -117,7 +120,7 @@ export function confronta(g: Giorno, codici: string[]): Confronto {
     giorno: g.giorno,
     titoli: codici.length,
     interi: interi.length,
-    idoneiVivo: daCapo ? idonei(g.vivo) : null,
+    idoneiVivo: contati ?? (interi.length >= 0.9 * codici.length && daCapo ? idonei(g.vivo) : null),
     idoneiStorico: g.mattina ? idonei(g.mattina) : null,
     gradini: daCapo ? gradini.map(([da, a]) => ({ nome: `${da}–${a}`, quanti: n.filter((x) => x >= da && x <= a).length })) : null,
     scelta: daCapo && mattina ? fetta(mattina, FINESTRA_DA, T - 1) : null,
@@ -133,10 +136,10 @@ const riga = (nome: string, f: Fetta) =>
 export function testo(c: Confronto): string {
   const out = [`${c.giorno} — ${c.titoli} titoli del FTSE 100, ore di Londra`];
   const soglia = STRATEGIA.minimoIdonei;
-  if (c.idoneiVivo === null) out.push(`  Dal vivo la mattina c'è solo per ${c.interi} titoli: la fonte tiene pochi minuti, quindi per questo giorno si guarda solo la fine della seduta.`);
+  if (c.idoneiVivo === null) out.push(`  Dal vivo la mattina c'è solo per ${c.interi} titoli e il servizio non ha contato gli idonei.`);
   if (c.idoneiVivo !== null) out.push(`  Titoli idonei alle 09:01 dal vivo: ${c.idoneiVivo} (ne servono ${soglia}).`);
   if (c.idoneiStorico !== null) out.push(`  Titoli idonei alle 09:01 con lo storico: ${c.idoneiStorico} (ne servono ${soglia}).`);
-  if (c.gradini) out.push(`  Minuti dal vivo tra le 08:31 e le 09:00 (ne servono 20 su 30): ${c.gradini.map((x) => `${x.nome}: ${x.quanti} titoli`).join(", ")}.`);
+  if (c.gradini) out.push(`  Minuti dal vivo tra le 08:31 e le 09:00 (ne servono 20 su 30): ${c.gradini.map((x) => `${x.nome}: ${x.quanti} titoli`).join(", ")}.${c.interi < c.titoli ? ` Mancano ${c.titoli - c.interi} titoli, di solito i più scambiati: la fonte non ne dà più la mattina.` : ""}`);
   if (c.scelta) out.push(riga("Scelta, 08:31–09:00", c.scelta));
   if (c.segnali) out.push(riga("Segnali, 09:01–11:00", c.segnali));
   if (c.coda) out.push(riga("Fine seduta, dal primo minuto rimasto dal vivo", c.coda));
@@ -215,13 +218,15 @@ export function mettiDaParte(cartella: string, vive: PerTitolo, adesso: number):
   }
 }
 
-/** Chiede lo storico che manca a un giorno; niente se non è ancora uscito. Torna quante richieste ha speso. */
-export async function completa(cartella: string, g: Giorno, codici: string[], fonte: FonteLondra, posso: (quante: number) => Promise<boolean>, adesso: number): Promise<"fatto" | "non ancora" | "quota"> {
+/** Chiede lo storico che manca a un giorno, solo se serve al confronto; niente se non è ancora uscito. */
+export async function completa(cartella: string, g: Giorno, codici: string[], fonte: FonteLondra, posso: (quante: number) => Promise<boolean>, adesso: number, contati: number | null): Promise<"fatto" | "non ancora" | "quota"> {
   for (const parte of ["mattina", "coda"] as const) {
     if (g[parte]) continue;
     const fine = inizioBarra(g.giorno, parte === "mattina" ? ULTIMO_SEGNALE + 1 : ULTIMO + 1);
-    // la fine della seduta serve solo se dal vivo è rimasta solo quella
-    if (parte === "coda" && confronta(g, codici).idoneiVivo !== null) continue;
+    // la mattina serve se c'è qualcosa con cui confrontarla; la fine della seduta solo se è l'unica rimasta
+    const c = confronta(g, codici, contati);
+    const mattina = c.idoneiVivo !== null || c.gradini !== null;
+    if (parte === "mattina" ? !mattina : mattina || Object.keys(g.vivo).length < codici.length / 2) continue;
     if (adesso < fine) return "non ancora";
     const spia = codici.reduce((a, b) => ((g.vivo[b]?.length ?? 0) > (g.vivo[a]?.length ?? 0) ? b : a));
     if (!buone(g.giorno, await fonte.barre(spia, "intraday", fine)).length) return "non ancora";
@@ -252,9 +257,12 @@ export async function misura(d: { cartella: string; casa: string; fonte: FonteLo
   for (const giorno of giorni) {
     const g = leggiGiorno(d.cartella, giorno);
     if (!g) continue;
+    const contati = leggiJson<Giornata>(fileGiornata(giorno, d.casa))?.scelta?.idonei ?? null;
     if (!g.mattina) d.di(`Cerco lo storico del ${giorno}…`);
-    if ((await completa(d.cartella, g, codici, d.fonte, posso, d.adesso())) === "quota") d.di(poche);
-    d.di(`\n${testo(confronta(g, codici))}`);
+    if ((await completa(d.cartella, g, codici, d.fonte, posso, d.adesso(), contati)) === "quota") d.di(poche);
+    const c = confronta(g, codici, contati);
+    // i giorni di cui resta solo qualche titolo poco scambiato non dicono niente
+    if (c.idoneiVivo !== null || c.idoneiStorico !== null || Object.keys(g.vivo).length >= codici.length / 2) d.di(`\n${testo(c)}`);
   }
 }
 
