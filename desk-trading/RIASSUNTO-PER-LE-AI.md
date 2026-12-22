@@ -474,8 +474,9 @@ del sito per Londra.
    - **prima di tutto la latenza** (chiesto il 22/12): `bun ricerca/latenza.ts` (e `… nasdaq`) misura dopo quanti secondi
      dalla fine di un minuto la fonte lo dà, e quanti titoli mancano quando il desk chiede (5 secondi dopo, una volta sola);
      lanciato la mattina prima delle 09:29 aspetta da solo il minuto delle 09:30;
-     Misurato il 22/12 fuori dal PC, sul Nasdaq (3 titoli molto scambiati, chiave dimostrativa della fonte): metà dei minuti
-     arriva entro 8 secondi, il più lento a 45; a 5 secondi c'erano circa 4 su 10. Milano è ancora da misurare. Londra sul
+     Misurato il 22/12 fuori dal PC, sul Nasdaq (3 titoli molto scambiati, chiave dimostrativa della fonte), tre prove in
+     parte sugli stessi minuti: metà dei minuti arriva entro 5–8 secondi, il più lento tra 30 e 45; a 5 secondi c'erano
+     3–5 su 15, 5 su 12 e 8 su 12. Milano è ancora da misurare. Londra sul
      PC il 21/12: 16 secondi (2 titoli);
    - **«gli estremi» e il 25% l'anno** (chiesto il 22/12): `bun ricerca/estremi.ts` (Milano) e `… nasdaq`; 84 prove di
      `nuovo-estremo-60`, scelta sulla prima parte e controllo sulla seconda, serve lo 0,101% netto al giorno;
