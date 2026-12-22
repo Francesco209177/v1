@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **682 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **689 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -398,7 +398,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 682 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 689 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -471,6 +471,12 @@ del sito per Londra.
      `bun ricerca/slancio-persi.ts`). Il desk NON è stato ancora cambiato. L'utente (22/12)
      propone di decidere 3 o 5 minuti dopo guardando indietro alle 09:30: `bun ricerca/estremi.ts` misura quanto costa
      (si entra al prezzo di allora, mai a quello delle 09:30), poi si cambia il desk;
+   - **prima di tutto la latenza** (chiesto il 22/12): `bun ricerca/latenza.ts` (e `… nasdaq`) misura dopo quanti secondi
+     dalla fine di un minuto la fonte lo dà, e quanti titoli mancano quando il desk chiede (5 secondi dopo, una volta sola);
+     lanciato la mattina prima delle 09:29 aspetta da solo il minuto delle 09:30;
+     Misurato il 22/12 fuori dal PC, sul Nasdaq (3 titoli molto scambiati, chiave dimostrativa della fonte): metà dei minuti
+     arriva entro 8 secondi, il più lento a 45; a 5 secondi c'erano circa 4 su 10. Milano è ancora da misurare. Londra sul
+     PC il 21/12: 16 secondi (2 titoli);
    - **«gli estremi» e il 25% l'anno** (chiesto il 22/12): `bun ricerca/estremi.ts` (Milano) e `… nasdaq`; 84 prove di
      `nuovo-estremo-60`, scelta sulla prima parte e controllo sulla seconda, serve lo 0,101% netto al giorno;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte

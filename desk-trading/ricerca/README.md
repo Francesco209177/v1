@@ -307,6 +307,20 @@ prezzi completi e per ogni titolo da prendere dice se il desk l'ha preso o perch
 fermo, limite, minuti mancanti. «Arrivati dopo» si ricava per esclusione, perché il registro non segna i secondi. A
 schermo titoli, movimenti in percento e motivi, nessun prezzo. Legge soltanto.
 
+## La latenza dei prezzi
+
+```
+bun ricerca/latenza.ts            # Milano, a borsa aperta
+bun ricerca/latenza.ts nasdaq     # Nasdaq, a borsa aperta
+```
+
+Il desk chiede i prezzi una volta al minuto, 5 secondi dopo la fine del minuto. Questo programma chiede lo stesso minuto dopo
+2, 5, 8, 12, 16, 20, 30 e 45 secondi, finché arriva, per quattro minuti di fila (al massimo 40 titoli). Dice quanti prezzi
+c'erano a ogni istante, quanti titoli mancavano al desk nel minuto che decide Slancio, se l'orologio del PC è giusto, e se la
+fonte riempie o corregge dei minuti dopo. Lanciato la mattina prima delle 09:29 aspetta da solo.
+
+Fa da qualche centinaio a circa 1.300 richieste; se la fonte dice di rallentare si ferma. Non salva niente e non mostra prezzi.
+
 ## Slancio che aspetta, e gli estremi contro il 25% l'anno
 
 ```
