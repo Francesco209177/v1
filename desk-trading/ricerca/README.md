@@ -185,6 +185,10 @@ bun ricerca/londra/venti.ts
   giorno prima, scambi alle 16:15. Costi del desk più 1% l'anno di prestito sugli short. Mai leva.
 - Confronto: comprare tutto l'indice in parti uguali, stessi costi. «Fortuna» tiene conto di tutte le 24 prove insieme.
 - Su 75 mercati finti fatti a caso non ha mai detto «promettente»; «da verificare» invece esce quasi una volta su due.
+- Prezzi: per ogni titolo un codice alla volta (quello con più barre; gli altri solo prima e dopo), unità sistemata nei
+  passaggi penny/sterline e nei frazionamenti, picchi di un giorno tolti. In fondo il programma scrive quante volte.
+- Se l'indice in parti uguali fa più di ±45% in un anno, o una prova perde più di tutto, non dà nessun verdetto: sono i
+  dati. Il primo giro (22/12) era così e non vale; dopo si è corretta la lettura dei prezzi, non le regole.
 - Limiti: niente dividendi; un titolo tolto dalla Borsa si chiude all'ultimo prezzo noto.
 - La prima volta salva i prezzi alle ore fisse in `~/.desk-ricerca-londra/prezzi-ore-fisse.gz` (resta sul PC);
   `--rileggi` li rifà.
