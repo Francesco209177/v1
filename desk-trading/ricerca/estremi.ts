@@ -10,7 +10,7 @@
 //    con le 28 uscite, solo long, solo short e insieme: 84 prove. Si sceglie sulla prima parte delle giornate (70%) e si
 //    guarda la seconda. Serve lo 0,101% netto al giorno sul capitale: composto per 220 sedute fa il 25%.
 //
-// Costi: 0,2% a operazione, entrata più uscita, come negli altri studi. Regola del verdetto, fissata prima: una prova
+// Costi: 0,2% di quanto si compra davvero, entrata più uscita. Regola del verdetto, fissata prima: una prova
 // regge se, scelta sulla prima parte, nella seconda sta sopra lo 0,101% al giorno con forza almeno 2; e la seconda parte
 // deve avere almeno 15 giornate. A schermo solo conteggi e percentuali: nessun prezzo.
 import { borsaChiusa } from "../src/calendario.ts";
@@ -23,7 +23,7 @@ import { caricaRegole, type Regole } from "../src/regole.ts";
 import { movimentoSlancio, SLANCIO_POSTI, usaSlancio } from "../src/slancio.ts";
 import type { Barra } from "../src/tipi.ts";
 import { INGRESSI, USCITE } from "./candidate.ts";
-import { type Conto, conta, type Gruppo, gruppoDi, inOrdine, type Quadro, studiaTitolo } from "./studio.ts";
+import { type Conto, conta, type Gruppo, gruppoDi, inOrdine, type Quadro, studiaTitolo, vuoti } from "./studio.ts";
 
 const MINUTO = 60_000;
 /** il «sì» simulato arriva un minuto e mezzo dopo: stop e obiettivo si guardano da lì, come nello studio */
@@ -33,13 +33,13 @@ export const OBIETTIVO = 0.25;
 /** quanto serve al giorno, netto, perché composto faccia il 25% in 220 sedute */
 export const SERVE = (1 + OBIETTIVO) ** (1 / SEDUTE_ANNO) - 1;
 export const COSTO = 0.002;
-const PRIMA_PARTE = 0.7;
-const GIORNI_DI_CONTROLLO = 15;
+export const PRIMA_PARTE = 0.7;
+export const GIORNI_DI_CONTROLLO = 15;
 export const ATTESE = [0, 3, 5];
 
+export const media = (x: number[]) => (x.length ? x.reduce((s, y) => s + y, 0) / x.length : 0);
 const cent = (x: number) => Math.round(x * 100) / 100;
 const somma = (x: number[]) => x.reduce((s, y) => s + y, 0);
-const media = (x: number[]) => (x.length ? somma(x) / x.length : 0);
 /** La media divisa per il suo errore: sotto 2 il risultato può essere un caso. */
 export function forza(x: number[]): number {
   if (x.length < 3) return 0;
@@ -67,6 +67,8 @@ export interface GiornoSlancio {
   vinte: number;
   /** prima dei costi, nella valuta del conto */
   lordo: number;
+  /** quanto si è comprato in tutto: i costi si contano su questo */
+  importo: number;
 }
 
 /** Una seduta di Slancio: scelta sui prezzi fino alle 09:30, ingresso «attesa» minuti dopo le 09:31 al prezzo di allora. */
@@ -92,7 +94,7 @@ export function slancioCon(attesa: number, regole: Regole, giorno: string, barre
     candidati.push({ titolo, m, barre, prezzo: ultima.c });
   }
   candidati.sort((a, b) => Math.abs(b.m) - Math.abs(a.m) || a.titolo.localeCompare(b.titolo));
-  const g: GiornoSlancio = { operazioni: 0, vinte: 0, lordo: 0 };
+  const g: GiornoSlancio = { operazioni: 0, vinte: 0, lordo: 0, importo: 0 };
   for (const x of candidati.slice(0, Math.min(SLANCIO_POSTI, regole.limiti.posizioniAperte))) {
     const verso = x.m > 0 ? 1 : -1;
     const stop = x.prezzo * (1 - verso * 0.01);
@@ -112,6 +114,7 @@ export function slancioCon(attesa: number, regole: Regole, giorno: string, barre
     g.operazioni++;
     if (r > 0) g.vinte++;
     g.lordo += r;
+    g.importo += pezzi * x.prezzo;
   }
   return g;
 }
@@ -141,15 +144,15 @@ function quadroDi(regole: Regole, giorni: string[]): Quadro {
   };
 }
 const ingresso = INGRESSI.find((x) => x.nome === "nuovo-estremo-60")!;
-const gruppiNuovi = (): Gruppo[] => [gruppoDi(ingresso.nome, "long", ingresso.long, USCITE), gruppoDi(ingresso.nome, "short", ingresso.short, USCITE)];
+const gruppiNuovi = (): Gruppo[] => [gruppoDi(ingresso.nome, "long", ingresso.long, USCITE), gruppoDi(ingresso.nome, "short", ingresso.short, USCITE)].map((g) => ({ ...g, segnali: vuoti(USCITE.length, false, true) }));
 
-/** I segnali di alcuni titoli in numeri semplici, per passarli da un processo all'altro: [tick, titolo, giorno, minuti, madre, poi risultato e minuti dentro di ogni uscita]. */
+/** I segnali di alcuni titoli in numeri semplici, per passarli da un processo all'altro: [tick, titolo, giorno, minuti, madre, poi risultato, minuti dentro e importo di ogni uscita]. */
 export type Pezzo = number[][][];
 export function pezzo(regole: Regole, giorni: string[], barreDi: (titolo: string) => Barra[], quali: number[]): Pezzo {
   const gruppi = gruppiNuovi();
   const q = quadroDi(regole, giorni);
   for (const n of quali) studiaTitolo(q, n, barreDi(regole.titoli[n]!), gruppi);
-  return gruppi.map(({ segnali: s }) => s.tick.map((tick, i) => [tick, s.titolo[i]!, s.giorno[i]!, s.minutiDaApertura[i]!, s.madre[i]!, ...s.esito.flatMap((e) => [e.risultato.at(i), e.dopo.at(i)])]));
+  return gruppi.map(({ segnali: s }) => s.tick.map((tick, i) => [tick, s.titolo[i]!, s.giorno[i]!, s.minutiDaApertura[i]!, s.madre[i]!, ...s.esito.flatMap((e) => [e.risultato.at(i), e.dopo.at(i), e.importo!.at(i)])]));
 }
 
 export function estremi(regole: Regole, giorni: string[], pezzi: Pezzo[]): Prova[] {
@@ -166,13 +169,14 @@ export function estremi(regole: Regole, giorni: string[], pezzi: Pezzo[]): Prova
         s.minutiDaApertura.push(minuti!);
         s.madre.push(da + madre!);
         s.esito.forEach((e, k) => {
-          e.risultato.push(esiti[2 * k]!);
-          e.dopo.push(esiti[2 * k + 1]!);
+          e.risultato.push(esiti[3 * k]!);
+          e.dopo.push(esiti[3 * k + 1]!);
+          e.importo!.push(esiti[3 * k + 2]!);
         });
       }
     });
   const ordine = inOrdine(gruppi);
-  const netti = (c: Conto) => c.perGiorno.map((x, g) => (x - c.operazioniPerGiorno[g]! * q.peso * COSTO) / base);
+  const netti = (c: Conto) => c.perGiorno.map((x, g) => (x - c.importoPerGiorno[g]! * COSTO) / base);
   return USCITE.flatMap((u, k) =>
     ([["long", [0]], ["short", [1]], ["insieme", [0, 1]]] as const).map(([modo, quali]) => {
       const c = conta(gruppi, ordine, [...quali], k, q);
@@ -201,16 +205,15 @@ export function scegli(prove: Prova[], modo: Modo): Scelta | null {
 
 // ───────────────────────────── a parole
 
-const perc = (x: number, cifre = 3) => `${x < 0 ? "−" : "+"}${(Math.abs(x) * 100).toFixed(cifre).replace(".", ",")}%`;
-const num = (x: number, cifre = 1) => x.toFixed(cifre).replace(".", ",");
+export const perc = (x: number, cifre = 3) => `${x < 0 ? "−" : "+"}${(Math.abs(x) * 100).toFixed(cifre).replace(".", ",")}%`;
+export const num = (x: number, cifre = 1) => x.toFixed(cifre).replace(".", ",");
 
 export function testoSlancio(regole: Regole, righe: { attesa: number; giorni: GiornoSlancio[] }[]): string {
   const base = regole.limiti.capitale;
-  const peso = valoreDi(regole.limiti.pesoPosizione, base);
   const out = [`1) SLANCIO CHE ASPETTA — ${righe[0]!.giorni.length} giornate, coi prezzi completi`, "   si decide alle   operazioni  vinte   lordo al giorno   netto al giorno   forza"];
   for (const r of righe) {
     const ops = somma(r.giorni.map((g) => g.operazioni));
-    const netti = r.giorni.map((g) => (g.lordo - g.operazioni * peso * COSTO) / base);
+    const netti = r.giorni.map((g) => (g.lordo - g.importo * COSTO) / base);
     const ora = 31 + r.attesa;
     out.push(`   09:${ora}${String(ops).padStart(18)}  ${`${ops ? Math.round((somma(r.giorni.map((g) => g.vinte)) / ops) * 100) : 0}%`.padStart(5)}   ${perc(media(r.giorni.map((g) => g.lordo / base))).padStart(15)}   ${perc(media(netti)).padStart(15)}   ${num(forza(netti)).padStart(5)}`);
   }

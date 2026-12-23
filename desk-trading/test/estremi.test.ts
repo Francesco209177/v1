@@ -52,13 +52,14 @@ describe("Slancio che aspetta", () => {
   test("alle 09:31 fa gli stessi conti dello studio e del report, giorno per giorno", () => {
     const base = regole.limiti.capitale;
     const q: Quadro = { regole, giorni, indiceGiorno: new Map(giorni.map((g, i) => [g, i])), costo: valoreDi(regole.limiti.costoOperazione, base), peso: valoreDi(regole.limiti.pesoPosizione, base), mossaPrima: [], mossaSeconda: [] };
-    const gruppi: Gruppo[] = regole.regole.map((r) => ({ nome: r.nome, verso: r.verso, ingresso: r.ingresso, uscite: [{ stop: r.stop, obiettivo: r.obiettivo, minuti: 60, se: null }], segnali: vuoti(1, true) }));
+    const gruppi: Gruppo[] = regole.regole.map((r) => ({ nome: r.nome, verso: r.verso, ingresso: r.ingresso, uscite: [{ stop: r.stop, obiettivo: r.obiettivo, minuti: 60, se: null }], segnali: vuoti(1, true, true) }));
     titoli.forEach((t, n) => studiaTitolo(q, n, barreDi(t), gruppi));
     const c = conta(gruppi, inOrdine(gruppi), [0, 1], 0, q);
     const mio = giorni.map((g) => slancioCon(0, regole, g, barreDi));
     expect(c.operazioni).toBeGreaterThan(10);
     expect(mio.map((g) => g.operazioni)).toEqual(c.operazioniPerGiorno);
     mio.forEach((g, i) => expect(g.lordo).toBeCloseTo(c.perGiorno[i]!, 6));
+    mio.forEach((g, i) => expect(g.importo).toBeCloseTo(c.importoPerGiorno[i]!, 2));
   });
 
   test("aspettando si entra al prezzo di allora, non a quello delle 09:30", () => {
@@ -69,7 +70,11 @@ describe("Slancio che aspetta", () => {
     });
     const solo = (t: string) => (t === titoli[0] ? uno : []);
     expect(slancioCon(0, regole, giorni[0]!, solo).lordo).toBeGreaterThan(0);
-    expect(slancioCon(3, regole, giorni[0]!, solo)).toEqual({ operazioni: 1, vinte: 0, lordo: 0 });
+    const dopo = slancioCon(3, regole, giorni[0]!, solo);
+    expect(dopo).toMatchObject({ operazioni: 1, vinte: 0, lordo: 0 });
+    // i costi si contano su quanto si compra davvero: pezzi interi, al prezzo d'ingresso
+    expect(dopo.importo).toBeGreaterThan(0);
+    expect(dopo.importo / 10.15).toBeCloseTo(Math.round(dopo.importo / 10.15), 9);
   });
 });
 

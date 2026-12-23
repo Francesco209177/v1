@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **689 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **699 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -178,7 +178,7 @@ titoli per qualche minuto non hanno prezzi nuovi.
 
   È stato scritto da **Codex** e applicato da Claude.
 - **Nasdaq**: invariato. L'ultimo stato noto è l'ingresso `segue-1.5-dopo-30` (segue un movimento oltre l'1,5% da
-  mezz'ora dopo l'apertura), long e short.
+  mezz'ora dopo l'apertura), long e short; uscita `P` (stop 2%, nessun obiettivo, fino a chiusura), 3 posizioni: visto sul sito il 23/12.
 - **Londra** (dal 21/12, **SIMULAZIONE SPERIMENTALE**): «D — Falsa rottura», scelta dall'utente tra quelle studiate da
   Codex. **Non è validata e sulla ricerca non è redditizia** (2023, 67 sedute di prova: −0,253% in totale). Non si
   cambiano i parametri e non si riaddestra niente da soli. In breve:
@@ -398,7 +398,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 689 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 699 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -479,7 +479,11 @@ del sito per Londra.
      3–5 su 15, 5 su 12 e 8 su 12. Milano è ancora da misurare. Londra sul
      PC il 21/12: 16 secondi (2 titoli);
    - **«gli estremi» e il 25% l'anno** (chiesto il 22/12): `bun ricerca/estremi.ts` (Milano) e `… nasdaq`; 84 prove di
-     `nuovo-estremo-60`, scelta sulla prima parte e controllo sulla seconda, serve lo 0,101% netto al giorno;
+     `nuovo-estremo-60`, scelta sulla prima parte e controllo sulla seconda, serve lo 0,101% netto al giorno. Dal 23/12
+     i costi si contano su quanto si compra davvero: prima erano gonfiati, un risultato vecchio va rifatto;
+   - **tenere o cambiare** (chiesto il 23/12): `bun ricerca/cambio.ts`, solo Nasdaq. A posti pieni conviene chiudere la
+     posizione che va peggio per prendere il segnale nuovo? Quattro modi decisi prima, stessi limiti del desk. Il desk non è
+     cambiato: si aspetta il risultato dal PC;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo

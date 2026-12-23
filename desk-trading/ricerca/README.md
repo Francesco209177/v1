@@ -334,7 +334,22 @@ bun ricerca/estremi.ts nasdaq     # Nasdaq: solo gli estremi
   del desk. Serve lo 0,101% netto al giorno sul capitale (composto per 220 sedute fa il 25%). Si sceglie sul primo 70% delle
   giornate e si controlla sul resto; per il verdetto servono almeno 15 giornate di controllo.
 
-Costi contati: 0,2% a operazione. A schermo solo conteggi e percentuali. Legge i prezzi salvati, non tocca nessun desk.
+Costi contati: 0,2% di quanto si compra davvero. A schermo solo conteggi e percentuali. Legge i prezzi salvati, non tocca
+nessun desk.
+
+## Tenere le posizioni o cambiare la peggiore
+
+```
+bun ricerca/cambio.ts             # solo Nasdaq, con le regole che ha adesso
+```
+
+A posti pieni il desk rifiuta i segnali nuovi. Qui si rifanno le giornate salvate in quattro modi: come oggi; cambiando la
+posizione che va peggio se è in perdita; solo se perde almeno l'1%; sempre. «Va peggio» si decide coi prezzi di quel
+minuto. Segnali, stop, importi e limiti (posti, operazioni al giorno, perdita del giorno e della settimana) sono quelli del
+desk; tolti i limiti di operazioni e perdite, «come oggi» dà gli stessi conti dello studio.
+
+Il cambio migliore si sceglie sul primo 70% delle giornate e si controlla sul resto, sempre rispetto a «come oggi». Dice
+anche come sarebbero andati i segnali rifiutati a posti pieni. Si suppone che uscita ed entrata riescano nello stesso minuto.
 
 ## Se il gestore avesse detto sì
 

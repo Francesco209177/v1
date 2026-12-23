@@ -83,17 +83,17 @@ export interface Segnali {
    *  rivede lo stesso segnale ai giri dopo, e qui ci sono righe in più (una per giro) che puntano alla prima. */
   madre: number[];
   /** per ogni uscita provata: risultato in soldi (NaN se non ci sta nemmeno un pezzo), dopo quanti minuti si esce,
-   *  e il motivo (tenuto solo per le regole di adesso) */
-  esito: { risultato: Colonna; dopo: Colonna; motivo: string[] | null }[];
+   *  e il motivo (tenuto solo per le regole di adesso). Solo a chi li chiede: quanto si compra e quanto si perde allo stop */
+  esito: { risultato: Colonna; dopo: Colonna; motivo: string[] | null; importo: Colonna | null; rischio: Colonna | null }[];
 }
 
-export const vuoti = (quanteUscite: number, conMotivi = false): Segnali => ({
+export const vuoti = (quanteUscite: number, conMotivi = false, conImporti = false): Segnali => ({
   tick: [],
   titolo: [],
   giorno: [],
   minutiDaApertura: [],
   madre: [],
-  esito: Array.from({ length: quanteUscite }, () => ({ risultato: new Colonna(new Float32Array(256)), dopo: new Colonna(new Uint16Array(256)), motivo: conMotivi ? [] : null })),
+  esito: Array.from({ length: quanteUscite }, () => ({ risultato: new Colonna(new Float32Array(256)), dopo: new Colonna(new Uint16Array(256)), motivo: conMotivi ? [] : null, importo: conImporti ? new Colonna(new Float32Array(256)) : null, rischio: conImporti ? new Colonna(new Float32Array(256)) : null })),
 });
 
 /** Una regola d'ingresso con tutte le uscite che le si provano accanto. */
@@ -229,6 +229,8 @@ export function studiaTitolo(q: Quadro, nTitolo: number, grezze: Barra[], gruppi
             return { stop: stop ?? 0, obiettivo, minuti: u.minuti, se: u.se, pezzi, fatto: pezzi < 1 };
           });
           livelli.forEach((l, k) => {
+            s.esito[k]!.importo?.push(l.pezzi * prezzo);
+            s.esito[k]!.rischio?.push(l.pezzi * Math.abs(prezzo - l.stop));
             if (l.fatto) {
               s.esito[k]!.risultato.push(Number.NaN);
               s.esito[k]!.dopo.push(0);
@@ -302,6 +304,8 @@ export interface Conto {
   operazioniPerGiorno: number[];
   vintePerGiorno: number[];
   minutiPerGiorno: number[];
+  /** quanto si è comprato in tutto, giorno per giorno (zero se i segnali non tengono gli importi) */
+  importoPerGiorno: number[];
   /** lo stesso, tolta la stima minima dei costi */
   nettoPerGiorno: number[];
   netto: number;
@@ -376,6 +380,7 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
   const operazioniGiorno = new Array<number>(nGiorni).fill(0);
   const vinteGiorno = new Array<number>(nGiorni).fill(0);
   const minutiGiorno = new Array<number>(nGiorni).fill(0);
+  const importoGiorno = new Array<number>(nGiorni).fill(0);
   const motivi: Record<string, number> = {};
   const presi: Conto["presi"] = [];
   let operazioni = 0;
@@ -423,6 +428,7 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
     operazioniGiorno[s.giorno[i]!]!++;
     if (r > 0) vinteGiorno[s.giorno[i]!]!++;
     minutiGiorno[s.giorno[i]!]! += e.dopo.at(i);
+    importoGiorno[s.giorno[i]!]! += e.importo?.at(i) ?? 0;
     const motivo = e.motivo?.[i] ?? "";
     motivi[motivo] = (motivi[motivo] ?? 0) + 1;
     if (tieniPresi) presi.push({ tick, titolo, verso: gruppo.verso, risultato: r, motivo, minutiDaApertura: s.minutiDaApertura[i]! });
@@ -453,6 +459,7 @@ export function conta(gruppi: Gruppo[], ordine: Ordine, quali: number[], uscita:
     operazioniPerGiorno: operazioniGiorno,
     vintePerGiorno: vinteGiorno,
     minutiPerGiorno: minutiGiorno,
+    importoPerGiorno: importoGiorno,
     nettoPerGiorno,
     netto: tot(nettoPerGiorno),
     minutiMedi: operazioni ? minutiDentro / operazioni : 0,
