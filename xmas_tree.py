@@ -595,16 +595,29 @@ class Music:
             return self.pos + (0.0 if self.paused else time.time() - self.pos_at)
         if self.ipc:          # mpv con IPC ma ancora senza risposta: sta caricando
             return None
-        return (time.time() - self.play_t0) + (self.t_start or 0.0)
+        now = self.pause_at if (self.paused and getattr(self, "pause_at", None)) else time.time()
+        return (now - self.play_t0) + (self.t_start or 0.0)
 
     def toggle_pause(self):
         p = self.proc
-        if p is None or p.poll() is not None or os.name == "nt":
+        if p is None or p.poll() is not None:
             return
         try:
-            os.kill(p.pid, signal.SIGCONT if self.paused else signal.SIGSTOP)
+            if os.name == "nt":                               # Windows: sospendi/riprendi il player
+                import ctypes
+                h = ctypes.windll.kernel32.OpenProcess(0x0800, False, p.pid)
+                if not h:
+                    return
+                (ctypes.windll.ntdll.NtResumeProcess if self.paused else ctypes.windll.ntdll.NtSuspendProcess)(h)
+                ctypes.windll.kernel32.CloseHandle(h)
+            else:
+                os.kill(p.pid, signal.SIGCONT if self.paused else signal.SIGSTOP)
             self.paused = not self.paused
-        except OSError:
+            if self.paused:
+                self.pause_at = time.time()
+            elif self.play_t0 is not None and getattr(self, "pause_at", None):
+                self.play_t0 += time.time() - self.pause_at       # il tempo in pausa non conta
+        except (OSError, AttributeError, ValueError):
             pass
 
     def _loop(self, cmd):
@@ -718,6 +731,8 @@ class Music:
 
     def stop(self):
         self.stop_ev.set()
+        if self.paused and os.name == "nt":
+            self.toggle_pause()
         if self.win:
             try:
                 import winsound
@@ -3264,6 +3279,14 @@ class Keys:
     def __init__(self):
         self.fd = None
         self.old = None
+        self.win = None
+        if os.name == "nt":                                   # Windows: msvcrt
+            try:
+                import msvcrt
+                self.win = msvcrt
+            except ImportError:
+                pass
+            return
         try:
             import termios
             import tty
@@ -3275,6 +3298,15 @@ class Keys:
             self.fd = None
 
     def poll(self):
+        if self.win is not None:
+            res = []
+            while self.win.kbhit():
+                ch = self.win.getwch()
+                if ch in ("\x00", "\xe0"):                    # frecce/tasti funzione: ignora
+                    self.win.getwch()
+                    continue
+                res.append(ch)
+            return res
         if self.fd is None:
             return []
         import select
@@ -3442,23 +3474,28 @@ def prepare(url, folder):
     print("\nFatto!  audio: %s" % song)
     print("        parole: %s" % (os.path.join(folder, "canzone.vtt") if best else "nessun sottotitolo trovato"))
     print("\nPer lo spettacolo (anche senza internet):")
-    print('  python3 %s --schermo-intero "%s"' % (os.path.abspath(__file__), song))
+    py = "python" if os.name == "nt" else "python3"
+    print('  %s "%s" --schermo-intero "%s"' % (py, os.path.abspath(__file__), song))
     return 0
 
 
 def fullscreen(argv):
     """Riapre lo spettacolo in un terminale a schermo intero, caratteri grandi."""
     me = [sys.executable, os.path.abspath(__file__)] + [a for a in argv[1:] if a != "--schermo-intero"]
-    opts = [("gnome-terminal", ["gnome-terminal", "--full-screen", "--zoom=1.3", "--"] + me),
+    opts = [("wt", ["wt", "--fullscreen", "new-tab"] + me),               # Windows Terminal
+            ("gnome-terminal", ["gnome-terminal", "--full-screen", "--zoom=1.3", "--"] + me),
             ("konsole", ["konsole", "--fullscreen", "-e"] + me),
             ("xfce4-terminal", ["xfce4-terminal", "--fullscreen", "-x"] + me),
             ("kitty", ["kitty", "--start-as=fullscreen"] + me),
             ("xterm", ["xterm", "-fullscreen", "-fa", "Monospace", "-fs", "15", "-bg", "black", "-e"] + me)]
     for exe, cmd in opts:
         if shutil.which(exe):
-            subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
+            if exe == "wt" and os.name != "nt":
+                continue
+            subprocess.Popen(cmd, start_new_session=(os.name != "nt"), stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            print("Aperto in %s a schermo intero. (Esci con q; F11 per uscire dal fullscreen)" % exe)
+            print("Aperto in %s a schermo intero. (Esci con q; F11 per uscire dal fullscreen; "
+                  "Ctrl + / Ctrl - per ingrandire)" % exe)
             return 0
     return None
 
