@@ -482,8 +482,13 @@ del sito per Londra.
      `nuovo-estremo-60`, scelta sulla prima parte e controllo sulla seconda, serve lo 0,101% netto al giorno. Dal 23/12
      i costi si contano su quanto si compra davvero: prima erano gonfiati, un risultato vecchio va rifatto;
    - **tenere o cambiare** (chiesto il 23/12): `bun ricerca/cambio.ts`, solo Nasdaq. A posti pieni conviene chiudere la
-     posizione che va peggio per prendere il segnale nuovo? Quattro modi decisi prima, stessi limiti del desk. Il desk non è
-     cambiato: si aspetta il risultato dal PC;
+     posizione che va peggio per prendere il segnale nuovo? Quattro modi decisi prima, stessi limiti del desk;
+   - **risultati dal PC, 24/12** (al giorno, dopo costi dello 0,2%; servono +0,101%). Nessun desk è stato cambiato:
+     - Nasdaq, 100 giornate: tenere +0,007%; cambiare se perde −0,776%, se perde l'1% −0,086%, sempre −2,713%. **Non si cambia.**
+     - Nasdaq, estremi, 84 prove: 1 sopra zero, 0 al passo del 25%, nessuna regge il controllo. **Strada chiusa.**
+     - Milano, estremi: 13 giornate, verdetto impossibile.
+     - Milano, Slancio coi prezzi completi, 13 giornate: alle 09:31 +0,084% (forza 1,3), alle 09:34 uguale, alle 09:36 +0,043%.
+       Aspettare 3 minuti non costa niente; l'utente deve dire se vuole la modifica. Latenza di Milano ancora da misurare;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo
