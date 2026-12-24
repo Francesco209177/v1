@@ -31,6 +31,7 @@
     "alle-dieci": "bun run ricerca/alle-dieci.ts",
     "londra": "bun run ricerca/londra/audit.ts",
     "desk-londra": "bun run src/londra/servizio.ts",
-    "tutti": "bun run src/prove.ts stato; echo; bun run src/londra/servizio.ts stato"
+    "zona": "bun run src/zona.ts",
+    "tutti": "bun run src/prove.ts stato; echo; bun run src/londra/servizio.ts stato; echo; bun run src/zona.ts stato"
   }
 }

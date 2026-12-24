@@ -371,6 +371,17 @@ comunque alla chiusura. Per il long si compra TQQQ, per lo short SQQQ (3 volte i
 
 I minuti restano in `~/.desk-ricerca-nasdaq/`; a schermo solo percentuali. Circa 110 richieste la prima volta. Nessun desk toccato.
 
+**Dal vivo, in simulazione** (`src/zona.ts`): un conto finto da 3.000 €, leva 3, separato da tutti i desk.
+
+```
+bun run zona accendi              # servizio utente «desk-zona»; poi: stato, spegni, riavvia
+```
+
+Stessa funzione dello studio per decidere. Si entra e si esce all'apertura del primo minuto che comincia dopo la decisione,
+quindi circa un minuto dopo lo studio. Se mancano minuti lo sguardo si salta e resta scritto; un ingresso senza prezzo entro
+5 minuti si annulla; se il PC era spento alla chiusura si vende all'ultimo prezzo di allora, segnato «in ritardo». Costi
+0,02% per lato; lo stato dice anche quanto resterebbe con 1 € di commissione a ordine. Il cambio euro-dollaro non è contato.
+
 ## Se il gestore avesse detto sì
 
 ```

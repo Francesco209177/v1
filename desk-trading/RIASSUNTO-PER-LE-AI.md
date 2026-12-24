@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **708 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **718 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -398,7 +398,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 708 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 718 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -426,7 +426,8 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 ```sh
 cd ~/v1/desk-trading && git pull                      # prendere l'ultima versione
 cd ~/v1/desk-trading && bun run prove riavvia && bun run sito riavvia   # dopo un aggiornamento del desk o del sito
-cd ~/v1/desk-trading && bun run tutti                 # Milano, Nasdaq e Londra in un colpo: accese? cosa hanno scritto
+cd ~/v1/desk-trading && bun run tutti                 # Milano, Nasdaq, Londra e «zona» in un colpo: accese? cosa hanno scritto
+cd ~/v1/desk-trading && bun run zona stato            # la simulazione a leva 3 sul Nasdaq: conto finto, operazioni, giornate
 cd ~/v1/desk-trading && bun run prove stato           # le due prove sono accese? cosa hanno scritto e quando
 cd ~/v1/desk-trading && bun run regole                # la strategia di Milano; Nasdaq: bun run nasdaq regole
 cd ~/v1/desk-trading && bun run occasioni             # occasioni mancate e indizi (anche per email)
@@ -496,7 +497,11 @@ del sito per Londra.
        +24% in 220 sedute con 0,02% di costi per lato, +19% con 0,03%, +11% con 0,05%, −8% con 0,10%; calo massimo −24%.
        Sopra zero in tutti e quattro i periodi dal 2011, anche 2011–2020 (guardati solo dopo averla scelta) e dopo l'uscita
        dello studio; 20 mercati rimescolati danno zero; con parametri spostati resta sopra zero. Con 5 minuti di ritardo
-       scende da +23% a +17%. **Non è collegata a nessun desk**: l'utente deve dire se la vuole dal vivo in simulazione;
+       scende da +23% a +17%. Dal 2011 la giornata peggiore è −18% e il calo massimo −30%. Senza leva rende circa +4%;
+     - **la simulazione dal vivo** (24/12, «Sì con leva», 3.000 € finti): `src/zona.ts`, servizio utente `desk-zona`, comandi
+       `bun run zona accendi | stato | spegni | riavvia`, file in `~/.desk-trading-zona`. Separata da tutti i desk, nessun
+       Telegram, non è sul sito né sulla piattaforma. Usa la stessa funzione dello studio (`sguardo`). Prima seduta
+       possibile: lunedì 28/12 dalle 16:00. L'utente deve ancora accenderla sul PC. Da giudicare dopo molte settimane;
      - **Londra: niente.** Le stesse regole sul fondo del FTSE 100 (ISF, ottobre 2020 – dicembre 2023; 2024–2026 mai letti)
        danno al massimo +0,004% al giorno già prima dei costi. La regola del Nasdaq negli orari di Londra (chiusa alle
        16:30 di Londra) rende un terzo e i costi se la mangiano;

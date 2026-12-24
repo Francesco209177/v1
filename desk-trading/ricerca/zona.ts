@@ -29,7 +29,7 @@ import type { Barra } from "../src/tipi.ts";
 import { annuo, forza, media, num, OBIETTIVO, perc, SEDUTE_ANNO } from "./estremi.ts";
 
 export const FUSO = "America/New_York";
-const APERTURA = 9 * 60 + 30;
+export const APERTURA = 9 * 60 + 30;
 /** Barre da 5 minuti in una seduta intera. */
 export const BARRE = 78;
 export const SEDUTE_MEDIA = 14;
@@ -54,10 +54,12 @@ export interface Seduta {
   l: number[];
   c: number[];
   v: number[];
+  /** l'ultimo prezzo della seduta prima, anche se era corta o bucata e quindi qui non c'è */
+  ieri?: number;
 }
 
-/** Da barre di un minuto (o di cinque) a sedute intere. Salta le sedute corte e quelle con più di un decimo di buchi. */
-export function sedute(barre: Barra[]): Seduta[] {
+/** Le barre da 5 minuti di ogni giorno, coi buchi. */
+export function perGiorno(barre: Barra[]): Map<string, (Barra | undefined)[]> {
   const per = new Map<string, (Barra | undefined)[]>();
   for (const b of barre) {
     const k = Math.floor((minutiLocali(b.t, FUSO) - APERTURA) / 5);
@@ -68,22 +70,39 @@ export function sedute(barre: Barra[]): Seduta[] {
     const x = s[k];
     s[k] = x ? { ...x, h: Math.max(x.h, b.h), l: Math.min(x.l, b.l), c: b.c, v: x.v + b.v } : { ...b };
   }
+  return per;
+}
+const BARRE_CORTA = 42;
+/** Da barre di un minuto (o di cinque) a sedute intere. Salta le sedute corte e quelle con più di un decimo di buchi. */
+export const sedute = (barre: Barra[]): Seduta[] => leggiSedute(barre).sedute;
+/** Le sedute intere, e l'ultimo prezzo dell'ultima giornata di borsa vista (anche corta). */
+export function leggiSedute(barre: Barra[]): { sedute: Seduta[]; ultima: string | null; prezzo: number } {
+  const per = perGiorno(barre);
+  let ultima: string | null = null;
   const out: Seduta[] = [];
+  let ieri: number | undefined;
   for (const [giorno, s] of [...per].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    if (borsaChiusa(giorno, "NASDAQ") || s.filter(Boolean).length < BARRE * 0.9) continue;
-    const g: Seduta = { giorno, o: [], h: [], l: [], c: [], v: [] };
-    let p = s.find(Boolean)!.o;
-    for (const b of s) {
-      g.o.push(b?.o ?? p);
-      g.h.push(b?.h ?? p);
-      g.l.push(b?.l ?? p);
-      g.c.push(b?.c ?? p);
-      g.v.push(b?.v ?? 0);
-      p = g.c.at(-1)!;
-    }
-    out.push(g);
+    const corta = borsaChiusa(giorno, "NASDAQ") !== null;
+    if (!corta && s.filter(Boolean).length >= BARRE * 0.9) out.push({ giorno, ...senzaBuchi(s), ...(ieri ? { ieri } : {}) });
+    // le sedute corte finiscono alle 13: quello che c'è dopo è fuori seduta
+    const fine = s.slice(0, corta ? BARRE_CORTA : BARRE).findLast(Boolean);
+    if (fine) [ieri, ultima] = [fine.c, giorno];
   }
-  return out;
+  return { sedute: out, ultima, prezzo: ieri ?? Number.NaN };
+}
+/** Dove non ci sono scambi resta l'ultimo prezzo. */
+export function senzaBuchi(s: (Barra | undefined)[]): Omit<Seduta, "giorno" | "ieri"> {
+  const g: Omit<Seduta, "giorno" | "ieri"> = { o: [], h: [], l: [], c: [], v: [] };
+  let p = s.find(Boolean)!.o;
+  for (const b of s) {
+    g.o.push(b?.o ?? p);
+    g.h.push(b?.h ?? p);
+    g.l.push(b?.l ?? p);
+    g.c.push(b?.c ?? p);
+    g.v.push(b?.v ?? 0);
+    p = g.c.at(-1)!;
+  }
+  return g;
 }
 
 export type Verso = 1 | -1 | 0;
@@ -93,6 +112,25 @@ export function decidi(posizione: Verso, prezzo: number, sopra: number, sotto: n
   if (posizione === -1 && prezzo <= Math.min(sotto, vwap)) return -1;
   return prezzo > sopra && prezzo > vwap ? 1 : prezzo < sotto && prezzo < vwap ? -1 : 0;
 }
+
+/** Di quanto si allontana di solito a quell'ora. «prima» sono le 14 sedute prima. */
+export const larghezza = (prima: Seduta[], k: number) => media(prima.map((s) => Math.abs(s.c[k]! / s.o[0]! - 1)));
+/** Il prezzo medio del giorno pesato sugli scambi, fino alla barra k compresa. */
+export function prezzoMedio(s: Pick<Seduta, "h" | "l" | "c" | "v">, k: number): number {
+  let [valore, volume] = [0, 0];
+  for (let i = 0; i <= k; i++) {
+    valore += ((s.h[i]! + s.l[i]! + s.c[i]!) / 3) * s.v[i]!;
+    volume += s.v[i]!;
+  }
+  return volume ? valore / volume : s.c[k]!;
+}
+/** Lo sguardo alla fine della barra k: il desk dal vivo e lo studio usano questa, uguale. */
+export function sguardo(posizione: Verso, prima: Seduta[], ieri: number, s: Pick<Seduta, "o" | "h" | "l" | "c" | "v">, k: number): Verso {
+  const [largo, apre] = [larghezza(prima, k), s.o[0]!];
+  return decidi(posizione, s.c[k]!, Math.max(apre, ieri) * (1 + largo), Math.min(apre, ieri) * (1 - largo), prezzoMedio(s, k));
+}
+/** Un salto così tra ieri e oggi è un frazionamento, non un movimento. */
+export const saltoStrano = (apre: number, ieri: number) => !(apre / ieri > 0.8 && apre / ieri < 1.25);
 
 export interface Operazione {
   giorno: string;
@@ -105,23 +143,17 @@ export interface Operazione {
 
 /** Le operazioni della regola. I giorni senza zona (i primi 14, o un salto da frazionamento) danno «null»: non si contano. */
 export function operazioni(ss: Seduta[]): { giorno: string; operazioni: Operazione[] | null }[] {
-  const mosse = ss.map((s) => s.c.map((c) => Math.abs(c / s.o[0]! - 1)));
   return ss.map((s, d) => {
     const { giorno } = s;
-    const [apre, ieri] = [s.o[0]!, ss[d - 1]?.c.at(-1) ?? Number.NaN];
-    if (d < SEDUTE_MEDIA || !(apre / ieri > 0.8 && apre / ieri < 1.25)) return { giorno, operazioni: null };
-    const fatte: Operazione[] = [];
-    let [posizione, da, valore, volume, k] = [0 as Verso, 0, 0, 0, 0];
-    for (const sguardo of SGUARDI) {
-      for (; k <= sguardo; k++) {
-        valore += ((s.h[k]! + s.l[k]! + s.c[k]!) / 3) * s.v[k]!;
-        volume += s.v[k]!;
-      }
-      const largo = media(mosse.slice(d - SEDUTE_MEDIA, d).map((m) => m[sguardo]!));
-      const nuova = decidi(posizione, s.c[sguardo]!, Math.max(apre, ieri) * (1 + largo), Math.min(apre, ieri) * (1 - largo), volume ? valore / volume : s.c[sguardo]!);
+    const ieri = s.ieri ?? ss[d - 1]?.c.at(-1) ?? Number.NaN;
+    if (d < SEDUTE_MEDIA || saltoStrano(s.o[0]!, ieri)) return { giorno, operazioni: null };
+    const [prima, fatte] = [ss.slice(d - SEDUTE_MEDIA, d), [] as Operazione[]];
+    let [posizione, da] = [0 as Verso, 0];
+    for (const k of SGUARDI) {
+      const nuova = sguardo(posizione, prima, ieri, s, k);
       if (nuova === posizione) continue;
-      if (posizione) fatte.push({ giorno, verso: posizione, da, a: sguardo + 1 });
-      [posizione, da] = [nuova, sguardo + 1];
+      if (posizione) fatte.push({ giorno, verso: posizione, da, a: k + 1 });
+      [posizione, da] = [nuova, k + 1];
     }
     if (posizione) fatte.push({ giorno, verso: posizione, da, a: BARRE });
     return { giorno, operazioni: fatte };

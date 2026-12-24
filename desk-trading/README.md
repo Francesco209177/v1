@@ -707,7 +707,8 @@ bun run desk-londra replica     # la replica isolata del 2023, solo percentuali 
 bun run desk-londra verifica    # le verifiche del mattino adesso, senza operare (a borsa chiusa: «in attesa»)
 bun run desk-londra accendi     # scrive e accende il servizio utente desk-londra (riparte da solo a ogni avvio)
 bun run desk-londra stato       # servizio, verifiche, feed, conto: niente prezzi
-bun run tutti                   # in un colpo: le prove di Milano e Nasdaq («prove stato») e Londra
+bun run tutti                   # in un colpo: le prove di Milano e Nasdaq («prove stato»), Londra e «zona»
+bun run zona stato              # la simulazione a leva 3 sul Nasdaq (conto finto a parte): vedi ricerca/README.md
 bun run desk-londra resoconto   # le giornate del conto virtuale
 bun run desk-londra riavvia     # riavvia solo Londra (gli ingressi decisi e non fatti non si recuperano)
 bun run desk-londra spegni      # spegne solo Londra e toglie il suo avvio automatico
