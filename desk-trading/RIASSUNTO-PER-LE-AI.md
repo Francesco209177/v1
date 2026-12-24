@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **699 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **708 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -398,7 +398,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 699 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 708 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -489,6 +489,17 @@ del sito per Londra.
      - Milano, estremi: 13 giornate, verdetto impossibile.
      - Milano, Slancio coi prezzi completi, 13 giornate: alle 09:31 +0,084% (forza 1,3), alle 09:34 uguale, alle 09:36 +0,043%.
        Aspettare 3 minuti non costa niente; l'utente deve dire se vuole la modifica. Latenza di Milano ancora da misurare;
+   - **ricerca libera su Nasdaq e Londra** (chiesta il 24/12: «fai tu», unico vincolo niente posizioni di notte). Cinque
+     regole pubblicate, coi parametri degli autori, provate su anni di minuti:
+     - **Nasdaq: ne regge una**, «fuori dalla zona» (`bun ricerca/zona.ts`): segue QQQ quando esce dal suo movimento
+       normale, coi fondi a leva 3 TQQQ (long) e SQQQ (short). Coi prezzi veri dei due fondi, ottobre 2020 – dicembre 2026:
+       +24% in 220 sedute con 0,02% di costi per lato, +19% con 0,03%, +11% con 0,05%, −8% con 0,10%; calo massimo −24%.
+       Sopra zero in tutti e quattro i periodi dal 2011, anche 2011–2020 (guardati solo dopo averla scelta) e dopo l'uscita
+       dello studio; 20 mercati rimescolati danno zero; con parametri spostati resta sopra zero. Con 5 minuti di ritardo
+       scende da +23% a +17%. **Non è collegata a nessun desk**: l'utente deve dire se la vuole dal vivo in simulazione;
+     - **Londra: niente.** Le stesse regole sul fondo del FTSE 100 (ISF, ottobre 2020 – dicembre 2023; 2024–2026 mai letti)
+       danno al massimo +0,004% al giorno già prima dei costi. La regola del Nasdaq negli orari di Londra (chiusa alle
+       16:30 di Londra) rende un terzo e i costi se la mangiano;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo

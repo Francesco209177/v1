@@ -351,6 +351,26 @@ desk; tolti i limiti di operazioni e perdite, «come oggi» dà gli stessi conti
 Il cambio migliore si sceglie sul primo 70% delle giornate e si controlla sul resto, sempre rispetto a «come oggi». Dice
 anche come sarebbero andati i segnali rifiutati a posti pieni. Si suppone che uscita ed entrata riescano nello stesso minuto.
 
+## Fuori dalla zona (Nasdaq 100, fondi a leva)
+
+```
+bun ricerca/zona.ts               # la prima volta scarica i minuti (qualche minuto), poi solo quelli nuovi
+```
+
+La regola è pubblicata (Zarattini, Aziz, Barbon, «Beat the Market», maggio 2024) e si usa coi suoi parametri. La zona è
+quanto QQQ si allontana di solito dall'apertura a quell'ora, nella media di 14 sedute. Ogni mezz'ora, dalle 10:00 alle 15:30
+di New York: sopra la zona e sopra il prezzo medio del giorno si va long, sotto tutti e due short; si esce quando rientra, e
+comunque alla chiusura. Per il long si compra TQQQ, per lo short SQQQ (3 volte il Nasdaq), con tutto il capitale.
+
+- **Com'è stata scelta** (24/12/2026): cinque regole pubblicate su QQQ, VTI, AAPL, AMZN, TSLA e sul fondo del FTSE 100. Su QQQ
+  questa era la migliore dal 2020; il 2011–2020 è stato guardato solo dopo, come controllo.
+- **Regge** se è sopra zero, coi costi, in tutti e quattro i periodi, con forza almeno 2 in tutto.
+- **I costi decidono tutto.** Lo scarto tra domanda e offerta dei due fondi è un centesimo, circa 0,01% per lato (visto il
+  24/12); in più ci sono le commissioni. Con 0,10% per lato perde.
+- Si suppone di entrare e uscire al primo prezzo dopo la mezz'ora. Sedute corte saltate. La leva 3 moltiplica anche le perdite.
+
+I minuti restano in `~/.desk-ricerca-nasdaq/`; a schermo solo percentuali. Circa 110 richieste la prima volta. Nessun desk toccato.
+
 ## Se il gestore avesse detto sì
 
 ```
