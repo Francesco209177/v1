@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **718 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **719 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -398,7 +398,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 718 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 719 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -501,7 +501,12 @@ del sito per Londra.
      - **la simulazione dal vivo** (24/12, «Sì con leva», 3.000 € finti): `src/zona.ts`, servizio utente `desk-zona`, comandi
        `bun run zona accendi | stato | spegni | riavvia`, file in `~/.desk-trading-zona`. Separata da tutti i desk, nessun
        Telegram, non è sul sito né sulla piattaforma. Usa la stessa funzione dello studio (`sguardo`). Prima seduta
-       possibile: lunedì 28/12 dalle 16:00. L'utente deve ancora accenderla sul PC. Da giudicare dopo molte settimane;
+       possibile: lunedì 28/12 dalle 16:00. L'utente deve ancora accenderla sul PC. Da giudicare dopo molte settimane.
+       **Tasse** (25/12): con gli ETF le perdite non si scalano dai guadagni; a leva 3 il 26% sulle sole vincite vale circa il
+       31% del capitale l'anno, più del guadagno (24%). Coi soldi veri servirebbe uno strumento a «redditi diversi».
+       **Limiti di perdita: provati e scartati.** Fermarsi a −3% al giorno porta il rendimento da +23% a +18% e il calo
+       massimo resta −26%; con quelli del documento di ChatGPT (0,25% a operazione, 0,75% al giorno, 2% a settimana) +8%.
+       Dello stesso documento: andare contro il movimento perde (−5/−7% senza leva), QQQ contro mercato USA −3%;
      - **Londra: niente.** Le stesse regole sul fondo del FTSE 100 (ISF, ottobre 2020 – dicembre 2023; 2024–2026 mai letti)
        danno al massimo +0,004% al giorno già prima dei costi. La regola del Nasdaq negli orari di Londra (chiusa alle
        16:30 di Londra) rende un terzo e i costi se la mangiano;

@@ -7,7 +7,7 @@ import { giornoLocale, minutiLocali } from "../src/orologio.ts";
 import { ErroreFonte } from "../src/prezzi.ts";
 import type { Sistema } from "../src/servizio.ts";
 import type { Barra } from "../src/tipi.ts";
-import { accendi, borsaPrima, CAPITALE, comanda, type Dipendenze, fileUnitaZona, leggiConto, prossimaSeduta, righeStato, testoUnitaZona, Zona } from "../src/zona.ts";
+import { accendi, borsaPrima, CAPITALE, comanda, type Dipendenze, fileUnitaZona, leggiConto, prossimaSeduta, righeStato, tasse, testoUnitaZona, Zona } from "../src/zona.ts";
 import { alle, cartellaNuova } from "./aiuti.ts";
 
 const MIN = 60_000;
@@ -219,8 +219,16 @@ describe("a schermo e il servizio", () => {
     expect(t).toContain("SIMULAZIONE, nessun ordine vero");
     expect(t).toContain("partito da 3.000,00 €");
     expect(t).toContain("commissione a ordine");
+    expect(t).toContain("Dopo le tasse italiane");
     for (const o of z.conto.operazioni) for (const p of [o.prezzo, o.prezzoUscita]) expect(t).not.toContain(p.toFixed(2).replace(".", ","));
     expect(righeStato(cartellaNuova(), null, b.ora).join("\n")).toContain("Ancora nessuna operazione chiusa");
+  });
+
+  test("sugli ETF si paga su ogni vincita, altrove sul saldo, e mai su una perdita", () => {
+    const t = tasse([{ lordo: 101, costi: 1 }, { lordo: -59, costi: 1 }]);
+    expect(t.etf).toBeCloseTo(26, 9);
+    expect(t.conCompensazione).toBeCloseTo(10.4, 9);
+    expect(tasse([{ lordo: -10, costi: 1 }])).toEqual({ etf: 0, conCompensazione: 0 });
   });
 
   test("accende e spegne solo il suo servizio", () => {

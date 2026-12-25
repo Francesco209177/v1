@@ -329,6 +329,13 @@ const quando = (giorno: string) => `${GIORNI[giornoSettimana(giorno) - 1]} ${gio
 const euro = (x: number) => `${cent(x).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" } as Intl.NumberFormatOptions)} €`;
 const pct = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x * 100).toFixed(2).replace(".", ",")}%`;
 
+/** Il 26%. Sugli ETF le perdite non si scalano dai guadagni: si paga su ogni operazione vinta. Con altri strumenti si paga sul saldo. */
+export const TASSE = 0.26;
+export function tasse(operazioni: Pick<Operazione, "lordo" | "costi">[]): { etf: number; conCompensazione: number } {
+  const netti = operazioni.map((o) => o.lordo - o.costi);
+  return { etf: TASSE * netti.reduce((s, x) => s + Math.max(0, x), 0), conCompensazione: TASSE * Math.max(0, netti.reduce((s, x) => s + x, 0)) };
+}
+
 export function righeStato(casa: string, acceso: boolean | null, adesso: number): string[] {
   const c = leggiConto(casa);
   const st = leggiJson<{ battito: number; testo: string }>(fileStato(casa));
@@ -346,6 +353,8 @@ export function righeStato(casa: string, acceso: boolean | null, adesso: number)
     const vinte = c.operazioni.filter((o) => o.lordo > o.costi).length;
     righe.push(`Operazioni chiuse: ${c.operazioni.length}, vinte ${vinte}. Costi già tolti: ${euro(costi)} (0,02% a ogni acquisto o vendita).`);
     righe.push(`Con in più 1 € di commissione a ordine il conto sarebbe ${euro(c.capitale - 2 * c.operazioni.length)}.`);
+    const t = tasse(c.operazioni);
+    righe.push(`Dopo le tasse italiane (stima, 26%): ${euro(c.capitale - t.etf)} con gli ETF, dove le perdite non si scalano; ${euro(c.capitale - t.conCompensazione)} con strumenti dove si scalano.`);
   } else righe.push("Ancora nessuna operazione chiusa.");
   for (const g of c.giornate.slice(-10)) {
     const sue = c.operazioni.filter((o) => o.giorno === g.giorno);
