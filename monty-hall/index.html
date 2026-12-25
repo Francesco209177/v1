@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il gioco di Monty Hall</title>
+<meta name="claude:search" content="Presentazione interattiva in italiano sul problema di Monty Hall. Si gioca con tre porte, una capra e un'auto, poi si simulano migliaia di partite e si scoprono un passo alla volta l'albero, la probabilità condizionata, il caso con 100 porte e il conduttore che apre a caso. Aspetto da studio televisivo con sipario rosso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff6f4,#1f0b15);--ink:light-dark(#2c0d1c,#ffeef0);--soft:light-dark(#6d4557,#d3a9b8);
+--line:light-dark(#ecccd0,#4d2336);--panel:light-dark(#fde4e2,#341423);
+--red:#a3113b;--red2:#8d0d32;--red3:#b81845;--floor:#4a0f27;--cream:#fff1dc;--sun:#ffc52e;--night:#2c0d1c;
+--resta:light-dark(#2a5bd0,#5b8cf5);--cambia:light-dark(#d97a00,#d98a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,.big{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(27px,3.1vw,42px)}p{margin:0 0 12px;max-width:62ch}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+nav{display:flex;gap:4px;overflow-x:auto;background:var(--night);padding:6px max(12px,3vw);flex:none}
+nav a{flex:none;color:#f3cdd6;text-decoration:none;padding:9px 14px;border-radius:99px;font-weight:600;font-size:15px}
+nav a[aria-current]{background:var(--sun);color:var(--night)}
+main{flex:1 0 auto;display:flex}
+section{flex:1;display:flex;flex-direction:column}section[hidden]{display:none}
+footer{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--night);color:#f3cdd6;padding:8px max(12px,3vw);flex:none;font-size:15px}
+.btn{border:0;border-radius:99px;min-height:44px;padding:8px 20px;font-weight:800;cursor:pointer;background:var(--sun);color:var(--night)}
+.btn.quiet{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn:disabled{opacity:.4;cursor:default}
+.hid{visibility:hidden}
+.wrap{flex:1;width:100%;max-width:1240px;margin:auto;padding:clamp(18px,3dvh,48px) max(4vw,16px);display:grid;gap:clamp(20px,3vw,48px);align-content:center}
+.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}
+.stack2{display:grid;gap:14px}.stack2 p{margin:0}
+
+/* palco */
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;color:var(--cream);
+background:linear-gradient(#0000 0 72%,var(--floor) 72%),repeating-linear-gradient(90deg,var(--red) 0 30px,var(--red2) 30px 46px,var(--red3) 46px 62px);padding:18px max(12px,3vw) 22px;gap:14px;justify-content:space-evenly}
+.host{display:flex;align-items:flex-end;gap:14px;width:100%;max-width:860px}
+.host svg{width:clamp(74px,11vw,124px);flex:none}
+.say{background:var(--cream);color:var(--night);border-radius:20px 20px 20px 4px;padding:14px 20px;font-weight:600;font-size:clamp(17px,2vw,23px);line-height:1.3;flex:1;min-height:86px;display:flex;align-items:center;margin-bottom:12px}
+.doors{display:flex;gap:clamp(10px,3vw,44px);justify-content:center;width:100%}
+.door{--h:clamp(170px,42dvh,400px);position:relative;border:0;padding:0;cursor:pointer;height:var(--h);width:min(calc(var(--h)*.6),28vw);background:#1d0711;border-radius:10px 10px 0 0;box-shadow:0 0 0 8px var(--cream),0 0 0 11px #d9a860;perspective:900px}
+.door:disabled{cursor:default}
+.leaf{position:absolute;inset:0;border-radius:6px 6px 0 0;background:linear-gradient(90deg,#1b8f9e,#23a5b4);transform-origin:0 50%;transition:transform .7s;display:grid;place-items:center;color:var(--cream);font:400 clamp(44px,8vw,92px)/1 "Bowlby One",Impact,sans-serif}
+.leaf::before{content:"";position:absolute;inset:7% 10%;border:3px solid #12707d;border-radius:4px}
+.leaf::after{content:"";position:absolute;right:5%;top:52%;width:13px;height:13px;border-radius:50%;background:var(--sun);box-shadow:0 3px 0 #0004}
+.door.open .leaf{transform:rotateY(-94deg)}
+.door:not(:disabled):hover .leaf{background:#2bb5c5}
+.door.mine{box-shadow:0 0 0 8px var(--sun),0 0 0 12px var(--night)}
+.tag{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);background:var(--sun);color:var(--night);font-weight:800;font-size:15px;border-radius:99px;padding:3px 12px;white-space:nowrap}
+.prize{position:absolute;inset:0;display:grid;place-items:end center;overflow:hidden;border-radius:6px 6px 0 0;background:linear-gradient(#5b1634,#2a0918)}
+.prize svg{width:86%;margin-bottom:6%}
+.act{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;min-height:48px;margin-top:26px}
+.score{display:flex;gap:8px 26px;flex-wrap:wrap;justify-content:center;font-weight:600}
+.score b{font-size:20px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-inline-end:7px}
+
+/* formule */
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;margin:0 .15em}
+.fr i{font-style:normal;padding:0 .25em}.fr i+i{border-top:2px solid currentColor}
+.eq{font-weight:600;font-size:clamp(19px,2.1vw,25px);background:var(--panel);border-radius:14px;padding:8px 18px;line-height:1.8;margin:0;max-width:none}
+.nw{white-space:nowrap}
+.eq small{display:block;font-weight:400;font-size:16px;line-height:1.4;color:var(--soft)}
+
+/* barre */
+.bar{display:grid;gap:6px}
+.bar p{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font-weight:600;max-width:none}
+.bar p b{font:400 clamp(26px,3.6vw,44px)/1 "Bowlby One",Impact,sans-serif}
+.track{position:relative;height:34px;background:var(--panel);border-radius:4px}
+.fill{height:100%;width:0;background:var(--c);border-radius:0 4px 4px 0}
+.mark{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1.5px;background:var(--ink)}
+.bar .cap{font-weight:400;color:var(--soft);font-size:16px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ctl label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.ctl input,.ctl select{min-height:44px;font-size:17px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px}
+.ctl input{width:92px}
+.chip{border:2px solid var(--line);background:none;border-radius:99px;min-height:44px;padding:6px 16px;font-weight:600;cursor:pointer}
+.chip:hover{background:var(--panel)}
+
+table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.35}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--soft);font-size:15px}
+td:not(:first-child),th:not(:first-child){font-variant-numeric:tabular-nums}
+tr.out td{text-decoration:line-through;opacity:.45}
+#tree{width:100%;height:400px;display:block}#tree text{fill:var(--ink);font:600 16px Figtree,system-ui,sans-serif}
+#tree .p{fill:var(--soft)}#tree path{fill:none;stroke:var(--soft);stroke-width:2}
+
+/* tre colonne dell'errore */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,28px)}
+.col{display:grid;gap:10px;text-align:center;font-weight:600}
+.well{height:clamp(170px,34dvh,300px);display:flex;align-items:flex-end;border-bottom:3px solid var(--ink)}
+.well div{width:100%;border-radius:4px 4px 0 0;transition:height .6s;background:var(--c)}
+.col b{font:400 clamp(28px,4vw,48px)/1 "Bowlby One",Impact,sans-serif}
+.capn{min-height:5.2em;font-size:clamp(18px,2vw,22px)}
+
+/* cento porte */
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,.6vw,7px);width:100%;max-width:560px}
+.grid button{border:0;padding:0;aspect-ratio:4/5;border-radius:3px 3px 0 0;background:#23a5b4;color:#06252a;font-size:clamp(11px,1.3vw,14px);font-weight:800;cursor:pointer}
+.grid button:disabled{cursor:default}
+.grid .open{background:#5b1634;color:#5b1634}.grid .mine{background:var(--sun);color:var(--night)}
+.grid .other{background:var(--cream);color:var(--night);cursor:pointer}
+.grid .car{background:#fff;color:var(--night);box-shadow:0 0 0 3px var(--sun)}
+.split{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.split .wrap{padding-inline:clamp(16px,3vw,44px);gap:12px}.split .eq{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}.split .eq small{flex:1 1 200px}
+.split .stage{background:repeating-linear-gradient(90deg,var(--red) 0 30px,var(--red2) 30px 46px,var(--red3) 46px 62px)}
+.split .act{margin-top:0}
+#caso .stage{background:linear-gradient(#0000 0 74%,var(--floor) 74%),repeating-linear-gradient(90deg,var(--red) 0 30px,var(--red2) 30px 46px,var(--red3) 46px 62px)}
+#caso .door{--h:clamp(150px,32dvh,300px);width:min(calc(var(--h)*.6),13vw)}#caso .act{margin-top:26px}#caso .leaf{font-size:clamp(40px,5vw,64px)}
+#caso .say,.split .say{font-size:clamp(16px,1.5vw,19px)}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mini div{background:var(--panel);border-radius:14px;padding:8px 16px;font-weight:600}
+.mini b{display:block;font:400 clamp(26px,3vw,38px)/1.2 "Bowlby One",Impact,sans-serif}
+@media(min-width:861px){.grid{max-width:min(560px,calc((100dvh - 330px)*.78))}}
+@media(min-width:861px) and (max-height:800px){.door{--h:38dvh}.split .wrap{gap:8px;padding-block:12px}.split .eq{padding-block:3px}}
+@media(max-width:860px){
+.two,.split{grid-template-columns:minmax(0,1fr)}.hid{display:none}
+#caso .door{width:min(calc(var(--h)*.6),28vw)}
+}
+@media(max-width:600px){body{font-size:16px}table{font-size:15px}th,td{padding:8px 5px}
+footer #dove{display:none}.btn{padding:8px 16px}.host{align-items:center}.say{margin:0;padding:12px 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Schermate">
+<a href="#gioco">Il gioco</a><a href="#simulazione">Simulazione</a><a href="#albero">Albero</a><a href="#errore">50 e 50?</a><a href="#cento">100 porte</a><a href="#caso">Conduttore a caso</a>
+</nav>
+<main>
+
+<section id="gioco"><div class="stage" data-stage="sa"></div></section>
+
+<section id="simulazione" hidden><div class="wrap two">
+<div class="stack2">
+<h2>Una partita non basta: giochiamone migliaia</h2>
+<p>Il computer gioca lo stesso numero di partite restando e cambiando, poi conta le vittorie.</p>
+<div class="ctl"><button class="chip" data-pre="3,1">3 porte</button><button class="chip" data-pre="10,3">10 porte, 3 aperte</button><button class="chip" data-pre="100,98">100 porte, 98 aperte</button></div>
+<div class="ctl">
+<label>Porte (N)<input id="simN" type="number" min="3" max="100" value="3"></label>
+<label>Aperte (k)<input id="simK" type="number" min="1" max="1" value="1"></label>
+<label>Il conduttore<select id="simSa"><option value="1">sa dov'è l'auto</option><option value="0">apre a caso</option></select></label>
+</div>
+<div class="ctl"><button class="btn" id="sim1">Gioca 1000</button><button class="btn quiet" id="sim2">100.000</button><button class="btn quiet" id="sim0">Azzera</button></div>
+</div>
+<div class="stack2" id="simOut" aria-live="off"></div>
+</div></section>
+
+<section id="albero" hidden><div class="wrap two">
+<div class="stack2">
+<h2>L'albero: hai scelto la porta 1</h2>
+<p>Le tre porte sono equivalenti: se scegli la 2 o la 3, l'albero è lo stesso con i numeri scambiati.</p>
+<p class="eq" data-s="3"><span class="dot" style="--c:var(--resta)"></span>Resti: <span class="fr">1/6</span> + <span class="fr">1/6</span> = <span class="fr">1/3</span><br><span class="dot" style="--c:var(--cambia)"></span>Cambi: <span class="fr">1/3</span> + <span class="fr">1/3</span> = <span class="fr">2/3</span></p>
+<p class="eq" data-s="4"><small>Con la probabilità condizionata: il conduttore ha aperto la 3, quindi contano solo i rami "apre 3".</small>P(auto in 2 | apre 3) = <span class="fr">1/3 // 1/6 + 1/3</span> <span class="nw">= <span class="fr">2/3</span></span></p>
+</div>
+<svg id="tree" role="img" aria-label="Albero delle probabilità con la porta 1 scelta: auto in 1, il conduttore apre 2 o 3 con probabilità un sesto ciascuna e vinci se resti; auto in 2, apre 3 con probabilità un terzo e vinci se cambi; auto in 3, apre 2 con probabilità un terzo e vinci se cambi."></svg>
+</div></section>
+
+<section id="errore" hidden><div class="wrap two">
+<div class="stack2">
+<h2>"Restano due porte, quindi 50 e 50"</h2>
+<p class="capn" id="errTxt"></p>
+</div>
+<div class="cols" id="cols"></div>
+</div></section>
+
+<section id="cento" hidden><div class="split">
+<div class="stage" id="cent"></div>
+<div class="wrap">
+<h2>N porte, il conduttore ne apre k</h2>
+<p class="eq" data-s="1"><span>P(resta) = <span class="fr">1/N</span></span><small>La prima scelta non cambia: era una porta su N.</small></p>
+<p class="eq" data-s="2"><span>P(auto tra le altre) = <span class="fr">N − 1/N</span></span><small>Il conduttore ne apre k vuote: tra le altre ne restano chiuse N − 1 − k.</small></p>
+<p class="eq" data-s="3"><span>P(cambia) = <span class="fr">N − 1/N</span> · <span class="fr">1/N − k − 1</span></span><small>Devi scegliere una sola tra quelle rimaste.</small></p>
+<table data-s="4"><thead><tr><th>N</th><th>k</th><th>Resta</th><th>Cambia</th></tr></thead><tbody id="ctrl"></tbody></table>
+</div></div></section>
+
+<section id="caso" hidden><div class="split">
+<div class="stage" data-stage="caso"></div>
+<div class="wrap">
+<h2>E se il conduttore non sapesse dov'è l'auto?</h2>
+<table data-s="1"><thead><tr><th>Auto in</th><th>Apre</th><th>Esce</th><th>Vinci se</th></tr></thead><tbody id="six"></tbody></table>
+<p class="eq" data-s="3"><span>P(vinci cambiando | capra) = <span class="fr">2/4</span> <span class="nw">= <span class="fr">1/2</span></span></span><small>I sei casi valgono 1/6 ciascuno. Due sono scartati: ne restano quattro.</small></p>
+<div class="mini" data-s="4"><div>Se cambi e lui sa<b>66,7%</b></div><div>Se cambi e apre a caso<b>50%</b></div></div>
+</div></div></section>
+
+</main>
+<footer><button class="btn quiet" id="prev">Indietro</button><span id="dove"></span><button class="btn" id="next">Avanti</button></footer>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const rnd=n=>Math.floor(Math.random()*n);
+const pct=(x,d=1)=>(100*x).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+const num=n=>n.toLocaleString('it-IT');
+
+/* ---- frazioni: "a/b" diventa una frazione vera; "a // b" se dentro ci sono altre frazioni ---- */
+$$('.fr').forEach(e=>{const t=e.textContent,p=t.split(t.includes('//')?'//':'/');
+ e.setAttribute('role','img');e.setAttribute('aria-label',t);
+ e.innerHTML='<i></i><i></i>';p.forEach((x,i)=>e.children[i].textContent=x.trim())});
+
+/* ---- regole del gioco, uguali al programma in C ---- */
+function apri(N,k,auto,scelta,sa){           // porte aperte dal conduttore
+  const c=[];for(let i=0;i<N;i++)if(i!==scelta&&!(sa&&i===auto))c.push(i);
+  for(let i=0;i<k;i++){const j=i+rnd(c.length-i);[c[i],c[j]]=[c[j],c[i]]}
+  return c.slice(0,k)}
+function altra(N,scelta,aperte){             // un'altra porta ancora chiusa, a caso
+  const o=new Set(aperte);let p;do p=rnd(N);while(p===scelta||o.has(p));return p}
+function partita(N,k,sa,cambia){             // 1 vinta, 0 persa, -1 annullata
+  const auto=rnd(N),s=rnd(N),a=apri(N,k,auto,s,sa);
+  if(a.includes(auto))return -1;
+  return +((cambia?altra(N,s,a):s)===auto)}
+const teoria=(N,k,sa)=>sa?[1/N,(N-1)/N/(N-k-1)]:[1/(N-k),1/(N-k)];
+
+/* ---- disegni ---- */
+const CAPRA=`<svg viewBox="0 0 120 142" role="img" aria-label="Capra"><path d="M20 142C22 112 42 100 60 100s38 12 40 42z" fill="#e9dcc6"/><path d="M60 100c18 0 38 12 40 42H74c4-16 0-32-14-42z" fill="#d2c0a4"/><path d="M46 42C34 32 26 16 34 3c3 15 12 24 23 34zM74 42C86 32 94 16 86 3c-3 15-12 24-23 34z" fill="#9b7a52"/><path d="M41 50C26 42 10 48 4 60c12 8 28 7 38 0zM79 50c15-8 31-2 37 10-12 8-28 7-38 0z" fill="#e0cfb4"/><path d="M39 47c2-14 40-14 42 0 2 18-3 34-8 48-4 12-22 12-26 0-5-14-10-30-8-48z" fill="#fbf4e6"/><path d="M66 37c9 1 14 5 15 10 2 18-3 34-8 48-2 6-7 9-13 9 6-20 10-44 6-67z" fill="#ecdfc8"/><ellipse cx="60" cy="93" rx="13" ry="10" fill="#f0b9b4"/><path d="M53 90l4 3M67 90l-4 3M54 98c4 3 8 3 12 0" stroke="#7b3f49" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="48" cy="61" rx="6" ry="5" fill="#ffc52e"/><ellipse cx="72" cy="61" rx="6" ry="5" fill="#ffc52e"/><path d="M44 61h8M68 61h8" stroke="#2c0d1c" stroke-width="3.2"/><path d="M53 104c0 14 4 22 8 28 4-8 6-16 6-28-4 2-10 2-14 0z" fill="#d2c0a4"/></svg>`;
+const AUTO=`<svg viewBox="0 0 160 92" role="img" aria-label="Auto"><ellipse cx="80" cy="84" rx="74" ry="6" fill="#0005"/><path d="M6 58c0-12 10-15 30-17l19-20c4-4 8-6 15-6h30c7 0 11 2 15 7l13 17c18 2 26 6 26 19v14H6z" fill="#ffc52e"/><path d="M6 58h148v14H6z" fill="#e39a12"/><path d="M47 41l14-15c2-2 5-3 9-3h11v18zM87 23h12c5 0 8 1 10 4l11 14H87z" fill="#bfeaf2"/><path d="M84 44v26M94 50h9" stroke="#a96a00" stroke-width="2.5"/><path d="M147 49h7v8h-9z" fill="#fff"/><path d="M6 51h7v8H6z" fill="#d0213c"/><g fill="#1b0710"><circle cx="40" cy="72" r="14"/><circle cx="121" cy="72" r="14"/></g><g fill="#e8dccb"><circle cx="40" cy="72" r="6.5"/><circle cx="121" cy="72" r="6.5"/></g></svg>`;
+const HOST=`<svg viewBox="0 0 120 132" aria-hidden="true"><path d="M8 132c2-34 22-44 52-44s50 10 52 44z" fill="#23a5b4"/><path d="M60 88c30 0 50 10 52 44H82c2-20-6-34-22-44z" fill="#1b8f9e"/><path d="M44 90l16 20 16-20-6-8H50z" fill="#fff1dc"/><path d="M50 98l10 6 10-6v14l-10-6-10 6z" fill="#ffc52e"/><path d="M48 72h24v14c-6 8-18 8-24 0z" fill="#d99a76"/><path d="M34 44c0-32 52-32 52 0 0 22-10 38-26 38S34 66 34 44z" fill="#f0b892"/><path d="M66 15c12 3 20 13 20 29 0 22-10 38-26 38 14-14 16-46 6-67z" fill="#e2a57e"/><path d="M31 46C24 14 46 4 62 6c22 0 32 16 27 40-4-8-6-14-10-18-14 4-30 4-38-2-6 6-8 12-10 20z" fill="#4b2416"/><circle cx="50" cy="48" r="3.4" fill="#2c0d1c"/><circle cx="71" cy="48" r="3.4" fill="#2c0d1c"/><path d="M48 62c7 9 18 9 25 0z" fill="#fff" stroke="#8d3b34" stroke-width="2"/><path d="M95 132l-8-34" stroke="#2c0d1c" stroke-width="7" stroke-linecap="round"/><circle cx="85" cy="90" r="10" fill="#5d5560"/><path d="M78 86l13 9M80 82l12 9" stroke="#8b838e" stroke-width="2"/><circle cx="95" cy="116" r="9" fill="#f0b892"/></svg>`;
+
+/* ---- palco con tre porte (schermate 1 e 6) ---- */
+const punti={sa:{g:[0,0],v:[0,0],x:0},caso:{g:[0,0],v:[0,0],x:0}};
+function palco(el){
+  const tipo=el.dataset.stage,sa=tipo==='sa',P=punti[tipo];let G;
+  el.innerHTML=`<div class="host">${HOST}<div class="say" aria-live="polite"></div></div><div class="doors">${[1,2,3].map(n=>`<button class="door" aria-label="Porta ${n}"><span class="prize" hidden></span><span class="leaf">${n}</span></button>`).join('')}</div><div class="act"></div><div class="score"></div>`;
+  const say=t=>$('.say',el).textContent=t, D=$$('.door',el), act=$('.act',el);
+  const mostra=i=>{const z=$('.prize',D[i]);z.innerHTML=i===G.auto?AUTO:CAPRA;z.hidden=false;D[i].classList.add('open')};
+  const segno=(i,t)=>{$$('.tag',el).forEach(x=>x.remove());D.forEach((d,j)=>d.classList.toggle('mine',j===i));if(i>=0)D[i].insertAdjacentHTML('beforeend',`<span class="tag">${t}</span>`)};
+  const conta=()=>{$('.score',el).innerHTML=['Restando','Cambiando'].map((t,i)=>`<span><span class="dot" style="--c:${i?'#ffb03b':'#8fb2ff'}"></span>${t}: <b>${P.v[i]}</b> vinte su <b>${P.g[i]}</b></span>`).join('')+(sa?'':`<span>Annullate: <b>${P.x}</b></span>`)};
+  const fine=()=>{G.fase='fine';D.forEach(d=>d.disabled=true);act.innerHTML='<button class="btn">Nuova partita</button>';$('button',act).onclick=nuova};
+  function nuova(){G={auto:rnd(3),fase:'scegli'};
+    D.forEach(d=>{d.classList.remove('open');d.disabled=false;const z=$('.prize',d);z.hidden=true;z.innerHTML=''});segno(-1);act.innerHTML='';conta();
+    say(sa?"Dietro una porta c'è l'auto, dietro le altre due una capra. Quale scegli?":"Stavolta non so dov'è l'auto. Scegli una porta: io ne apro un'altra a caso.")}
+  function scegli(i){G.s=i;segno(i,'La tua');G.a=apri(3,1,G.auto,i,sa)[0];mostra(G.a);D[G.a].disabled=true;
+    if(G.a===G.auto){P.x++;conta();say(`Ho aperto la ${G.a+1} e c'era l'auto! Partita annullata.`);return fine()}
+    G.fase='decidi';const o=3-i-G.a;
+    say(`Dietro la ${G.a+1} c'è una capra. Resti sulla ${i+1} o cambi con la ${o+1}?`);
+    act.innerHTML=`<button class="btn">Resto sulla ${i+1}</button><button class="btn">Cambio con la ${o+1}</button>`;
+    const b=$$('button',act);b[0].onclick=()=>chiudi(i);b[1].onclick=()=>chiudi(o)}
+  function chiudi(f){const c=+(f!==G.s),w=f===G.auto;P.g[c]++;if(w)P.v[c]++;segno(f,'La tua');mostra(f);if(!w)mostra(G.auto);conta();
+    say(`${c?'Hai cambiato':'Sei rimasto sulla tua porta'} e ${w?"hai vinto l'auto!":`hai trovato una capra. L'auto era dietro la ${G.auto+1}.`}`);fine()}
+  D.forEach((d,i)=>d.onclick=()=>{if(G.fase==='scegli')scegli(i);else if(G.fase==='decidi'&&i!==G.a)chiudi(i)});
+  nuova()}
+
+/* ---- simulazione ---- */
+let S={v:[0,0],n:[0,0],tot:0},anim=0,passo2=false;
+const leggi=()=>{const N=Math.min(100,Math.max(3,Math.round(+$('#simN').value)||3)),k=Math.min(N-2,Math.max(1,Math.round(+$('#simK').value)||1));return{N,k,sa:$('#simSa').value==='1'}};
+function disegnaSim(){const{N,k,sa}=leggi(),t=teoria(N,k,sa);
+  $('#simOut').innerHTML=['Restando','Cambiando'].map((n,i)=>{const f=S.n[i]?S.v[i]/S.n[i]:0;
+    return`<div class="bar"><p>${n}<b>${S.n[i]?pct(f):'–'}</b></p><div class="track" title="${n}: ${num(S.v[i])} vinte su ${num(S.n[i])}"><div class="fill" style="width:${100*f}%;--c:var(--${i?'cambia':'resta'})"></div>${passo2?`<div class="mark" style="left:${100*t[i]}%"></div>`:''}</div><p class="cap"><span>${num(S.v[i])} vinte su ${num(S.n[i])}</span>${passo2?`<span>calcolato: ${pct(t[i])}</span>`:''}</p></div>`}).join('')+
+    `<p>${sa?`${N} porte, il conduttore ne apre ${k}.`:`${N} porte, aperte a caso: ${k}. Annullate perché è uscita l'auto: ${num(S.tot-S.n[0]-S.n[1])} su ${num(S.tot)}.`}</p>`}
+function azzera(){cancelAnimationFrame(anim);S={v:[0,0],n:[0,0],tot:0};disegnaSim()}
+function gioca(q){cancelAnimationFrame(anim);const{N,k,sa}=leggi();$('#simN').value=N;$('#simK').value=k;let r=q;const passo=Math.ceil(q/50);
+  const giro=()=>{const m=Math.min(passo,r);for(let j=0;j<m;j++)for(const c of[0,1]){const e=partita(N,k,sa,c);S.tot++;if(e>=0){S.n[c]++;S.v[c]+=e}}
+    r-=m;disegnaSim();if(r)anim=requestAnimationFrame(giro)};giro()}
+$('#sim1').onclick=()=>gioca(1000);$('#sim2').onclick=()=>gioca(100000);$('#sim0').onclick=azzera;
+for(const id of['simN','simK','simSa'])$('#'+id).addEventListener('change',()=>{const{N,k}=leggi();$('#simN').value=N;$('#simK').max=N-2;$('#simK').value=k;azzera()});
+$$('[data-pre]').forEach(b=>b.onclick=()=>{const[N,k]=b.dataset.pre.split(',');$('#simN').value=N;$('#simK').max=N-2;$('#simK').value=k;azzera()});
+
+/* ---- albero ---- */
+const RAMI=[{t:'auto in 1',f:[{t:'apre 2',p:'1/2',r:'1/6',w:0},{t:'apre 3',p:'1/2',r:'1/6',w:0}]},{t:'auto in 2',f:[{t:'apre 3',p:'1',r:'1/3',w:1}]},{t:'auto in 3',f:[{t:'apre 2',p:'1',r:'1/3',w:1}]}];
+function albero(){const s=$('#tree'),W=s.clientWidth;if(!W)return;
+  const st=W<520,x=st?[4,W*.27,W*.55,W*.8]:[4,W*.2,W*.49,W*.76],w1=st?68:78,w2=st?52:62,Y=[50,145,240,335],cy=[97,240,335],R=216;let h='',j=0;
+  const linea=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1}L${x2} ${y2}"/>`,pr=(x1,y1,x2,y2,t)=>{const d=y2-y1,ripida=Math.abs(d)>30;return`<text class="p" text-anchor="${ripida?'end':'middle'}" x="${x1+(x2-x1)*.55-(ripida?9:0)}" y="${y1+d*.55+(ripida?(d>0?14:-1):-8)}">${t}</text>`};
+  h+=`<text x="4" y="221">tu: 1</text>`;
+  RAMI.forEach((a,i)=>{h+=linea(48,R,x[1]-4,cy[i])+pr(48,R,x[1]-4,cy[i],'1/3')+`<text x="${x[1]}" y="${cy[i]+5}">${a.t}</text>`;
+    a.f.forEach(b=>{const y=Y[j++];h+=`<g data-s="1">${linea(x[1]+w1,cy[i],x[2]-5,y)+pr(x[1]+w1,cy[i],x[2]-5,y,b.p)}<text x="${x[2]}" y="${y+5}">${b.t}</text></g><text data-s="2" x="${x[2]+w2}" y="${y+5}">${st?'':'→ '}${b.r}</text><g data-s="3"><rect x="${x[3]}" y="${y-8}" width="13" height="13" rx="3" style="fill:var(--${b.w?'cambia':'resta'})"/><text x="${x[3]+18}" y="${y+5}">${st?'':'vinci se '}${b.w?'cambi':'resti'}</text></g>`})});
+  s.innerHTML=h;rivela()}
+const roT=new ResizeObserver(albero);roT.observe($('#tree'));
+
+/* ---- l'errore ---- */
+const ERR=[{p:['1/2','1/2',''],h:[50,50,0],t:'Il conduttore ha aperto la 3. Chi ragiona così divide a metà tra le due porte rimaste. Che cosa sta dimenticando?'},
+{p:['1/3','1/3','1/3'],h:[33.3,33.3,33.3],t:'Torniamo indietro, prima che il conduttore apra. La tua porta vale 1/3, le altre due insieme 2/3.'},
+{p:['1/3','2/3','0'],h:[33.3,66.7,0],t:'Il conduttore apre la 3. La tua resta a 1/3, e i 2/3 finiscono tutti sulla porta 2.'},
+{p:['1/3','2/3','0'],h:[33.3,66.7,0],t:"Domanda per voi: il conduttore poteva aprire la porta 1? E quella con l'auto?"}];
+$('#cols').innerHTML=['La tua: 1','Porta 2','Porta 3'].map((t,i)=>`<div class="col"><b></b><div class="well"><div style="--c:var(--${i?'cambia':'resta'})"></div></div><span>${t}</span></div>`).join('');
+function errore(n){const e=ERR[n];$('#errTxt').textContent=e.t;$$('#cols .col').forEach((c,i)=>{$('b',c).textContent=e.p[i]||'aperta';$('b',c).style.fontSize=e.p[i]?'':'22px';$('.well div',c).style.height=e.h[i]*1.4+'%'})}
+
+/* ---- cento porte ---- */
+function cento(){const el=$('#cent');let G;
+  el.innerHTML=`<div class="host">${HOST}<div class="say" aria-live="polite"></div></div><div class="grid">${Array.from({length:100},(_,i)=>`<button aria-label="Porta ${i+1}">${i+1}</button>`).join('')}</div><div class="act"></div>`;
+  const B=$$('.grid button',el),say=t=>$('.say',el).textContent=t,act=$('.act',el);
+  function nuova(){G={auto:rnd(100),s:-1};B.forEach(b=>{b.className='';b.disabled=false});act.innerHTML='';say("Cento porte, una sola auto. Scegline una.")}
+  function chiudi(f){const w=f===G.auto;B.forEach(b=>b.disabled=true);B[G.auto].classList.add('car');G.s=-2;
+    say(`${f===G.p?'Sei rimasto':'Hai cambiato'} e ${w?"hai vinto l'auto!":`hai perso: l'auto era dietro la ${G.auto+1}.`}`);act.innerHTML='<button class="btn">Nuova partita</button>';$('button',act).onclick=nuova}
+  B.forEach((b,i)=>b.onclick=()=>{if(G.s>=0)return chiudi(i);if(G.s===-2)return;
+    G.s=G.p=i;const a=new Set(apri(100,98,G.auto,i,true));let o;B.forEach((x,j)=>{if(a.has(j)){x.className='open';x.disabled=true}else if(j===i)x.className='mine';else{x.className='other';o=j}});
+    say(`Ne ho aperte 98, tutte capre. Tieni la ${i+1} o passi alla ${o+1}?`);
+    act.innerHTML=`<button class="btn">Resto sulla ${i+1}</button><button class="btn">Cambio con la ${o+1}</button>`;const q=$$('button',act);q[0].onclick=()=>chiudi(i);q[1].onclick=()=>chiudi(o)});
+  nuova()}
+$('#ctrl').innerHTML=[[3,1],[10,3],[100,1],[100,98]].map(([N,k])=>{const t=teoria(N,k,true),d=k===1&&N===100?2:1;return`<tr><td>${N}</td><td>${k}</td><td>${pct(t[0],d)}</td><td>${pct(t[1],d)}</td></tr>`}).join('');
+const SEI=[[1,2],[1,3],[2,2],[2,3],[3,2],[3,3]];
+$('#six').innerHTML=SEI.map(([a,b])=>`<tr class="${a===b?'x':''}"><td>${a}</td><td>${b}</td><td>${a===b?'auto':'capra'}</td><td>${a===b?'scartato':a===1?'resti':'cambi'}</td></tr>`).join('');
+
+/* ---- schermate e passi ---- */
+const NOMI=['gioco','simulazione','albero','errore','cento','caso'],MAX=[0,1,4,3,4,4];
+let qui=0,passi=[0,0,0,0,0,0];
+function rivela(){const s=$('#'+NOMI[qui]),n=passi[qui];$$('[data-s]',s).forEach(e=>e.classList.toggle('hid',+e.dataset.s>n));
+  if(qui===1){passo2=n>0;disegnaSim()}if(qui===3)errore(n);if(qui===5)$$('#six .x').forEach(r=>r.classList.toggle('out',n>1));
+  const L=$$('nav a');$('#prev').disabled=qui===0&&n===0;const u=qui===5&&n===MAX[5];$('#next').disabled=u;
+  $('#next').textContent=n<MAX[qui]?(qui===1?'Mostra il valore calcolato':'Prossimo passo'):u?'Fine':'Vai a: '+L[qui+1].textContent;
+  $('#dove').textContent=MAX[qui]?`Passo ${n} di ${MAX[qui]}`:''}
+function vai(i){qui=i;NOMI.forEach((n,j)=>$('#'+n).hidden=j!==i);$$('nav a').forEach((a,j)=>j===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $$('nav a')[i].scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0);rivela();if(i===2)albero()}
+const apriHash=()=>{const i=NOMI.indexOf(location.hash.slice(1));vai(i<0?0:i)};
+const passa=i=>{if(location.hash==='#'+NOMI[i])vai(i);else location.hash=NOMI[i]};
+const avanti=()=>{if(passi[qui]<MAX[qui]){passi[qui]++;rivela()}else if(qui<5)passa(qui+1)};
+const indietro=()=>{if(passi[qui]>0){passi[qui]--;rivela()}else if(qui>0)passa(qui-1)};
+$('#next').onclick=avanti;$('#prev').onclick=indietro;
+addEventListener('hashchange',apriHash);
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();avanti()}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();indietro()}});
+
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({passi,punti,S,sim:['simN','simK','simSa'].map(i=>$('#'+i).value)}));
+const avvia=d=>{if(d?.passi){passi=d.passi;Object.assign(punti,d.punti);S=d.S;$('#simK').max=98;['simN','simK','simSa'].forEach((i,j)=>$('#'+i).value=d.sim[j])}
+  $$('[data-stage]').forEach(palco);cento();apriHash()};
+hot?.ready?hot.ready(avvia):avvia({});
+}
+</script>
+</body>
+</html>
