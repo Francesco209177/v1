@@ -505,6 +505,15 @@ del sito per Londra.
      - **Londra: niente.** Le stesse regole sul fondo del FTSE 100 (ISF, ottobre 2020 – dicembre 2023; 2024–2026 mai letti)
        danno al massimo +0,004% al giorno già prima dei costi. La regola del Nasdaq negli orari di Londra (chiusa alle
        16:30 di Londra) rende un terzo e i costi se la mangiano;
+   - **Milano, prove del 25/12** (chieste dall'utente, strategie non cambiate; prezzi di Yahoo presi col connettore
+     Firecrawl, 39 titoli del FTSE MIB scelti a memoria, non la lista del PC):
+     - «fuori dalla zona» sul FTSE MIB, barre di un'ora, leva 3, costi 0,02% per lato: ultime 220 sedute −7%, le 220 prima
+       −16%; lordo circa zero. Il fondo ETFMIB dà lo stesso (−5% e −13%). Sul Nasdaq, stesso metodo, ultime 220: +28%;
+     - **Slancio**, 42 giornate (27/10–23/12), barre da 5 minuti, 287 operazioni, costi 0,2%: lordo +0,076% al giorno,
+       **netto −0,119%** (forza −2,2). Nelle 28 giornate mai viste prima −0,160%, nelle 14 dal 4/12 −0,037%. Il +0,084% del PC
+       (13 giornate, 57 operazioni) quindi non è confermato. Con costi dello 0,04% sarebbe +0,037%. Entrare alle 09:35 non cambia;
+     - Dukascopy non dà più i minuti liberamente: servono credenziali Amazon a pagamento. EODHD non ha i minuti passati di
+       Milano; Yahoo ha 60 giorni a 5 minuti e 730 giorni a un'ora;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo
