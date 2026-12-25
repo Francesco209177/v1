@@ -1,0 +1,5 @@
+Librerie di altri autori usate dal sito, copiate qui per farlo funzionare senza internet.
+
+three.min.js        Three.js 0.160.0, grafica 3D, licenza MIT, https://threejs.org
+unbounded-800       carattere Unbounded, SIL Open Font License 1.1, https://github.com/googlefonts/unbounded
+figtree-500, -800   carattere Figtree, SIL Open Font License 1.1, https://github.com/erikdkennedy/figtree
