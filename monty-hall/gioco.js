@@ -156,19 +156,19 @@ function grafico(svg, { serie, x0, x1, log, tacche, segno, dica }) {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
   const l = 48, r = 92, t = 12, b = 26, fx = log ? Math.log : v => v, a0 = fx(x0), a1 = fx(x1) || 1;
   const X = v => l + (W - l - r) * (a1 === a0 ? .5 : (fx(v) - a0) / (a1 - a0)), Y = v => t + (H - t - b) * (1 - v);
-  let h = [0, .25, .5, .75, 1].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e9cdbd"/><text x="${l - 8}" y="${Y(v) + 5}" text-anchor="end">${100 * v}%</text>`).join('');
+  let h = [0, .25, .5, .75, 1].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#33242c"/><text x="${l - 8}" y="${Y(v) + 5}" text-anchor="end">${100 * v}%</text>`).join('');
   h += tacche.map(v => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${num(v)}</text>`).join('');
-  if (segno) h += `<line x1="${X(segno)}" x2="${X(segno)}" y1="${t}" y2="${H - b}" stroke="#2c0d1c" stroke-width="1.5"/>`;
+  if (segno) h += `<line x1="${X(segno)}" x2="${X(segno)}" y1="${t}" y2="${H - b}" stroke="#f2e6da" stroke-width="1.5"/>`;
   const ey = serie.map(s => s.punti.length ? Y(s.punti.at(-1)[1]) : null), lab = [...ey];
   if (ey[0] != null && ey[1] != null && Math.abs(ey[0] - ey[1]) < 18) { const m = (ey[0] + ey[1]) / 2, su = ey[0] <= ey[1] ? 0 : 1; lab[su] = m - 9; lab[1 - su] = m + 9; if (m + 9 > H - b) { lab[su] -= 9; lab[1 - su] -= 9; } }
   serie.forEach((s, i) => {
-    if (s.teo != null) h += `<line x1="${l}" x2="${W - r}" y1="${Y(s.teo)}" y2="${Y(s.teo)}" stroke="#2c0d1c" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+    if (s.teo != null) h += `<line x1="${l}" x2="${W - r}" y1="${Y(s.teo)}" y2="${Y(s.teo)}" stroke="#f2e6da" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="5 5"/>`;
     if (!s.punti.length) return;
     h += `<polyline fill="none" stroke="var(--${s.c})" stroke-width="2.5" stroke-linejoin="round" points="${s.punti.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}"/>`;
     const e = segno ? s.punti.find(p => p[0] === segno) : s.punti.at(-1);
-    h += `<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5.5" fill="var(--${s.c})" stroke="#fff6e8" stroke-width="2"/><text class="nome" x="${W - r + 10}" y="${lab[i] + 5}">${s.nome}</text>`;
+    h += `<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5.5" fill="var(--${s.c})" stroke="#120b11" stroke-width="2"/><text class="nome" x="${W - r + 10}" y="${lab[i] + 5}">${s.nome}</text>`;
   });
-  svg.innerHTML = h + '<line class="mira" y1="12" y2="' + (H - b) + '" stroke="#6d4557" visibility="hidden"/>';
+  svg.innerHTML = h + '<line class="mira" y1="12" y2="' + (H - b) + '" stroke="#b9a4a6" visibility="hidden"/>';
   const box = svg.parentNode; $('.dica', box)?.remove();
   const via = () => { $('.dica', box)?.remove(); $('.mira', svg)?.setAttribute('visibility', 'hidden'); };
   svg.onpointerleave = via;
@@ -221,7 +221,7 @@ const ALB = {
   1: [[{ a: 2, p: ['1', '2'], r: ['1', '6'], w: 0 }, { a: 3, p: ['1', '2'], r: ['1', '6'], w: 0 }], [{ a: 3, p: ['1', ''], r: ['1', '3'], w: 1 }], [{ a: 2, p: ['1', ''], r: ['1', '3'], w: 1 }]],
   0: [[{ a: 2, p: ['1', '2'], r: ['1', '6'], w: 0 }, { a: 3, p: ['1', '2'], r: ['1', '6'], w: 0 }], [{ a: 2, p: ['1', '2'], r: ['1', '6'], w: 2 }, { a: 3, p: ['1', '2'], r: ['1', '6'], w: 1 }], [{ a: 2, p: ['1', '2'], r: ['1', '6'], w: 1 }, { a: 3, p: ['1', '2'], r: ['1', '6'], w: 2 }]]
 };
-const COL = ['#2a5bd0', '#d97a00', '#9c8790'], ESITO = ['vinci se resti', 'vinci se cambi', "esce l'auto"];
+const COL = ['#5b8cf5', '#d98a1a', '#7d6a74'], ESITO = ['vinci se resti', 'vinci se cambi', "esce l'auto"];
 let modoA = 1, geo = null, palle = [], animA = 0, conti = [];
 const frase = p => p[1] ? p[0] + '/' + p[1] : p[0];
 function disegnaAlbero() {
@@ -239,7 +239,7 @@ function disegnaAlbero() {
       test += `<rect x="${fx}" y="${y - 7}" width="14" height="14" rx="3" fill="${COL[b.w]}"/><text x="${fx + 21}" y="${y - (st ? 4 : -5)}">${st ? ['resti', 'cambi', 'auto'][b.w] : ESITO[b.w]}</text><text class="p" data-s="3" x="${st ? fx + 66 : fx + 140}" y="${y - (st ? 4 : -5)}">${frase(b.r)}</text><text class="n" data-f="${foglie.length - 1}" x="${st ? fx + 21 : fx + 184}" y="${y + (st ? 15 : 5)}"></text>`;
     });
   });
-  s.innerHTML = h + `<circle cx="${root[0]}" cy="${root[1]}" r="8" fill="#2c0d1c"/><text x="${st ? 4 : root[0]}" y="${root[1] - 18}" text-anchor="${st ? 'start' : 'middle'}">tu: 1</text>` + test;
+  s.innerHTML = h + `<circle cx="${root[0]}" cy="${root[1]}" r="8" fill="#f2e6da"/><text x="${st ? 4 : root[0]}" y="${root[1] - 18}" text-anchor="${st ? 'start' : 'middle'}">tu: 1</text>` + test;
   geo = foglie; const c = $('#albC'), d = Math.min(2, devicePixelRatio || 1); c.width = W * d; c.height = H * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
   contaAlbero(); vela('albero');
 }
@@ -309,7 +309,7 @@ function disegnaErrore() {
 function disegnaLab() {
   const N = +$('#labN').value; $('#labK').max = N - 2; const k = +$('#labK').value, t = teoria(N, k, true), d = N > 30 ? 2 : 1, altre = N - k - 1;
   $('#labNv').textContent = N; $('#labKv').textContent = k;
-  $('#labP').innerHTML = Array.from({ length: N }, (_, i) => `<i style="--c:${!i ? 'var(--resta)' : i <= altre ? 'var(--cambia)' : '#e6cdbf'}" title="${!i ? 'la tua' : i <= altre ? 'ancora chiusa' : 'aperta dal conduttore'}"></i>`).join('');
+  $('#labP').innerHTML = Array.from({ length: N }, (_, i) => `<i style="--c:${!i ? 'var(--resta)' : i <= altre ? 'var(--cambia)' : 'var(--vuoto)'}" title="${!i ? 'la tua' : i <= altre ? 'ancora chiusa' : 'aperta dal conduttore'}"></i>`).join('');
   $('#lab1').innerHTML = `P(resta) = ${F(1, 'N')} = ${F(1, N)} <span class="nw">= ${pct(t[0], d)}</span><small>${Q('resta')}La tua porta era una su N, e il conduttore non può toccarla.</small>`;
   $('#lab2').innerHTML = `P(auto tra le altre) = ${F('N − 1', 'N')} = ${F(N - 1, N)}<small>Il conduttore ne apre k senza auto: ${Q('cambia')}ne restano chiuse N − 1 − k = ${altre}.</small>`;
   $('#lab3').innerHTML = `P(cambia) = ${F('N − 1', 'N')} · ${F(1, 'N − 1 − k')} = ${F(N - 1, N)} · ${F(1, altre)} <span class="nw">= ${pct(t[1], d)}</span><small>Cambiando devi sceglierne una sola tra quelle rimaste.</small>`;
@@ -322,7 +322,7 @@ $$('[data-lab]').forEach(b => b.onclick = () => { const [N, k] = b.dataset.lab.s
 /* ================= CAPITOLI: A CASO (tabella), STORIA, QUIZ ================= */
 $('#sei').innerHTML = [[1, 2], [1, 3], [2, 2], [2, 3], [3, 2], [3, 3]].map(([a, b]) => `<tr class="${a === b ? 'x' : ''}"><td>${a}</td><td>${b}</td><td>${a === b ? 'auto' : 'capra'}</td><td>${a === b ? 'scartato' : a === 1 ? 'resti' : 'cambi'}</td></tr>`).join('');
 $('#casoEq').innerHTML = `P(cambiando | capra) = ${F(2, 4)} = ${F(1, 2)}<small>Hai scelto la 1. I sei casi valgono 1/6 ciascuno, due sono scartati.</small>`;
-$('#buste').innerHTML = Array.from({ length: 100 }, (_, i) => `<svg viewBox="0 0 30 21" aria-hidden="true"><rect x=".8" y=".8" width="28.4" height="19.4" rx="2" fill="${i < 10 ? '#8d0d32' : '#fff'}" stroke="#2c0d1c" stroke-width="1.4"/><path d="M1.5 2.5L15 12 28.5 2.5" fill="none" stroke="${i < 10 ? '#fff6e8' : '#2c0d1c'}" stroke-width="1.4"/></svg>`).join('');
+$('#buste').innerHTML = Array.from({ length: 100 }, (_, i) => `<svg viewBox="0 0 30 21" aria-hidden="true"><rect x=".8" y=".8" width="28.4" height="19.4" rx="2" fill="${i < 10 ? '#c4913a' : '#21151c'}" stroke="#c4913a" stroke-width="1.2"/><path d="M1.5 2.5L15 12 28.5 2.5" fill="none" stroke="${i < 10 ? '#120b11' : '#c4913a'}" stroke-width="1.2"/></svg>`).join('');
 
 const DOMANDE = [
   { d: 'Tre porte, il conduttore sa. Tu cambi sempre. In quali partite perdi?', o: ["Solo in quelle in cui avevi scelto subito l'auto", 'In quelle in cui il conduttore apre la porta 3', 'In una partita su due'], g: 0, p: "Se all'inizio hai una capra, cambiando finisci per forza sull'auto. Perdi solo se avevi l'auto, cioè 1 volta su 3." },
@@ -343,6 +343,74 @@ function disegnaQuiz() {
   });
 }
 
+/* ================= CAPITOLO: IL PROGRAMMA IN C, RIGA PER RIGA ================= */
+function creaCodice() {
+  const righe = MONTY_C.replace(/\n$/, '').split('\n'), el = $('#codR'), foglio = $('#codF'), pulisci = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  /* colora commenti, stringhe, parole del C e nomi di funzione */
+  let commento = false;
+  const colora = r => {
+    let h = '', i = 0; const span = (c, t) => `<span class="${c}">${pulisci(t)}</span>`;
+    if (!commento && r.startsWith('#')) return span('d', r);
+    while (i < r.length) {
+      if (commento) { const f = r.indexOf('*/', i), e = f < 0 ? r.length : f + 2; h += span('c', r.slice(i, e)); commento = f < 0; i = e; continue; }
+      if (r.startsWith('/*', i)) { commento = true; continue; }
+      const m = /^("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|^([A-Za-z_]\w*)|^[^"'A-Za-z_/]+|^./.exec(r.slice(i)), t = m[0];
+      h += m[1] ? span('s', t) : m[2] ? (/^(int|long|double|void|char|const|unsigned|if|else|for|while|do|return|continue)$/.test(t) ? span('k', t) : r[i + t.length] === '(' ? span('f', t) : pulisci(t)) : pulisci(t); i += t.length;
+    }
+    return h || ' ';
+  };
+  foglio.innerHTML = righe.map((r, i) => `<div data-r="${i}"><i>${i + 1}</i><span>${colora(r)}</span></div>`).join('');
+  $('#codU').textContent = USCITA_C;
+  const funzioni = righe.map((r, i) => [/^(?:int|void|double) (\w+)\(/.exec(r)?.[1], i]).filter(f => f[0]), inizio = Object.fromEntries(funzioni);
+  $('#codVai').innerHTML = '<option value="0">Vai a...</option>' + funzioni.map(([n, i]) => `<option value="${i}">${n}()</option>`).join('');
+  const porta = (i, liscio) => { const d = foglio.children[i]; foglio.scrollTo({ top: d.offsetTop - foglio.offsetTop - foglio.clientHeight * .38, behavior: liscio && !calmo ? 'smooth' : 'auto' }); };
+  /* numero della riga che contiene un certo testo, cercata dall'inizio della funzione */
+  const trova = (fun, testo) => { const i = righe.findIndex((r, j) => j >= inizio[fun] && r.includes(testo)); if (i < 0) throw new Error('riga non trovata in monty.c: ' + testo); return i; };
+
+  let sa = 1, cambia = 1, passi = [], n = 0, prima = {}, corsa = false;
+  /* gioca una partita come la giocherebbe partita(3, 1, sa, cambia) e annota ogni riga eseguita */
+  function traccia() {
+    const v = { N: 3, k: 1, sa, cambia }, P = [], N = 3, auto = rnd(N); let scelta = rnd(N), p, aperta = -1;
+    const riga = (fun, testo, dico, mossa) => P.push({ r: trova(fun, testo), dico, v: { ...v }, mossa });
+    v.porta_auto = auto; riga('partita', 'int porta_auto = casuale(N);', `Nasconde l'auto a caso: <code>porta_auto = ${auto}</code>. Nel programma si conta da 0, quindi è la porta ${auto + 1}.`);
+    const prima0 = scelta; v.scelta = scelta; riga('partita', 'int scelta = casuale(N);', `Anche il giocatore sceglie a caso: <code>scelta = ${scelta}</code>, cioè la porta ${scelta + 1}.`, () => { suona.clic(); studio.mia(prima0); });
+    riga('partita', 'apri_porte(aperta, N, k', 'Tocca al conduttore: il programma salta dentro la funzione <code>apri_porte</code>.');
+    v.quante = 0; riga('apri_porte', 'while (quante < k)', 'Finora ha aperto 0 porte e ne deve aprire 1: si entra nel ciclo.');
+    while (aperta < 0) {
+      p = rnd(N); v.p = p; const q = p; riga('apri_porte', 'p = casuale(N);', `Pesca una porta: <code>p = ${p}</code>, la porta ${p + 1}. Ora controlla se si può aprire.`, () => studio.conduttore(!sa, q));
+      if (p === scelta) { riga('apri_porte', 'if (p == scelta)', 'È la porta del giocatore, quella non si tocca. <code>continue</code>: si torna a pescare.'); continue; }
+      if (sa && p === auto) { riga('apri_porte', 'if (sa && p == porta_auto)', "Qui c'è l'auto e il conduttore lo sa. <code>continue</code>: si torna a pescare. Questa riga fa la differenza tra 2/3 e 1/2."); continue; }
+      aperta = p; v.aperta = `{${[0, 1, 2].map(i => +(i === p)).join(',')}}`; const cosa = p === auto ? 'auto' : 'capra';
+      riga('apri_porte', 'aperta[p] = 1;', sa ? `La porta ${p + 1} supera i controlli: si apre.` : `<code>sa</code> vale 0, quindi non controlla se c'è l'auto. Apre la porta ${p + 1}.`, () => { suona.porta(); studio.apri(q, cosa); });
+    }
+    if (aperta === auto) { delete v.p; delete v.quante; v.esito = 'ANNULLATA'; riga('partita', 'return ANNULLATA;', "Dietro la porta aperta c'era l'auto: la partita è annullata e non entra nel conto.", () => suona.perso()); return P; }
+    delete v.p; delete v.quante; riga('partita', 'if (aperta[porta_auto])', "La porta con l'auto è ancora chiusa: la partita è valida e si va avanti.");
+    if (cambia) {
+      riga('partita', 'if (cambia)', '<code>cambia</code> vale 1: si salta dentro <code>cambia_porta</code>.');
+      for (;;) { p = rnd(N); v.p = p; riga('cambia_porta', 'p = casuale(N);', `Pesca <code>p = ${p}</code>, la porta ${p + 1}.`); const no = p === scelta || p === aperta; riga('cambia_porta', '} while (p == scelta', no ? `La porta ${p + 1} è ${p === scelta ? 'quella che aveva già' : 'già aperta'}: si pesca di nuovo.` : `La porta ${p + 1} è chiusa e non è la sua: va bene.`); if (!no) break; }
+      scelta = p; delete v.p; v.scelta = scelta; const f = scelta; riga('partita', 'scelta = cambia_porta(', `Il giocatore passa alla porta ${f + 1}: <code>scelta = ${f}</code>.`, () => { suona.clic(); studio.mia(f); studio.conduttore(!sa); });
+    } else riga('partita', 'if (cambia)', '<code>cambia</code> vale 0: il giocatore tiene la sua porta.', () => studio.conduttore(!sa));
+    const w = scelta === auto, f = scelta; v.esito = +w;
+    riga('partita', 'return scelta == porta_auto;', w ? "I due numeri sono uguali: restituisce 1. Partita vinta!" : `I due numeri sono diversi: restituisce 0. L'auto era dietro la ${auto + 1}.`, () => { studio.apri(f, w ? 'auto' : 'capra', w); if (!w) studio.apri(auto, 'auto'); suona.porta(); w ? (studio.festa(), suona.vinto()) : suona.perso(); });
+    return P;
+  }
+  const mostra = () => {
+    const S = n ? passi[n - 1] : null; $$('.qui', foglio).forEach(d => d.classList.remove('qui'));
+    $('.battuta', el).innerHTML = `<span>${S ? S.dico : 'Il programma gioca una partita: a ogni passo si accende la riga eseguita e qui vedi che cosa succede.'}</span>`;
+    const v = S ? S.v : { N: 3, k: 1, sa, cambia }; $('.vars', el).innerHTML = Object.entries(v).map(([k, x]) => `<span class="${S && prima[k] !== x ? 'nuova' : ''}">${k} = ${x}</span>`).join(''); prima = v;
+    if (S) { foglio.children[S.r].classList.add('qui'); porta(S.r, true); } $('#codUna').disabled = $('#codTutto').disabled = n >= passi.length; $('#codTutto').textContent = corsa ? 'Ferma' : 'Esegui tutto';
+  };
+  const una = () => { if (n >= passi.length) return; const S = passi[n++]; S.mossa?.(); mostra(); };
+  const tutto = () => { if (!corsa) return; una(); if (n >= passi.length) { corsa = false; mostra(); } else dopo(1500, tutto); };
+  const nuova = () => { turno++; corsa = false; n = 0; passi = traccia(); studio.reset3(); studio.conduttore(!sa); prima = {}; mostra(); porta(inizio.partita, false); };
+  $('#codUna').onclick = () => { corsa = false; una(); }; $('#codTutto').onclick = () => { corsa = !corsa; corsa ? tutto() : (turno++, mostra()); }; $('#codNuova').onclick = nuova;
+  interruttore('#codSa', m => { sa = m; nuova(); }); interruttore('#codCambia', m => { cambia = m; nuova(); });
+  interruttore('#codCosa', m => { foglio.hidden = !m; $('#codU').hidden = !!m; });
+  $('#codVai').onchange = e => { if (foglio.hidden) $('#codCosa button').click(); $$('.fun', foglio).forEach(d => d.classList.remove('fun')); foglio.children[+e.target.value].classList.add('fun'); porta(+e.target.value, true); };
+  $('#codCopia').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(MONTY_C); b.textContent = 'Copiato'; } catch { getSelection().selectAllChildren(foglio); b.textContent = 'Selezionato: premi Ctrl+C'; } setTimeout(() => b.textContent = 'Copia', 2500); };
+  return { entra: nuova, tocca() {} };
+}
+
 /* ================= NAVIGAZIONE ================= */
 const CAP = [
   { id: 'sigla', n: 'Sigla', v: 'sigla', m: 0, q: ['Come presenti il gioco in due frasi?', 'Che cosa sa il conduttore che il giocatore non sa?'] },
@@ -355,7 +423,8 @@ const CAP = [
   { id: 'laboratorio', n: 'N e k', v: 'sfondo', m: 4, q: ['Da dove viene N − 1 − k?', 'Perché cambiare conviene sempre, anche con k = 1?'] },
   { id: 'caso', n: 'A caso', v: 'caso', m: 4, q: ['Quali casi si scartano, e perché?', "Vedi la stessa capra: che cosa cambia rispetto a prima?"] },
   { id: 'storia', n: 'Storia', v: 'sfondo', m: 0, q: ['Chi era Monty Hall?', 'Perché tanti esperti hanno sbagliato?'] },
-  { id: 'quiz', n: 'Quiz', v: 'sfondo', m: 0, q: ['Sai spiegare ogni risposta senza leggere?'] }
+  { id: 'quiz', n: 'Quiz', v: 'sfondo', m: 0, q: ['Sai spiegare ogni risposta senza leggere?'] },
+  { id: 'codice', n: 'Codice C', v: 'codice', m: 0, q: ['Che cosa fa continue dentro il while?', 'Perché quella riga con sa vale tutto il progetto?', 'Perché partita() può restituire tre valori diversi?'] }
 ];
 let passi = Object.fromEntries(CAP.map(c => [c.id, 0])), qui = 0;
 const partite = {};
@@ -363,9 +432,9 @@ $('nav').innerHTML = CAP.map(c => `<a href="#${c.id}">${c.n}</a>`).join('');
 const vela = id => $$('[data-s]', $('#' + id)).forEach(e => e.classList.toggle('hid', +e.dataset.s > passi[id]));
 
 function inquadra() {
-  const c = CAP[qui], r = $('.regia', $('#' + c.id)), l = $('.lato', $('#' + c.id)), largo = innerWidth > 900, lato = l && largo && passi[c.id] > 0;
+  const c = CAP[qui], r = $('.regia', $('#' + c.id)), l = $('.lato', $('#' + c.id)), largo = innerWidth > 900, lato = l && largo && (c.id === 'codice' || passi[c.id] > 0);
   if (r) r.style.cssText = lato ? `align-self:flex-start;width:calc(100% - ${l.offsetWidth + 24}px)` : '';
-  studio.vai(c.v, { x: lato ? l.offsetWidth + 20 : c.id === 'sigla' && largo ? -innerWidth * .44 : 0, y: c.id === 'caso' && !largo ? innerHeight * .5 : c.id === 'sigla' && !largo ? innerHeight * .4 : r ? r.offsetHeight + 60 - 48 : 0 });
+  studio.vai(c.v, { x: lato ? l.offsetWidth + 20 : c.id === 'sigla' && largo ? -innerWidth * .44 : 0, y: l && !largo ? innerHeight * .5 : c.id === 'sigla' && !largo ? innerHeight * .4 : r ? r.offsetHeight + 60 - 48 : 0 });
 }
 function aggiorna() {
   const c = CAP[qui], n = passi[c.id], ultimo = qui === CAP.length - 1; vela(c.id);
@@ -414,9 +483,9 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ passi, punti, voti, S, sim: [$('#simN').value, $('#simK').value, $('#simSa').value], lab: [$('#labN').value, $('#labK').value], qi, qp, sec }));
 async function avvia(d) {
   if (d?.passi) { Object.assign(passi, d.passi); Object.assign(punti, d.punti); d.voti.forEach((v, i) => voti[i] = v); S = d.S; $('#simK').max = 98; ['simN', 'simK', 'simSa'].forEach((i, j) => $('#' + i).value = d.sim[j]); $('#labN').value = d.lab[0]; $('#labK').max = 98; $('#labK').value = d.lab[1]; qi = d.qi; qp = d.qp; sec = d.sec; ora(); }
-  try { await Promise.race([document.fonts.load('800 60px Unbounded'), new Promise(r => setTimeout(r, 1500))]); } catch { /* si usa il carattere di riserva */ }
+  try { await Promise.race([document.fonts.load('60px Limelight'), new Promise(r => setTimeout(r, 1500))]); } catch { /* si usa il carattere di riserva */ }
   try { studio = creaStudio($('#tela')); } catch (e) { console.warn('3D non disponibile, uso la versione piatta:', e.message); studio = creaPiano(); }
-  $$('[data-gioco]').forEach(el => partite[el.dataset.gioco === 'sa' ? 'gioco' : 'caso'] = creaPartita(el)); partite.cento = creaCento($('#centoR'));
+  $$('[data-gioco]').forEach(el => partite[el.dataset.gioco === 'sa' ? 'gioco' : 'caso'] = creaPartita(el)); partite.cento = creaCento($('#centoR')); partite.codice = creaCodice();
   addEventListener('hashchange', daHash); daHash();
   new ResizeObserver(() => { if (CAP[qui].id === 'albero') disegnaAlbero(); }).observe($('#albS'));
 }

@@ -1,5 +1,12 @@
 Librerie di altri autori usate dal sito, copiate qui per farlo funzionare senza internet.
 
-three.min.js        Three.js 0.160.0, grafica 3D, licenza MIT, https://threejs.org
-unbounded-800       carattere Unbounded, SIL Open Font License 1.1, https://github.com/googlefonts/unbounded
-figtree-500, -800   carattere Figtree, SIL Open Font License 1.1, https://github.com/erikdkennedy/figtree
+three-studio.min.js  Three.js 0.160.0 con gli effetti usati dallo studio, licenza MIT, https://threejs.org
+limelight-400        carattere Limelight, SIL Open Font License 1.1, Sorkin Type Co
+figtree-500, -800    carattere Figtree, SIL Open Font License 1.1, https://github.com/erikdkennedy/figtree
+
+File generati, da non modificare a mano:
+
+modelli.js           capra, conduttore e auto, da strumenti/modelli.mjs
+lettere.js           contorni delle lettere di Limelight, da strumenti/lettere.py
+codice.js            copia di monty.c e del suo risultato, da strumenti/codice.py
+                     (rilanciarlo se si cambia monty.c, altrimenti il sito mostra la versione vecchia)

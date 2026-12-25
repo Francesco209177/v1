@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Il gioco di Monty Hall</title>
-<meta name="claude:search" content="Presentazione interattiva in italiano sul problema di Monty Hall, ambientata in uno studio televisivo in 3D con sipario rosso. Si gioca con tre o cento porte, si vota in classe, si simulano migliaia di partite con grafico, si fanno scorrere le palline nell'albero, si vede la probabilità condizionata come aree e si chiude con un quiz.">
+<meta name="claude:search" content="Presentazione interattiva in italiano sul problema di Monty Hall, ambientata in un teatro buio in 3D con porte laccate e un conduttore mascherato. Si gioca con tre o cento porte, si vota in classe, si simulano migliaia di partite con grafico, si fanno scorrere le palline nell'albero, si vede la probabilità condizionata come aree e si chiude con un quiz e con il programma in C eseguito riga per riga.">
 <link rel="stylesheet" href="stile.css">
 </head>
 <body>
 <canvas id="tela" aria-hidden="true"></canvas>
+<div id="velo"></div>
 <div id="piano"></div>
 
 <header>
@@ -93,13 +94,24 @@
 </div></section>
 
 <section id="quiz" hidden><div class="board stretto" id="quizB"></div></section>
+
+<section id="codice" class="scena" hidden>
+<div class="regia passo" id="codR"><p class="battuta" aria-live="polite"></p><div class="vars"></div>
+<div class="riga"><button class="btn" id="codUna">Riga dopo</button><button class="btn vuoto" id="codTutto">Esegui tutto</button><button class="btn vuoto" id="codNuova">Da capo</button></div>
+<div class="riga"><div class="scelta" id="codSa"><button data-m="1" aria-pressed="true">sa = 1</button><button data-m="0" aria-pressed="false">sa = 0</button></div><div class="scelta" id="codCambia"><button data-m="1" aria-pressed="true">cambia = 1</button><button data-m="0" aria-pressed="false">cambia = 0</button></div></div></div>
+<div class="lato codice"><div class="barra"><h2>monty.c</h2><select id="codVai" aria-label="Vai alla funzione"></select><div class="scelta" id="codCosa"><button data-m="1" aria-pressed="true">Codice</button><button data-m="0" aria-pressed="false">Risultato</button></div><button class="chip" id="codCopia">Copia</button></div>
+<div class="foglio" id="codF" tabindex="0" aria-label="Codice sorgente di monty.c"></div><pre class="foglio" id="codU" tabindex="0" hidden></pre></div>
+</section>
 </main>
 
 <aside id="note" hidden><h3>Solo per le prove</h3><p class="orologio"><b id="orol">0:00</b><button class="chip" id="orolB">Avvia</button><button class="chip" id="orolZ">Azzera</button></p><p>Prima di andare avanti devi saper rispondere a:</p><ul id="noteL"></ul></aside>
 
 <footer><button class="btn vuoto" id="prev">Indietro</button><div id="dove" aria-live="polite"></div><button class="btn" id="next">Avanti</button></footer>
 
-<script src="lib/three.min.js"></script>
+<script src="lib/three-studio.min.js"></script>
+<script src="lib/modelli.js"></script>
+<script src="lib/lettere.js"></script>
+<script src="lib/codice.js"></script>
 <script src="studio3d.js"></script>
 <script src="gioco.js"></script>
 </body>
