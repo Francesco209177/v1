@@ -502,6 +502,9 @@ del sito per Londra.
        `bun run zona accendi | stato | spegni | riavvia`, file in `~/.desk-trading-zona`. Separata da tutti i desk, nessun
        Telegram, non è sul sito né sulla piattaforma. Usa la stessa funzione dello studio (`sguardo`). Prima seduta
        possibile: lunedì 28/12 dalle 16:00. L'utente deve ancora accenderla sul PC. Da giudicare dopo molte settimane.
+       **Scelte dell'utente** (25/12): niente posizioni di notte, confermato anche dopo aver visto che tenere il Nasdaq dal
+       2011 ha reso di più. Idea per dopo, da non fare finché non la chiede: dei guadagni, circa un terzo messo da parte su
+       un altro conto e due terzi reinvestiti. Oggi la simulazione reinveste tutto;
        **Tasse** (25/12): con gli ETF le perdite non si scalano dai guadagni; a leva 3 il 26% sulle sole vincite vale circa il
        31% del capitale l'anno, più del guadagno (24%). Coi soldi veri servirebbe uno strumento a «redditi diversi».
        **Limiti di perdita: provati e scartati.** Fermarsi a −3% al giorno porta il rendimento da +23% a +18% e il calo
