@@ -382,6 +382,18 @@ quindi circa un minuto dopo lo studio. Se mancano minuti lo sguardo si salta e r
 5 minuti si annulla; se il PC era spento alla chiusura si vende all'ultimo prezzo di allora, segnato «in ritardo». Costi
 0,02% per lato; lo stato dice anche quanto resterebbe con 1 € di commissione a ordine. Il cambio euro-dollaro non è contato.
 
+## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
+
+```
+bun ricerca/tutto-nasdaq.ts              # i titoli del desk più QQQ, TQQQ, SQQQ e SPY, dal 2004
+bun ricerca/tutto-nasdaq.ts AAPL TSLA    # solo questi
+```
+
+Circa 15 GB da scaricare la prima volta; si rilancia e riprende da dov'era. Usa al massimo qualche decina di migliaia di
+richieste e lascia ai desk le loro. In `Scaricati` fa due file: 2004–2023 per cercare una strategia, e «controllo» dal 2024
+in poi, da aprire una volta sola quando la strategia è decisa. Dentro ci sono anche `splits.csv` (i prezzi non sono corretti
+per i frazionamenti) e un `LEGGIMI.txt` col formato e i difetti dei dati. Mai in git.
+
 ## Se il gestore avesse detto sì
 
 ```
