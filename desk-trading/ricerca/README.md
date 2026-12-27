@@ -394,6 +394,17 @@ richieste e lascia ai desk le loro. In `Scaricati` fa due file: 2004–2023 per 
 in poi, da aprire una volta sola quando la strategia è decisa. Dentro ci sono anche `splits.csv` (i prezzi non sono corretti
 per i frazionamenti) e un `LEGGIMI.txt` col formato e i difetti dei dati. Mai in git.
 
+## Slancio sulla Germania
+
+```
+bun ricerca/slancio-germania.ts   # la prima volta scarica circa 500 MB, poi legge quello che ha
+```
+
+La strategia di Milano coi suoi parametri, sulle 40 azioni del DAX dal 2020: più di sei anni invece di poche settimane, quindi
+dice anche se l'idea di Slancio regge. Barre da 5 minuti: si entra alle 09:30, e a parte alle 09:35. Costi 0,2% a operazione
+come per Milano, e in più 0,1% e 0,04%. «Regge» se è sopra zero in tutti e tre i periodi, con forza almeno 2. A parte, il conto
+con sei azioni uscite dal DAX. I prezzi restano in `~/.desk-ricerca-germania/`; a schermo solo percentuali.
+
 ## Se il gestore avesse detto sì
 
 ```
