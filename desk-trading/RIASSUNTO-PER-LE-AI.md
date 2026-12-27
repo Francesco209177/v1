@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **740 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **754 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -128,6 +128,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 | `src/sito-pc.ts` | la stessa pagina del sito servita dalla piattaforma del PC, coi dati del PC in chiaro |
 | `src/report.ts`, `posta.ts`, `xlsx.ts`, `foglio.ts` | report di fine giornata, email, fogli Excel |
 | `src/slancio.ts` | il profilo «Slancio Milano» |
+| `src/qqq/` | i due desk QQQ in simulazione: `regole.ts` (formule congelate), `motore.ts` (dal vivo), `servizio.ts`, `pagina.html` |
 | `ricerca/*.ts` | studi: `studio`, `metti` (cambia strategia), `occasioni`, `oggi`, `verifica`, `settimana`, … |
 | `src/londra/` | **Londra, simulazione sperimentale**: `d.ts` (la strategia D, funzioni pure), `giornata.ts` (la giornata minuto per minuto), `fonte.ts` (EODHD dal vivo o intraday), `archivio.ts` (conto, giornate, modello), `modello.ts` (modello datato e replica 2023), `servizio.ts` (servizio utente `desk-londra`, verifiche, lucchetto), `sito.ts` (i dati per sito e piattaforma, senza prezzi), `nomi.ts` |
 | `ricerca/londra/` | l'audit di copertura dei minuti di Londra (calendario LSE, fonti ufficiali e ricostruzione della composizione, scarico, tabella) e il «muro dei costi» (`muro.ts`) |
@@ -187,6 +188,10 @@ titoli per qualche minuto non hanno prezzi nuovi.
   **Sul passato non regge** (`ricerca/slancio-germania.ts`, 6 anni, 10.877 operazioni): −0,007% a operazione prima dei
   costi, −36% ogni 220 sedute coi costi dello 0,2%. Il conto finto sul sito, come quello di Milano e del Nasdaq, **non toglie
   i costi**: per la Germania sono circa 6 € al giorno quando prende 7 titoli.
+- **Due desk QQQ** (dal 27/12, `src/qqq/`, servizio `desk-qqq`, pagina locale `http://127.0.0.1:4190`, file in
+  `~/.desk-trading-qqq`): le varianti 15 e 16 di Codex, CONGELATE, 10.000 € finti a testa. Formule uguali al suo codice:
+  1.556 giornate e 542 operazioni confrontate, zero differenze; il motore dal vivo su 109 sedute vere del 2022 e 2023 dà lo
+  stesso conto al centesimo. Non si ottimizzano e non si cambiano. Si usano solo le 28 sedute prima, per gli indicatori.
 - **Londra** (dal 21/12, **tolta dal sito il 27/12**): «D — Falsa rottura», scelta dall'utente tra quelle studiate da
   Codex. **Non è validata e sulla ricerca non è redditizia** (2023, 67 sedute di prova: −0,253% in totale). Non si
   cambiano i parametri e non si riaddestra niente da soli. In breve:
@@ -399,7 +404,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 740 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 754 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -436,6 +441,8 @@ desk-piattaforma                                      # la piattaforma sul PC
 desk-piattaforma telefono                             # la piattaforma anche per il telefono (scrive l'indirizzo)
 desk-piattaforma spegni                               # chiude piattaforma e indici (le prove continuano)
 hostname -I | awk '{print $1}'                        # l'indirizzo del PC da scrivere nell'app 08/18/28
+cd ~/v1/desk-trading && bun run qqq accendi           # i DUE desk QQQ in simulazione: controlla formule e dati, accende, apre la pagina
+cd ~/v1/desk-trading && bun run qqq stato             # anche: spegni, riavvia, verifica, chiudi 1
 cd ~/v1/desk-trading && bun run germania accendi      # la Germania: scrive le regole se mancano e accende il servizio
 cd ~/v1/desk-trading && bun run germania stato        # anche spegni, riavvia, regole
 cd ~/v1/desk-trading && bun run desk-londra spegni    # spegne SOLO Londra e toglie il suo avvio automatico
@@ -531,6 +538,9 @@ c'è anche la Germania).
      decidere con l'utente se tenerla o mettere al suo posto «Fuori dalla zona». È un cattivo segno anche per Milano, dove la
      stessa regola è positiva prima dei costi solo su 42 sedute. Con tre mercati le richieste alla fonte sono circa 78.000
      al giorno su 100.000: gli scarichi grossi vanno fatti nel fine settimana;
+   - **due desk QQQ**, prima seduta lunedì 28/12: fino all'8 febbraio 2027 i segnali sono possibili solo dalle 16:00 alle
+     19:00 italiane, perché tra le 28 sedute ce ne sono di corte. Da guardare i primi giorni: il ritardo dei prezzi e il
+     confronto coi dati definitivi nella pagina. I risultati 2024 e 2025 delle varianti stanno sul PC, qui non si sono visti;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo

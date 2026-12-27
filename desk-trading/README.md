@@ -708,6 +708,31 @@ bun run tutti                   # in un colpo: Milano, Nasdaq, Germania e «zona
 bun run zona stato              # la simulazione a leva 3 sul Nasdaq (conto finto a parte): vedi ricerca/README.md
 ```
 
+### Due desk QQQ · SIMULAZIONE · varianti 15 e 16
+
+Le due strategie congelate di Codex (`ricerca/chatgpt/` nel suo ramo), in paper trading: segnali da QQQ ogni 30 minuti,
+TQQQ per il long e SQQQ per lo short, un'operazione al giorno, stop 2%, sempre fuori entro la chiusura. Due conti finti da
+10.000 €, indipendenti: Desk 1 rischia l'1,5% del capitale operativo a operazione, Desk 2 il 2%.
+
+```sh
+bun run qqq accendi             # controlla le formule coi risultati di Codex e i dati, accende i DUE desk e apre la pagina
+bun run qqq stato               # anche: spegni, riavvia, verifica
+bun run qqq chiudi 1            # «avrei chiuso adesso»: va in un registro a parte, il conto automatico non cambia
+```
+
+La pagina è `http://127.0.0.1:4190`, solo su questo computer. Tutto quello che scrivono sta in `~/.desk-trading-qqq`: conti,
+minuti visti, registro, chiusure a mano. Il programma è in `src/qqq/`:
+
+- `regole.ts`: le formule, provate uguali al codice di Codex (`test/qqq-parita.test.ts`; il riferimento l'ha scritto lui);
+- `motore.ts`: il dal vivo. Un minuto si elabora quando è finito e arrivato, e non si rivede più. Un segnale saputo più di 3
+  minuti dopo è perso e quel giorno non si entra. Se il PC si spegne con una posizione aperta, si finisce coi prezzi veri di
+  quel giorno. Il giorno dopo la giornata si rifà coi dati definitivi e si dice se è uguale;
+- `servizio.ts` e `pagina.html`: comandi, servizio `desk-qqq` e pagina.
+
+Da sapere: il prezzo d'ingresso è l'apertura del minuto dopo il segnale, come nei backtest, anche se il dato arriva qualche
+secondo più tardi (il ritardo si vede nella pagina). Dopo una seduta corta, per 28 sedute non ci sono segnali dopo le 13:00 di
+New York: è così anche nei backtest, perché la media chiede tutte e 28 le sedute. Il cambio è fisso a 1,10.
+
 ### Londra · tolta dal sito il 27/12/2026
 
 La simulazione «D — Falsa rottura» sul FTSE 100 non è più sul sito, sulla piattaforma e nel bot. Il programma resta, a
