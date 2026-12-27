@@ -2,6 +2,7 @@
 //
 //   bun ricerca/tutto-nasdaq.ts              i titoli di REGOLE.nasdaq.md più QQQ, TQQQ, SQQQ e SPY
 //   bun ricerca/tutto-nasdaq.ts AAPL TSLA    solo questi
+//   bun ricerca/tutto-nasdaq.ts --anno 2025  un anno solo, da quello già scaricato: non scarica minuti
 //
 // La prima volta sono circa 15 GB da scaricare: da mezz'ora a qualche ora. Se si ferma (PC spento, rete, richieste del giorno finite) si
 // rilancia lo stesso comando e riprende: quello che c'è non si riscarica. Lascia sempre ai desk le richieste che servono a loro.
@@ -13,7 +14,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { type Scarica, scaricaVero } from "../src/eodhd.ts";
 import { chiaveEodhd } from "../src/londra/fonte.ts";
 import { ambienteNasdaq } from "../src/nasdaq.ts";
@@ -196,8 +197,53 @@ ATTENZIONE
 5. Sono prezzi con licenza a uso personale: non pubblicarli e non metterli in un repository.
 `;
 
+const zip = (argomenti: string[]) => Bun.spawnSync(["zip", ...argomenti], { stdout: "ignore", stderr: "pipe" }).exitCode === 0;
+
+/** Un file con un anno solo (l'anno di New York), dai pezzi già scaricati. Una riga di conti per titolo: sedute e minuti. */
+export function unAnno(cartella: string, splits: string, dove: string, anno: number, comprimi = zip): { file: string; titoli: number; sedute: number; minuti: number } {
+  const [da, a] = [anno, anno + 1].map((x) => +istante(`${x}-01-01`, 0, FUSO) / 1000) as [number, number];
+  const prova = join(cartella, ".prepara-anno");
+  rmSync(prova, { recursive: true, force: true });
+  mkdirSync(prova, { recursive: true });
+  const giorni = new Set<number>();
+  const conti = ["titolo,sedute,minuti"];
+  let minuti = 0;
+  for (const t of readdirSync(cartella).filter((x) => !x.startsWith(".")).sort()) {
+    const tenute: string[] = [];
+    const suoi = new Set<number>();
+    for (const f of readdirSync(join(cartella, t)).filter((x) => /^\d{4}-\d\d-\d\d\.csv\.gz$/.test(x)).sort()) {
+      const dal = f.slice(0, 10);
+      if (dal > `${anno}-12-31` || aggiungiGiorni(dal, PASSO) <= `${anno}-01-01` || !statSync(join(cartella, t, f)).size) continue;
+      for (const riga of gunzipSync(readFileSync(join(cartella, t, f))).toString().split("\n")) {
+        const s = Number(riga.slice(0, riga.indexOf(",")));
+        if (!(s >= da && s < a)) continue;
+        tenute.push(riga);
+        // la seduta di New York sta tutta in un giorno UTC
+        suoi.add(Math.floor(s / 86_400));
+      }
+    }
+    if (!tenute.length) continue;
+    writeFileSync(join(prova, `${t}.csv.gz`), gzipSync(`${TESTA}${tenute.join("\n")}\n`));
+    conti.push(`${t},${suoi.size},${tenute.length}`);
+    for (const g of suoi) giorni.add(g);
+    minuti += tenute.length;
+  }
+  const esito = { file: join(dove, `nasdaq-minuti-${anno}.zip`), titoli: conti.length - 1, sedute: giorni.size, minuti };
+  if (esito.titoli) {
+    writeFileSync(join(prova, "LEGGIMI.txt"), LEGGIMI);
+    writeFileSync(join(prova, "splits.csv"), splits);
+    writeFileSync(join(prova, "conti.csv"), `${conti.join("\n")}\n`);
+    const provvisorio = join(dove, `.nasdaq-minuti-${anno}.provvisorio.zip`);
+    rmSync(provvisorio, { force: true });
+    if (!comprimi(["-0", "-q", "-j", "-r", provvisorio, prova])) throw new Error("Non riesco a fare il file .zip (manca il comando «zip», o il disco è pieno).");
+    renameSync(provvisorio, esito.file);
+  }
+  rmSync(prova, { recursive: true, force: true });
+  return esito;
+}
+
 /** I due file. Dentro ogni titolo i pezzi si attaccano così come sono: più gzip di fila sono un gzip valido. */
-export function impacchetta(cartella: string, titoli: string[], splits: string, dove: string, anno: string, comprimi = (argomenti: string[]) => Bun.spawnSync(["zip", ...argomenti], { stdout: "ignore", stderr: "pipe" }).exitCode === 0): string[] {
+export function impacchetta(cartella: string, titoli: string[], splits: string, dove: string, anno: string, comprimi = zip): string[] {
   const fatti: string[] = [];
   const prova = join(cartella, ".prepara");
   for (const [nome, qui] of [
@@ -240,11 +286,27 @@ if (import.meta.main) {
   };
   const chiave = chiaveEodhd();
   if (!chiave) esci("Non trovo la chiave di EODHD dei desk: si salva con «bun run fonte eodhd --ho-letto» (mai in chat).");
+  const cartella = join(process.env.DESK_RICERCA_NASDAQ ?? join(homedir(), ".desk-ricerca-nasdaq"), "minuti");
+  const dove = ["Scaricati", "Downloads"].map((d) => join(homedir(), d)).find((d) => existsSync(d)) ?? homedir();
+  if (process.argv[2] === "--anno") {
+    const anno = Number(process.argv[3]);
+    if (!(anno >= 2004 && anno <= 2100)) esci("Uso: bun ricerca/tutto-nasdaq.ts --anno 2025");
+    if (!existsSync(cartella)) esci("Qui non c'è ancora niente di scaricato: prima «bun ricerca/tutto-nasdaq.ts».");
+    try {
+      const s = await frazionamenti({ chiave, titoli: readdirSync(cartella).filter((x) => !x.startsWith(".")) });
+      if (s.mancano.length) esci(`Non ho i frazionamenti di ${s.mancano.length} titoli: senza, i prezzi si leggono male. Rilancia tra qualche minuto.`);
+      const e = unAnno(cartella, s.csv, dove, anno);
+      if (!e.titoli) esci(`Tra i minuti scaricati non c'è niente del ${anno}.`);
+      console.log(`${e.file.replace(homedir(), "~")}  ${(statSync(e.file).size / 1e6).toFixed(0)} MB · ${e.titoli} titoli, ${e.sedute} sedute, ${(e.minuti / 1e6).toFixed(1)} milioni di minuti`);
+      if (anno >= Number(CONTROLLO.slice(0, 4))) console.log("Attenzione: è un anno di controllo. Chi lo usa per cercare una strategia non può più usarlo per verificarla.");
+      process.exit(0);
+    } catch (e) {
+      esci(e instanceof Error ? e.message : "Errore imprevisto.");
+    }
+  }
   const chiesti = process.argv.slice(2).map((t) => t.toUpperCase().replace(/\.US$/, ""));
   if (chiesti.some((t) => !/^[A-Z][A-Z0-9-]{0,6}$/.test(t))) esci("Uso: bun ricerca/tutto-nasdaq.ts [TITOLO …]");
   const titoli = chiesti.length ? chiesti : [...new Set([...EXTRA, ...caricaRegole().titoli.map((t) => t.replace(/\.US$/, ""))])];
-  const cartella = join(process.env.DESK_RICERCA_NASDAQ ?? join(homedir(), ".desk-ricerca-nasdaq"), "minuti");
-  const dove = ["Scaricati", "Downloads"].map((d) => join(homedir(), d)).find((d) => existsSync(d)) ?? homedir();
   mkdirSync(cartella, { recursive: true });
   const disco = statfsSync(cartella);
   const liberi = (disco.bavail * disco.bsize) / 1e9;

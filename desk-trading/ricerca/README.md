@@ -387,6 +387,7 @@ quindi circa un minuto dopo lo studio. Se mancano minuti lo sguardo si salta e r
 ```
 bun ricerca/tutto-nasdaq.ts              # i titoli del desk più QQQ, TQQQ, SQQQ e SPY, dal 2004
 bun ricerca/tutto-nasdaq.ts AAPL TSLA    # solo questi
+bun ricerca/tutto-nasdaq.ts --anno 2025  # un anno solo, da quello già scaricato: pochi secondi, file nasdaq-minuti-2025.zip
 ```
 
 Circa 15 GB da scaricare la prima volta; si rilancia e riprende da dov'era. Usa al massimo qualche decina di migliaia di

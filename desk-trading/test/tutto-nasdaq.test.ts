@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { CONTROLLO, finestre, frazionamenti, impacchetta, INIZIO, LEGGIMI, righe, scaricaTutto } from "../ricerca/tutto-nasdaq.ts";
+import { CONTROLLO, finestre, frazionamenti, impacchetta, INIZIO, LEGGIMI, righe, scaricaTutto, unAnno } from "../ricerca/tutto-nasdaq.ts";
 import type { Scarica } from "../src/eodhd.ts";
 import { alle, cartellaNuova } from "./aiuti.ts";
 
@@ -126,6 +126,31 @@ describe("i due file", () => {
     writeFileSync(join(cartella, "AAA", "2020-01-01.csv.gz"), "x");
     expect(() => impacchetta(cartella, ["AAA"], "", dove, "2026", () => false)).toThrow("zip");
     expect(readdirSync(dove)).toEqual([]);
+  });
+
+  test("un anno solo: dal 1° gennaio al 31 dicembre di New York, coi conti per titolo, senza toccare i pezzi", async () => {
+    const [cartella, dove] = [cartellaNuova(), cartellaNuova()];
+    const giorni = ["2024-12-31", "2025-01-02", "2025-07-01", "2025-12-31", "2026-01-02"];
+    const scarica: Scarica = async (u) => {
+      if (u.includes("/api/user")) return { stato: 200, corpo: JSON.stringify({ apiRequests: 100, dailyRateLimit: 100_000 }) };
+      const [da, a] = [/from=(\d+)/, /to=(\d+)/].map((x) => Number(x.exec(u)![1]) * 1000) as [number, number];
+      const suoi = quale(u).titolo === "VECCHIO" ? giorni.slice(0, 1) : giorni;
+      return { stato: 200, corpo: [TESTA, ...suoi.flatMap((g) => [riga(g, "09:30", 10), riga(g, "15:59", 11)]).filter((r) => Number(r.split(",")[0]) * 1000 >= da && Number(r.split(",")[0]) * 1000 <= a), ""].join("\n") };
+    };
+    await scaricaTutto({ ...base, titoli: ["AAA", "VECCHIO"], cartella, scarica });
+    const prima = readdirSync(join(cartella, "AAA"));
+    expect(unAnno(cartella, "titolo,data,rapporto\n", dove, 2025)).toEqual({ file: join(dove, "nasdaq-minuti-2025.zip"), titoli: 1, sedute: 3, minuti: 6 });
+    const fuori = cartellaNuova();
+    expect(Bun.spawnSync(["unzip", "-q", join(dove, "nasdaq-minuti-2025.zip"), "-d", fuori]).exitCode).toBe(0);
+    expect(readdirSync(fuori).sort()).toEqual(["AAA.csv.gz", "LEGGIMI.txt", "conti.csv", "splits.csv"]);
+    const [testa, ...r] = gunzipSync(readFileSync(join(fuori, "AAA.csv.gz"))).toString().trim().split("\n");
+    expect(testa).toBe("t,o,h,l,c,v");
+    expect(r.map((x) => Number(x.split(",")[0]) * 1000)).toEqual(giorni.slice(1, 4).flatMap((g) => [alle(g, "09:30"), alle(g, "15:59")]));
+    expect(readFileSync(join(fuori, "conti.csv"), "utf8")).toBe("titolo,sedute,minuti\nAAA,3,6\n");
+    expect(readdirSync(join(cartella, "AAA"))).toEqual(prima);
+    expect(readdirSync(cartella).sort()).toEqual(["AAA", "VECCHIO"]);
+    expect(unAnno(cartella, "", dove, 2010).titoli).toBe(0);
+    expect(readdirSync(dove)).toEqual(["nasdaq-minuti-2025.zip"]);
   });
 
   test("i frazionamenti diventano un numero", async () => {
