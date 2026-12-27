@@ -192,6 +192,7 @@ titoli per qualche minuto non hanno prezzi nuovi.
   `~/.desk-trading-qqq`): le varianti 15 e 16 di Codex, CONGELATE, 10.000 € finti a testa. Formule uguali al suo codice:
   1.556 giornate e 542 operazioni confrontate, zero differenze; il motore dal vivo su 109 sedute vere del 2022 e 2023 dà lo
   stesso conto al centesimo. Non si ottimizzano e non si cambiano. Si usano solo le 28 sedute prima, per gli indicatori.
+  **Non validate: nel 2024 e nel 2025 sono in perdita, tra −1,5% e −1,8% l'anno, coi costi.**
 - **Londra** (dal 21/12, **tolta dal sito il 27/12**): «D — Falsa rottura», scelta dall'utente tra quelle studiate da
   Codex. **Non è validata e sulla ricerca non è redditizia** (2023, 67 sedute di prova: −0,253% in totale). Non si
   cambiano i parametri e non si riaddestra niente da soli. In breve:
@@ -540,7 +541,8 @@ c'è anche la Germania).
      al giorno su 100.000: gli scarichi grossi vanno fatti nel fine settimana;
    - **due desk QQQ**, prima seduta lunedì 28/12: fino all'8 febbraio 2027 i segnali sono possibili solo dalle 16:00 alle
      19:00 italiane, perché tra le 28 sedute ce ne sono di corte. Da guardare i primi giorni: il ritardo dei prezzi e il
-     confronto coi dati definitivi nella pagina. I risultati 2024 e 2025 delle varianti stanno sul PC, qui non si sono visti;
+     confronto coi dati definitivi nella pagina. **Sugli anni di controllo le due varianti perdono**: 2024 −1,6% (15) e −1,8% (16), 2025 −1,5% e −1,8%, coi costi;
+     formule uguali a Codex giorno per giorno sui dati veri del PC. Sono in simulazione per guardarle, non perché reggano;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo
