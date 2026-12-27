@@ -407,6 +407,20 @@ segnale di ogni azione, e i due desk da 10.000 € con un'operazione al giorno (
 dalla sua banda), accanto agli stessi desk sugli ETF. «Regge» se i due desk sono sopra zero in tutti i periodi e la media netta
 fino al 2023 è sopra zero con forza almeno 2. 2024 e 2025 si guardano una volta, a regola ferma; il 2026 non si legge.
 
+## Una strategia per la Germania: sette idee
+
+```
+bun ricerca/germania.ts   # un minuto: usa le barre da 5 minuti già scaricate per Slancio
+```
+
+Sette idee, ognuna nei due versi, scritte prima di vedere i numeri: banda dei desk QQQ, salto all'apertura, classifica della
+notte, di ieri e delle 11:00, movimento all'apertura di New York, prima mezz'ora. Fino a 6 azioni al giorno, un sesto del
+capitale a testa, sempre fuori alle 17:15 (dopo, in certi periodi, la fonte non ha i prezzi). Si sceglie sul 2020–2022, coi
+costi dello 0,10% e forza almeno 2; il 2023–2026 si apre solo per l'idea scelta. Ci sono anche le sei azioni uscite dal DAX.
+
+Su 12 azioni, ottobre 2020 – maggio 2022 (27/12/2026): nessuna passa. La sola sopra zero coi costi è andare contro i salti
+d'apertura del 2% (+0,22% lordo a operazione, forza 0,4). Il giudizio lo dà la prova su tutte e 46, sul PC.
+
 ## Slancio sulla Germania
 
 ```
