@@ -51,8 +51,8 @@ export const PERSO = 3 * MINUTO;
 const BUCO = 10;
 /** Dopo tanto dalla chiusura lo storico della giornata di solito c'è. */
 const STORICO_PRONTO = 3 * 60 * MINUTO;
-/** Chiusure decise all'ultimo, che nessuna regola prevede (lutto nazionale). */
-const STRAORDINARIE = new Set(["2025-01-09"]);
+/** Chiusure decise all'ultimo, che nessuna regola prevede: lutti nazionali e l'uragano Sandy. */
+const STRAORDINARIE = new Set(["2004-06-11", "2007-01-02", "2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09"]);
 
 /** I minuti di quella seduta: 390, 210 se è corta, 0 se la borsa è chiusa. */
 export function minutiDi(giorno: string): number {

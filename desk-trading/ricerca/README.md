@@ -395,6 +395,18 @@ richieste e lascia ai desk le loro. In `Scaricati` fa due file: 2004–2023 per 
 in poi, da aprire una volta sola quando la strategia è decisa. Dentro ci sono anche `splits.csv` (i prezzi non sono corretti
 per i frazionamenti) e un `LEGGIMI.txt` col formato e i difetti dei dati. Mai in git.
 
+## Le varianti 15 e 16 sulle singole azioni
+
+```
+bun ricerca/qqq-azioni.ts   # un paio di minuti: legge i minuti già scaricati, non scarica prezzi
+```
+
+La regola congelata dei due desk QQQ, con le stesse funzioni, sulle circa 100 azioni del Nasdaq invece che sugli ETF: il segnale
+è dell'azione stessa, long si compra, short si vende allo scoperto (0,02% in più). Due tabelle: quanto rende in media ogni
+segnale di ogni azione, e i due desk da 10.000 € con un'operazione al giorno (il primo segnale; a pari minuto il più lontano
+dalla sua banda), accanto agli stessi desk sugli ETF. «Regge» se i due desk sono sopra zero in tutti i periodi e la media netta
+fino al 2023 è sopra zero con forza almeno 2. 2024 e 2025 si guardano una volta, a regola ferma; il 2026 non si legge.
+
 ## Slancio sulla Germania
 
 ```
