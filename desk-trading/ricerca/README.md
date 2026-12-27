@@ -405,6 +405,10 @@ dice anche se l'idea di Slancio regge. Barre da 5 minuti: si entra alle 09:30, e
 come per Milano, e in più 0,1% e 0,04%. «Regge» se è sopra zero in tutti e tre i periodi, con forza almeno 2. A parte, il conto
 con sei azioni uscite dal DAX. I prezzi restano in `~/.desk-ricerca-germania/`; a schermo solo percentuali.
 
+**Risultato (27/12/2026): non regge.** 1.568 sedute e 10.877 operazioni, dal 12/10/2020 al 23/12/2026: un'operazione rende
+−0,007% prima dei costi, cioè niente. Coi costi dello 0,2% fa −36% ogni 220 sedute (forza −26), negativo in tutti e tre i
+periodi; anche con costi dello 0,04% fa −10%. Entrare 5 minuti dopo o aggiungere le sei uscite non cambia niente.
+
 ## Se il gestore avesse detto sì
 
 ```

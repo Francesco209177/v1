@@ -133,7 +133,7 @@ export function testo(gg: Giornata[], tardi: Giornata[], conUscite: Giornata[]):
     riga("si entra 5 minuti dopo", tardi, COSTI[0]!),
     riga("con le 6 uscite dal DAX", conUscite, COSTI[0]!),
     "",
-    `Un'operazione rende in media ${perc(media(tutte))} prima dei costi: per guadagnare i costi devono stare sotto questa cifra.`,
+    `Un'operazione rende in media ${perc(media(tutte))} prima dei costi${media(tutte) > 0 ? ": per guadagnare i costi devono stare sotto questa cifra" : ": perde anche senza costi, quindi abbassarli non basta"}.`,
     regge(gg) ? "VERDETTO: regge. Sopra zero in tutti i periodi, coi costi. Prima di fidarsi va seguita dal vivo in simulazione." : "VERDETTO: non regge. Coi costi di Milano non è sopra zero in tutti i periodi con forza almeno 2.",
   ].join("\n");
 }

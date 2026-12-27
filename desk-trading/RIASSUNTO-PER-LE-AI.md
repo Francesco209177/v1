@@ -184,7 +184,9 @@ titoli per qualche minuto non hanno prezzi nuovi.
   `desk-prova-germania`, file in `~/.desk-trading-germania`, regole in `REGOLE.germania.md` (le scrive `accendi`, non le
   riscrive), barre in `dati/barre-germania`. Chiave dei prezzi letta dal desk di Milano o del Nasdaq (`DESK_FONTE`).
   Nessun bot: `--senza-telegram`. Sito e piattaforma la mostrano (lettera **D**) solo se la sua cartella esiste.
-  **Non validata**: è stata accesa prima di vedere il risultato di `ricerca/slancio-germania.ts`.
+  **Sul passato non regge** (`ricerca/slancio-germania.ts`, 6 anni, 10.877 operazioni): −0,007% a operazione prima dei
+  costi, −36% ogni 220 sedute coi costi dello 0,2%. Il conto finto sul sito, come quello di Milano e del Nasdaq, **non toglie
+  i costi**: per la Germania sono circa 6 € al giorno quando prende 7 titoli.
 - **Londra** (dal 21/12, **tolta dal sito il 27/12**): «D — Falsa rottura», scelta dall'utente tra quelle studiate da
   Codex. **Non è validata e sulla ricerca non è redditizia** (2023, 67 sedute di prova: −0,253% in totale). Non si
   cambiano i parametri e non si riaddestra niente da soli. In breve:
@@ -525,10 +527,10 @@ c'è anche la Germania).
      minuti dal 2004 dei titoli del desk più QQQ, TQQQ, SQQQ e SPY e fa due file in `~/Scaricati`: 2004–2023 per cercare, e
      «controllo» dal 2024, da aprire una volta sola a strategia decisa. Prezzi non corretti per i frazionamenti
      (`splits.csv` dentro); titoli del Nasdaq 100 di oggi, quindi mancano i falliti e gli usciti;
-   - **Germania accesa il 27/12**, prima seduta lunedì 28/12. Da leggere sul PC il risultato di
-     `bun ricerca/slancio-germania.ts` (Slancio dal 2020, barre da 5 minuti): se non regge va detto, e la decisione è
-     dell'utente. Da guardare i primi giorni: quanti titoli hanno i minuti che servono alle 09:31. Con tre mercati le
-     richieste alla fonte sono circa 78.000 al giorno su 100.000: gli scarichi grossi vanno fatti nel fine settimana;
+   - **Germania accesa il 27/12**, prima seduta lunedì 28/12, ma Slancio sul passato non regge (vedi la tabella dei desk): da
+     decidere con l'utente se tenerla o mettere al suo posto «Fuori dalla zona». È un cattivo segno anche per Milano, dove la
+     stessa regola è positiva prima dei costi solo su 42 sedute. Con tre mercati le richieste alla fonte sono circa 78.000
+     al giorno su 100.000: gli scarichi grossi vanno fatti nel fine settimana;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo
