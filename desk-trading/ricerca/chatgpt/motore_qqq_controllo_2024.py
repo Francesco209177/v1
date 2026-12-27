@@ -33,8 +33,10 @@ def select_archive(arg):
     allowed=(Path.home()/"Scaricati",Path.home()/"Downloads")
     if arg:
         selected=Path(arg).expanduser().resolve()
-        if selected.parent not in tuple(p.resolve() for p in allowed):
-            raise SystemExit("Metti il file di controllo in Scaricati/Downloads; non apro le cartelle riservate.")
+        # Il proprietario ha indicato esplicitamente questo unico archivio di controllo.
+        named_control=(Path.home()/"controllo-nasdaq"/"nasdaq-minuti-controllo-2024-2026.zip").absolute()
+        if selected.parent not in tuple(p.resolve() for p in allowed) and selected!=named_control:
+            raise SystemExit("Percorso non autorizzato: usa soltanto l'archivio di controllo indicato.")
         files=[selected] if selected.is_file() else []
     else:
         files=sorted(set(p.resolve() for d in allowed for p in d.glob("nasdaq-minuti-controllo-2024*.zip") if p.is_file() and p.resolve().parent==d.resolve()))
