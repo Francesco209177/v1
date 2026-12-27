@@ -2,10 +2,10 @@
 // giorno, Milano e Nasdaq ognuna per conto suo (e la Germania, se è stata accesa con «bun run germania accendi»). bun run prove accendi | spegni | stato | riavvia
 //
 // È la stessa prova di «bun run automatico» e «bun run nasdaq automatico», col portafoglio di prova: niente conti veri.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { casaGermania } from "./germania.ts";
+import { casaGermania, germaniaInUso } from "./germania.ts";
 import { lucchettoVivo } from "./lucchetto.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
 import { fileLucchetto } from "./percorsi.ts";
@@ -47,7 +47,7 @@ export function proveDi(ambiente: Record<string, string | undefined>): Prova[] {
   return [
     { nome: "Milano", unita: "desk-prova-milano.service", comando: "src/automatico.ts", lucchetto: fileLucchetto(ambiente.DESK_HOME || join(casa, ".desk-trading")), variabili: variabiliServizio },
     { nome: "Nasdaq", unita: "desk-prova-nasdaq.service", comando: "src/nasdaq.ts automatico", lucchetto: fileLucchetto(ambienteNasdaq({}, casa).DESK_HOME), variabili: soloComuni },
-    ...(existsSync(casaGermania(casa)) ? [provaGermania(casa)] : []),
+    ...(germaniaInUso(casa) ? [provaGermania(casa)] : []),
   ];
 }
 

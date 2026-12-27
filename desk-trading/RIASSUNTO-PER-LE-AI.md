@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **765 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **766 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -405,7 +405,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 765 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 766 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -546,7 +546,8 @@ c'è anche la Germania).
    - **varianti 15 e 16 sulle singole azioni** (chiesto il 27/12): `bun ricerca/qqq-azioni.ts`, risultato da leggere sul PC. Il
      passaggio ai soli ETF l'aveva suggerito Claude per pagare meno costi; le azioni con questa regola non erano mai state provate;
    - **una strategia per la Germania** (chiesta il 27/12, col Nasdaq in pausa): `bun ricerca/germania.ts`, sette idee fissate
-     prima, scelta sul 2020–2022 e verifica dal 2023 solo per l'idea scelta. Risultato da leggere sul PC;
+     prima, scelta sul 2020–2022 e verifica dal 2023 solo per l'idea scelta. **Nessuna passa**: tra 0,00% e +0,06% a operazione
+     prima dei costi, contro lo 0,10% che costa. Consigliato di spegnere la Germania (`bun run germania spegni`: sparisce anche dal sito);
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo

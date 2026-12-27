@@ -11,7 +11,7 @@ import { sedutaPrima } from "./fonte.ts";
 import type { ValoreIndice } from "./indici.ts";
 import { chiTieneIlLucchetto, lucchettoVivo } from "./lucchetto.ts";
 import { INDICE_DELLA_BORSA, LE_CINQUE, mercato, seduteDi } from "./mondo.ts";
-import { ambienteGermania } from "./germania.ts";
+import { ambienteGermania, germaniaInUso } from "./germania.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
 import { aggiungiGiorni, giornoLocale, hhmm, istante, lunediDi, minutiDi, minutiLocali } from "./orologio.ts";
 import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileStato } from "./percorsi.ts";
@@ -36,7 +36,7 @@ export interface DeskPiattaforma {
   regole: string;
 }
 
-/** I desk come li conosce il resto del programma: Milano nei posti di sempre, il Nasdaq nei suoi, e la Germania se è stata accesa almeno una volta. */
+/** I desk come li conosce il resto del programma: Milano nei posti di sempre, il Nasdaq nei suoi, e la Germania se è in uso. */
 export function deskDiCasa(env: Record<string, string | undefined> = process.env, casa = homedir(), progetto = dirProgetto()): DeskPiattaforma[] {
   const nasdaq = ambienteNasdaq({}, casa, progetto);
   const germania = ambienteGermania({}, casa, progetto);
@@ -50,7 +50,7 @@ export function deskDiCasa(env: Record<string, string | undefined> = process.env
       regole: env.DESK_REGOLE ?? join(progetto, "REGOLE.md"),
     },
     { id: "nasdaq", nome: "Nasdaq", valuta: "$", casa: nasdaq.DESK_HOME!, barre: nasdaq.DESK_DATI!, regole: nasdaq.DESK_REGOLE! },
-    ...(existsSync(germania.DESK_HOME!) ? [{ id: "germania", nome: "Germania", valuta: "€", casa: germania.DESK_HOME!, barre: germania.DESK_DATI!, regole: germania.DESK_REGOLE! }] : []),
+    ...(germaniaInUso(casa) ? [{ id: "germania", nome: "Germania", valuta: "€", casa: germania.DESK_HOME!, barre: germania.DESK_DATI!, regole: germania.DESK_REGOLE! }] : []),
   ];
 }
 

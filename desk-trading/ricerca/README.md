@@ -418,8 +418,9 @@ notte, di ieri e delle 11:00, movimento all'apertura di New York, prima mezz'ora
 capitale a testa, sempre fuori alle 17:15 (dopo, in certi periodi, la fonte non ha i prezzi). Si sceglie sul 2020–2022, coi
 costi dello 0,10% e forza almeno 2; il 2023–2026 si apre solo per l'idea scelta. Ci sono anche le sei azioni uscite dal DAX.
 
-Su 12 azioni, ottobre 2020 – maggio 2022 (27/12/2026): nessuna passa. La sola sopra zero coi costi è andare contro i salti
-d'apertura del 2% (+0,22% lordo a operazione, forza 0,4). Il giudizio lo dà la prova su tutte e 46, sul PC.
+**Risultato (27/12/2026): nessuna passa**, su 46 azioni. Prima dei costi un'operazione rende tra 0,00% e +0,06%, contro lo 0,10%
+che costa. La meno peggio è andare contro i salti d'apertura (+0,06% lordo, −0,04% netto, forza −0,3). La verifica 2023–2026
+non è stata aperta: quegli anni restano puliti per queste idee.
 
 ## Slancio sulla Germania
 

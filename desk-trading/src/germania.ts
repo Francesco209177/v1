@@ -7,7 +7,7 @@
 // SIMULAZIONE SPERIMENTALE: 3.000 € finti, nessun conto e nessun ordine vero. Non usa Telegram: un bot non può essere
 // ascoltato da due programmi insieme, e uno nuovo non serve. Si guarda sul sito e sulla piattaforma. La chiave dei prezzi
 // è quella che c'è già per Milano o per il Nasdaq: la si legge da lì, non si copia.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { testoRegole, USCITE } from "../ricerca/candidate.ts";
@@ -28,6 +28,10 @@ export const TITOLI_GERMANIA = "ADS AIR BAS BAYN BEI BMW BNR CBK CON DTG DBK DB1
   .map((t) => `${t}.XETRA`);
 
 export const casaGermania = (casa = homedir()): string => join(casa, ".desk-trading-germania");
+/** C'è quando il desk è stato spento apposta: allora sparisce anche da sito, piattaforma e avvisi. Conto e giornate restano. */
+const fileSpenta = (casa: string) => join(casaGermania(casa), "spenta");
+/** Il desk della Germania va mostrato e controllato? Sì se è stato acceso almeno una volta e non è stato spento apposta. */
+export const germaniaInUso = (casa = homedir()): boolean => existsSync(casaGermania(casa)) && !existsSync(fileSpenta(casa));
 
 /** Dove vivono i file di questo desk. Chi ha già indicato un posto a mano con le variabili d'ambiente ha ragione lui. */
 export function ambienteGermania(prima: Record<string, string | undefined>, casa = homedir(), progetto = dirProgetto()): Record<string, string> {
@@ -99,7 +103,17 @@ export function accendi(s: Sistema = sistemaVero(), attesaMs = 8000): boolean {
     return false;
   }
   if (prepara(casa, s.progetto)) s.di(`Regole scritte: Slancio su ${TITOLI_GERMANIA.length} grandi azioni tedesche, 3.000 € finti.`);
+  rmSync(fileSpenta(casa), { force: true });
   return prove.accendi(s, attesaMs, [prove.provaGermania(casa)]);
+}
+
+/** Spegne il servizio e toglie il desk da sito e piattaforma. Il conto resta: riaccendendolo riparte da lì. */
+export function spegni(s: Sistema = sistemaVero()): boolean {
+  const casa = s.ambiente.HOME || homedir();
+  if (!prove.spegni(s, [prove.provaGermania(casa)])) return false;
+  if (existsSync(casaGermania(casa))) writeFileSync(fileSpenta(casa), "Spenta apposta: si riaccende con «bun run germania accendi».\n");
+  s.di("La Germania sparisce dal sito e dalla piattaforma quando li riavvii: «bun run sito riavvia», poi riapri «Desk · piattaforma».");
+  return true;
 }
 
 if (import.meta.main) {
@@ -107,7 +121,7 @@ if (import.meta.main) {
   const sola = () => [prove.provaGermania()];
   const servizio: Record<string, () => boolean> = {
     accendi: () => accendi(),
-    spegni: () => prove.spegni(sistemaVero(), sola()),
+    spegni: () => spegni(),
     stato: () => prove.stato(sistemaVero(), sola()),
     riavvia: () => prove.riavvia(sistemaVero(), sola()),
   };

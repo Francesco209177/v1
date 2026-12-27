@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Automatico } from "../src/automatico.ts";
 import { Cervello, MotoreFinto } from "../src/cervello.ts";
-import { ambienteGermania, accendi, casaDellaFonte, prepara, regoleGermania, TITOLI_GERMANIA } from "../src/germania.ts";
+import { ambienteGermania, accendi, casaDellaFonte, prepara, regoleGermania, spegni, TITOLI_GERMANIA } from "../src/germania.ts";
 import { istante, minutiLocali, OrologioSpostato } from "../src/orologio.ts";
 import { ambienteDi } from "../src/percorsi.ts";
 import { deskDiCasa, Piattaforma } from "../src/piattaforma.ts";
@@ -103,6 +103,23 @@ describe("Il servizio", () => {
     expect(lanciati.join("\n")).not.toMatch(/desk-prova-(milano|nasdaq)/);
     expect(righe.join("\n")).toContain("Germania: prova automatica ACCESA");
     expect(righe.join("\n")).not.toContain("Telegram");
+  });
+
+  test("spenta apposta sparisce da sito e avvisi, e riaccesa ritrova il suo conto", () => {
+    const casa = cartellaNuova();
+    conFonte(casa);
+    const { s, lanciati } = sistema(casa);
+    accendi(s, 0);
+    const conto = join(casa, ".desk-trading-germania", "conto-di-prova");
+    writeFileSync(conto, "3012");
+    const viste = () => [deskDiCasa({}, casa, s.progetto).length, proveDi({ HOME: casa }).length];
+    expect(viste()).toEqual([3, 3]);
+    expect(spegni(s)).toBe(true);
+    expect(viste()).toEqual([2, 2]);
+    expect(lanciati.at(-1)).toBe("systemctl --user disable --now desk-prova-germania.service");
+    accendi(s, 0);
+    expect(viste()).toEqual([3, 3]);
+    expect(readFileSync(conto, "utf8")).toBe("3012");
   });
 });
 
