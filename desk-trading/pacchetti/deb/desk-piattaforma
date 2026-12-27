@@ -1,6 +1,6 @@
 #!/bin/bash
-# Desk · piattaforma: apre la piattaforma dei desk (Milano e Nasdaq, e Londra sperimentale) in una finestra sua, con i dati
-# in diretta. Londra la legge e basta: il suo servizio è un programma a parte («bun run desk-londra stato»).
+# Desk · piattaforma: apre la piattaforma dei desk (Milano, Nasdaq e, se accesa, la Germania) in una finestra sua, con i dati
+# in diretta.
 # SIMULAZIONE: legge i file che i desk scrivono, non dà ordini e non chiama nessuna fonte di prezzi. L'unico tasto,
 # «Chiudi posizioni aperte», manda una richiesta al desk acceso, che le chiude coi controlli di sempre.
 # Insieme accende gli indici del mondo («bun run indici»): un programma a parte che li chiede alla fonte del desk,

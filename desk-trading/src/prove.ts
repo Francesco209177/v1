@@ -1,10 +1,11 @@
 // Le due prove automatiche come servizi di Linux: partono da sole quando entri nel computer e vanno avanti giorno dopo
-// giorno, Milano e Nasdaq ognuna per conto suo. bun run prove accendi | spegni | stato | riavvia
+// giorno, Milano e Nasdaq ognuna per conto suo (e la Germania, se è stata accesa con «bun run germania accendi»). bun run prove accendi | spegni | stato | riavvia
 //
 // È la stessa prova di «bun run automatico» e «bun run nasdaq automatico», col portafoglio di prova: niente conti veri.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { casaGermania } from "./germania.ts";
 import { lucchettoVivo } from "./lucchetto.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
 import { fileLucchetto } from "./percorsi.ts";
@@ -19,20 +20,34 @@ export interface Prova {
   lucchetto: string;
   /** le variabili del desk che valgono per lei: al Nasdaq quelle dei file di Milano non vanno passate */
   variabili: (ambiente: Record<string, string | undefined>) => Record<string, string>;
+  /** non scrive e non ascolta su Telegram */
+  senzaTelegram?: boolean;
 }
 
 /** Il servizio del desk dal vivo: usa lo stesso bot e lo stesso portafoglio di Milano, quindi non può girare insieme. */
 const VIVO = "desk-trading.service";
 
+const soloComuni = (a: Record<string, string | undefined>) => {
+  const { DESK_HOME: _h, DESK_REGOLE: _r, DESK_DATI: _d, ...resto } = variabiliServizio(a);
+  return resto;
+};
+
+/** Il desk della Germania: non usa Telegram, si guarda sul sito e sulla piattaforma. */
+export const provaGermania = (casa = homedir()): Prova => ({
+  nome: "Germania",
+  unita: "desk-prova-germania.service",
+  comando: "src/germania.ts automatico",
+  lucchetto: fileLucchetto(casaGermania(casa)),
+  variabili: soloComuni,
+  senzaTelegram: true,
+});
+
 export function proveDi(ambiente: Record<string, string | undefined>): Prova[] {
   const casa = ambiente.HOME || homedir();
-  const soloComuni = (a: Record<string, string | undefined>) => {
-    const { DESK_HOME: _h, DESK_REGOLE: _r, DESK_DATI: _d, ...resto } = variabiliServizio(a);
-    return resto;
-  };
   return [
     { nome: "Milano", unita: "desk-prova-milano.service", comando: "src/automatico.ts", lucchetto: fileLucchetto(ambiente.DESK_HOME || join(casa, ".desk-trading")), variabili: variabiliServizio },
     { nome: "Nasdaq", unita: "desk-prova-nasdaq.service", comando: "src/nasdaq.ts automatico", lucchetto: fileLucchetto(ambienteNasdaq({}, casa).DESK_HOME), variabili: soloComuni },
+    ...(existsSync(casaGermania(casa)) ? [provaGermania(casa)] : []),
   ];
 }
 
@@ -124,7 +139,7 @@ export function accendi(s: Sistema = sistemaVero(), attesaMs = 8000, prove = pro
       continue;
     }
     if (attivo(s, p.unita)) {
-      s.di(`${p.nome}: prova automatica ACCESA. Riparte da sola ogni volta che entri nel computer; ti ha scritto su Telegram.`);
+      s.di(`${p.nome}: prova automatica ACCESA. Riparte da sola ogni volta che entri nel computer${p.senzaTelegram ? " e si guarda sul sito" : "; ti ha scritto su Telegram"}.`);
       continue;
     }
     tutto = false;
@@ -171,7 +186,7 @@ export function stato(s: Sistema = sistemaVero(), prove = proveDi(s.ambiente), a
     if (quando) s.di(`  Ultime righe che ha scritto (${quandoScritto(quando, adesso)}):`);
     s.di(righe.split("\n").map((r) => `  ${r}`).join("\n"));
     if (acceso && quando && !stessoGiorno(quando, adesso)) {
-      s.di("  ↳ Oggi non ha ancora avuto niente da scrivere, ed è normale: scrive quando opera, ogni ora a borsa aperta e alla chiusura. Per sapere cosa fa adesso scrivi /stato al bot su Telegram.");
+      s.di("  ↳ Oggi non ha ancora avuto niente da scrivere, ed è normale: scrive quando opera, ogni ora a borsa aperta e alla chiusura." + (p.senzaTelegram ? "" : " Per sapere cosa fa adesso scrivi /stato al bot su Telegram."));
     }
   }
   s.di("Come stanno andando: la piattaforma («bun run piattaforma») o «bun ricerca/settimana.ts».");

@@ -526,11 +526,11 @@ describe("La piattaforma si guarda; l'unico tasto chiede al desk di chiudere le 
     soloIlTasto(html);
     expect(html).not.toMatch(/<canvas|webgl|getContext/i);
     // I tasti che fanno qualcosa: «Chiudi posizioni aperte» e, nella conferma, «Annulla» e «Sì, chiudi tutto». Gli altri
-    // cambiano solo cosa si guarda (le due schermate, M e N, il tema, la pastiglia del desk solo): nessuno chiama il
+    // cambiano solo cosa si guarda (le due schermate, M, N e D, il tema, la pastiglia del desk solo): nessuno chiama il
     // computer, perché le richieste restano le due di soloIlTasto. Nient'altro.
     expect(html.match(/el\("button"[^)]*\)/g)).toEqual(['el("button", { type: "button" }, "Chiudi posizioni aperte")']);
     expect(html.match(/<button[^>]*>/g)!.map((b) => / (data-vai|data-desk|id)="([^"]+)"/.exec(b)?.slice(1).join("="))).toEqual([
-      "data-vai=oggi", "data-desk=milano", "data-desk=nasdaq", "data-vai=indici", "id=tema", "id=soloChip", "id=confermaNo", "id=confermaSi",
+      "data-vai=oggi", "data-desk=milano", "data-desk=nasdaq", "data-desk=germania", "data-vai=indici", "id=tema", "id=soloChip", "id=confermaNo", "id=confermaSi",
     ]);
     expect(html).toContain('<button type="button" class="annulla" id="confermaNo">Annulla</button>');
     expect(html).toContain('<button type="button" class="si" id="confermaSi">Sì, chiudi tutto</button>');
@@ -665,29 +665,6 @@ describe("Sul PC la stessa pagina del sito, coi dati di questo computer", () => 
     expect(typeof dati.daRiavviare).toBe("boolean");
     expect(con("/api/sito/storico").status).toBe(200);
     expect(((await montata("desk_prova_bot").con("/api/sito").json()) as { bot: string }).bot).toBe("desk_prova_bot");
-  });
-
-  test("Londra: c'è solo se la piattaforma conosce la sua cartella, e mai con prezzi o quantità", async () => {
-    const { piattaforma } = casaConProva();
-    const pc = { host: "localhost:4180", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0.0.0" };
-    const chiedi = async (rispondi: (r: Request) => Response, percorso: string) => (await rispondi(new Request(`http://localhost:4180${percorso}`, { headers: pc })).json()) as Record<string, unknown>;
-    // senza la cartella di Londra, la pagina resta quella di Milano e Nasdaq
-    const senza = servitoreConSito(piattaforma, { casa: cartellaNuova(), bot: () => null });
-    expect(await chiedi(senza, "/api/sito")).not.toHaveProperty("londra");
-    expect(await chiedi(senza, "/api/sito/storico")).not.toHaveProperty("londra");
-    // con la cartella: Londra c'è, letta e basta (il conto non si crea leggendo)
-    const casaL = cartellaNuova();
-    const con = servitoreConSito(piattaforma, { casa: cartellaNuova(), bot: () => null, londra: casaL });
-    const dati = await chiedi(con, "/api/sito");
-    const londra = dati.londra as { quadro: { tipo: string }; etichetta: string; conto: unknown };
-    expect(londra.quadro.tipo).toBe("mai");
-    expect(londra.etichetta).toBe("Londra · SIMULAZIONE SPERIMENTALE · D — Falsa rottura");
-    expect(londra.conto).toBeNull();
-    expect(existsSync(join(casaL, "conto-D.json"))).toBe(false);
-    expect((dati.desk as { id: string }[]).map((d) => d.id)).toEqual(["milano", "nasdaq"]);
-    expect(await chiedi(con, "/api/sito/storico")).toHaveProperty("londra", []);
-    const testo = JSON.stringify(dati.londra);
-    for (const k of ["prezzo", "quantita", "stopA", "obiettivoA", "ultimaC", "barre"]) expect(testo).not.toContain(`"${k}"`);
   });
 
   test("Excel: il foglio si scarica; senza operazioni, niente foglio", async () => {

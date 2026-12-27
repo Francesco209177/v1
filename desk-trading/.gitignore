@@ -4,6 +4,7 @@ CONTRATTO.md
 dati/barre/
 dati/barre-tokyo/
 dati/barre-nasdaq/
+dati/barre-germania/
 # La tabella di «bun run storico» è fatta coi miei prezzi e le mie regole: resta sul mio computer.
 dati/storico*.csv
 # Lo stesso per i fogli Excel con le operazioni (prova storica e prova automatica).
@@ -12,4 +13,6 @@ dati/*.xlsx
 REGOLE.tokyo.md
 # Lo stesso per il desk del Nasdaq.
 REGOLE.nasdaq.md
+# E per quello della Germania, che «bun run germania accendi» scrive da solo.
+REGOLE.germania.md
 node_modules/

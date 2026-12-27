@@ -12,13 +12,8 @@ import { leggiRegole, type Regole } from "./regole.ts";
 import { borsaChiusa } from "./calendario.ts";
 import { giornoLocale, minutiLocali } from "./orologio.ts";
 import { daTenereSveglio } from "./sveglio.ts";
-import { SLANCIO, SLANCIO_SCELTA, SLANCIO_IDEA, SLANCIO_IMPORTO, SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
+import { borsaSlancio, SLANCIO, SLANCIO_SCELTA, SLANCIO_IDEA, SLANCIO_IMPORTO, SLANCIO_INGRESSO, SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
 const slancioScelto = (s: Partial<Scelta>) => s.ingresso === SLANCIO && s.uscita === "S" && s.modo === "insieme";
-const SLANCIO_INGRESSO = {
-  nome: SLANCIO, idea: SLANCIO_IDEA,
-  long: "minuti_da_apertura == 30 e prec(chiusura, 1) >= apertura_giorno * 1.005",
-  short: "minuti_da_apertura == 30 e prec(chiusura, 1) <= apertura_giorno * 0.995",
-};
 const slancioBlocchi = () => testoRegole(SLANCIO_INGRESSO, USCITE.find(u => u.codice === "S")!, "insieme");
 
 function limitiSlancio(testo: string): string {
@@ -115,8 +110,8 @@ export function metti(file: string, casa: string, s: Scelta, adesso = new Date()
   const prima = readFileSync(file, "utf8");
   if (speciale) {
     const vecchie = leggiRegole(prima);
-    if (vecchie.orari.borsa !== "MILANO" || vecchie.limiti.capitale !== 3000 || vecchie.orari.apertura !== 540 || vecchie.orari.chiusura !== 1035)
-      throw new Error("Il profilo Slancio è previsto solo per Milano, capitale 3000, orari 09:00–17:15.");
+    if (!borsaSlancio(vecchie.orari.borsa) || vecchie.limiti.capitale !== 3000 || vecchie.orari.apertura !== 540 || vecchie.orari.chiusura !== 1035)
+      throw new Error("Il profilo Slancio è previsto solo per Milano e la Germania, capitale 3000, orari 09:00–17:15.");
     if (daTenereSveglio(adesso, vecchie, false)) throw new Error("Slancio si mette solo a desk fuori orario.");
   }
   const blocchi = speciale ? slancioBlocchi() : testoRegole(ingresso!, uscita!, s.modo);

@@ -30,6 +30,7 @@ try { if (localStorage.getItem("desk-tema") === "chiaro") document.documentEleme
   --milano2: #2dd4bf;
   --nasdaq: #a78bfa;
   --nasdaq2: #8b5cf6;
+  --germania: #ff8a3d;
   --avviso: #fbbf24;
   --ui: "Inter", "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
   --titoli: "Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
@@ -64,6 +65,7 @@ try { if (localStorage.getItem("desk-tema") === "chiaro") document.documentEleme
   --milano2: #0d9488;
   --nasdaq: #7c3aed;
   --nasdaq2: #6d28d9;
+  --germania: #c2410c;
   --avviso: #b45309;
   --inchiostro: 15, 23, 42;
   --testata: 255, 255, 255;
@@ -126,15 +128,21 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .binario .ic[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--milano); box-shadow: 0 0 10px var(--milano); }
 .binario .ic.m { color: var(--milano); border-color: color-mix(in srgb, var(--milano) 34%, transparent); }
 .binario .ic.n { color: var(--nasdaq); border-color: color-mix(in srgb, var(--nasdaq) 34%, transparent); }
+.binario .ic.d { color: var(--germania); border-color: color-mix(in srgb, var(--germania) 34%, transparent); }
 .binario .ic.m:hover { background: color-mix(in srgb, var(--milano) 12%, transparent); }
 .binario .ic.n:hover { background: color-mix(in srgb, var(--nasdaq) 12%, transparent); }
+.binario .ic.d:hover { background: color-mix(in srgb, var(--germania) 12%, transparent); }
 .binario .ic.m[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--milano) 24%, transparent); border-color: var(--milano); box-shadow: 0 0 22px -4px var(--milano), inset 0 0 12px -6px var(--milano); }
 .binario .ic.n[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--nasdaq) 24%, transparent); border-color: var(--nasdaq); box-shadow: 0 0 22px -4px var(--nasdaq), inset 0 0 12px -6px var(--nasdaq); }
+.binario .ic.d[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--germania) 24%, transparent); border-color: var(--germania); box-shadow: 0 0 22px -4px var(--germania), inset 0 0 12px -6px var(--germania); }
 .binario .ic[aria-pressed="true"]::after { content: ""; position: absolute; right: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--colore); box-shadow: 0 0 8px var(--colore); }
 .binario .ic.m { --colore: var(--milano); }
 .binario .ic.n { --colore: var(--nasdaq); }
+.binario .ic.d { --colore: var(--germania); }
 body[data-solo="milano"] .binario .ic.n, body[data-solo="nasdaq"] .binario .ic.m { opacity: 0.45; }
 body[data-solo="milano"] .binario .ic.n:hover, body[data-solo="nasdaq"] .binario .ic.m:hover { opacity: 1; }
+body[data-solo="milano"] .binario .ic.d, body[data-solo="nasdaq"] .binario .ic.d, body[data-solo="germania"] .binario .ic.m, body[data-solo="germania"] .binario .ic.n { opacity: 0.45; }
+body[data-solo] .binario .ic.d:hover, body[data-solo="germania"] .binario .ic.m:hover, body[data-solo="germania"] .binario .ic.n:hover { opacity: 1; }
 .binario .ic:focus-visible { outline: 2px solid var(--milano); outline-offset: 2px; }
 .binario .sep { width: 30px; height: 1px; flex: none; background: var(--bordo2); margin: 3px 0; }
 .binario .vsim { margin-top: auto; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; font-weight: 800; letter-spacing: 0.3em; color: var(--avviso-testo);
@@ -379,6 +387,7 @@ footer a:hover { border-color: var(--milano); box-shadow: 0 0 16px -6px var(--mi
   <button type="button" class="ic" data-vai="oggi" title="Oggi: il risultato, le posizioni e le operazioni" aria-label="Oggi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
   <button type="button" class="ic m" data-desk="milano" title="Solo Milano: il Nasdaq sparisce. Di nuovo M per rivederli insieme" aria-label="Solo Milano" aria-pressed="false">M</button>
   <button type="button" class="ic n" data-desk="nasdaq" title="Solo Nasdaq: Milano sparisce. Di nuovo N per rivederli insieme" aria-label="Solo Nasdaq" aria-pressed="false">N</button>
+  <button type="button" class="ic d" data-desk="germania" title="Solo Germania (D): gli altri spariscono. Di nuovo D per rivederli insieme" aria-label="Solo Germania" aria-pressed="false" hidden>D</button>
   <i class="sep" aria-hidden="true"></i>
   <button type="button" class="ic" data-vai="indici" title="Indici: le borse del mondo" aria-label="Indici del mondo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.4 2.4 3.4 5.2 3.4 8.2s-1 5.8-3.4 8.2c-2.4-2.4-3.4-5.2-3.4-8.2s1-5.8 3.4-8.2z"/></svg></button>
   <i class="sep" aria-hidden="true"></i>
@@ -476,8 +485,8 @@ function disegnaCollegamento() {
   }
 }
 
-/** Il colore di un desk: viola il Nasdaq, ciano gli altri. */
-const coloreDi = (d) => "var(--" + (d.id === "nasdaq" ? "nasdaq" : "milano") + ")";
+/** Il colore di un desk: viola il Nasdaq, arancio la Germania, ciano Milano. */
+const coloreDi = (d) => "var(--" + (d.id === "nasdaq" || d.id === "germania" ? d.id : "milano") + ")";
 /** un nome che si può usare dentro al disegno: solo lettere e cifre */
 const sigla = (d) => String(d.id).replace(/[^A-Za-z0-9]/g, "");
 
@@ -778,7 +787,7 @@ function applicaSolo() {
   for (const b of document.querySelectorAll(".binario [data-desk]")) b.setAttribute("aria-pressed", String(b.dataset.desk === SOLO));
   const ds = SOLO && S.e ? S.e.desk.find((d) => d.id === SOLO) : null;
   $("soloChip").hidden = !SOLO;
-  $("soloChip").style.setProperty("--colore", SOLO === "nasdaq" ? "var(--nasdaq)" : "var(--milano)");
+  $("soloChip").style.setProperty("--colore", coloreDi({ id: SOLO }));
   $("soloNome").textContent = ds ? ds.nome : SOLO || "";
   scriviTitolo();
 }
@@ -802,6 +811,7 @@ document.addEventListener("keydown", (ev) => {
   const k = ev.key.toLowerCase();
   if (k === "m") scegliDesk("milano");
   else if (k === "n") scegliDesk("nasdaq");
+  else if (k === "d") scegliDesk("germania");
   else if (ev.key === "Escape" && SOLO) cambiaSolo(null);
 });
 

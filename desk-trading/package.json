@@ -20,6 +20,7 @@
     "automatico": "bun run src/automatico.ts",
     "tokyo": "bun run src/tokyo.ts",
     "nasdaq": "bun run src/nasdaq.ts",
+    "germania": "bun run src/germania.ts",
     "desk": "bun run src/vivo.ts",
     "accendi": "bun run src/servizio.ts accendi",
     "spegni": "bun run src/servizio.ts spegni",
@@ -32,6 +33,6 @@
     "londra": "bun run ricerca/londra/audit.ts",
     "desk-londra": "bun run src/londra/servizio.ts",
     "zona": "bun run src/zona.ts",
-    "tutti": "bun run src/prove.ts stato; echo; bun run src/londra/servizio.ts stato; echo; bun run src/zona.ts stato"
+    "tutti": "bun run src/prove.ts stato; echo; bun run src/zona.ts stato"
   }
 }

@@ -1,3 +1,4 @@
+// Dal 27/12/2026 il sito e la piattaforma non mostrano più Londra: questo riassunto lo usano solo i test del suo servizio.
 // Londra sul sito (protetto da Telegram) e sulla piattaforma del PC: solo dati derivati. Risultati in sterline
 // virtuali, percentuali, ore, stati e motivi; nessuna quotazione, nessuna barra, nessun livello di prezzo, nemmeno nei
 // dati che la pagina riceve. Si legge soltanto: non si crea il conto, non si tocca il servizio.

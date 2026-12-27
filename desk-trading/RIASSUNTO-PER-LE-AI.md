@@ -32,9 +32,9 @@ Un **desk di trading simulato**:
 - propone le operazioni su Telegram.
 
 **Non dà nessun ordine vero e non è collegato a nessun broker o conto.** Ogni giorno girano da sole due **prove
-automatiche**, una per Milano e una per il Nasdaq: prezzi veri, portafoglio finto. Dal 21/12 c'è anche **Londra**
-(FTSE 100), una **simulazione sperimentale** a parte, con un conto virtuale suo da 10.000 GBP e la strategia
-«D — Falsa rottura»: servizio, file e conto separati da Milano e Nasdaq. I risultati si vedono:
+automatiche**, una per Milano e una per il Nasdaq: prezzi veri, portafoglio finto. Dal 27/12 c'è la terza, la
+**Germania** (Slancio su 37 grandi azioni di Xetra, 3.000 € finti, senza Telegram): parte con `bun run germania accendi`.
+Londra (dal 21/12) è stata **tolta da sito, piattaforma e bot** il 27/12 su richiesta dell'utente: il suo codice resta. I risultati si vedono:
 
 - sulla **piattaforma** del PC;
 - su un **sito** cifrato;
@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **734 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **739 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -179,7 +179,13 @@ titoli per qualche minuto non hanno prezzi nuovi.
   È stato scritto da **Codex** e applicato da Claude.
 - **Nasdaq**: invariato. L'ultimo stato noto è l'ingresso `segue-1.5-dopo-30` (segue un movimento oltre l'1,5% da
   mezz'ora dopo l'apertura), long e short; uscita `P` (stop 2%, nessun obiettivo, fino a chiusura), 3 posizioni: visto sul sito il 23/12.
-- **Londra** (dal 21/12, **SIMULAZIONE SPERIMENTALE**): «D — Falsa rottura», scelta dall'utente tra quelle studiate da
+- **Germania** (dal 27/12, **SIMULAZIONE SPERIMENTALE**, `src/germania.ts`): Slancio identico a Milano su 37 delle 40 del
+  DAX. Fuori Allianz, Munich Re e Rheinmetall: una loro azione costa più dei 427,71 € di un posto. Servizio
+  `desk-prova-germania`, file in `~/.desk-trading-germania`, regole in `REGOLE.germania.md` (le scrive `accendi`, non le
+  riscrive), barre in `dati/barre-germania`. Chiave dei prezzi letta dal desk di Milano o del Nasdaq (`DESK_FONTE`).
+  Nessun bot: `--senza-telegram`. Sito e piattaforma la mostrano (lettera **D**) solo se la sua cartella esiste.
+  **Non validata**: è stata accesa prima di vedere il risultato di `ricerca/slancio-germania.ts`.
+- **Londra** (dal 21/12, **tolta dal sito il 27/12**): «D — Falsa rottura», scelta dall'utente tra quelle studiate da
   Codex. **Non è validata e sulla ricerca non è redditizia** (2023, 67 sedute di prova: −0,253% in totale). Non si
   cambiano i parametri e non si riaddestra niente da soli. In breve:
   - alle 09:01 di Londra, tra i titoli del FTSE 100 della seduta (almeno 50 idonei), i 3 col punteggio più alto del
@@ -209,13 +215,13 @@ titoli per qualche minuto non hanno prezzi nuovi.
 
 | App | Dove | Cosa fa |
 |---|---|---|
-| **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 5 ore), `/email`, `/basta`, `/stato`, `/excel`, `/londra` (Londra senza prezzi) |
+| **Bot Telegram** (3) | sul PC | Milano e Nasdaq: `/stato`, `/excel`, `/stop`. Sito: `/codice` (link al sito, vale 5 ore), `/email`, `/basta`, `/stato`, `/excel` |
 | **Piattaforma** | sul PC: `http://127.0.0.1:4180` | dal 20/12 **la stessa pagina del sito** (Oggi, Giornate, Strategia, Azioni), coi dati del PC; quella di prima, con le sei schermate qui sotto, resta a `/piattaforma` |
 | **Programma Ubuntu** `desk-piattaforma` **1.4.0** | `pacchetti/desk-piattaforma_1.4.0_all.deb` (la 1.3.0 resta accanto) | nel menu: «Desk · piattaforma», «Desk · anche sul telefono», «Chiudi la piattaforma» |
 | **App Android 08/18/28** **1.2** | `pacchetti/desk.apk` | finestra sulla piattaforma del PC, solo sulla Wi-Fi di casa |
 | **Sito dei risultati** | GitHub Pages di un repository dell'utente | dati **cifrati**; si apre col link del bot del sito; funziona anche fuori casa |
 | **Report serali ed Excel** | Telegram, email, sito | solo percentuali e risultati |
-| **Servizio di Londra** `desk-londra` | sul PC, servizio utente systemd | la simulazione sperimentale di Londra; si guarda con `bun run desk-londra stato` o con `/londra` al bot del sito; **nessun bot Telegram suo** |
+| **Servizio di Londra** `desk-londra` | sul PC, servizio utente systemd | la simulazione di Londra, tolta dal sito il 27/12: da spegnere con `bun run desk-londra spegni` |
 
 **Il programma Ubuntu.** Da terminale si usa così:
 
@@ -246,16 +252,9 @@ titoli per qualche minuto non hanno prezzi nuovi.
 - il tasto «Chiudi posizioni aperte» con conferma;
 - in fondo «Apri la versione completa».
 
-**Londra sul sito e sulla piattaforma del PC** (dal 21/12). Terzo mercato con la lettera **L** nel binario (tasto `l`)
-e l'ora di Londra in alto; il colore è l'arancio. Mostra: riepilogo con «Londra · SIMULAZIONE SPERIMENTALE · D — Falsa
-rottura», capitale GBP, oggi, cumulato, calo massimo, costi, operazioni; servizio e verifiche del mattino (servizio
-acceso o fermo, simulazione che può operare o no, modello datato, feed, ultima osservazione); i tre titoli delle 09:01
-coi passi (rottura, decisione, approvazione, entrata); posizioni e operazioni coi motivi d'ingresso e d'uscita; le
-giornate col patrimonio; la strategia; Azioni con la striscia delle ore; Topologia. Distingue servizio mai acceso,
-servizio fermo, mercato chiuso, verifiche in attesa, osservazione, zero segnali e dati insufficienti. **Nessun prezzo,
-barra o quantità di Londra**, nemmeno nei dati che arrivano alla pagina (`src/londra/sito.ts`): solo ore,
-percentuali e risultati in GBP. Londra è un campo in più (`londra`) accanto ai desk: un suo errore non tocca Milano e
-Nasdaq.
+**La Germania sul sito e sulla piattaforma del PC** (dal 27/12, al posto di Londra). È un desk come gli altri (`deskDiCasa`),
+con le stesse schermate di Milano: lettera **D** (tasto `d`), arancio, sotto i primi due a tutta larghezza. Il pezzo di
+pagina di Londra non c'è più; `src/londra/sito.ts` resta solo per i test del suo servizio.
 
 **Il sito.** Schermate **Oggi**, **Giornate**, **Strategia** e **Azioni** (A), più M e N. Funziona così:
 
@@ -398,7 +397,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 734 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 739 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -426,7 +425,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 ```sh
 cd ~/v1/desk-trading && git pull                      # prendere l'ultima versione
 cd ~/v1/desk-trading && bun run prove riavvia && bun run sito riavvia   # dopo un aggiornamento del desk o del sito
-cd ~/v1/desk-trading && bun run tutti                 # Milano, Nasdaq, Londra e «zona» in un colpo: accese? cosa hanno scritto
+cd ~/v1/desk-trading && bun run tutti                 # Milano, Nasdaq, Germania e «zona» in un colpo: accese? cosa hanno scritto
 cd ~/v1/desk-trading && bun run zona stato            # la simulazione a leva 3 sul Nasdaq: conto finto, operazioni, giornate
 cd ~/v1/desk-trading && bun run prove stato           # le due prove sono accese? cosa hanno scritto e quando
 cd ~/v1/desk-trading && bun run regole                # la strategia di Milano; Nasdaq: bun run nasdaq regole
@@ -435,13 +434,13 @@ desk-piattaforma                                      # la piattaforma sul PC
 desk-piattaforma telefono                             # la piattaforma anche per il telefono (scrive l'indirizzo)
 desk-piattaforma spegni                               # chiude piattaforma e indici (le prove continuano)
 hostname -I | awk '{print $1}'                        # l'indirizzo del PC da scrivere nell'app 08/18/28
-cd ~/v1/desk-trading && bun run desk-londra stato     # Londra: servizio, verifiche, feed, conto (niente prezzi)
+cd ~/v1/desk-trading && bun run germania accendi      # la Germania: scrive le regole se mancano e accende il servizio
+cd ~/v1/desk-trading && bun run germania stato        # anche spegni, riavvia, regole
 cd ~/v1/desk-trading && bun run desk-londra spegni    # spegne SOLO Londra e toglie il suo avvio automatico
-cd ~/v1/desk-trading && bun run desk-londra accendi   # la riaccende (parte da sola a ogni avvio)
 ```
 
-Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito per aprire il sito; `/londra` al bot
-del sito per Londra.
+Da fuori casa: `/stato` ai bot di Milano e del Nasdaq; `/codice` al bot del sito per aprire il sito (lì
+c'è anche la Germania).
 
 ## 12. Cose aperte
 
@@ -526,9 +525,10 @@ del sito per Londra.
      minuti dal 2004 dei titoli del desk più QQQ, TQQQ, SQQQ e SPY e fa due file in `~/Scaricati`: 2004–2023 per cercare, e
      «controllo» dal 2024, da aprire una volta sola a strategia decisa. Prezzi non corretti per i frazionamenti
      (`splits.csv` dentro); titoli del Nasdaq 100 di oggi, quindi mancano i falliti e gli usciti;
-   - **Londra da togliere, forse Germania** (28/12): l'utente vuole togliere Londra da sito e piattaforma (non ancora fatto: aspetta
-     il suo via) e pensa alla Germania. Prima si prova: `bun ricerca/slancio-germania.ts`, Slancio di Milano sulle 40 del DAX,
-     barre da 5 minuti dal 2020 (EODHD per la Germania non ha i minuti storici, solo i 5 minuti). Risultato da leggere sul PC;
+   - **Germania accesa il 27/12**, prima seduta lunedì 28/12. Da leggere sul PC il risultato di
+     `bun ricerca/slancio-germania.ts` (Slancio dal 2020, barre da 5 minuti): se non regge va detto, e la decisione è
+     dell'utente. Da guardare i primi giorni: quanti titoli hanno i minuti che servono alle 09:31. Con tre mercati le
+     richieste alla fonte sono circa 78.000 al giorno su 100.000: gli scarichi grossi vanno fatti nel fine settimana;
    - **i minuti dal vivo sono meno di quelli storici** (22/12): prima giornata in simulazione, verifiche tutte
      superate, ma alle 09:01 solo 26 titoli idonei su 100 (ne servono 50): «dati insufficienti». Su un titolo, negli
      stessi 13 minuti, 12 nello storico e 7 dal vivo. La misura su tutti: `bun ricerca/londra/vivo.ts`, oggi e di nuovo

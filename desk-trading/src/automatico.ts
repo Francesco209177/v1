@@ -12,7 +12,7 @@ import { type DatiFoglio, didascaliaFoglio, fileFoglio, foglioOperazioni, giorni
 import { type DoveViva, fonteDalVivo, FonteViva, recuperaStoria, sedutaPrima, senzaFonte } from "./fonte.ts";
 import { intestazione, nomeOperazione, soldi } from "./messaggi.ts";
 import { giornoLocale, hhmm, istante, minutiLocali, oraLocale, OrologioSpostato } from "./orologio.ts";
-import { type Ambiente, ambienteDi, dirBarre, dirBarreOggi, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileSimulato } from "./percorsi.ts";
+import { type Ambiente, ambienteDi, casaDesk, dirBarre, dirBarreOggi, fileChiusuraChiesta, fileChiusuraUna, fileLucchetto, fileSegreti, fileSimulato } from "./percorsi.ts";
 import { chiuse, type FonteConStorico, type FontePrezzi, FonteSalvata } from "./prezzi.ts";
 import type { Regole } from "./regole.ts";
 import { usaSlancio } from "./slancio.ts";
@@ -490,8 +490,11 @@ if (import.meta.main) {
   try {
     const scoperta = senzaFonte(regole.orari.borsa);
     if (scoperta) throw new Error(scoperta);
-    const segreti = leggiSegreti();
-    const indicata = fonteDalVivo(undefined, regole.orari.borsa);
+    // «--senza-telegram»: non scrive e non ascolta nessun bot, i messaggi restano nel registro di questo programma (il desk della Germania).
+    const segreti = process.argv.includes("--senza-telegram") ? null : leggiSegreti();
+    // La fonte e la sua chiave sono di questo desk, o di quello che dice DESK_FONTE.
+    const casaFonte = process.env.DESK_FONTE || casaDesk();
+    const indicata = fonteDalVivo(casaFonte, regole.orari.borsa);
     if (!prendiLucchetto()) throw new Error("Il desk è acceso: la prova automatica usa lo stesso bot e la stessa fonte, quindi si fa a desk spento. Se è questa stessa prova accesa come servizio, va già da sola: non serve rilanciarla («bun run prove stato»). Se è il desk dal vivo, spegnilo con «bun run spegni» e rilancia.");
     mio = true;
     const ambiente = ambienteDi("replay", "automatica");
@@ -522,7 +525,7 @@ if (import.meta.main) {
       gestore = usaSlancio(regole) ? "regole matematiche Slancio, come nello studio; approvazione simulata" : process.argv.includes("--senza-gestore") ? "nessuno, come hai chiesto: valgono le regole da sole" : "nessuno: Claude Code su questo computer non risponde, quindi valgono le regole da sole (ogni segnale diventa una proposta)";
     }
 
-    const telegram = new Telegram(conEtichetta(trasportoVero(segreti.token), ETICHETTA_AUTOMATICA), segreti.chat, orologio);
+    const telegram = segreti && new Telegram(conEtichetta(trasportoVero(segreti.token), ETICHETTA_AUTOMATICA), segreti.chat, orologio);
     const prova = new Automatico({
       regole,
       orologio,
@@ -531,13 +534,14 @@ if (import.meta.main) {
       cervello,
       gestore,
       ambiente,
-      manda: async (testo) => (await telegram.manda(testo)) !== null,
+      manda: async (testo) => !telegram || (await telegram.manda(testo)) !== null,
       consegna: async (file) => {
         // Il foglio resta anche sul computer, accanto alle barre: a ogni chiusura quello nuovo prende il posto del vecchio.
         const dove = fileFoglio("prova-automatica");
         mkdirSync(dirname(dove), { recursive: true });
         writeFileSync(dove, file.contenuto);
         console.log(`\nFoglio Excel con tutte le operazioni: ${dove}`);
+        if (!segreti) return true;
         const esito = await mandaFile(segreti.token, segreti.chat, { ...file, didascalia: `${ETICHETTA_AUTOMATICA}\n${file.didascalia}` });
         if (!esito.partito) console.log(`Su Telegram il foglio non è partito: ${esito.perche}.`);
         return esito.partito;
@@ -546,7 +550,7 @@ if (import.meta.main) {
       salvaBarreIn: dirBarre(),
       chiusuraAMano: fileChiusuraChiesta(),
       chiusuraUna: fileChiusuraUna(),
-      segreti: [segreti.token, segreti.chat, leggiChiaveFonte()].filter(Boolean),
+      segreti: [segreti?.token ?? "", segreti?.chat ?? "", leggiChiaveFonte(fileSegreti(casaFonte))].filter(Boolean),
       di: (riga) => console.log(`\n${riga}`),
     });
 
@@ -569,17 +573,17 @@ if (import.meta.main) {
 
     // Quello che è arrivato al bot prima d'ora non riguarda la prova: si salta.
     let dopo = 0;
-    for (;;) {
+    while (telegram) {
       const lista = await telegram.aggiornamenti(dopo, 0);
       if (lista === null) throw new Error(`Telegram non risponde (${telegram.ultimoErrore}): la prova automatica non parte.`);
       if (lista.length === 0) break;
       dopo = Math.max(dopo, ...lista.map((a) => a.id));
     }
-    console.log("PROVA AUTOMATICA: prezzi veri, portafoglio di prova, approvazione automatica. Lascia aperto questo terminale; per fermarla: Ctrl-C, oppure /stop su Telegram.");
+    console.log("PROVA AUTOMATICA: prezzi veri, portafoglio di prova, approvazione automatica. Lascia aperto questo terminale; per fermarla: Ctrl-C" + (telegram ? ", oppure /stop su Telegram." : "."));
     await prova.avvia();
     // Telegram in long polling: /stato e /stop arrivano subito.
     (async () => {
-      while (acceso) {
+      while (acceso && telegram) {
         const lista = await telegram.aggiornamenti(dopo, 25);
         if (!lista?.length) {
           if (lista === null) await Bun.sleep(3000);

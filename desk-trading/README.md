@@ -695,11 +695,23 @@ Il programma Ubuntu (dalla 1.3.0) supporta anche `desk-piattaforma strategia-mil
 non riavvia le prove). Dopo il cambio da terminale, fuori orario, riavviare solo la prova di Milano
 e il sito se già accesi. Il Nasdaq resta indipendente. Per dettagli e limiti, vedere `ricerca/README.md`.
 
-### Londra · SIMULAZIONE SPERIMENTALE · D — Falsa rottura
+### Germania · SIMULAZIONE SPERIMENTALE
 
-Un terzo mercato, **a parte**: FTSE 100 della Borsa di Londra, conto virtuale da 10.000 GBP creato una volta sola,
-nessun broker, nessun ordine vero, nessun bot Telegram suo. Non è validata e sulla ricerca del 2023 non è redditizia:
-si guarda come prova. Milano e Nasdaq non cambiano.
+Slancio, la strategia di Milano, su 37 grandi azioni di Xetra: 3.000 € finti, nessun conto, nessun bot Telegram. Il
+servizio, le regole (`REGOLE.germania.md`), il portafoglio e le barre sono suoi; la chiave dei prezzi è quella degli altri
+desk. Sul sito e sulla piattaforma compare, con la lettera **D**, dopo la prima accensione.
+
+```sh
+bun run germania accendi        # scrive le regole se mancano, accende il servizio (riparte da solo a ogni ingresso)
+bun run germania stato          # anche: spegni, riavvia, regole
+bun run tutti                   # in un colpo: Milano, Nasdaq, Germania e «zona»
+bun run zona stato              # la simulazione a leva 3 sul Nasdaq (conto finto a parte): vedi ricerca/README.md
+```
+
+### Londra · tolta dal sito il 27/12/2026
+
+La simulazione «D — Falsa rottura» sul FTSE 100 non è più sul sito, sulla piattaforma e nel bot. Il programma resta, a
+parte, e si può spegnere o guardare da terminale.
 
 ```sh
 bun run desk-londra modello     # una volta: congela il modello datato dai dati di ricerca del PC (~/.desk-ricerca-londra)
@@ -707,8 +719,6 @@ bun run desk-londra replica     # la replica isolata del 2023, solo percentuali 
 bun run desk-londra verifica    # le verifiche del mattino adesso, senza operare (a borsa chiusa: «in attesa»)
 bun run desk-londra accendi     # scrive e accende il servizio utente desk-londra (riparte da solo a ogni avvio)
 bun run desk-londra stato       # servizio, verifiche, feed, conto: niente prezzi
-bun run tutti                   # in un colpo: le prove di Milano e Nasdaq («prove stato»), Londra e «zona»
-bun run zona stato              # la simulazione a leva 3 sul Nasdaq (conto finto a parte): vedi ricerca/README.md
 bun run desk-londra resoconto   # le giornate del conto virtuale
 bun run desk-londra riavvia     # riavvia solo Londra (gli ingressi decisi e non fatti non si recuperano)
 bun run desk-londra spegni      # spegne solo Londra e toglie il suo avvio automatico
@@ -718,6 +728,4 @@ Ogni mattina, prima delle 09:01 di Londra, il servizio controlla mercato e calen
 della fonte, quota lasciata ai desk, orologio, composizione del FTSE 100 della seduta, feed e latenza: se una sola non
 passa resta **in osservazione** per tutta la giornata. Le regole, il conto e i casi (zero segnali, dati insufficienti,
 mercato chiuso, servizio fermo) sono in `src/londra/`; tutto quello che scrive sta in `~/.desk-trading-londra`, mai in
-git. Il sito e la piattaforma del PC mostrano Londra con la lettera **L**, senza prezzi, barre o quantità. Su
-Telegram si chiede al bot del sito con **/londra** (nessun bot nuovo): stato, posizioni, operazioni e conto, sempre
-senza prezzi.
+git.

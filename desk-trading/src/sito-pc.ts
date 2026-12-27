@@ -14,7 +14,6 @@ import { codiceCambiato, daTelefono, Piattaforma, servitorePiattaforma } from ".
 import { dirProgetto } from "./percorsi.ts";
 import { foglioDelDesk, GIORNI_STORICO, giorniPassati, leggiBot, partiDelSito, testoPaginaPc } from "./sito.ts";
 import { ospiteLocale } from "./web.ts";
-import { conStoricoLondra, londraSito } from "./londra/sito.ts";
 import { join } from "node:path";
 
 /** Le stesse testate della piattaforma; in più la pagina può caricare le sue icone e il suo manifesto, da qui. */
@@ -36,8 +35,6 @@ export interface OpzioniSitoPc {
   casa?: string;
   sorgenti?: string;
   partita?: number;
-  /** la cartella privata di Londra: se c'è, la pagina mostra anche Londra (solo dati derivati) */
-  londra?: string;
 }
 
 export function servitoreConSito(p = new Piattaforma(), o: OpzioniSitoPc = {}) {
@@ -46,12 +43,8 @@ export function servitoreConSito(p = new Piattaforma(), o: OpzioniSitoPc = {}) {
   const piattaforma = o.piattaforma ?? servitorePiattaforma(p, undefined, sorgenti, partita);
   const bot = o.bot ?? (() => leggiBot());
   // Qui si legge e basta: i report li fa il sito, le regole le cambia solo lui.
-  const casaL = o.londra;
-  const parti = partiDelSito(p, { bot: () => bot() ?? "", riavvia: () => "", calcola: async () => {}, casa: o.casa, ...(casaL ? { londra: () => londraSito(casaL) } : {}) });
-  const storico = () => {
-    const g = giorniPassati(p, GIORNI_STORICO, parti.delGiorno);
-    return casaL ? conStoricoLondra(g, casaL) : g;
-  };
+  const parti = partiDelSito(p, { bot: () => bot() ?? "", riavvia: () => "", calcola: async () => {}, casa: o.casa });
+  const storico = () => giorniPassati(p, GIORNI_STORICO, parti.delGiorno);
   const html = (o.pagina ?? (() => testoPaginaPc()))();
   const app = new Map(fileDellApp().map((f) => [`/${f.percorso}`, f.contenuto]));
   const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...TESTATE, "content-type": "application/json; charset=utf-8" } });

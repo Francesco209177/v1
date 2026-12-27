@@ -32,6 +32,7 @@ try { if (localStorage.getItem("desk-tema") === "chiaro") document.documentEleme
   --milano2: #2dd4bf;
   --nasdaq: #a78bfa;
   --nasdaq2: #8b5cf6;
+  --germania: #ff8a3d;
   --avviso: #fbbf24;
   --ui: "Inter", "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
   --titoli: "Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
@@ -76,6 +77,7 @@ try { if (localStorage.getItem("desk-tema") === "chiaro") document.documentEleme
   --milano2: #0d9488;
   --nasdaq: #7c3aed;
   --nasdaq2: #6d28d9;
+  --germania: #c2410c;
   --avviso: #b45309;
   --inchiostro: 15, 23, 42;
   --pannello: 255, 255, 255;
@@ -144,8 +146,10 @@ h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.14em; color
 .binario .ic[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--milano); box-shadow: 0 0 10px var(--milano); }
 .binario .ic.m { color: var(--milano); border-color: color-mix(in srgb, var(--milano) 34%, transparent); }
 .binario .ic.n { color: var(--nasdaq); border-color: color-mix(in srgb, var(--nasdaq) 34%, transparent); }
+.binario .ic.d { color: var(--germania); border-color: color-mix(in srgb, var(--germania) 34%, transparent); }
 .binario .ic.m:hover { background: color-mix(in srgb, var(--milano) 12%, transparent); }
 .binario .ic.n:hover { background: color-mix(in srgb, var(--nasdaq) 12%, transparent); }
+.binario .ic.d:hover { background: color-mix(in srgb, var(--germania) 12%, transparent); }
 .binario .ic:focus-visible { outline: 2px solid var(--milano); outline-offset: 2px; }
 .binario .sep { width: 30px; height: 1px; flex: none; background: var(--bordo2); margin: 3px 0; }
 .binario .semplice { display: none; }
@@ -868,11 +872,15 @@ body[data-solo] .tela canvas.candele { height: clamp(320px, 50vh, 600px); }
 .solo-chip { view-transition-name: vt-solo; }
 .binario .ic.m[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--milano) 24%, transparent); border-color: var(--milano); box-shadow: 0 0 22px -4px var(--milano), inset 0 0 12px -6px var(--milano); }
 .binario .ic.n[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--nasdaq) 24%, transparent); border-color: var(--nasdaq); box-shadow: 0 0 22px -4px var(--nasdaq), inset 0 0 12px -6px var(--nasdaq); }
+.binario .ic.d[aria-pressed="true"] { color: var(--testo); background: color-mix(in srgb, var(--germania) 24%, transparent); border-color: var(--germania); box-shadow: 0 0 22px -4px var(--germania), inset 0 0 12px -6px var(--germania); }
 .binario .ic.m[aria-pressed="true"]::after, .binario .ic.n[aria-pressed="true"]::after { content: ""; position: absolute; right: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 .binario .ic.m[aria-pressed="true"]::after { background: var(--milano); box-shadow: 0 0 8px var(--milano); }
 .binario .ic.n[aria-pressed="true"]::after { background: var(--nasdaq); box-shadow: 0 0 8px var(--nasdaq); }
+.binario .ic.d[aria-pressed="true"]::after { background: var(--germania); box-shadow: 0 0 8px var(--germania); }
 body[data-solo="milano"] .binario .ic.n, body[data-solo="nasdaq"] .binario .ic.m { opacity: 0.45; }
 body[data-solo="milano"] .binario .ic.n:hover, body[data-solo="nasdaq"] .binario .ic.m:hover { opacity: 1; }
+body[data-solo="milano"] .binario .ic.d, body[data-solo="nasdaq"] .binario .ic.d, body[data-solo="germania"] .binario .ic.m, body[data-solo="germania"] .binario .ic.n { opacity: 0.45; }
+body[data-solo] .binario .ic.d:hover, body[data-solo="germania"] .binario .ic.m:hover, body[data-solo="germania"] .binario .ic.n:hover { opacity: 1; }
 .solo-chip { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 5px 10px 5px 11px; border-radius: 999px; white-space: nowrap; cursor: pointer;
   color: var(--colore); border: 1px solid var(--colore); background: color-mix(in srgb, var(--colore) 13%, transparent); box-shadow: 0 0 18px -8px var(--colore); }
 .solo-chip[hidden] { display: none; }
@@ -993,6 +1001,7 @@ body[data-solo="milano"] .binario .ic.n:hover, body[data-solo="nasdaq"] .binario
   <button type="button" class="ic" data-vai="terminale" title="Terminale (T): Milano e Nasdaq affiancati" aria-label="Terminale"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
   <button type="button" class="ic m" data-desk="milano" title="Solo Milano (M): il Nasdaq sparisce da tutte le schermate. Di nuovo M per rivederli insieme" aria-label="Solo Milano" aria-pressed="false">M</button>
   <button type="button" class="ic n" data-desk="nasdaq" title="Solo Nasdaq (N): Milano sparisce da tutte le schermate. Di nuovo N per rivederli insieme" aria-label="Solo Nasdaq" aria-pressed="false">N</button>
+  <button type="button" class="ic d" data-desk="germania" title="Solo Germania (D): gli altri spariscono. Di nuovo D per rivederli insieme" aria-label="Solo Germania" aria-pressed="false" hidden>D</button>
   <i class="sep" aria-hidden="true"></i>
   <button type="button" class="ic" data-vai="topologia" title="Topologia (G): borse → desk → regole → esiti, in diretta" aria-label="Topologia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8 15.7 7.2M8.3 13.2l7.4 3.6"/></svg></button>
   <button type="button" class="ic" data-vai="storico" title="Storico (S): tutte le operazioni chiuse, prese dal registro" aria-label="Storico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v3.8h3.8"/><path d="M12 8v4.3l2.8 1.8"/></svg></button>
@@ -1051,7 +1060,7 @@ body[data-solo="milano"] .binario .ic.n:hover, body[data-solo="nasdaq"] .binario
 
   <section class="vista" id="vistaStorico" aria-label="Storico: tutte le operazioni chiuse" hidden>
     <div class="filtri" role="toolbar" aria-label="Quali operazioni guardare">
-      <div class="segmenti" data-filtro="desk"><button type="button" data-v="tutti" aria-pressed="true">Tutti</button><button type="button" data-v="milano" aria-pressed="false">Milano</button><button type="button" data-v="nasdaq" aria-pressed="false">Nasdaq</button></div>
+      <div class="segmenti" data-filtro="desk"><button type="button" data-v="tutti" aria-pressed="true">Tutti</button><button type="button" data-v="milano" aria-pressed="false">Milano</button><button type="button" data-v="nasdaq" aria-pressed="false">Nasdaq</button><button type="button" data-v="germania" aria-pressed="false" hidden>Germania</button></div>
       <div class="segmenti" data-filtro="giorni"><button type="button" data-v="1" aria-pressed="false" title="L'ultima giornata registrata">Oggi</button><button type="button" data-v="5" aria-pressed="true">5 g</button><button type="button" data-v="30" aria-pressed="false">30 g</button><button type="button" data-v="250" aria-pressed="false" title="Tutte le giornate registrate (fino a 250)">Tutto</button></div>
       <div class="segmenti" data-filtro="verso"><button type="button" data-v="tutti" aria-pressed="true">Long e short</button><button type="button" data-v="long" aria-pressed="false">Long</button><button type="button" data-v="short" aria-pressed="false">Short</button></div>
       <input type="search" id="stCerca" class="cerca" placeholder="⌕ cerca titolo…" aria-label="Cerca un titolo" autocomplete="off" spellcheck="false">
@@ -1178,7 +1187,7 @@ const CSS = getComputedStyle(document.documentElement);
 const C = (n) => CSS.getPropertyValue("--" + n).trim();
 const COL = {};
 function leggiColori() {
-  for (const k of ["su", "giu", "milano", "milano2", "nasdaq", "nasdaq2", "testo", "testo2", "testo3", "avviso", "verde", "superficie", "inchiostro", "pannello", "particelle", "carico", "etichetta", "anello"]) COL[k] = C(k);
+  for (const k of ["su", "giu", "milano", "milano2", "nasdaq", "nasdaq2", "germania", "testo", "testo2", "testo3", "avviso", "verde", "superficie", "inchiostro", "pannello", "particelle", "carico", "etichetta", "anello"]) COL[k] = C(k);
   COL.bordo = ink(0.08);
 }
 /** Le velature: bianche sul tema scuro, scure sul tema chiaro. */
@@ -1529,6 +1538,8 @@ async function leggiPanoramica() {
     if (!ds) {
       ds = nuovoDesk(info);
       S.desk.set(info.id, ds);
+      // il tasto e il filtro della Germania ci sono solo se c'è il suo desk
+      for (const b of document.querySelectorAll('.binario [data-desk="' + info.id + '"], [data-filtro="desk"] [data-v="' + info.id + '"]')) b.hidden = false;
       inserisciDesk(ds, costruisciDesk(ds));
       $("esperimenti").append(costruisciEsperimento(ds));
       ds.info = info;
@@ -1629,7 +1640,7 @@ function testoMercato(info) {
   return (info.mercato.aperto ? "borsa aperta · " : "borsa chiusa · ") + info.mercato.perche;
 }
 
-const NOMI_BORSA = { MILANO: "Euronext", NASDAQ: "Nasdaq", NYSE: "NYSE", TOKYO: "Borsa di Tokyo" };
+const NOMI_BORSA = { MILANO: "Euronext", XETRA: "Xetra", NASDAQ: "Nasdaq", NYSE: "NYSE", TOKYO: "Borsa di Tokyo" };
 const nomeBorsa = (info) => NOMI_BORSA[info.borsa] || info.borsa || info.nome;
 /** Il nome della strategia dai nomi delle regole: «slancio-30-long» e «slancio-30-short» fanno «Slancio 30». */
 function strategiaDi(info) {
@@ -3382,7 +3393,7 @@ const VISTE = {
 };
 const ID_VISTA = { terminale: "vistaTerminale", topologia: "vistaTopologia", storico: "vistaStorico", azioni: "vistaAzioni", lab: "vistaLab", mondo: "vistaMondo" };
 const TASTI_VISTA = { t: "terminale", g: "topologia", s: "storico", a: "azioni", l: "lab", w: "mondo" };
-const TASTI_DESK = { m: "milano", n: "nasdaq" };
+const TASTI_DESK = { m: "milano", n: "nasdaq", d: "germania" };
 
 /** Una schermata alla volta: le tele nascoste non hanno misura, e si ridisegnano appena si vedono. */
 function mostraVista(v) {
@@ -3593,7 +3604,7 @@ function disegnaSpina(forza) {
 // ───────────────────────────── Topologia: borse → desk → regole → esiti
 
 const TOPO = { scelto: null, chiuso: false, firma: "", archi: [] };
-const BORSA_MONDO = { MILANO: "euronext", NASDAQ: "nasdaq", NYSE: "nyse", TOKYO: "tokyo" };
+const BORSA_MONDO = { MILANO: "euronext", XETRA: "xetra", NASDAQ: "nasdaq", NYSE: "nyse", TOKYO: "tokyo" };
 const nCorto = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 });
 
 /** La regola che ha aperto un'operazione: quella scritta, o per un'uscita quella dell'ultima entrata dello stesso titolo. */

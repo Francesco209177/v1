@@ -470,13 +470,9 @@ describe("Il bot del sito", () => {
     expect(leggiComando("ciao")).toEqual({ tipo: "aiuto", capito: false });
   });
 
-  test("/londra risponde col bot che c'è già; senza Londra lo dice, e non pubblica niente", async () => {
-    const b = banco();
-    expect(leggiComando("/londra")).toEqual({ tipo: "londra" });
-    expect(leggiComando("/Londra@IlMioBot")).toEqual({ tipo: "londra" });
-    await b.sito.comando("/londra");
-    expect(b.mandati.at(-1)).toContain("Londra non è collegata");
-    expect(b.pubblicate.length).toBe(0);
+  test("Londra non c'è più: /londra riceve l'aiuto, e il menu non la nomina", () => {
+    expect(leggiComando("/londra")).toEqual({ tipo: "aiuto", capito: false });
+    expect(JSON.stringify(COMANDI_DEL_MENU).toLowerCase()).not.toContain("londra");
   });
 
   test("nei dati va la versione della pagina, se il sito la conosce", async () => {
