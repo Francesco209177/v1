@@ -550,6 +550,11 @@ c'è anche la Germania).
      costi, −0,09% dopo; 101 azioni). Poi l'idea delle notizie (28/12): `bun ricerca/qqq-azioni.ts notizie`: **nessun filtro passa**; il
      migliore (volume 3 volte e salto 2%) è a +0,045% netto con forza 0,9, su 920 operazioni in 15 anni. Il
      passaggio ai soli ETF l'aveva suggerito Claude per pagare meno costi; le azioni con questa regola non erano mai state provate;
+   - **revisione del dossier di ChatGPT sul Nasdaq** (chiesta il 28/12, «proponimi tu qualcosa»): risultati in `ricerca/README.md`,
+     «Revisione del dossier Nasdaq». In breve: conti giusti, ma di giorno il Nasdaq rende poco, coi fondi le tasse mangiano tutto,
+     ±20 € al giorno è caso meno i costi, la regola non va su altri mercati. **Proposta**: tenere solo «Fuori dalla zona», leva 2
+     invece di 3, strumento con perdite compensabili, costo misurato entro 0,02% per giro (sopra 0,03% si chiude), controllo a
+     fine marzo 2027 sulle operazioni e sui costi, non sul guadagno. Aspetta la risposta dell'utente; niente è stato cambiato;
    - **una strategia per la Germania** (chiesta il 27/12, col Nasdaq in pausa): `bun ricerca/germania.ts`, sette idee fissate
      prima, scelta sul 2020–2022 e verifica dal 2023 solo per l'idea scelta. **Nessuna passa**: tra 0,00% e +0,06% a operazione
      prima dei costi, contro lo 0,10% che costa. Consigliato di spegnere la Germania (`bun run germania spegni`: sparisce anche dal sito);

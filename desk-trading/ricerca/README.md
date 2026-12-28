@@ -382,6 +382,25 @@ quindi circa un minuto dopo lo studio. Se mancano minuti lo sguardo si salta e r
 5 minuti si annulla; se il PC era spento alla chiusura si vende all'ultimo prezzo di allora, segnato «in ritardo». Costi
 0,02% per lato; lo stato dice anche quanto resterebbe con 1 € di commissione a ordine. Il cambio euro-dollaro non è contato.
 
+## Revisione del dossier Nasdaq (28/12/2026)
+
+Controllo indipendente delle ricerche fatte con ChatGPT, coi soli dati fino al 2023. I suoi conti tornano. Che cosa ne esce:
+
+- **Il Nasdaq di giorno rende poco.** Ogni 220 sedute, senza costi: 2004–2018 di giorno +0,4%, di notte +8,3%; 2019–2023 di
+  giorno +11,6%, di notte +6,3%. Dei 4.986 periodi di cinque anni dal 1999 solo 13 hanno avuto giornate migliori del 2019–23.
+- **Pareggio** di «compra in apertura, vendi in chiusura» nel 2019–23: 0,0496% andata e ritorno.
+- **Tasse italiane.** Coi fondi (ETF) le perdite non si tolgono dai guadagni: 26% su ogni operazione vinta. Anche a costo zero
+  10.000 € nel 2019–23 diventano 4.028. Vale per ogni strategia che gira fondi tutti i giorni.
+- **18 prove fissate prima** su QQQ (ingressi ritardati, solo se sale, stop, media 200, ultima mezz'ora): nessuna ha forza 2 nel
+  2012–2018. «Solo dopo un calo» fa +9,4% nel 2019–23 e perde prima: un caso.
+- **«Fuori dalla zona» su altri otto mercati** (2020–2023, 0,03%): tutti insieme −2,2%. Oro, petrolio, titoli di Stato, Europa ed
+  emergenti sotto zero. Resta il Nasdaq. Idea scartata.
+- **«Fuori dalla zona» sul Nasdaq, 2012–2023**: +0,049% lordo a operazione (a caso, il migliore di 1.000 dà 0,040%). Con 0,02% per
+  giro: leva 2, annata tipica +10%, 16 su 100 arrivano al 25%, 22 su 100 perdono, calo massimo −24%; dopo le tasse +7,6% se le
+  perdite si compensano, −7,5% coi fondi.
+- La «configurazione 95» di ChatGPT è zona a 28 sedute × 1,5, un'operazione, tenuta fino a sera: il massimo provato su tutti e
+  due i parametri. Non è la regola pubblicata (14 × 1, uscita al rientro).
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```
