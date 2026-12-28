@@ -1,6 +1,6 @@
 // «20 euro e a casa»: il ritracciamento su long e short, il +20 e il −20 della giornata, i segnali, la scelta. Prezzi inventati.
 import { describe, expect, test } from "bun:test";
-import { type Anno, type Azione, BASE, CAPITALE, completa, COSTI, giornata, M, POSTI, posto, PROVE, segnali, type Segnale, studio, vuota } from "../ricerca/venti.ts";
+import { type Anno, type AnnoOp, type Azione, BASE, CAPITALE, completa, COSTI, giornata, M, operazione, POSTI, posto, postoOp, PROVE, PROVE_OP, segnali, type Segnale, studio, studioOp, TRAGUARDO, vuota } from "../ricerca/venti.ts";
 
 const QUOTA = CAPITALE / POSTI;
 /** Un'azione che in un giorno fa i prezzi scritti: { minuto: prezzo }, fermi in mezzo. Ogni minuto apre dove ha chiuso l'altro. */
@@ -124,5 +124,47 @@ describe("Il verdetto", () => {
     const caso = PROVE.findIndex((p) => p.ingresso === "a caso");
     expect(studio(anni(caso, 9, 9)).scelta).toBeNull();
     expect(COSTI[BASE]).toBe(0.0005);
+  });
+});
+
+describe("Lo 0,2% a operazione", () => {
+  const una = (a: Azione, verso: 1 | -1, r: number, costo = 0, insegue = true) => operazione(a, 0, M, entra(30, verso), { r, insegue }, costo)!;
+  test("chiude a +0,2% NETTO: il prezzo deve coprire anche i costi, e lo short ne ha un po' di più", () => {
+    const su = azione([{ 0: 100, 50: 100.22, 90: 100.26 }]), giu = azione([{ 0: 100, 50: 99.74, 90: 99.7 }]);
+    expect(una(su, 1, 0.01)).toEqual({ netto: TRAGUARDO, fine: "traguardo" });
+    expect(una(azione([{ 0: 100, 50: 100.22 }]), 1, 0.01, 0.0005)).toEqual({ netto: expect.closeTo(0.0022 - 0.0005, 6), fine: "sera" });
+    expect(una(su, 1, 0.01, 0.0005)).toEqual({ netto: TRAGUARDO, fine: "traguardo" });
+    expect(una(giu, -1, 0.01, 0.0005)).toEqual({ netto: TRAGUARDO, fine: "traguardo" });
+    expect(una(azione([{ 0: 100, 50: 99.74 }]), -1, 0.01, 0.0005).fine).toBe("sera");
+  });
+  test("il ritracciamento, su long e short e anche in perdita; se si toccano tutti e due vale lui", () => {
+    expect(una(azione([{ 0: 100, 50: 100.1, 60: 99 }]), 1, 0.005)).toEqual({ netto: expect.closeTo(1.001 * 0.995 - 1, 6), fine: "stop" });
+    expect(una(azione([{ 0: 100, 60: 101 }]), -1, 0.005)).toEqual({ netto: expect.closeTo(-0.005, 6), fine: "stop" });
+    // fermo: conta l'ingresso, non il punto migliore
+    const x = azione([{ 0: 100, 50: 100.1, 60: 99.55, 70: 99 }]);
+    expect(una(x, 1, 0.005, 0, true).netto).toBeCloseTo(1.001 * 0.995 - 1, 6);
+    expect(una(x, 1, 0.005, 0, false).netto).toBeCloseTo(-0.005, 6);
+    expect(Math.min(...PROVE_OP.map((p) => p.stop.r))).toBe(0.005);
+    const a = azione([{ 0: 100 }]);
+    [a.h[60], a.l[60]] = [101, 99];
+    expect(una(a, 1, 0.005).fine).toBe("stop");
+    expect(una(azione([{ 0: 100, 60: 90 }]), 1, Number.POSITIVE_INFINITY)).toEqual({ netto: expect.closeTo(-0.1, 6), fine: "sera" });
+    a.o[31] = Number.NaN;
+    expect(operazione(a, 0, M, entra(30, 1), { r: 0.01, insegue: true }, 0)).toBeNull();
+  });
+  test("il verdetto: si sceglie fino al 2018 e si verifica dal 2019", () => {
+    const anni = (n: number, prima: number, dopo: number): AnnoOp[] =>
+      Array.from({ length: 20 }, (_, a) => {
+        const giorni = Array.from({ length: 40 }, (_, i) => `${2004 + a}-03-${String(1 + (i % 28)).padStart(2, "0")}`);
+        const e: AnnoOp = { giorni, somme: new Float64Array(40 * PROVE_OP.length * COSTI.length), quante: new Uint16Array(40 * PROVE_OP.length).fill(10), fini: PROVE_OP.map(() => [240, 120, 40]) };
+        giorni.forEach((_, g) => PROVE_OP.forEach((_, p) => COSTI.forEach((_, k) => (e.somme[postoOp(g, p, k)] = 10 * ((p === n ? (a < 15 ? prima : dopo) : -0.0005) + (g % 2 ? 0.0002 : -0.0002))))));
+        return e;
+      });
+    expect(studioOp(anni(3, 0.0003, 0.0003))).toMatchObject({ scelta: 3, regge: true });
+    expect(studioOp(anni(3, 0.0003, -0.0001))).toMatchObject({ scelta: 3, regge: false });
+    const male = studioOp(anni(3, -0.0004, 1));
+    expect(male.scelta).toBeNull();
+    expect(male.testo).toContain("6.000 entrate e altrettante uscite: 3600 al traguardo, 1800 allo stop, 600 la sera");
+    expect(male.testo).not.toContain("LA VERIFICA");
   });
 });

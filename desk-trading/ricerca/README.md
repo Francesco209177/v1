@@ -448,6 +448,11 @@ limite in perdita si arriva a +20 € fino a 75 giorni su 100, ma i 21 in rosso 
 migliore fa +6,50 € al giorno. Solo andare **contro** i più mossi rende qualcosa prima dei costi: pareggia sotto lo 0,025% andata e
 ritorno, meno di quanto costano le azioni. La verifica 2019–2023 non è stata aperta.
 
+`bun ricerca/venti.ts operazione`: chiesta subito dopo, lo **0,2% netto su ogni operazione** invece dei 20 € sulla giornata. Stessi
+ingressi; stop mai più stretto dello 0,5%, fermo (0,5%, 1%, 2%) o che insegue (0,5%, 1%), oppure nessuno: 24 prove. Tutti i segnali,
+ognuno per conto suo, con quante entrate e come sono finite. Con lo stop fermo allo 0,5% si pareggia vincendo circa 74 volte su
+100; su prezzi inventati a caso se ne vincono 65.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```

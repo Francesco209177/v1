@@ -1,7 +1,8 @@
 // «20 euro e a casa»: 10.000 €, le 100 azioni del Nasdaq, lo stop che insegue il prezzo, e appena la giornata è a +20 € netti si
 // chiude tutto. Solo ricerca, sui minuti già scaricati da «tutto-nasdaq.ts» fino al 2023: nessun desk toccato, niente dal 2024.
 //
-//   bun ricerca/venti.ts        qualche minuto
+//   bun ricerca/venti.ts              qualche minuto
+//   bun ricerca/venti.ts operazione   lo 0,2% netto su ogni operazione, invece dei 20 € sulla giornata: vedi in fondo
 //
 // Com'è fatta la giornata, uguale per tutte le prove:
 //   - 3 posti da un terzo del capitale; al massimo 10 operazioni; long e short; si entra all'apertura del minuto dopo il segnale;
@@ -250,11 +251,16 @@ export interface Anno {
   borsa: number[];
 }
 export const posto = (giorno: number, prova: number, costo: number) => (giorno * PROVE.length + prova) * COSTI.length + costo;
-export function anno(cartella: string, titoli: string[], quale: number): Anno {
+/** Le azioni di un anno, e i giorni dell'anno in cui c'è almeno un prezzo. */
+function carica(cartella: string, titoli: string[], quale: number): { cal: Calendario; azioni: Azione[]; miei: number[] } {
   const [dal, al] = [`${quale - 1}-12-20`, `${quale + 1}-01-01`];
   const cal = calendario(dal, al);
   const azioni = leggiAnno(cartella, titoli, cal, dal, al);
   const miei = cal.flatMap((x, d) => (x.giorno.startsWith(String(quale)) && azioni.some((a) => a.f[d * M + 29] === a.f[d * M + 29]) ? [d] : []));
+  return { cal, azioni, miei };
+}
+export function anno(cartella: string, titoli: string[], quale: number): Anno {
+  const { cal, azioni, miei } = carica(cartella, titoli, quale);
   const e: Anno = { giorni: miei.map((d) => cal[d]!.giorno), netti: new Float32Array(miei.length * PROVE.length * COSTI.length), operazioni: PROVE.map(() => 0), borsa: miei.map((d) => mercato(azioni, d, cal[d]!.minuti - 1)) };
   miei.forEach((d, g) => {
     const ss = segnali(azioni, d, cal[d]!.minuti, quale * 1000 + g);
@@ -267,6 +273,121 @@ export function anno(cartella: string, titoli: string[], quale: number): Anno {
     );
   });
   return e;
+}
+
+// ───────────────────────────── lo 0,2% su ogni operazione
+
+// Stessi ingressi e stesse azioni, ma si guarda ogni operazione da sola: si chiude appena fa +0,2% netto, oppure allo stop, oppure la
+// sera. Lo stop, mai più stretto dello 0,5% (chiesto dall'utente), può stare fermo sotto l'ingresso (0,5%, 1%, 2%), inseguire il punto
+// migliore (0,5%, 1%), o non esserci. Tutti i segnali, senza il limite dei posti: così le operazioni sono tante e la media dice la
+// verità. Fissato prima dei numeri: 24 prove (4 ingressi × 6 uscite), stesso costo, stessa scelta (2004–2018, sopra zero con forza
+// almeno 2) e stessa verifica. Se nello stesso minuto si toccano traguardo e stop, vale lo stop.
+export const TRAGUARDO = 0.002;
+export interface Stop {
+  r: number;
+  insegue: boolean;
+}
+export const STOP: Stop[] = [
+  { r: 0.005, insegue: false },
+  { r: 0.01, insegue: false },
+  { r: 0.02, insegue: false },
+  { r: 0.005, insegue: true },
+  { r: 0.01, insegue: true },
+  { r: Number.POSITIVE_INFINITY, insegue: false },
+];
+export const PROVE_OP = INGRESSI.flatMap((ingresso, i) => STOP.map((stop) => ({ ingresso, i, stop })));
+export type Fine = "traguardo" | "stop" | "sera";
+/** Un'operazione dall'apertura del minuto dopo il segnale. Il netto è in parti del capitale impiegato; null se lì non si scambia. */
+export function operazione(a: Azione, d: number, minuti: number, s: Segnale, { r, insegue }: Stop, costo: number): { netto: number; fine: Fine } | null {
+  const [base, v] = [d * M, s.verso];
+  const p = a.o[base + s.m + 1]!;
+  if (p !== p) return null;
+  const spese = costo + (v < 0 && costo ? SCOPERTO : 0);
+  const vince = p * (1 + v * (TRAGUARDO + spese));
+  let meglio = p;
+  for (let k = base + s.m + 1; k < base + minuti; k++) {
+    const o = a.o[k]!;
+    if (o !== o) continue;
+    const [h, l] = [a.h[k]!, a.l[k]!];
+    const stop = Number.isFinite(r) ? meglio * (1 - v * r) : v > 0 ? 0 : Number.POSITIVE_INFINITY;
+    if (v > 0 ? l <= stop : h >= stop) return { netto: v * ((v > 0 ? Math.min(o, stop) : Math.max(o, stop)) / p - 1) - spese, fine: "stop" };
+    if (v > 0 ? h >= vince : l <= vince) return { netto: TRAGUARDO, fine: "traguardo" };
+    if (insegue) meglio = v > 0 ? Math.max(meglio, h) : Math.min(meglio, l);
+  }
+  return { netto: v * (a.f[base + minuti - 1]! / p - 1) - spese, fine: "sera" };
+}
+export interface AnnoOp {
+  giorni: string[];
+  /** per ogni giorno, prova e costo: la somma dei netti; e quante operazioni (uguali per tutti i costi) */
+  somme: Float64Array;
+  quante: Uint16Array;
+  /** al costo di base, per ogni prova: [traguardo, stop, sera], prima e dopo il 2019 insieme */
+  fini: number[][];
+}
+export const postoOp = (giorno: number, prova: number, costo: number) => (giorno * PROVE_OP.length + prova) * COSTI.length + costo;
+export function annoOp(cartella: string, titoli: string[], quale: number): AnnoOp {
+  const { cal, azioni, miei } = carica(cartella, titoli, quale);
+  const e: AnnoOp = { giorni: miei.map((d) => cal[d]!.giorno), somme: new Float64Array(miei.length * PROVE_OP.length * COSTI.length), quante: new Uint16Array(miei.length * PROVE_OP.length), fini: PROVE_OP.map(() => [0, 0, 0]) };
+  const quali: Fine[] = ["traguardo", "stop", "sera"];
+  miei.forEach((d, g) => {
+    const ss = segnali(azioni, d, cal[d]!.minuti, quale * 1000 + g);
+    PROVE_OP.forEach((p, n) => {
+      for (const s of ss[p.i]!)
+        COSTI.forEach((costo, k) => {
+          const x = operazione(azioni[s.t]!, d, cal[d]!.minuti, s, p.stop, costo);
+          if (!x) return;
+          e.somme[postoOp(g, n, k)]! += x.netto;
+          if (k !== BASE) return;
+          e.quante[g * PROVE_OP.length + n]!++;
+          e.fini[n]![quali.indexOf(x.fine)]!++;
+        });
+    });
+  });
+  return e;
+}
+
+export function studioOp(anni: AnnoOp[]): { testo: string; scelta: number | null; regge: boolean } {
+  const [prima, dopo] = [anni.filter((a) => a.giorni[0]! < VERIFICA), anni.filter((a) => a.giorni[0]! >= VERIFICA)];
+  const conto = (aa: AnnoOp[], n: number) => {
+    // la forza si misura sulle giornate: le operazioni dello stesso giorno si muovono insieme
+    const giornate: number[] = [];
+    let [q, somma, senza] = [0, 0, 0];
+    const fini = [0, 0, 0];
+    for (const a of aa) {
+      a.fini[n]!.forEach((x, k) => (fini[k]! += x));
+      a.giorni.forEach((_, g) => {
+        const k = a.quante[g * PROVE_OP.length + n]!;
+        if (!k) return;
+        q += k;
+        somma += a.somme[postoOp(g, n, BASE)]!;
+        senza += a.somme[postoOp(g, n, 0)]!;
+        giornate.push(a.somme[postoOp(g, n, BASE)]! / k);
+      });
+    }
+    const vinte = fini[0]! / Math.max(1, q);
+    const media_ = somma / Math.max(1, q);
+    return { q, fini, vinte, media: media_, senza: senza / Math.max(1, q), altre: (somma - fini[0]! * TRAGUARDO) / Math.max(1, q - fini[0]!), forza: forza(giornate) };
+  };
+  const nome = (n: number) => `${PROVE_OP[n]!.ingresso}, ${Number.isFinite(PROVE_OP[n]!.stop.r) ? `stop ${num(PROVE_OP[n]!.stop.r * 100)}% ${PROVE_OP[n]!.stop.insegue ? "che insegue" : "fermo"}` : "senza stop, fino a sera"}`;
+  const testa = `   ${"".padEnd(38)}${"entrate".padStart(10)}${"a +0,2%".padStart(9)}${"le altre".padStart(10)}${"in media".padStart(10)}${"forza".padStart(8)}${"senza costi".padStart(13)}`;
+  const riga = (aa: AnnoOp[], n: number) => {
+    const c = conto(aa, n);
+    return `   ${nome(n).padEnd(38)}${c.q.toLocaleString("it-IT", { useGrouping: "always" } as Intl.NumberFormatOptions).padStart(10)}${`${Math.round(c.vinte * 100)}%`.padStart(9)}${perc(c.altre, 2).padStart(10)}${perc(c.media).padStart(10)}${num(c.forza).padStart(8)}${perc(c.senza).padStart(13)}`;
+  };
+  const vere = PROVE_OP.flatMap((p, n) => (p.ingresso === "a caso" ? [] : [n]));
+  const out = [`1) LA SCELTA — ogni operazione da sola, dal 2004 al 2018, +0,2% netto e si chiude; costo 0,05% andata e ritorno`, testa, ...vere.map((n) => riga(prima, n)), "", "   Titolo e verso tirati a sorte:", ...PROVE_OP.flatMap((p, n) => (p.ingresso === "a caso" ? [riga(prima, n)] : [])), ""];
+  const conti = vere.map((n) => ({ n, ...conto(prima, n) }));
+  const spiega = (c: ReturnType<typeof conto>) => {
+    const pari = -c.altre / (TRAGUARDO - c.altre);
+    return `${c.q.toLocaleString("it-IT", { useGrouping: "always" } as Intl.NumberFormatOptions)} entrate e altrettante uscite: ${c.fini[0]} al traguardo, ${c.fini[1]} allo stop, ${c.fini[2]} la sera. Prende lo 0,2% ${num(c.vinte * 100)} volte su 100; con le altre che perdono in media ${perc(c.altre, 2)}, per pareggiare ne servono ${num(pari * 100)}. In media ${perc(c.media)} a operazione.`;
+  };
+  const migliore = conti.reduce((a, b) => (b.media > a.media ? b : a));
+  const buone = conti.filter((c) => c.media > 0 && c.forza >= 2).sort((a, b) => b.forza - a.forza);
+  if (!buone.length) return { scelta: null, regge: false, testo: [...out, `La migliore: «${nome(migliore.n)}». ${spiega(migliore)}`, "", "Nessuna prova, tolti i costi, è sopra zero con forza almeno 2: il 2019–2023 non si apre.", "VERDETTO: lo 0,2% a operazione così non regge."].join("\n") };
+  const s = buone[0]!;
+  const y = conto(dopo, s.n);
+  const regge = y.media > 0 && y.forza >= 2;
+  return { scelta: s.n, regge, testo: [...out, `Scelta: «${nome(s.n)}». ${spiega(s)}`, "", "2) LA VERIFICA — dal 2019 al 2023, mai guardata per questa regola", testa, riga(dopo, s.n), `   ${spiega(y)}`, "", regge ? "VERDETTO: regge. Prima dei soldi veri va seguita in simulazione." : "VERDETTO: non regge. Andava bene negli anni della scelta, non in quelli della verifica."].join("\n") };
 }
 
 // ───────────────────────────── i conti
@@ -320,11 +441,12 @@ interface Lavoro {
   cartella: string;
   titoli: string[];
   anni: number[];
+  operazione: boolean;
 }
 if (!Bun.isMainThread) {
   self.onmessage = (e: MessageEvent) => {
     const l = e.data as Lavoro;
-    for (const a of l.anni) postMessage({ quale: a, anno: anno(l.cartella, l.titoli, a) });
+    for (const a of l.anni) postMessage({ quale: a, anno: (l.operazione ? annoOp : anno)(l.cartella, l.titoli, a) });
     postMessage({ fine: true });
   };
 } else if (import.meta.main) {
@@ -336,7 +458,8 @@ if (!Bun.isMainThread) {
     // ogni processo tiene in memoria un anno di tutte le azioni, circa 200 MB
     const quanti = Math.max(1, Math.min(4, navigator.hardwareConcurrency - 1));
     console.log(`20 EURO E A CASA — ${titoli.length} azioni, dal ${PRIMO} al ${ULTIMO}. Leggo i minuti: ci vuole qualche minuto…`);
-    const fatti = new Map<number, Anno>();
+    const aOperazione = process.argv[2] === "operazione";
+    const fatti = new Map<number, Anno | AnnoOp>();
     await Promise.all(
       Array.from(
         { length: quanti },
@@ -352,11 +475,16 @@ if (!Bun.isMainThread) {
               if (fatti.size % 5 === 0) console.log(`  ${fatti.size} anni su ${anni.length}`);
             };
             w.onerror = (e) => no(new Error(e.message));
-            w.postMessage({ cartella, titoli, anni: anni.filter((_, n) => n % quanti === k) } satisfies Lavoro);
+            w.postMessage({ cartella, titoli, anni: anni.filter((_, n) => n % quanti === k), operazione: aOperazione } satisfies Lavoro);
           }),
       ),
     );
-    console.log(`\nSIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio([...fatti].sort(([a], [b]) => a - b).map(([, a]) => a).filter((a) => a.giorni.length)).testo}`);
+    const tutti = [...fatti].sort(([a], [b]) => a - b).map(([, a]) => a).filter((a) => a.giorni.length);
+    if (aOperazione) {
+      console.log(`\nSIMULAZIONE sul passato, nessun desk toccato\n\n${studioOp(tutti as AnnoOp[]).testo}`);
+      process.exit(0);
+    }
+    console.log(`\nSIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio(tutti as Anno[]).testo}`);
     console.log("I conti sono un filo generosi: si esce al livello esatto del ritracciamento (vale 1-2 € al giorno) e chi è fallito non è nell'elenco.");
     process.exit(0);
   } catch (e) {

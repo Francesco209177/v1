@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **792 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **795 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 792 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 795 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -558,7 +558,8 @@ c'è anche la Germania).
      fine marzo 2027 sulle operazioni e sui costi, non sul guadagno;
    - **«20 euro e a casa»** (28/12, l'utente insiste: +20 € o −20 € al giorno su 10.000 € con le 100 azioni, ritracciamento su long e
      short, short quando la borsa scende): `bun ricerca/venti.ts`. **Non esce**: 36 prove su 36 in perdita dopo i costi; la sua versione
-     al meglio fa 39 giorni su 100 a +20 € e −3,73 € al giorno in media. Anche senza costi il massimo è +6,50 € al giorno;
+     al meglio fa 39 giorni su 100 a +20 € e −3,73 € al giorno in media. Anche senza costi il massimo è +6,50 € al giorno.
+     Poi: take profit dello 0,2% netto a operazione, stop almeno 0,5% (`bun ricerca/venti.ts operazione`), da leggere sul PC;
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
      «niente posizioni di notte», nata dalla domanda dell'utente su come guadagnare di notte: gli altri desk chiudono sempre la
