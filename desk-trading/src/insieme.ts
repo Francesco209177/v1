@@ -179,7 +179,8 @@ export async function stato(casa: string, zona: string, adesso: number, fonte: (
   const pp = passi(finite);
   const [dentro, e] = [Boolean(pp.at(-1)?.dentro), simula(pp, leggiConto(zona).operazioni, c.dal, c.capitale)];
   const controllo = prossimoControllo(pp.at(-1)?.giorno === oggi ? borsaDa(aggiungiGiorni(oggi, 1)) : oggi);
-  const freno = `Il freno: ${dentro ? "il Nasdaq è sopra la sua media di 10 mesi, quindi il fondo si TIENE, giorno e notte" : "il Nasdaq è sotto la sua media di 10 mesi, quindi si sta FUORI dal fondo"}. Prossimo controllo: chiusura di ${data(controllo)}.`;
+  const deciso = pp.findLast((p) => fineMese(p.giorno))?.giorno;
+  const freno = `Il freno: ${deciso ? `alla chiusura di ${data(deciso)} ` : ""}il Nasdaq era ${dentro ? "sopra la sua media di 10 mesi, quindi il fondo si TIENE, giorno e notte" : "sotto la sua media di 10 mesi, quindi si sta FUORI dal fondo"}. Prossimo controllo: chiusura di ${data(controllo)}.`;
   const battito = leggiJson<{ battito: number }>(join(zona, "stato.json"))?.battito ?? 0;
   const ferma = adesso - battito > 12 * 60_000 ? ["Attenzione: «Fuori dalla zona» non si muove, e qui manca la sua parte. «bun run zona accendi»."] : [];
   if (!e.giorni.length) return [TITOLO, `Conto finto: ${euro(c.capitale)}. Parte ${c.dal > oggi ? "" : "con la chiusura "}${data(c.dal)}: ancora nessuna giornata chiusa.`, freno, ...ferma];

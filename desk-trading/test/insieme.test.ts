@@ -90,6 +90,7 @@ describe("Accendere, guardare, spegnere", () => {
     accendi(casa, quando);
     const subito = (await stato(casa, zona, alle("2026-12-29", "12:00"), finta(gg))).join("\n");
     expect(subito).toContain("ancora nessuna giornata chiusa");
+    expect(subito).toContain("alla chiusura di lunedì 30/11 il Nasdaq era sopra");
     expect(subito).toContain("Prossimo controllo: chiusura di giovedì 31/12");
     expect(subito).toContain("«Fuori dalla zona» non si muove");
     writeFileSync(join(zona, "conto.json"), JSON.stringify({ ...contoNuovo(), operazioni: [{ ...op("2026-12-30", 0.01), verso: 1, pezzi: 1, entrata: 0, uscita: 0, lordo: 0, costi: 0, perche: "chiusura" }] }));
