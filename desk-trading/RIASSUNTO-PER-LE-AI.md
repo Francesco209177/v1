@@ -544,7 +544,8 @@ c'è anche la Germania).
      confronto coi dati definitivi nella pagina. **Sugli anni di controllo le due varianti perdono**: 2024 −1,6% (15) e −1,8% (16), 2025 −1,5% e −1,8%, coi costi;
      formule uguali a Codex giorno per giorno sui dati veri del PC. Sono in simulazione per guardarle, non perché reggano;
    - **varianti 15 e 16 sulle singole azioni** (chiesto il 27/12): `bun ricerca/qqq-azioni.ts`: **non regge** (+0,014% a operazione prima dei
-     costi, −0,09% dopo; 101 azioni). Poi l'idea delle notizie (28/12): `bun ricerca/qqq-azioni.ts notizie`, da leggere sul PC. Il
+     costi, −0,09% dopo; 101 azioni). Poi l'idea delle notizie (28/12): `bun ricerca/qqq-azioni.ts notizie`: **nessun filtro passa**; il
+     migliore (volume 3 volte e salto 2%) è a +0,045% netto con forza 0,9, su 920 operazioni in 15 anni. Il
      passaggio ai soli ETF l'aveva suggerito Claude per pagare meno costi; le azioni con questa regola non erano mai state provate;
    - **una strategia per la Germania** (chiesta il 27/12, col Nasdaq in pausa): `bun ricerca/germania.ts`, sette idee fissate
      prima, scelta sul 2020–2022 e verifica dal 2023 solo per l'idea scelta. **Nessuna passa**: tra 0,00% e +0,06% a operazione

@@ -315,7 +315,7 @@ export function notizie(ops: Op[], cal: Calendario): { testo: string; scelta: st
   const buoni = provati.filter((p) => media(p.x.map(netto)) > 0 && forza(giorni(p.x)) >= 2).sort((a, b) => forza(giorni(b.x)) - forza(giorni(a.x)));
   const s = buoni[0] ?? null;
   const out = ["1) LA SCELTA — anni 2004–2018, costi compresi", testa, riga1("tutti i segnali", vecchie), riga1("senza niente di strano", vecchie.filter((o) => (o.volume ?? 0) < 2 && o.salto < 0.02)), ...provati.map((p) => riga1(p.nome, p.x)), ""];
-  if (!s) return { scelta: null, regge: false, testo: [...out, "Nessun filtro porta i segnali sopra zero, tolti i costi: la verifica non si apre.", "VERDETTO: le notizie non salvano questa regola."].join("\n") };
+  if (!s) return { scelta: null, regge: false, testo: [...out, "Nessun filtro, tolti i costi, è sopra zero con forza almeno 2: la verifica non si apre.", "VERDETTO: le notizie non salvano questa regola."].join("\n") };
   const pezzi = PROVA.map(([nome]) => ({ nome, x: tra(nome).filter(s.si) }));
   const regge = pezzi.every((p) => p.x.length > 0 && media(p.x.map(netto)) > 0) && forza(pezzi.flatMap((p) => giorni(p.x))) >= 2;
   return {

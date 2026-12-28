@@ -416,6 +416,10 @@ ETF la stessa regola va molto meglio (+7% e +6% fino al 2023, −1% nel 2024 e n
 lascia (volume molto sopra il solito, apertura lontana da ieri). Sei filtri fissati prima; si sceglie sul 2004–2018 e si
 verifica dal 2019 solo quello scelto.
 
+**Risultato (28/12/2026): nessun filtro passa.** 40.519 segnali fino al 2018. Più la notizia è forte più il segnale rende, ma non
+abbastanza: con volume 3 volte e salto del 2% insieme +0,15% lordo e +0,045% netto, forza 0,9 (ne serviva 2), su 920
+operazioni in quindici anni. La verifica dal 2019 non è stata aperta: per questi filtri quegli anni restano puliti.
+
 ## Una strategia per la Germania: sette idee
 
 ```
