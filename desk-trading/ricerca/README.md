@@ -441,6 +441,13 @@ si chiude tutto, e così a −20 €. Quattro modi di entrare (la regola del des
 contrario) × tre ritracciamenti × tre limiti in perdita: 36 prove fissate prima, più un controllo con titolo e verso a sorte. Scelta
 sul 2004–2018, verifica 2019–2023 solo per quella scelta. Il risultato separa le giornate di borsa in salita e in discesa.
 
+**Risultato (28/12/2026): non esce.** 101 azioni, 3.775 giornate. Tutte e 36 le prove perdono dopo i costi (0,05% andata e ritorno), da
+−3,73 € a −15,15 € al giorno, forza da −4 a −20. La versione dell'utente (+20 o −20 e a casa), al meglio: 39 giorni su 100 a +20 €, 59 in
+rosso, −3,73 € al giorno; uguale con la borsa in salita (39 su 100) e in discesa (40). Titolo e verso a sorte: 33–36 su 100. Senza
+limite in perdita si arriva a +20 € fino a 75 giorni su 100, ma i 21 in rosso costano 127 € l'uno: −4,95 € al giorno. Anche a costo zero la
+migliore fa +6,50 € al giorno. Solo andare **contro** i più mossi rende qualcosa prima dei costi: pareggia sotto lo 0,025% andata e
+ritorno, meno di quanto costano le azioni. La verifica 2019–2023 non è stata aperta.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```
