@@ -256,7 +256,7 @@ export interface Anno {
 }
 export const posto = (giorno: number, prova: number, costo: number) => (giorno * PROVE.length + prova) * COSTI.length + costo;
 /** Le azioni di un anno, e i giorni dell'anno in cui c'è almeno un prezzo. */
-function carica(cartella: string, titoli: string[], quale: number): { cal: Calendario; azioni: Azione[]; miei: number[] } {
+export function carica(cartella: string, titoli: string[], quale: number): { cal: Calendario; azioni: Azione[]; miei: number[] } {
   const [dal, al] = [`${quale - 1}-12-20`, `${quale + 1}-01-01`];
   const cal = calendario(dal, al);
   const azioni = leggiAnno(cartella, titoli, cal, dal, al);

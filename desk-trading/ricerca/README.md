@@ -459,6 +459,17 @@ ognuno per conto suo, con quante entrate e come sono finite. Con lo stop fermo a
 0,75%» 61, a caso 60, «contro» 66; ne servono circa 73. Abbassare la soglia non aiuta: più entrate, stesso esito. Anche senza costi
 nessuna prova è sopra zero. La verifica 2019–2023 non è stata aperta.
 
+## Il desk dinamico (28/12/2026)
+
+```
+bun ricerca/dinamico.ts        # qualche minuto, sui minuti delle 100 azioni già sul PC
+```
+
+Chiesto dall'utente, con parole sue: se un'azione fa +0,2% subito, incassa e cerca altro; se appena entrato va in rosso, esci e cerca
+altro. Tradotto: ogni minuto, coi posti liberi (3), si prende chi si è mosso di più negli ultimi 5 minuti (almeno 0,3%, 1% o 2%);
+fuori a +0,2% netto, oppure in rosso dopo 1, 3 o 5 minuti, oppure a −0,5%, oppure dopo mezz'ora. Nel verso della mossa o al contrario:
+18 prove fissate prima, più azione e verso a sorte. Scelta sul 2004–2018, verifica 2019–2023 solo per quella scelta.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```
