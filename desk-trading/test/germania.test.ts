@@ -59,6 +59,21 @@ describe("Le regole e i posti", () => {
   });
 });
 
+test("la piattaforma già aperta la vede comparire e sparire, senza riavvii", async () => {
+  const [casa, progetto] = [cartellaNuova(), cartellaNuova()];
+  const p = new Piattaforma(() => deskDiCasa({}, casa, progetto), () => alle(600), "Europe/Rome");
+  const pagina = servitoreConSito(p, { casa: cartellaNuova(), bot: () => null });
+  const viste = async () => ((await pagina(new Request("http://localhost:4180/api/sito", { headers: { host: "localhost:4180" } })).json()) as { desk: { id: string }[] }).desk.map((d) => d.id);
+  const elenco = p.desk;
+  expect(await viste()).toEqual(["milano", "nasdaq"]);
+  prepara(casa, progetto);
+  expect(await viste()).toEqual(["milano", "nasdaq", "germania"]);
+  // report e cambi di regole tengono in mano lo stesso elenco: lo vedono aggiornato
+  expect(elenco.map((d) => d.id)).toEqual(["milano", "nasdaq", "germania"]);
+  writeFileSync(join(casa, ".desk-trading-germania", "spenta"), "");
+  expect(await viste()).toEqual(["milano", "nasdaq"]);
+});
+
 describe("Il servizio", () => {
   function sistema(casa: string) {
     const lanciati: string[] = [];

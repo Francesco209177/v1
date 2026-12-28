@@ -685,14 +685,28 @@ export class Piattaforma {
   /** le giornate già chiuse non cambiano più: le loro mosse si contano una volta sola */
   private giornateFatte = new Map<string, { firma: string; valore: GiornoAzioni }>();
 
+  /** I desk di adesso. È sempre lo stesso elenco, aggiornato sul posto: lo tengono in mano anche report e cambi di regole. */
+  readonly desk: DeskPiattaforma[];
+  private fileIndici: string;
+
   constructor(
-    readonly desk: DeskPiattaforma[] = deskDiCasa(),
+    /** un elenco fisso, oppure come trovarli: allora un desk acceso o spento dopo compare e sparisce senza riavviare niente */
+    private quali: DeskPiattaforma[] | (() => DeskPiattaforma[]) = () => deskDiCasa(),
     private adesso: () => number = Date.now,
     /** il fuso di chi guarda: gli orari di una borsa lontana si scrivono anche nella sua ora */
     private fusoMio: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
     /** il file che scrive «bun run indici»: la piattaforma lo legge e basta */
-    private fileIndici: string = join(desk[0]?.casa ?? join(homedir(), ".desk-trading"), "indici.json"),
-  ) {}
+    fileIndici?: string,
+  ) {
+    this.desk = typeof quali === "function" ? quali() : quali;
+    this.fileIndici = fileIndici ?? join(this.desk[0]?.casa ?? join(homedir(), ".desk-trading"), "indici.json");
+  }
+
+  private aggiornaDesk(): void {
+    if (typeof this.quali !== "function") return;
+    const adesso = this.quali();
+    if (adesso.map((d) => d.id).join() !== this.desk.map((d) => d.id).join()) this.desk.splice(0, this.desk.length, ...adesso);
+  }
 
   /** Rilegge un file solo se è cambiato: le prove riscrivono le barre ogni minuto, la pagina chiede ogni pochi secondi. */
   private letto<T>(file: string, leggi: (testo: string) => T): T | null {
@@ -771,6 +785,7 @@ export class Piattaforma {
   }
 
   panoramica(): { ora: number; mondo: BorsaDelMondo[]; desk: PanoramicaDesk[] } {
+    this.aggiornaDesk();
     const ora = this.adesso();
     return {
       ora,
@@ -856,6 +871,7 @@ export class Piattaforma {
    * le posizioni aperte e le operazioni chiuse. È la pagina del telefono: niente scena, niente candele.
    */
   essenziale(): { ora: number; desk: EssenzialeDesk[] } {
+    this.aggiornaDesk();
     const { ora, desk } = this.panoramica();
     return { ora, desk: desk.map((info) => this.essenzialeDi(info, ora)) };
   }
