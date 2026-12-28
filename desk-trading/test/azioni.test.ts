@@ -240,9 +240,9 @@ describe("La schermata «Azioni» della piattaforma", () => {
     const v = casa().azioni("milano", "automatica", GIORNO)!;
     expect(v).toMatchObject({ desk: "milano", nome: "Milano", valuta: "€", giorno: GIORNO, apertura: "09:35", chiusura: "15:45", scelta: null, stesseRegole: true, soglia: 1.5, titolo: null, barre: [] });
     expect(v.giorni).toEqual(["2026-02-27", "2026-03-02", GIORNO]);
-    expect(v.conti.giorno).toEqual({ risultato: -10, percento: -0.1, operazioni: 1, vinte: 0, giornate: 1, dal: GIORNO, aperte: 0 });
+    expect(v.conti.giorno).toEqual({ risultato: -10, percento: -0.1, operazioni: 1, vinte: 0, giornate: 1, dal: GIORNO, aperte: 0, netto: -10.5 });
     // il venerdì con la regola di prima non conta
-    expect(v.conti.regole).toEqual({ risultato: 0, percento: 0, operazioni: 2, vinte: 1, giornate: 2, dal: "2026-03-02" });
+    expect(v.conti.regole).toEqual({ risultato: 0, percento: 0, operazioni: 2, vinte: 1, giornate: 2, dal: "2026-03-02", netto: -1 });
     expect(v.conti.cinque).toEqual(v.conti.regole);
     expect(v.entrate.map((e) => [e.titolo, e.risultato])).toEqual([["ALFA", -10]]);
     expect(v.mancate.map((m) => [m.titolo, m.percento, m.codice])).toEqual([["ALFA", 2, "uscita"]]);

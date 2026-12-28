@@ -12,15 +12,23 @@ import { leggiRegole, type Regole } from "./regole.ts";
 import { borsaChiusa } from "./calendario.ts";
 import { giornoLocale, minutiLocali } from "./orologio.ts";
 import { daTenereSveglio } from "./sveglio.ts";
+import { DINAMICA, DINAMICA_IDEA, DINAMICA_INGRESSO, DINAMICA_OPERAZIONI, DINAMICA_PESO, DINAMICA_POSTI, DINAMICA_SCELTA, DINAMICA_USCITA, DINAMICA_USCITA_IDEA, usaDinamica } from "./dinamica.ts";
 import { borsaSlancio, SLANCIO, SLANCIO_SCELTA, SLANCIO_IDEA, SLANCIO_IMPORTO, SLANCIO_INGRESSO, SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
 const slancioScelto = (s: Partial<Scelta>) => s.ingresso === SLANCIO && s.uscita === "S" && s.modo === "insieme";
 const slancioBlocchi = () => testoRegole(SLANCIO_INGRESSO, USCITE_MENU.find(u => u.codice === "S")!, "insieme");
 
-function limitiSlancio(testo: string): string {
+const dinamicaScelta = (s: Partial<Scelta>) => s.ingresso === DINAMICA && s.uscita === DINAMICA_SCELTA.uscita && s.modo === "insieme";
+const dinamicaBlocchi = () => testoRegole(DINAMICA_INGRESSO, DINAMICA_USCITA, "insieme");
+/** Le due strategie che si portano dietro i loro limiti, solo per Milano e la Germania. */
+const specialeScelta = (s: Partial<Scelta>) => slancioScelto(s) || dinamicaScelta(s);
+
+const limitiSlancio = (testo: string) => conLimiti(testo, String(SLANCIO_IMPORTO).replace(".", ","), SLANCIO_POSTI, SLANCIO_POSTI);
+const limitiDinamica = (testo: string) => conLimiti(testo, DINAMICA_PESO, DINAMICA_POSTI, DINAMICA_OPERAZIONI);
+function conLimiti(testo: string, peso: string, posti: number, operazioni: number): string {
   const campi = new Map([
-    ["peso massimo posizione", String(SLANCIO_IMPORTO).replace(".", ",")],
-    ["posizioni aperte", String(SLANCIO_POSTI)],
-    ["operazioni al giorno", String(SLANCIO_POSTI)],
+    ["peso massimo posizione", peso],
+    ["posizioni aperte", String(posti)],
+    ["operazioni al giorno", String(operazioni)],
   ]);
   let limiti = false;
   const righe = testo.split("\n").map(r => {
@@ -51,6 +59,7 @@ export const MENU = {
   ingressi: INGRESSI_MENU.map(({ nome, idea }) => ({ nome, idea })),
   uscite: USCITE_MENU.map(({ codice, nome }) => ({ codice, nome })),
   slancio: { ...SLANCIO_SCELTA, idea: SLANCIO_IDEA },
+  dinamica: { ...DINAMICA_SCELTA, idea: DINAMICA_IDEA, uscitaIdea: DINAMICA_USCITA_IDEA },
 };
 
 export const modoInParole = (m: Modo) => (m === "insieme" ? "long e short insieme" : m === "long" ? "solo long" : "solo short");
@@ -58,13 +67,14 @@ export const modoInParole = (m: Modo) => (m === "insieme" ? "long e short insiem
 /** Una scelta in parole, come la scrive metti.ts. */
 export function inParole(s: Scelta): string {
   if (slancioScelto(s)) return SLANCIO_IDEA + "; uscita: obiettivo 1%, stop 1%, fuori dopo 60 minuti; long e short insieme";
+  if (dinamicaScelta(s)) return `${DINAMICA_IDEA} Uscita: ${DINAMICA_USCITA_IDEA}; long e short insieme`;
   const ingresso = INGRESSI_MENU.find((i) => i.nome === s.ingresso);
   const uscita = USCITE_MENU.find((u) => u.codice === s.uscita);
   return `${ingresso?.idea ?? s.ingresso}; uscita: ${uscita?.nome ?? s.uscita}; ${modoInParole(s.modo)}`;
 }
 
 export function sceltaValida(s: Partial<Scelta>): s is Scelta {
-  return slancioScelto(s) || INGRESSI_MENU.some((i) => i.nome === s.ingresso) && USCITE_MENU.some((u) => u.codice === s.uscita) && MODI.includes(s.modo as Modo);
+  return specialeScelta(s) || INGRESSI_MENU.some((i) => i.nome === s.ingresso) && USCITE_MENU.some((u) => u.codice === s.uscita) && MODI.includes(s.modo as Modo);
 }
 
 /** Il file delle regole con la sola parte delle regole d'ingresso e d'uscita cambiata. */
@@ -103,7 +113,8 @@ function salvaCopia(casa: string, testo: string, adesso: Date): string {
 
 /** Mette la scelta nel file delle regole, dopo averne salvato una copia. Se il desk non le capisce non scrive niente. */
 export function metti(file: string, casa: string, s: Scelta, adesso = new Date()): { copia: string; lette: Regole; blocchi: string } {
-  const speciale = slancioScelto(s);
+  const speciale = specialeScelta(s);
+  const nome = dinamicaScelta(s) ? "La Dinamica" : "Slancio";
   const ingresso = INGRESSI_MENU.find((i) => i.nome === s.ingresso);
   const uscita = USCITE_MENU.find((u) => u.codice === s.uscita);
   if (!sceltaValida(s)) throw new Error("Questa scelta non è nel menu: non cambio niente.");
@@ -111,14 +122,14 @@ export function metti(file: string, casa: string, s: Scelta, adesso = new Date()
   if (speciale) {
     const vecchie = leggiRegole(prima);
     if (!borsaSlancio(vecchie.orari.borsa) || vecchie.limiti.capitale !== 3000 || vecchie.orari.apertura !== 540 || vecchie.orari.chiusura !== 1035)
-      throw new Error("Il profilo Slancio è previsto solo per Milano e la Germania, capitale 3000, orari 09:00–17:15.");
-    if (daTenereSveglio(adesso, vecchie, false)) throw new Error("Slancio si mette solo a desk fuori orario.");
+      throw new Error(`${nome} è solo per Milano e la Germania, capitale 3000, orari 09:00–17:15.`);
+    if (daTenereSveglio(adesso, vecchie, false)) throw new Error(`${nome} si mette solo a desk fuori orario.`);
   }
-  const blocchi = speciale ? slancioBlocchi() : testoRegole(ingresso!, uscita!, s.modo);
+  const blocchi = dinamicaScelta(s) ? dinamicaBlocchi() : speciale ? slancioBlocchi() : testoRegole(ingresso!, uscita!, s.modo);
   const regoleNuove = conRegole(prima, blocchi);
-  const dopo = speciale ? limitiSlancio(regoleNuove) : regoleNuove;
+  const dopo = dinamicaScelta(s) ? limitiDinamica(regoleNuove) : speciale ? limitiSlancio(regoleNuove) : regoleNuove;
   const lette = leggiRegole(dopo);
-  if (speciale && (!usaSlancio(lette) || !limitiSlancioValidi(lette))) throw new Error("Non posso impostare i limiti di Slancio.");
+  if (speciale && !(dinamicaScelta(s) ? usaDinamica(lette) && limitiDinamicaValidi(lette) : usaSlancio(lette) && limitiSlancioValidi(lette))) throw new Error(`Non posso impostare i limiti: ${nome} non si mette.`);
   const copia = salvaCopia(casa, prima, adesso);
   scriviAccanto(file, dopo);
   return { copia, lette, blocchi };
@@ -159,6 +170,8 @@ const limitiSlancioValidi = (r: Regole) => r.limiti.capitale === 3000 && r.orari
   r.limiti.posizioniAperte === SLANCIO_POSTI && r.limiti.operazioniGiorno === SLANCIO_POSTI &&
   !r.limiti.pesoPosizione.percento && r.limiti.pesoPosizione.valore === SLANCIO_IMPORTO;
 
+const limitiDinamicaValidi = (r: Regole) => r.limiti.posizioniAperte === DINAMICA_POSTI && r.limiti.operazioniGiorno === DINAMICA_OPERAZIONI && r.limiti.pesoPosizione.percento && r.limiti.pesoPosizione.valore === 0.1;
+
 const impronta = (r: Regole) => JSON.stringify(r.regole.map((x) => [x.nome, x.verso, x.testo]));
 
 /** Quale voce del menu c'è adesso nel file delle regole; null se le regole sono altre (scritte a mano, o di prima). */
@@ -171,6 +184,7 @@ export function sceltaDi(testo: string): Scelta | null {
   }
   const adesso = impronta(lette);
   if (usaSlancio(lette) && limitiSlancioValidi(lette) && impronta(leggiRegole(conRegole(testo, slancioBlocchi()))) === adesso) return { ...SLANCIO_SCELTA };
+  if (usaDinamica(lette) && limitiDinamicaValidi(lette) && impronta(leggiRegole(conRegole(testo, dinamicaBlocchi()))) === adesso) return { ...DINAMICA_SCELTA };
   // I nomi come sono scritti nel file: il desk li ripulisce («segue-1.5» diventa «segue-1-5»), il menu no.
   const nomi = new Set([...testo.matchAll(/^###\s+(\S+?)-(?:long|short)\s*$/gm)].map((m) => m[1]));
   for (const ingresso of INGRESSI_MENU.filter((i) => nomi.has(i.nome))) {
@@ -342,7 +356,7 @@ export class CambiRegole {
   chiedi(id: string, cambio: Cambio): string {
     const d = this.desk(id);
     if (!d) return "Questo desk non lo conosco: non cambio niente.";
-    if (cambio.tipo === "scelta" && (!sceltaValida(cambio) || (slancioScelto(cambio) && id !== "milano"))) return "Questa scelta non è nel menu: non cambio niente.";
+    if (cambio.tipo === "scelta" && (!sceltaValida(cambio) || (specialeScelta(cambio) && id !== "milano" && id !== "germania"))) return "Questa scelta non è nel menu: non cambio niente.";
     if (cambio.tipo === "indietro" && !copieDi(d.casa).length) return `Di ${d.nome} non c'è nessuna copia delle regole di prima: non ho niente da rimettere.`;
     if (cambio.tipo === "copia" && (!NOME_COPIA.test(cambio.nome) || !copieDi(d.casa).includes(`${cambio.nome}.md`))) return `Di ${d.nome} questa copia delle regole non c'è (forse è stata tolta): non cambio niente.`;
     if (cambio.tipo === "scelta") {
@@ -398,7 +412,7 @@ export class CambiRegole {
       try {
         if (c.tipo === "scelta") {
           const { lette } = metti(d.regole, d.casa, c, new Date(this.o.adesso()));
-          testi.push(`✅ ${d.nome}: regole cambiate (${lette.regole.map((r) => r.nome).join(", ")}). ${slancioScelto(c) ? "7 posizioni e massimo 7 ingressi, 427,71 € per titolo; le regole e i limiti di prima sono salvati." : "Titoli, limiti e orari sono quelli di prima; le regole di prima sono salvate."} ${this.o.riavvia(d)}`);
+          testi.push(`✅ ${d.nome}: regole cambiate (${lette.regole.map((r) => r.nome).join(", ")}). ${slancioScelto(c) ? "7 posizioni e massimo 7 ingressi, 427,71 € per titolo; le regole e i limiti di prima sono salvati." : dinamicaScelta(c) ? "4 posizioni, 10% del capitale l'una; le regole e i limiti di prima sono salvati." : "Titoli, limiti e orari sono quelli di prima; le regole di prima sono salvate."} ${this.o.riavvia(d)}`);
         } else if (c.tipo === "copia") {
           const { copia } = rimettiCopia(d.regole, d.casa, c.nome, new Date(this.o.adesso()));
           testi.push(

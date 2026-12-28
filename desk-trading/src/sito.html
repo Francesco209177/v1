@@ -1944,8 +1944,8 @@ function navigatore(d, mostrato) {
 /** La strategia di adesso in parole, e il cambio che aspetta la fine della giornata. */
 function inParole(s) {
   const m = S.e.menu || { ingressi: [], uscite: [] };
-  const i = m.slancio && m.slancio.ingresso === s.ingresso ? m.slancio : m.ingressi.find((x) => x.nome === s.ingresso);
-  const u = m.uscite.find((x) => x.codice === s.uscita);
+  const i = [m.slancio, m.dinamica].find((x) => x && x.ingresso === s.ingresso) || m.ingressi.find((x) => x.nome === s.ingresso);
+  const u = i && i.uscitaIdea && i.uscita === s.uscita ? { nome: i.uscitaIdea } : m.uscite.find((x) => x.codice === s.uscita);
   return { ingresso: i ? i.idea : s.ingresso, uscita: u ? u.nome : s.uscita, modo: s.modo === "insieme" ? "long e short insieme" : s.modo === "long" ? "solo long" : "solo short" };
 }
 
@@ -2001,7 +2001,9 @@ function strategia(d) {
       manda,
       (d.id === "milano" || d.id === "germania") && menu.slancio ? el("div", {},
         el("p", { class: "idea" }, menu.slancio.idea + " Stop 1%, obiettivo 1%, fuori dopo 60 minuti. Solo simulazione."),
-        tastoBot("Attiva Slancio " + d.nome, caricoRegole(d.id, menu.slancio), "Attivare Slancio " + d.nome + "? Saranno salvati regole e limiti precedenti. 7 posti da 427,71 €; una sola selezione giornaliera.", "pieno")) : null,
+        tastoBot("Attiva Slancio " + d.nome, caricoRegole(d.id, menu.slancio), "Attivare Slancio " + d.nome + "? Saranno salvati regole e limiti precedenti. 7 posti da 427,71 €; una sola selezione giornaliera.", "pieno"),
+        menu.dinamica ? el("p", { class: "idea" }, menu.dinamica.idea + " Uscita: " + menu.dinamica.uscitaIdea + ". Solo simulazione.") : null,
+        menu.dinamica ? tastoBot("Attiva Dinamica " + d.nome, caricoRegole(d.id, menu.dinamica), "Attivare la Dinamica su " + d.nome + "? Prende il posto della strategia di adesso. Regole e limiti di prima saranno salvati. 4 posti, il 10% del capitale l'uno.", "pieno") : null) : null,
       el("p", { class: "nota" }, "Sono le stesse voci di «bun ricerca/metti.ts»: cambia solo la parte delle regole d'ingresso e d'uscita, titoli e limiti restano (tranne i tre limiti di Slancio). Prima si salva una copia; il cambio si mette quando il desk ha finito la giornata, e poi la prova riparte da sola."),
       sceltaCopia(d, st)));
   }
@@ -2888,12 +2890,15 @@ function azStriscia(d, v) {
   const quante = (k) => k.operazioni + (k.operazioni === 1 ? " operazione" : " operazioni") + (k.operazioni ? ", " + k.vinte + (k.vinte === 1 ? " vinta" : " vinte") : "");
   const sulCapitale = (k) => (k.percento == null ? "" : pct(k.percento) + " · ");
   const giornate = (k) => k.giornate + (k.giornate === 1 ? " giornata" : " giornate");
+  // Milano e Germania: in grande il lordo, sotto il netto, tolto lo 0,10% a operazione
+  const lordo = (nome, k) => (k.netto == null ? nome : nome + " · lordo");
+  const netto = (k) => (k.netto == null ? "" : "netto " + soldi(k.netto, val) + " · ");
   const breve = (g) => g.slice(8, 10) + "/" + g.slice(5, 7);
   return el("div", { class: "striscia-azioni" },
     cifra("desk-giorno", "Desk · giornata", v.nome, "", giorno(v.giorno) + " · " + (v.stesseRegole ? "le regole di adesso" : "le regole di allora"), "--colore:" + coloreDi(d)),
-    cifra("", d.oggi === v.giorno ? "Oggi" : "La giornata", soldi(c.giorno.risultato, val), classe(c.giorno.risultato), sulCapitale(c.giorno) + quante(c.giorno) + (c.giorno.aperte ? " · " + c.giorno.aperte + " aperte" : "")),
-    cifra("", c.cinque.giornate > 1 ? "Ultime " + c.cinque.giornate + " giornate" : "Ultima giornata", soldi(c.cinque.risultato, val), classe(c.cinque.risultato), sulCapitale(c.cinque) + quante(c.cinque)),
-    cifra("", v.stesseRegole ? "Con queste regole" : "Con quelle regole", soldi(c.regole.risultato, val), classe(c.regole.risultato), sulCapitale(c.regole) + (c.regole.dal ? "dal " + breve(c.regole.dal) + " · " : "") + giornate(c.regole)),
+    cifra("", lordo(d.oggi === v.giorno ? "Oggi" : "La giornata", c.giorno), soldi(c.giorno.risultato, val), classe(c.giorno.risultato), sulCapitale(c.giorno) + netto(c.giorno) + quante(c.giorno) + (c.giorno.aperte ? " · " + c.giorno.aperte + " aperte" : "")),
+    cifra("", lordo(c.cinque.giornate > 1 ? "Ultime " + c.cinque.giornate + " giornate" : "Ultima giornata", c.cinque), soldi(c.cinque.risultato, val), classe(c.cinque.risultato), sulCapitale(c.cinque) + netto(c.cinque) + quante(c.cinque)),
+    cifra("", lordo(v.stesseRegole ? "Con queste regole" : "Con quelle regole", c.regole), soldi(c.regole.risultato, val), classe(c.regole.risultato), sulCapitale(c.regole) + netto(c.regole) + (c.regole.dal ? "dal " + breve(c.regole.dal) + " · " : "") + giornate(c.regole)),
     cifra("mancate", "Mosse grandi non prese", String(v.mancate.length), "", "titoli oltre ±" + sogliaTesto(v) + "%, senza il desk"));
 }
 

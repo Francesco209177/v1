@@ -28,6 +28,11 @@ const FUNZIONI: Record<string, string> = {
   ass: "x",
   massimo_primi: "n",
   minimo_primi: "n",
+  // queste contano i minuti veri di oggi, anche dove manca qualche scambio
+  ampiezza: "n",
+  variazione: "n",
+  volume_relativo: "n",
+  paniere: "n",
 };
 
 export const VOCABOLARIO = { serie: SERIE, giornata: GIORNATA, posizione: POSIZIONE, funzioni: Object.keys(FUNZIONI) };
@@ -174,9 +179,12 @@ export interface Contesto {
   /** il giorno di borsa di ogni barra */
   giorni: string[];
   posizione?: { prezzo: number; dalle: number };
+  /** quanto si è mosso in media il mercato negli ultimi minuti, fino a un minuto compreso (src/dinamica.ts) */
+  paniere?: (t: number, minuti: number) => number | null;
 }
 
 const MINUTO = 60_000;
+const GIORNO_MS = 1440 * MINUTO;
 /** Quanta storia serve a una media esponenziale per non dipendere dal punto di partenza. */
 const RODAGGIO = 10;
 
@@ -405,6 +413,40 @@ export class Valutatore {
         for (let k = periodo; k < escursioni.length; k++) a = (a * (periodo - 1) + escursioni[k]!) / periodo;
         return a;
       }
+      case "ampiezza": {
+        // tra il massimo e il minimo degli ultimi minuti di oggi; null se la giornata è cominciata da meno
+        const { barre } = this.ctx;
+        const [da, t] = [this.inizioGiorno(i), barre[i]!.t];
+        const primo = t - (n(0) - 1) * MINUTO;
+        if (barre[da]!.t > primo) return null;
+        let [alto, basso] = [barre[i]!.h, barre[i]!.l];
+        for (let k = i - 1; k >= da && barre[k]!.t >= primo; k--) [alto, basso] = [Math.max(alto, barre[k]!.h), Math.min(basso, barre[k]!.l)];
+        return (alto - basso) / barre[i]!.c;
+      }
+      case "variazione": {
+        // dall'ultimo prezzo di oggi di almeno tanti minuti fa
+        const { barre } = this.ctx;
+        const da = this.inizioGiorno(i);
+        for (let k = i - 1; k >= da; k--) if (barre[k]!.t <= barre[i]!.t - n(0) * MINUTO) return barre[i]!.c / barre[k]!.c - 1;
+        return null;
+      }
+      case "volume_relativo": {
+        // il volume degli ultimi minuti diviso quello delle giornate prima alla stessa ora, in media
+        const { barre, giorni } = this.ctx;
+        const da = this.inizioGiorno(i);
+        const [t, largo] = [barre[i]!.t, n(0) * MINUTO];
+        let adesso = 0;
+        for (let k = i; k >= da && barre[k]!.t > t - largo; k--) adesso += barre[k]!.v;
+        let solito = 0;
+        for (let k = 0; k < da; k++) {
+          const fa = (((t - barre[k]!.t) % GIORNO_MS) + GIORNO_MS) % GIORNO_MS;
+          if (fa < largo) solito += barre[k]!.v;
+        }
+        solito /= Math.max(1, new Set(giorni.slice(0, da)).size);
+        return solito > 0 ? adesso / solito : null;
+      }
+      case "paniere":
+        return this.ctx.paniere?.(this.ctx.barre[i]!.t, n(0)) ?? null;
       case "massimo_primi":
       case "minimo_primi": {
         const { barre } = this.ctx;

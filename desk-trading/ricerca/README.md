@@ -542,6 +542,29 @@ L'utente, dopo una perdita su un'azione ferma: «non devi prendermi azioni ferme
 `metti.ts`), non nei 17 ingressi degli studi. `mosse.ts` divide tutti i segnali del 2004–2018 per quanto l'azione si stava muovendo, con
 l'uscita del desk e col passo a 40 minuti: il filtro «aiuta» solo se è meglio in tutte e due le metà. Da leggere sul PC.
 
+## La Dinamica di Milano e della Germania (28/12/2026)
+
+```
+bun ricerca/dinamica-minuti.ts              # Milano, sui minuti veri salvati dal desk: la regola esatta, poche giornate
+bun ricerca/dinamica-minuti.ts germania     # la Germania, dal 28/12/2026
+bun ricerca/dinamica-europa.ts              # la Germania dal 2020, barre da 5 minuti: un minuto o due
+bun ricerca/metti.ts dinamica               # nel desk di Milano, a desk fermo; poi: bun run prove riavvia
+bun ricerca/metti.ts germania dinamica      # nel desk della Germania
+```
+
+Dettata dall'utente, domanda per domanda, al posto di Slancio. Tutto il giorno (ultima entrata alle 17:00), 40 azioni del FTSE MIB e quelle del
+DAX: oltre lo 0,75% da ieri, almeno 0,5% negli ultimi 5 minuti nello stesso verso, volume almeno 1,5 volte il solito a quell'ora; prima la
+più mossa; 4 posizioni da un decimo del capitale. Esce a +0,2%, a −0,4%, dopo 20 minuti, o se il mercato va contro dello 0,1% in 3 minuti;
+rientro immediato; costi 0,10%. Sta in `src/dinamica.ts`, coi numeri in un posto solo (`NUMERI`).
+
+Differenze da quello che ha detto: «l'indice» è la media delle azioni del desk, perché la fonte dà DAX e FTSE MIB con un quarto d'ora di
+ritardo; il desk chiude alle 17:15 come prima, quindi chi entra alle 17:00 ha un quarto d'ora; un'azione che costa più di 300 € non si può
+prendere. Il gestore (Claude) non viene chiamato: decidono le regole.
+
+Con +0,2% e −0,4%, e lo 0,10% di costi, per andare in pari bisogna vincerne 83 su 100; a caso, prima dei costi, se ne vincono 67. Su prezzi inventati
+la prova dà −0,01% prima dei costi. Nella prova sui sei anni il verdetto è fissato prima: «regge» se il conto prudente è sopra zero in tutti
+e tre i periodi con forza 2; «non regge» se anche quello generoso è sotto zero. Da leggere sul PC.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```

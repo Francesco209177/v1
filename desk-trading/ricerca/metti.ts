@@ -2,12 +2,15 @@
 // e prima ne salva una copia.
 //
 //   bun ricerca/metti.ts [nasdaq] <ingresso> <uscita> <modo>      es.: bun ricerca/metti.ts nasdaq rottura-60 D insieme
-//   bun ricerca/metti.ts [nasdaq] indietro                        rimette le regole di prima
+//   bun ricerca/metti.ts [germania] dinamica                      la strategia dinamica di Milano e della Germania, coi suoi limiti
+//   bun ricerca/metti.ts [nasdaq|germania] indietro               rimette le regole di prima
 //
 // Titoli, limiti e orari restano quelli che ci sono: cambia solo la parte «Regole d'ingresso e d'uscita».
+import { DINAMICA, DINAMICA_SCELTA } from "../src/dinamica.ts";
+import { ambienteGermania } from "../src/germania.ts";
 import { ambienteNasdaq } from "../src/nasdaq.ts";
 import { casaDesk, fileRegole } from "../src/percorsi.ts";
-import { metti, rimettiPrima } from "../src/strategia.ts";
+import { inParole, metti, rimettiPrima } from "../src/strategia.ts";
 import { SLANCIO_SCELTA, SLANCIO_IDEA } from "../src/slancio.ts";
 import { INGRESSI_MENU, testoRegole, USCITE_MENU } from "./candidate.ts";
 
@@ -16,8 +19,8 @@ export { conRegole } from "../src/strategia.ts";
 
 if (import.meta.main) {
   const argomenti = process.argv.slice(2);
-  const desk = argomenti[0] === "nasdaq" ? argomenti.shift() : undefined;
-  if (desk) Object.assign(process.env, ambienteNasdaq(process.env));
+  const desk = argomenti[0] === "nasdaq" || argomenti[0] === "germania" ? argomenti.shift() : undefined;
+  if (desk) Object.assign(process.env, desk === "nasdaq" ? ambienteNasdaq(process.env) : ambienteGermania(process.env));
   const file = fileRegole();
   const comando = `bun run${desk ? ` ${desk}` : ""}`;
   try {
@@ -27,7 +30,13 @@ if (import.meta.main) {
       process.exit(0);
     }
     const [nome, codice, modo] = argomenti;
-    if (!desk && nome === SLANCIO_SCELTA.ingresso && codice === "S" && modo === "insieme") {
+    if (nome === DINAMICA) {
+      if (desk === "nasdaq") throw new Error("La Dinamica è solo per Milano e la Germania.");
+      const { copia } = metti(file, casaDesk(), DINAMICA_SCELTA);
+      console.log(`Fatto, su ${desk === "germania" ? "Germania" : "Milano"}. ${inParole(DINAMICA_SCELTA)}.\n\nRegole e limiti di prima sono salvati in ${copia}\nPer accenderla: bun run prove riavvia\nPer tornare indietro: bun ricerca/metti.ts ${desk ? `${desk} ` : ""}indietro, e di nuovo bun run prove riavvia`);
+      process.exit(0);
+    }
+    if (desk !== "nasdaq" && nome === SLANCIO_SCELTA.ingresso && codice === "S" && modo === "insieme") {
       const { copia } = metti(file, casaDesk(), SLANCIO_SCELTA);
       console.log(SLANCIO_IDEA + " Stop e obiettivo 1%, uscita a tempo 60 minuti. Regole e limiti precedenti salvati in " + copia);
       process.exit(0);
@@ -37,7 +46,8 @@ if (import.meta.main) {
     if (!ingresso || !uscita || (modo !== "long" && modo !== "short" && modo !== "insieme")) {
       throw new Error(
         [
-          "Uso: bun ricerca/metti.ts [nasdaq] <ingresso> <uscita> <modo>",
+          "Uso: bun ricerca/metti.ts [nasdaq|germania] <ingresso> <uscita> <modo>",
+          "     bun ricerca/metti.ts [germania] dinamica",
           `  ingresso: ${INGRESSI_MENU.map((i) => i.nome).join(", ")}`,
           "  modo:     long, short, insieme",
           "  uscita:   una delle sigle qui sotto",

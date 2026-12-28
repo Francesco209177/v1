@@ -1,5 +1,6 @@
 // Il tecnico: ogni minuto controlla le regole di REGOLE.md sui prezzi. Non decide niente, segnala.
-import { type Contesto, Valutatore } from "./espressioni.ts";
+import { NUMERI, usaDinamica } from "./dinamica.ts";
+import { type Contesto, leggiEspressione, Valutatore } from "./espressioni.ts";
 import { giornoLocale } from "./orologio.ts";
 import { chiuse, ferma, segnaSospette } from "./prezzi.ts";
 import { movimentoSlancio, regolaSlancio, usaSlancio } from "./slancio.ts";
@@ -18,7 +19,7 @@ export interface SegnaleIngresso {
   prezzo: number;
   stop: number | null;
   obiettivo: number | null;
-  /** ordine dei titoli nella selezione unica Slancio */
+  /** ordine dei titoli nella selezione unica Slancio, e nella Dinamica: chi si è mosso di più */
   priorita?: number;
 }
 
@@ -45,7 +46,10 @@ interface Vista {
   ctx: Contesto | null;
 }
 
-function guarda(grezze: Barra[], fuso: string, adesso: Date, posizione: Posizione | null): Vista {
+/** Chi si è mosso di più: vale per tutte e due le regole della Dinamica. */
+const MOSSA = leggiEspressione(`ampiezza(${NUMERI.minuti})`);
+
+function guarda(grezze: Barra[], fuso: string, adesso: Date, posizione: Posizione | null, paniere?: Contesto["paniere"]): Vista {
   const barre = chiuse(grezze, adesso);
   const ultima = barre.at(-1) ?? null;
   if (!ultima) return { stato: "vuoto", ultima, ctx: null };
@@ -58,6 +62,7 @@ function guarda(grezze: Barra[], fuso: string, adesso: Date, posizione: Posizion
     barre: barre.filter((_, i) => !sospette[i]),
     giorni: giorni.filter((_, i) => !sospette[i]),
     posizione: posizione ? { prezzo: posizione.prezzoCarico, dalle: posizione.apertaAlle } : undefined,
+    paniere,
   };
   return { stato: "ok", ultima, ctx };
 }
@@ -74,8 +79,8 @@ function segnale(titolo: string, regola: Regola, v: Valutatore, i: number, ultim
   };
 }
 
-export function esamina(titolo: string, grezze: Barra[], regole: Regole, adesso: Date, posizione: Posizione | null): Esame {
-  const { stato, ultima, ctx } = guarda(grezze, regole.orari.fuso, adesso, posizione);
+export function esamina(titolo: string, grezze: Barra[], regole: Regole, adesso: Date, posizione: Posizione | null, paniere?: Contesto["paniere"]): Esame {
+  const { stato, ultima, ctx } = guarda(grezze, regole.orari.fuso, adesso, posizione, paniere);
   const esame: Esame = { stato, ultima, prezzo: null, ingressi: [], uscita: null };
   if (!ctx || !ultima) return esame;
   esame.prezzo = ultima.c;
@@ -107,6 +112,11 @@ export function esamina(titolo: string, grezze: Barra[], regole: Regole, adesso:
           (regola.verso === "short" ? m <= -0.005 + 1e-12 : m >= 0.005 - 1e-12)) {
         esame.ingressi.push({ ...segnale(titolo, regola, v, i, ultima), priorita: Math.abs(m) });
       }
+      continue;
+    }
+    if (usaDinamica(regole)) {
+      // Vale finché resta vera: se il posto si libera dopo, o si è appena usciti, si può entrare ancora. Mai su un prezzo vecchio.
+      if (+adesso < ultima.t + 3 * MINUTO && v.vero(regola.ingresso, i)) esame.ingressi.push({ ...segnale(titolo, regola, v, i, ultima), priorita: v.numero(MOSSA, i) ?? 0 });
       continue;
     }
     // Un segnale nasce nel minuto in cui la condizione diventa vera, non in tutti quelli in cui resta vera.

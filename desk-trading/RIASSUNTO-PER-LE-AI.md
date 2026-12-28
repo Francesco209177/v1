@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **826 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **834 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 826 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 834 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -576,6 +576,10 @@ c'è anche la Germania).
      3% con l'esecuzione del desk: `bun ricerca/onda-alta.ts`, da leggere sul PC. Lo studio sulle notizie con più azioni: «Non ora»;
    - **niente azioni ferme** (28/12, chiesto da lui per la strategia del Nasdaq): ingresso `segue-1.5-mosse` nel menu, almeno 0,5% di movimento negli
      ultimi 15 minuti. Lo accende lui a desk fermo; prova sul passato `bun ricerca/mosse.ts`, da leggere sul PC;
+   - **la Dinamica** (28/12, dettata da lui al posto di Slancio su Milano e Germania, `src/dinamica.ts`): 0,75% da ieri, 0,5% in 5 minuti, volume 1,5 volte,
+     4 posti da un decimo, +0,2% / −0,4% / 20 minuti / mercato contro dello 0,1% in 3 minuti, costi 0,10%. Pronta, **non accesa**: `bun ricerca/metti.ts
+     dinamica` e `… germania dinamica`, a desk fermo. Prove: `bun ricerca/dinamica-minuti.ts` (minuti veri di Milano) e `bun
+     ricerca/dinamica-europa.ts` (sei anni di Germania), da leggere sul PC. Sul sito e sulla piattaforma Milano e Germania mostrano lordo e netto;
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
      «niente posizioni di notte», nata dalla domanda dell'utente su come guadagnare di notte: gli altri desk chiudono sempre la

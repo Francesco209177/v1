@@ -18,6 +18,7 @@ import { type Ambiente, ambienteDi, dirBarreOggi, dirEventi, dirProgetto, fileCh
 import { validaBarre } from "./prezzi.ts";
 import { type Evento, giorniRegistrati, leggiEventi } from "./registro.ts";
 import { leggiRegole } from "./regole.ts";
+import { COSTO_EUROPA } from "./dinamica.ts";
 import { SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
 import type { Barra, Movimento, Posizione, Verso } from "./tipi.ts";
 import { ospiteLocale } from "./web.ts";
@@ -641,6 +642,8 @@ export interface ContoPeriodo {
   vinte: number;
   giornate: number;
   dal: string | null;
+  /** il risultato tolti i costi, dove l'utente ha detto quanto contarli (Milano e Germania: 0,10% a operazione) */
+  netto?: number;
 }
 
 /**
@@ -679,6 +682,8 @@ export interface AzioniPiattaforma {
   barre: number[][];
 }
 
+/** Quanto costa un'operazione, andata e ritorno, dove si mostra anche il netto. */
+const COSTI_DESK: Record<string, number> = { milano: COSTO_EUROPA, germania: COSTO_EUROPA };
 const TITOLO_VALIDO = /^[A-Z0-9][A-Z0-9.\-]*$/;
 const GIORNO_VALIDO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -1112,24 +1117,28 @@ export class Piattaforma {
     const oggi = this.giornoAzioni(d, ambiente, giorno, slancio);
     const capitale = regole?.limiti.capitale ?? null;
 
+    const costo = COSTI_DESK[desk] ?? 0;
     const conto = (giorni: string[]): ContoPeriodo => {
-      let risultato = 0, operazioni = 0, vinte = 0;
+      let risultato = 0, operazioni = 0, vinte = 0, costi = 0;
+      const spesa = (o: { quantita: number; entrata: number | null; uscita: number | null }) => (costi += costo * o.quantita * (o.entrata ?? o.uscita ?? 0));
       for (const g of giorni) {
         if (g === giorno) {
           risultato += oggi.g.conti.risultato;
           operazioni += oggi.g.conti.operazioni;
           vinte += oggi.g.conti.vinte;
+          for (const o of operazioniDelGiorno(oggi.eventi)) if (o.risultato !== null) spesa(o);
           continue;
         }
         for (const o of operazioniDelGiorno(this.eventi(ambiente, g))) {
           if (o.risultato === null) continue;
           risultato += o.risultato;
+          spesa(o);
           operazioni++;
           if (o.risultato > 0) vinte++;
         }
       }
       risultato = Math.round(risultato * 100) / 100;
-      return { risultato, percento: capitale ? Math.round((risultato / capitale) * 10_000) / 100 : null, operazioni, vinte, giornate: giorni.length, dal: giorni[0] ?? null };
+      return { risultato, percento: capitale ? Math.round((risultato / capitale) * 10_000) / 100 : null, operazioni, vinte, giornate: giorni.length, dal: giorni[0] ?? null, ...(costo ? { netto: Math.round((risultato - costi) * 100) / 100 } : {}) };
     };
 
     // le mosse grandi delle ultime giornate: per i giorni già chiusi si contano una volta sola

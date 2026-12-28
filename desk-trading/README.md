@@ -594,7 +594,9 @@ Il vocabolario delle condizioni e dei prezzi (tutto calcolato sulle barre a un m
 - **Giornata**: `apertura_giorno`, `massimo_giorno`, `minimo_giorno`, `chiusura_ieri`, `minuti_da_apertura`, `vwap`
 - **Posizione** (solo in `uscita`): `prezzo_ingresso`, `minuti_in_posizione`, `massimo_da_ingresso`
 - **Funzioni**: `media(serie, n)`, `ema(serie, n)`, `rsi(serie, n)`, `atr(n)`, `piu_alto(serie, n)`, `piu_basso(serie, n)`,
-  `prec(serie, n)`, `incrocia_sopra(a, b)`, `incrocia_sotto(a, b)`, `ass(x)`, `massimo_primi(n)`, `minimo_primi(n)`
+  `prec(serie, n)`, `incrocia_sopra(a, b)`, `incrocia_sotto(a, b)`, `ass(x)`, `massimo_primi(n)`, `minimo_primi(n)`;
+  e quelle che contano i minuti veri di oggi: `ampiezza(n)` (massimo meno minimo, in parti del prezzo), `variazione(n)`, `volume_relativo(n)` (contro
+  le sedute prima alla stessa ora), `paniere(n)` (la variazione media delle azioni del desk; c'è solo con la strategia dinamica)
 - **Operatori**: `+ - * /`, `> >= < <= == !=`, `e`, `o`, `non`; `2%` vale `0.02`; nei calcoli i decimali si scrivono col punto
 
 Finché non ci sono abbastanza minuti per calcolare una regola, quella regola non dà segnali.

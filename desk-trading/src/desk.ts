@@ -4,16 +4,17 @@ import { dirname, join } from "node:path";
 import { borsaChiusa, inIntervallo } from "./calendario.ts";
 import { type Appunto, type Cervello, ErroreCervello, type Parere, rigaAppunto } from "./cervello.ts";
 import { prendiRichiestaChiusura, RICHIESTA_VALIDA_MS } from "./chiusura-a-mano.ts";
-import { patrimonio, type Quadro, type Verdetto, verificaIngresso, verificaUscita } from "./controllore.ts";
+import { patrimonio, type Quadro, valoreDi, type Verdetto, verificaIngresso, verificaUscita } from "./controllore.ts";
 import type { Esecutore, EsitoRegistra } from "./esecutore.ts";
 import { dettagliIngresso, dettagliUscita, domanda, intestazione, nomeOperazione, PERCHE_USCITA, soldi, testoStato } from "./messaggi.ts";
-import { giornoLocale, hhmm, minutiLocali, oraLocale, type Orologio } from "./orologio.ts";
+import { giornoLocale, hhmm, istante, minutiLocali, oraLocale, type Orologio } from "./orologio.ts";
 import { calcolaPagella, type Fotografia, testoPagella } from "./pagella.ts";
 import { type Ambiente, dirBarreOggi, dirEventi, dirPagelle, fileAppunti, fileStato } from "./percorsi.ts";
-import { type FontePrezzi, Prezzi, salvaBarre } from "./prezzi.ts";
+import { chiuse, type FontePrezzi, Prezzi, salvaBarre } from "./prezzi.ts";
 import { Registro, type RuoloEvento } from "./registro.ts";
 import type { Regole } from "./regole.ts";
 import { caricaStato, type Giro, giornataNuova, salvaStato, type StatoDesk } from "./stato.ts";
+import { paniere, usaDinamica } from "./dinamica.ts";
 import { SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
 import { esamina, type SegnaleIngresso, valeAdesso } from "./tecnico.ts";
 import { type Aggiornamento, type Tasto, TASTI_PROPOSTA, type Telegram, toccoDa } from "./telegram.ts";
@@ -453,14 +454,19 @@ export class Desk {
 
     const slancio = usaSlancio(regole);
     const candidati: SegnaleIngresso[] = [];
+    // La Dinamica esce se il mercato va contro: prima servono i prezzi di tutte le azioni, poi si guarda ognuna.
+    const dinamica = usaDinamica(regole);
+    const letti = new Map<string, Awaited<ReturnType<typeof this.prezzi.barre>>>();
+    if (dinamica && modo === "operativo") for (const titolo of daGuardare) letti.set(titolo, await this.prezzi.barre(titolo, adesso));
+    const mercato = letti.size ? paniere([...letti.values()].map((x) => chiuse(x.barre, adesso)), +istante(giornoLocale(adesso, regole.orari.fuso), 0, regole.orari.fuso)) : undefined;
     for (const titolo of daGuardare) {
       const pos = posizioni.find((x) => x.titolo === titolo) ?? null;
-      const { barre, errore } = await this.prezzi.barre(titolo, adesso);
+      const { barre, errore } = letti.get(titolo) ?? (await this.prezzi.barre(titolo, adesso));
       if (errore) {
         if (this.accendi(`fonte:${titolo}`)) this.evento("sistema", "errore_prezzi", titolo, `Prezzi di ${titolo}: ${errore}.`);
       } else this.spegni(`fonte:${titolo}`);
 
-      const esame = esamina(titolo, barre, regole, adesso, pos);
+      const esame = esamina(titolo, barre, regole, adesso, pos, mercato);
       if (esame.stato === "fermo" || esame.stato === "vuoto") {
         const daSegnalare = !appenaRipresa && (pos !== null || this.conPrezziOggi.has(titolo) || dopoApertura >= TOLLERANZA_APERTURA_MIN);
         if (daSegnalare && this.accendi(`fermo:${titolo}`)) {
@@ -498,7 +504,7 @@ export class Desk {
         if (vuoto) {
           if (this.accendi(`incompleto:${titolo}`)) await this.allarme("giornata_incompleta", titolo, `Su ${titolo} ${vuoto}: oggi non propongo ingressi su questo titolo. Le posizioni aperte restano sorvegliate.`);
         } else for (const s of esame.ingressi) {
-          if (slancio) candidati.push(s);
+          if (slancio || dinamica) candidati.push(s);
           else await this.giroIngresso(s);
         }
       }
@@ -511,6 +517,34 @@ export class Desk {
         if (+this.adesso() - (s.minuto + MINUTO) > 3 * MINUTO) break;
         await this.giroIngresso(s);
       }
+    }
+    if (dinamica && modo === "operativo" && candidati.length) await this.scegliDinamica(candidati);
+  }
+
+  /** I posti liberi vanno a chi si è mosso di più negli ultimi minuti. Chi non trova posto non è un rifiuto: tra un minuto si riguarda. */
+  private async scegliDinamica(candidati: SegnaleIngresso[]): Promise<void> {
+    const { limiti } = this.p.regole;
+    candidati.sort((a, b) => b.priorita! - a.priorita! || a.titolo.localeCompare(b.titolo));
+    const presi = (q: Quadro) => q.posizioni.length + q.preparazioni.filter(apre).length;
+    for (const s of candidati) {
+      let q: Quadro;
+      try {
+        q = await this.quadro(this.adesso());
+      } catch {
+        return;
+      }
+      if (presi(q) >= limiti.posizioniAperte) return;
+      // proposta un minuto fa e non ancora registrata: è già il suo turno
+      if (q.preparazioni.some((x) => x.titolo === s.titolo)) continue;
+      const tetto = valoreDi(limiti.pesoPosizione, patrimonio(q));
+      if (s.prezzo > tetto) {
+        if (this.accendi(`caro:${s.titolo}`)) this.evento("controllore", "troppo_caro", s.titolo, `${s.titolo} costa ${soldi(s.prezzo)} l'una, più dei ${soldi(tetto)} di un posto: oggi non si può prendere.`);
+        continue;
+      }
+      const prima = presi(q);
+      await this.giroIngresso(s);
+      // rifiutata (per esempio dal tetto di perdita del giorno): le altre avrebbero la stessa risposta
+      if (presi(await this.quadro(this.adesso()).catch(() => q)) <= prima) return;
     }
   }
 

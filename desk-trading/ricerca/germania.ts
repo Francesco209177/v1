@@ -163,10 +163,9 @@ export function rende(s: Seduta, x: Segnale): number | null {
   return p > 0 && q !== null ? x.verso * (q / p - 1) : null;
 }
 
-/** Tutte le giornate di tutte le idee. I giorni con meno di metà dei titoli sono feste o buchi: non contano. */
-export function giornate(titoli: Map<string, Storia>, stacchi: Record<string, Stacchi>, idee = IDEE): Record<string, Giornata[]> {
+/** Ogni giornata, coi titoli che hanno scambiato. I giorni con meno di metà dei titoli sono feste o buchi: non contano. */
+export function* viste(titoli: Map<string, Storia>, stacchi: Record<string, Stacchi>): Generator<{ giorno: string; vv: Vista[] }> {
   const giorni = [...new Set([...titoli.values()].flatMap((s) => [...s.keys()]))].sort().filter((g) => [...titoli.values()].filter((s) => s.has(g)).length >= titoli.size / 2);
-  const out: Record<string, Giornata[]> = Object.fromEntries(Object.keys(idee).map((k) => [k, []]));
   const suoi = new Map([...titoli].map(([t, s]) => [t, giorni.filter((g) => s.has(g))]));
   const posto = new Map([...titoli.keys()].map((t) => [t, 0]));
   for (const giorno of giorni) {
@@ -187,6 +186,13 @@ export function giornate(titoli: Map<string, Storia>, stacchi: Record<string, St
       const passate = i >= BANDA ? mie.slice(i - BANDA, i).map((g) => ({ s: storia.get(g)!, f: f(g) })) : [];
       vv.push({ titolo, s, ieri: chiusa(1), prima: chiusa(2), allora: chiusa(21), passate });
     }
+    yield { giorno, vv };
+  }
+}
+/** Tutte le giornate di tutte le idee. */
+export function giornate(titoli: Map<string, Storia>, stacchi: Record<string, Stacchi>, idee = IDEE): Record<string, Giornata[]> {
+  const out: Record<string, Giornata[]> = Object.fromEntries(Object.keys(idee).map((k) => [k, []]));
+  for (const { giorno, vv } of viste(titoli, stacchi)) {
     const di = new Map(vv.map((v) => [v.titolo, v.s]));
     for (const [nome, idea] of Object.entries(idee)) {
       const scelti = idea(vv).sort((a, b) => a.da - b.da || b.quanto - a.quanto || (a.titolo < b.titolo ? -1 : 1)).slice(0, POSTI);
@@ -273,25 +279,31 @@ async function leggiStacchi(file: string, titoli: string[], chiave: string): Pro
   return avuti;
 }
 
+/** Le barre di tutte le azioni, con dividendi e frazionamenti: scarica solo quello che sul PC non c'è ancora. */
+export async function leggiTutte(): Promise<{ titoli: string[]; storie: Map<string, Storia>; stacchi: Record<string, Stacchi> }> {
+  const chiave = chiaveEodhd();
+  if (!chiave) throw new Error("Non trovo la chiave di EODHD dei desk: si salva con «bun run fonte eodhd --ho-letto» (mai in chat).");
+  const cartella = process.env.DESK_RICERCA_GERMANIA ?? join(homedir(), ".desk-ricerca-germania");
+  // anche le sei uscite dal DAX: tenere solo chi è rimasto abbellisce
+  const titoli = [...DAX, ...USCITE];
+  console.log(`Leggo ${titoli.length} azioni tedesche…`);
+  const storie = new Map<string, Storia>();
+  for (const t of titoli) {
+    await leggi(t, cartella, chiave);
+    const s: Storia = new Map();
+    for (const f of readdirSync(join(cartella, t)).filter((x) => x.endsWith(".csv.gz")).sort()) intere(gunzipSync(readFileSync(join(cartella, t, f))).toString(), s);
+    // la seduta di oggi può essere a metà: non conta
+    s.delete(giornoLocale(new Date(), FUSO));
+    storie.set(t, s);
+    if (storie.size % 10 === 0) console.log(`  ${storie.size} fatte`);
+  }
+  return { titoli, storie, stacchi: await leggiStacchi(join(cartella, "stacchi.json"), titoli, chiave) };
+}
+
 if (import.meta.main) {
   try {
-    const chiave = chiaveEodhd();
-    if (!chiave) throw new Error("Non trovo la chiave di EODHD dei desk: si salva con «bun run fonte eodhd --ho-letto» (mai in chat).");
-    const cartella = process.env.DESK_RICERCA_GERMANIA ?? join(homedir(), ".desk-ricerca-germania");
-    // anche le sei uscite dal DAX: tenere solo chi è rimasto abbellisce
-    const titoli = [...DAX, ...USCITE];
-    console.log(`Leggo ${titoli.length} azioni tedesche…`);
-    const storie = new Map<string, Storia>();
-    for (const t of titoli) {
-      await leggi(t, cartella, chiave);
-      const s: Storia = new Map();
-      for (const f of readdirSync(join(cartella, t)).filter((x) => x.endsWith(".csv.gz")).sort()) intere(gunzipSync(readFileSync(join(cartella, t, f))).toString(), s);
-      // la seduta di oggi può essere a metà: non conta
-      s.delete(giornoLocale(new Date(), FUSO));
-      storie.set(t, s);
-      if (storie.size % 10 === 0) console.log(`  ${storie.size} fatte`);
-    }
-    const gg = giornate(storie, await leggiStacchi(join(cartella, "stacchi.json"), titoli, chiave));
+    const { titoli, storie, stacchi } = await leggiTutte();
+    const gg = giornate(storie, stacchi);
     const n = gg.IERI!;
     console.log(`\nUNA STRATEGIA PER LA GERMANIA — ${titoli.length} azioni, dal ${n[0]!.giorno} al ${n.at(-1)!.giorno} — SIMULAZIONE sul passato, nessun desk toccato\n`);
     console.log(testo(gg));
