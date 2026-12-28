@@ -493,12 +493,17 @@ libera il posto) e la confronta con quella del desk (stop 2%, se no la sera) su 
 si apre solo se paga. `a-mano.ts` legge registro e barre e dice, operazione per operazione, che cosa avrebbe fatto la regola restando
 dentro: sotto le 100 operazioni non dà ragione a nessuno.
 
+**Risultato (28/12/2026): il passo non batte l'uscita del desk.** 458.850 entrate all'1,5%, 2004–2018, a operazione e dopo i costi: il passo a
+40 minuti −0,065% (il migliore dei tre), il desk −0,052%. Senza costi tutte e sette le uscite stanno tra −0,009% e +0,008%, cioè a zero, come con
+azione e verso tirati a sorte (tra −0,006% e +0,000%). L'uscita cambia la forma dei risultati (quante vinte, quanto grandi), non la
+media. Nessuna supera l'esame: il 2019–2023 resta chiuso. L'entrata allo 0,75% con queste uscite è da leggere sul PC.
+
 **Nel desk.** L'uscita col passo sta nel menu delle strategie (sito e `metti.ts`) coi codici **P10, P20, P40**: i minuti lasciati prima di
 giudicare. Non è fra le 28 uscite degli studi, che non sanno rifare un'uscita legata al prezzo d'ingresso: la rifà `tua.ts`, e un test
 controlla che desk e studio escano nello stesso minuto. `tua.ts` prova anche l'entrata allo 0,75%.
 
 ```
-bun ricerca/metti.ts nasdaq segue-1.5-dopo-30 P40 insieme    # a desk fermo, dalle 22:45; poi: bun run prove riavvia
+bun ricerca/metti.ts nasdaq segue-1.5-dopo-30 P40 insieme    # sconsigliata dopo il risultato; a desk fermo, dalle 22:45; poi: bun run prove riavvia
 ```
 
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI

@@ -567,8 +567,9 @@ c'è anche la Germania).
      **nessuna casella su 40 passa**, torna indietro di 0,01–0,10% contro 0,06% di costi;
    - **chi esce meglio, lui o la regola** (28/12: ha chiuso a mano 7 operazioni del desk Nasdaq, +8,40 $ finti): sul passato
      `bun ricerca/tua.ts`, dal vivo `bun ricerca/a-mano.ts` (dopo le 21:45; servono 100 operazioni). La sua chiave,
-     detta da lui: IL PASSO, percentuale divisa per i minuti (CRWV +0,29% al minuto, incassata; le altre tutte sotto lo 0,01%). Da leggere sul PC.
-     Vuole **un'uscita dinamica nel desk**: è nel menu coi codici P10, P20, P40 (non ancora accesa: la mette lui);
+     detta da lui: IL PASSO, percentuale divisa per i minuti (CRWV +0,29% al minuto, incassata; le altre tutte sotto lo 0,01%).
+     **Sul passato non batte il desk**: −0,065% a operazione contro −0,052%; senza costi tutte le uscite sono a zero, come a sorte.
+     Vuole **un'uscita dinamica nel desk**: è nel menu coi codici P10, P20, P40 (non accesa: dopo il risultato è sconsigliata);
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
      «niente posizioni di notte», nata dalla domanda dell'utente su come guadagnare di notte: gli altri desk chiudono sempre la
