@@ -56,7 +56,8 @@ export const USCITE: { nome: string; stop?: Stop; passo?: Passo }[] = [
   { nome: "il desk: stop 2%, se no la sera", stop: { r: 0.02, insegue: false, traguardo: Number.POSITIVE_INFINITY } },
   ...[10, 20, 40].map((grazia) => ({ nome: `il passo: lento dopo ${grazia} min, esce`, passo: { grazia } })),
 ];
-const ENTRATE = [INGRESSI.indexOf("segue 1,5%"), INGRESSI.indexOf("a caso")];
+// L'utente trova alto l'1,5%: accanto, la stessa entrata allo 0,75%
+const ENTRATE = [INGRESSI.indexOf("segue 1,5%"), INGRESSI.indexOf("segue 0,75%"), INGRESSI.indexOf("a caso")];
 export const PROVE = ENTRATE.flatMap((i) => USCITE.map((u) => ({ i, ...u })));
 const VERIFICA = "2019";
 const DESK = USCITE.findIndex((u) => u.nome.startsWith("il desk"));
@@ -107,17 +108,20 @@ export function studio(anni: Anno[]): { testo: string; buone: number[] } {
     return `   ${PROVE[n]!.nome.padEnd(46)}${m.q.toLocaleString("it-IT", { useGrouping: "always" } as Intl.NumberFormatOptions).padStart(10)}${`${Math.round(m.vinte * 100)}%`.padStart(8)}${perc(m.bene, 2).padStart(11)}${perc(m.male, 2).padStart(11)}${perc(m.media).padStart(10)}${num(m.forza).padStart(8)}${perc(m.senza).padStart(13)}`;
   };
   const [prima, dopo] = [(g: string) => g < VERIFICA, (g: string) => g >= VERIFICA];
-  const buone = USCITE.flatMap((_, n) => {
+  const buone = PROVE.flatMap((p, n) => {
+    if (p.i === ENTRATE[2]) return [];
     const m = misura(anni, n, prima);
     return m.media > 0 && m.forza >= 2 ? [n] : [];
   });
-  const out = ["1) STESSA ENTRATA DEL DESK, SETTE MODI DI USCIRE — 2004–2018, costo 0,05% andata e ritorno", testa, ...USCITE.map((_, n) => riga(n, prima)), "", "   Le stesse uscite, con azione e verso tirati a sorte:", ...USCITE.map((_, n) => riga(n + USCITE.length, prima)), ""];
+  const out = ["1) STESSA ENTRATA DEL DESK, SETTE MODI DI USCIRE — 2004–2018, costo 0,05% andata e ritorno", testa, ...USCITE.map((_, n) => riga(n, prima)), "", "   Entrando prima, allo 0,75%:", ...USCITE.map((_, n) => riga(n + USCITE.length, prima)), "", "   Le stesse uscite, con azione e verso tirati a sorte:", ...USCITE.map((_, n) => riga(n + 2 * USCITE.length, prima)), ""];
   const desk = misura(anni, DESK, prima);
   const passi = USCITE.flatMap((u, n) => (u.passo ? [{ n, m: misura(anni, n, prima) }] : []));
   const tua = passi.reduce((a, b) => (b.m.media > a.m.media ? b : a));
   out.push(`La tua uscita contro quella del desk — «${USCITE[tua.n]!.nome}»: ${perc(tua.m.media)} contro ${perc(desk.media)} a operazione. ${tua.m.media > desk.media ? "Meglio la tua" : "Meglio il desk"}, di ${perc(Math.abs(tua.m.media - desk.media))}.`);
-  if (buone.length) out.push("", "2) LA VERIFICA — 2019–2023, mai guardata per queste uscite", testa, ...buone.map((n) => riga(n, dopo)));
-  else out.push("Nessuna delle sette, tolti i costi, è sopra zero con forza almeno 2: il 2019–2023 non si apre.");
+  const presto = misura(anni, tua.n + USCITE.length, prima);
+  out.push(`La stessa uscita entrando allo 0,75% invece che all'1,5%: ${perc(presto.media)} a operazione. ${presto.media > tua.m.media ? "Meglio entrare prima" : "Meglio aspettare l'1,5%"}.`);
+  if (buone.length) out.push("", "2) LA VERIFICA — 2019–2023, mai guardata per queste uscite", testa, ...buone.flatMap((n) => [`   entrando ${INGRESSI[PROVE[n]!.i]!.replace("segue", "a")}:`, riga(n, dopo)]));
+  else out.push("Nessuna delle quattordici, tolti i costi, è sopra zero con forza almeno 2: il 2019–2023 non si apre.");
   return { testo: out.join("\n"), buone };
 }
 

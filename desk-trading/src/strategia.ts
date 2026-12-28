@@ -7,14 +7,14 @@
 // alla sera, e fino ad allora lo puoi annullare.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { INGRESSI, testoRegole, USCITE } from "../ricerca/candidate.ts";
+import { INGRESSI, testoRegole, USCITE_MENU } from "../ricerca/candidate.ts";
 import { leggiRegole, type Regole } from "./regole.ts";
 import { borsaChiusa } from "./calendario.ts";
 import { giornoLocale, minutiLocali } from "./orologio.ts";
 import { daTenereSveglio } from "./sveglio.ts";
 import { borsaSlancio, SLANCIO, SLANCIO_SCELTA, SLANCIO_IDEA, SLANCIO_IMPORTO, SLANCIO_INGRESSO, SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
 const slancioScelto = (s: Partial<Scelta>) => s.ingresso === SLANCIO && s.uscita === "S" && s.modo === "insieme";
-const slancioBlocchi = () => testoRegole(SLANCIO_INGRESSO, USCITE.find(u => u.codice === "S")!, "insieme");
+const slancioBlocchi = () => testoRegole(SLANCIO_INGRESSO, USCITE_MENU.find(u => u.codice === "S")!, "insieme");
 
 function limitiSlancio(testo: string): string {
   const campi = new Map([
@@ -49,7 +49,7 @@ export type Cambio = ({ tipo: "scelta" } & Scelta) | { tipo: "indietro" } | { ti
 /** Il menu del sito: le stesse voci di metti.ts, con le loro parole. */
 export const MENU = {
   ingressi: INGRESSI.map(({ nome, idea }) => ({ nome, idea })),
-  uscite: USCITE.map(({ codice, nome }) => ({ codice, nome })),
+  uscite: USCITE_MENU.map(({ codice, nome }) => ({ codice, nome })),
   slancio: { ...SLANCIO_SCELTA, idea: SLANCIO_IDEA },
 };
 
@@ -59,12 +59,12 @@ export const modoInParole = (m: Modo) => (m === "insieme" ? "long e short insiem
 export function inParole(s: Scelta): string {
   if (slancioScelto(s)) return SLANCIO_IDEA + "; uscita: obiettivo 1%, stop 1%, fuori dopo 60 minuti; long e short insieme";
   const ingresso = INGRESSI.find((i) => i.nome === s.ingresso);
-  const uscita = USCITE.find((u) => u.codice === s.uscita);
+  const uscita = USCITE_MENU.find((u) => u.codice === s.uscita);
   return `${ingresso?.idea ?? s.ingresso}; uscita: ${uscita?.nome ?? s.uscita}; ${modoInParole(s.modo)}`;
 }
 
 export function sceltaValida(s: Partial<Scelta>): s is Scelta {
-  return slancioScelto(s) || INGRESSI.some((i) => i.nome === s.ingresso) && USCITE.some((u) => u.codice === s.uscita) && MODI.includes(s.modo as Modo);
+  return slancioScelto(s) || INGRESSI.some((i) => i.nome === s.ingresso) && USCITE_MENU.some((u) => u.codice === s.uscita) && MODI.includes(s.modo as Modo);
 }
 
 /** Il file delle regole con la sola parte delle regole d'ingresso e d'uscita cambiata. */
@@ -105,7 +105,7 @@ function salvaCopia(casa: string, testo: string, adesso: Date): string {
 export function metti(file: string, casa: string, s: Scelta, adesso = new Date()): { copia: string; lette: Regole; blocchi: string } {
   const speciale = slancioScelto(s);
   const ingresso = INGRESSI.find((i) => i.nome === s.ingresso);
-  const uscita = USCITE.find((u) => u.codice === s.uscita);
+  const uscita = USCITE_MENU.find((u) => u.codice === s.uscita);
   if (!sceltaValida(s)) throw new Error("Questa scelta non è nel menu: non cambio niente.");
   const prima = readFileSync(file, "utf8");
   if (speciale) {
@@ -175,7 +175,7 @@ export function sceltaDi(testo: string): Scelta | null {
   const nomi = new Set([...testo.matchAll(/^###\s+(\S+?)-(?:long|short)\s*$/gm)].map((m) => m[1]));
   for (const ingresso of INGRESSI.filter((i) => nomi.has(i.nome))) {
     for (const modo of MODI) {
-      for (const uscita of USCITE) {
+      for (const uscita of USCITE_MENU) {
         try {
           if (impronta(leggiRegole(conRegole(testo, testoRegole(ingresso, uscita, modo)))) === adesso) return { ingresso: ingresso.nome, uscita: uscita.codice, modo };
         } catch {

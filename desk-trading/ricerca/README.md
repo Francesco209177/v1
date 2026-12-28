@@ -475,6 +475,10 @@ circa 2 €. Un indizio: seguire chi scatta del 2% in 5 minuti perde 17–18 €
 tende a tornare indietro. `bun ricerca/mappa.ts` lo misura senza stop né traguardi: dopo uno scatto (0,5–1%, 1–2%, 2–3%, oltre 3%, in
 5 o 30 minuti) dove va il prezzo dopo 5, 15, 30, 60 minuti e la sera. Solo 2004–2018: il 2019–2023 resta chiuso.
 
+**La mappa (28/12/2026): nessuna casella su 40 supera l'esame.** Dopo uno scatto il prezzo torna davvero un po' indietro, ma quasi sempre
+di 0,01–0,10%, contro un costo di circa 0,06%. La più grande è lo scatto oltre il 3% in 5 minuti: −0,21% dopo 15 minuti, forza 3,1 in
+tutto, ma con 1.129 casi in 15 anni e non in tutti e due i periodi.
+
 ## L'uscita dell'utente (28/12/2026)
 
 ```
@@ -488,6 +492,14 @@ incassato, se no 45 minuti; poi, corretto da lui, **il passo**: percentuale divi
 libera il posto) e la confronta con quella del desk (stop 2%, se no la sera) su tutti i segnali del 2004–2018; il 2019–2023
 si apre solo se paga. `a-mano.ts` legge registro e barre e dice, operazione per operazione, che cosa avrebbe fatto la regola restando
 dentro: sotto le 100 operazioni non dà ragione a nessuno.
+
+**Nel desk.** L'uscita col passo sta nel menu delle strategie (sito e `metti.ts`) coi codici **P10, P20, P40**: i minuti lasciati prima di
+giudicare. Non è fra le 28 uscite degli studi, che non sanno rifare un'uscita legata al prezzo d'ingresso: la rifà `tua.ts`, e un test
+controlla che desk e studio escano nello stesso minuto. `tua.ts` prova anche l'entrata allo 0,75%.
+
+```
+bun ricerca/metti.ts nasdaq segue-1.5-dopo-30 P40 insieme    # a desk fermo, dalle 22:45; poi: bun run prove riavvia
+```
 
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 

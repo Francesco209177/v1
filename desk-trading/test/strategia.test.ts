@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { INGRESSI, testoRegole, USCITE } from "../ricerca/candidate.ts";
+import { INGRESSI, testoRegole, USCITE, USCITE_DINAMICHE, USCITE_MENU } from "../ricerca/candidate.ts";
 import { leggiRegole } from "../src/regole.ts";
 import {
   alLavoro,
@@ -39,7 +39,10 @@ const fuoriRegole = (testo: string) => testo.replace(/## Regole[\s\S]*?(?=\n## )
 describe("La strategia: le voci del menu dello studio", () => {
   test("il menu è quello di metti.ts, con le sue parole", () => {
     expect(MENU.ingressi.map((i) => i.nome)).toEqual(INGRESSI.map((i) => i.nome));
-    expect(MENU.uscite.map((u) => u.codice)).toEqual(USCITE.map((u) => u.codice));
+    expect(MENU.uscite.map((u) => u.codice)).toEqual([...USCITE.map((u) => u.codice), "P10", "P20", "P40"]);
+    expect(new Set(USCITE_MENU.map((u) => u.codice)).size).toBe(USCITE_MENU.length);
+    // i bottoni del telefono portano sigle di quattro caratteri al massimo
+    expect(USCITE_MENU.every((u) => /^[A-Z0-9]{1,4}$/.test(u.codice))).toBe(true);
     expect(MENU.ingressi.every((i) => i.idea.length > 10)).toBe(true);
   });
 
@@ -71,6 +74,16 @@ describe("La strategia: le voci del menu dello studio", () => {
         expect(sceltaDi(testo)).toEqual({ ingresso: ingresso.nome, uscita: uscita.codice, modo });
       }
     }
+  });
+
+  test("l'uscita dinamica si mette e si riconosce con ogni ingresso, e il vecchio menu non cambia", () => {
+    for (const ingresso of INGRESSI)
+      for (const uscita of USCITE_DINAMICHE) {
+        const testo = conRegole(REGOLE_PROVA, testoRegole(ingresso, uscita, "insieme"));
+        expect(leggiRegole(testo).regole.map((r) => r.uscita !== null)).toEqual([true, true]);
+        expect(sceltaDi(testo)).toEqual({ ingresso: ingresso.nome, uscita: uscita.codice, modo: "insieme" });
+      }
+    expect(USCITE).toHaveLength(28);
   });
 
   test("una voce che non c'è, o un file senza le regole, non scrive niente", () => {

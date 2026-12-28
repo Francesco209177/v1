@@ -9,7 +9,7 @@ import { ambienteNasdaq } from "../src/nasdaq.ts";
 import { casaDesk, fileRegole } from "../src/percorsi.ts";
 import { metti, rimettiPrima } from "../src/strategia.ts";
 import { SLANCIO_SCELTA, SLANCIO_IDEA } from "../src/slancio.ts";
-import { INGRESSI, testoRegole, USCITE } from "./candidate.ts";
+import { INGRESSI, testoRegole, USCITE_MENU } from "./candidate.ts";
 
 // Il sito («Cambia strategia») usa le stesse funzioni: src/strategia.ts.
 export { conRegole } from "../src/strategia.ts";
@@ -33,7 +33,7 @@ if (import.meta.main) {
       process.exit(0);
     }
     const ingresso = INGRESSI.find((i) => i.nome === nome);
-    const uscita = USCITE.find((u) => u.codice === codice);
+    const uscita = USCITE_MENU.find((u) => u.codice === codice);
     if (!ingresso || !uscita || (modo !== "long" && modo !== "short" && modo !== "insieme")) {
       throw new Error(
         [
@@ -41,7 +41,7 @@ if (import.meta.main) {
           `  ingresso: ${INGRESSI.map((i) => i.nome).join(", ")}`,
           "  modo:     long, short, insieme",
           "  uscita:   una delle sigle qui sotto",
-          ...USCITE.map((u) => `            ${u.codice}  ${u.nome}`),
+          ...USCITE_MENU.map((u) => `            ${u.codice}  ${u.nome}`),
         ].join("\n"),
       );
     }

@@ -185,6 +185,25 @@ export const USCITE: Uscita[] = [
   uscita("Z", null, 3, { se: CORSA_FINITA }),
 ];
 
+/**
+ * L'uscita dinamica dell'utente (28/12/2026): il passo, cioè la percentuale divisa per i minuti che si è dentro. Se corre (almeno +1%,
+ * andando almeno a 0,1% al minuto) si incassa; se dopo un po' è sotto lo 0,01% al minuto, in guadagno o in perdita, si libera il
+ * posto; se cammina si resta. Stop 2%, chiusura di fine giornata come sempre. Sta nel menu, ma non nelle 28 uscite degli studi, che
+ * non sanno rifare un'uscita legata al prezzo d'ingresso: la prova sul passato è ricerca/tua.ts.
+ */
+function passo(minuti: number): Uscita {
+  const esce = (guadagno: string, corre: string) => `(${corre} e ${guadagno} >= 0.001 * minuti_in_posizione) o (minuti_in_posizione >= ${minuti} e ${guadagno} < 0.0001 * minuti_in_posizione)`;
+  return {
+    ...uscita(`P${minuti}`, null, 2),
+    nome: `il passo: incassa se corre (+1%, almeno 0,1% al minuto); dopo ${minuti} minuti, se va sotto lo 0,01% al minuto, esce e libera il posto; stop 2%`,
+    seLong: esce("chiusura / prezzo_ingresso - 1", "chiusura >= prezzo_ingresso * 1.01"),
+    seShort: esce("1 - chiusura / prezzo_ingresso", "chiusura <= prezzo_ingresso * 0.99"),
+  };
+}
+export const USCITE_DINAMICHE: Uscita[] = [passo(10), passo(20), passo(40)];
+/** Tutte quelle che si possono mettere nel desk. */
+export const USCITE_MENU: Uscita[] = [...USCITE, ...USCITE_DINAMICHE];
+
 /** Le righe da mettere in REGOLE.md per un ingresso, un'uscita e un modo («long», «short» o «insieme»). */
 export function testoRegole(ingresso: Ingresso, u: Uscita, modo: "long" | "short" | "insieme"): string {
   const blocco = (verso: "long" | "short") =>

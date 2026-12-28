@@ -4,9 +4,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Chiusa, punto, regola, segnapunti, testo } from "../ricerca/a-mano.ts";
 import { type Anno, colPasso, LENTO, misura, PROVE, studio, USCITE } from "../ricerca/tua.ts";
+import { INGRESSI as ENTRATE_STUDIO, testoRegole, USCITE_DINAMICHE } from "../ricerca/candidate.ts";
 import { type Azione, completa, M, operazione, vuota } from "../ricerca/venti.ts";
 import { ambienteDi, dirBarreOggi, dirEventi } from "../src/percorsi.ts";
 import { type DeskPiattaforma, Piattaforma } from "../src/piattaforma.ts";
+import { leggiRegole } from "../src/regole.ts";
+import { conRegole } from "../src/strategia.ts";
+import { esamina } from "../src/tecnico.ts";
 import { alle, cartellaNuova, GIORNO, REGOLE_PROVA } from "./aiuti.ts";
 
 const MIN = 60_000;
@@ -97,6 +101,40 @@ test("il passo: percentuale divisa per i minuti; lo scatto si incassa, chi è le
   // short, e lo stop del desk al 2% resta
   expect(esce(azione({ 0: 100, 35: 98.8 }), 10, -1)).toBeCloseTo(0.012, 6);
   expect(esce(azione({ 0: 100, 32: 97 }), 40)).toBeCloseTo(-0.02, 6);
+});
+test("il desk dal vivo esce nello stesso minuto e allo stesso prezzo della prova sul passato, long e short", () => {
+  let seme = 7;
+  const caso = () => (seme = (seme * 48271) % 2147483647) / 2147483647;
+  const inizio = alle(GIORNO, "09:30");
+  const viste = new Set<string>();
+  for (let giro = 0; giro < 24; giro++) {
+    const [verso, forte] = [giro % 2 ? (-1 as const) : (1 as const), giro % 3 === 0 ? 0.004 : 0.0009];
+    const a = vuota(1);
+    let p = 100;
+    for (let m = 0; m < M; m++) {
+      const c = p * (1 + (caso() - 0.5) * forte + (giro % 4 === 0 ? verso * 0.0005 : 0));
+      [a.o[m], a.c[m], a.h[m], a.l[m]] = [p, c, Math.max(p, c), Math.min(p, c)];
+      p = c;
+    }
+    completa(a);
+    const u = USCITE_DINAMICHE[giro % 3]!;
+    const regole = leggiRegole(conRegole(REGOLE_PROVA, testoRegole(ENTRATE_STUDIO.find((i) => i.nome === "segue-1.5-dopo-30")!, u, "insieme")));
+    const regola = regole.regole.find((r) => (r.verso === "short") === (verso < 0))!;
+    const [entra, prezzo] = [31, a.o[31]!];
+    const posizione = { titolo: "ALFA", quantita: 10, prezzoCarico: prezzo, verso: verso < 0 ? ("short" as const) : ("long" as const), stop: prezzo * (1 - verso * 0.02), obiettivo: null, regola: regola.nome, apertaAlle: inizio + entra * MIN, idOperazione: "x" };
+    const barre = Array.from({ length: M }, (_, m) => ({ t: inizio + m * MIN, o: a.o[m]!, h: a.h[m]!, l: a.l[m]!, c: a.c[m]!, v: 1000 }));
+    let esce = a.f[M - 1]!;
+    let motivo = "sera";
+    for (let m = entra; m < M - 1; m++) {
+      const e = esamina("ALFA", barre.slice(0, m + 1), regole, new Date(inizio + (m + 1) * MIN + 1000), posizione).uscita;
+      if (!e) continue;
+      [esce, motivo] = [e.motivo === "stop" ? posizione.stop : a.o[m + 1]!, e.motivo];
+      break;
+    }
+    viste.add(motivo);
+    expect(colPasso(a, 0, M, { m: 30, t: 0, verso }, { grazia: Number(u.codice.slice(1)) }, 0)!.netto).toBeCloseTo(verso * (esce / prezzo - 1), 5);
+  }
+  expect(viste.has("regola")).toBe(true);
 });
 test("la tua uscita: la verifica si apre solo se paga negli anni vecchi", () => {
   const anni = (prima: number): Anno[] =>

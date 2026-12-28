@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **813 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **815 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 813 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 815 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -563,10 +563,12 @@ c'è anche la Germania).
      perdita su un milione e mezzo di entrate; soglia a 0,75% invece di 1,5%: uguale. Con soli prezzi, su queste azioni, non c'è altro da cercare;
    - **il desk dinamico** (28/12: «se fa 0,2 in pochi minuti esci, se ritraccia subito esci, e cerca un'altra opportunità»):
      `bun ricerca/dinamico.ts`: **non regge**, 18 prove su 18 in perdita (la migliore −12 € al giorno). Indizio: dopo uno scatto del
-     2% in 5 minuti il prezzo tende a tornare indietro; `bun ricerca/mappa.ts` lo misura, da leggere sul PC;
+     2% in 5 minuti il prezzo tende a tornare indietro; `bun ricerca/mappa.ts` lo misura:
+     **nessuna casella su 40 passa**, torna indietro di 0,01–0,10% contro 0,06% di costi;
    - **chi esce meglio, lui o la regola** (28/12: ha chiuso a mano 7 operazioni del desk Nasdaq, +8,40 $ finti): sul passato
      `bun ricerca/tua.ts`, dal vivo `bun ricerca/a-mano.ts` (dopo le 21:45; servono 100 operazioni). La sua chiave,
-     detta da lui: IL PASSO, percentuale divisa per i minuti (CRWV +0,29% al minuto, incassata; le altre tutte sotto lo 0,01%). Da leggere sul PC;
+     detta da lui: IL PASSO, percentuale divisa per i minuti (CRWV +0,29% al minuto, incassata; le altre tutte sotto lo 0,01%). Da leggere sul PC.
+     Vuole **un'uscita dinamica nel desk**: è nel menu coi codici P10, P20, P40 (non ancora accesa: la mette lui);
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
      «niente posizioni di notte», nata dalla domanda dell'utente su come guadagnare di notte: gli altri desk chiudono sempre la
