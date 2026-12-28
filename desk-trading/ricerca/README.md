@@ -507,6 +507,18 @@ controlla che desk e studio escano nello stesso minuto. `tua.ts` prova anche l'e
 bun ricerca/metti.ts nasdaq segue-1.5-dopo-30 P40 insieme    # sconsigliata dopo il risultato; a desk fermo, dalle 22:45; poi: bun run prove riavvia
 ```
 
+## La sinusoide (28/12/2026)
+
+```
+bun ricerca/onda.ts          # qualche minuto
+```
+
+Idea dell'utente: durante il giorno il prezzo fa delle onde; si compra sul minimo degli ultimi 5 minuti e si vende sul massimo, lo short al
+contrario. Onda alta almeno 0,3%, 0,5% o 1%; si entra sul minimo oppure quando è risalito di un quarto; si esce in cima all'onda, oppure
+alla cima degli ultimi 5 minuti di adesso; stop 0,5%, fuori dopo 30 minuti. Accanto, le stesse regole su 15 minuti. 24 prove fissate prima,
+2004–2018; il 2019–2023 si apre solo se una paga. Su prezzi inventati a caso, prima dei costi, dà tra −0,02% e +0,02%: meno dei
+costi (0,05–0,07%). Risultato da leggere sul PC.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```

@@ -86,12 +86,13 @@ export function anno(cartella: string, titoli: string[], quale: number): Anno {
   });
   return e;
 }
-export function misura(anni: Anno[], n: number, si: (g: string) => boolean) {
+/** «quante»: le prove dello studio (le usa anche onda.ts, coi conti fatti allo stesso modo). */
+export function misura(anni: Anno[], n: number, si: (g: string) => boolean, quante = PROVE.length) {
   const t = [0, 0, 0, 0, 0];
   const giorni: number[] = [];
   for (const a of anni)
     a.giorni.forEach((g, i) => {
-      const k = (i * PROVE.length + n) * N;
+      const k = (i * quante + n) * N;
       const q = a.conti[k]!;
       if (!q || !si(g)) return;
       for (let j = 0; j < N; j++) t[j]! += a.conti[k + j]!;
