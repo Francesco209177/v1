@@ -540,7 +540,11 @@ bun ricerca/onda-conto.ts    # il controllo prima di crederci: un conto da 10.00
 ```
 
 Costi da 0,05% a 0,20%, solo long e solo short, un minuto di ritardo, senza le 20 giornate migliori. Si può mettere in prova, con soldi finti, solo se coi costi a
-0,10% è sopra zero nel 2004–2018 e nel 2019–2023, con forza 2, e anche col ritardo. Da leggere sul PC.
+0,10% è sopra zero nel 2004–2018 e nel 2019–2023, con forza 2, e anche col ritardo.
+
+**Risultato (28/12/2026): resta un indizio, non si accende.** Onda 3%: prima dei costi +0,115% a operazione; coi costi a 0,05% +1,83 $ al giorno su 10.000, a 0,10%
++0,23 (forza 0,3; 2019–2023 −1,29), con un minuto di ritardo −0,76; 8 anni su 20 in guadagno; senza le 20 giornate migliori −5.824 $ in tutto. Onda 2%: a 0,10%
+−1,58 $ al giorno. Il long va meglio dello short, ma l'elenco delle azioni di oggi lo aiuta.
 
 ## Ferme o mosse (28/12/2026)
 
