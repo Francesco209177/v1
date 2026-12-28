@@ -1,7 +1,12 @@
 // La mappa degli scatti: si parte dal minuto dopo, il segno dice se continua o torna indietro. Prezzi inventati.
 import { expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { type Anno, casella, CASELLE, DOPO, giornata, misura, studio } from "../ricerca/mappa.ts";
+import { calendario } from "../ricerca/qqq-azioni.ts";
 import { type Azione, completa, M, vuota } from "../ricerca/venti.ts";
+import { cartellaNuova } from "./aiuti.ts";
 
 function azione(g: Record<number, number>): Azione {
   const a = vuota(1);
@@ -47,3 +52,28 @@ test("un indizio deve valere in tutti e due i periodi", () => {
   expect(studio(anni(-0.001, -0.001)).indizi).toEqual([]);
   expect(misura(anni(-0.002, -0.003), 11, "2004", "2011")).toMatchObject({ casi: 1400, media: expect.closeTo(-0.002, 9) });
 });
+
+test("i quattro programmi partono davvero, coi loro processi, e arrivano in fondo", async () => {
+  const casa = cartellaNuova();
+  const cal = calendario("2018-01-02", "2018-01-12");
+  for (const [k, nome] of ["AAA", "BBB"].entries()) {
+    mkdirSync(join(casa, "minuti", nome), { recursive: true });
+    const righe = cal.flatMap((g, d) => Array.from({ length: g.minuti }, (_, m) => {
+      const p = (x: number) => (100 + k + 2 * Math.sin((x + 37 * d) / (9 + k))).toFixed(4);
+      const [o, c] = [p(m), p(m + 1)];
+      return `${g.da / 1000 + m * 60},${o},${Math.max(+o, +c)},${Math.min(+o, +c)},${c},100`;
+    }));
+    writeFileSync(join(casa, "minuti", nome, "2018-01-01.csv.gz"), gzipSync(righe.join("\n") + "\n"));
+  }
+  const lancia = async (...comando: string[]) => {
+    const p = Bun.spawn([process.execPath, join(import.meta.dir, "..", "ricerca", comando[0]!), ...comando.slice(1)], { env: { ...process.env, DESK_RICERCA_NASDAQ: casa }, stdout: "pipe", stderr: "pipe" });
+    const [fuori, errori] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
+    return { codice: await p.exited, fuori, errori };
+  };
+  const [a, b, c, d] = await Promise.all([lancia("venti.ts"), lancia("venti.ts", "operazione"), lancia("dinamico.ts"), lancia("mappa.ts")]);
+  for (const x of [a, b, c, d]) expect([x.codice, x.errori]).toEqual([0, ""]);
+  expect(a.fuori).toContain("LA TUA VERSIONE");
+  expect(b.fuori).toContain("+0,2% netto e si chiude");
+  expect(c.fuori).toContain("8 giornate dal 2004 al 2018");
+  expect(d.fuori).toContain("LA MAPPA DEGLI SCATTI");
+}, 60_000);

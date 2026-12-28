@@ -482,8 +482,9 @@ export async function perAnni<T extends { giorni: string[] }>(url: string, modo 
   );
   return [...fatti].sort(([a], [b]) => a - b).map(([, a]) => a).filter((a) => a.giorni.length);
 }
-/** Dalla parte del processo: fa gli anni che gli toccano. */
-export function rispondi(fai: (l: Lavoro, anno: number) => unknown): void {
+/** Dalla parte del processo: fa gli anni che gli toccano. Solo se il programma lanciato è «chi»: gli altri studi importano questo file. */
+export function rispondi(chi: string, fai: (l: Lavoro, anno: number) => unknown): void {
+  if (Bun.isMainThread || Bun.main !== chi) return;
   self.onmessage = (e: MessageEvent) => {
     const l = e.data as Lavoro;
     for (const a of l.anni) postMessage({ quale: a, anno: fai(l, a) });
@@ -501,10 +502,10 @@ export async function avvia(fai: () => Promise<string>): Promise<never> {
 }
 
 const QUI = import.meta.url;
-if (import.meta.main && Bun.isMainThread)
+if (import.meta.main)
   await avvia(async () => {
     console.log("20 EURO E A CASA");
     if (process.argv[2] === "operazione") return `\nSIMULAZIONE sul passato, nessun desk toccato\n\n${studioOp(await perAnni<AnnoOp>(QUI, "operazione")).testo}`;
     return `\nSIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio(await perAnni<Anno>(QUI)).testo}\nI conti sono un filo generosi: si esce al livello esatto del ritracciamento (vale 1-2 € al giorno) e chi è fallito non è nell'elenco.`;
   });
-else if (import.meta.main) rispondi((l, a) => (l.modo === "operazione" ? annoOp : anno)(l.cartella, l.titoli, a));
+rispondi(import.meta.path, (l, a) => (l.modo === "operazione" ? annoOp : anno)(l.cartella, l.titoli, a));

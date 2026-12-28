@@ -117,5 +117,5 @@ export function studio(anni: Anno[]): { testo: string; indizi: number[] } {
   return { testo: out.join("\n"), indizi };
 }
 
-if (import.meta.main && Bun.isMainThread) await avvia(async () => `\nLA MAPPA DEGLI SCATTI — 2004–2018, solo una misura, nessun desk toccato\n\n${studio(await perAnni<Anno>(import.meta.url)).testo}`);
-else if (import.meta.main) rispondi((l, a) => anno(l.cartella, l.titoli, a));
+if (import.meta.main) await avvia(async () => `\nLA MAPPA DEGLI SCATTI — 2004–2018, solo una misura, nessun desk toccato\n\n${studio(await perAnni<Anno>(import.meta.url)).testo}`);
+rispondi(import.meta.path, (l, a) => anno(l.cartella, l.titoli, a));

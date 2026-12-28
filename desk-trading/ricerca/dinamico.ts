@@ -175,5 +175,5 @@ export function studio(anni: Anno[]): { testo: string; scelta: number | null; re
   return { scelta: s.n, regge, testo: [...out, `Scelta: «${nome(PROVE[s.n]!)}». ${spiega(s)}`, "", `2) LA VERIFICA — ${y.x.length} giornate dal 2019 al 2023, mai guardate per questa regola`, testa, riga(y), `   ${spiega(y)}`, "", regge ? `VERDETTO: regge, in media ${euro(y.media)} al giorno. Prima dei soldi veri va seguita in simulazione.` : "VERDETTO: non regge. Andava bene negli anni della scelta, non in quelli della verifica."].join("\n") };
 }
 
-if (import.meta.main && Bun.isMainThread) await avvia(async () => `\nIL DESK DINAMICO — SIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio(await perAnni<Anno>(import.meta.url)).testo}`);
-else if (import.meta.main) rispondi((l, a) => anno(l.cartella, l.titoli, a));
+if (import.meta.main) await avvia(async () => `\nIL DESK DINAMICO — SIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio(await perAnni<Anno>(import.meta.url)).testo}`);
+rispondi(import.meta.path, (l, a) => anno(l.cartella, l.titoli, a));
