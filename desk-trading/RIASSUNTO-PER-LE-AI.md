@@ -559,7 +559,8 @@ c'è anche la Germania).
    - **«20 euro e a casa»** (28/12, l'utente insiste: +20 € o −20 € al giorno su 10.000 € con le 100 azioni, ritracciamento su long e
      short, short quando la borsa scende): `bun ricerca/venti.ts`. **Non esce**: 36 prove su 36 in perdita dopo i costi; la sua versione
      al meglio fa 39 giorni su 100 a +20 € e −3,73 € al giorno in media. Anche senza costi il massimo è +6,50 € al giorno.
-     Poi: take profit dello 0,2% netto a operazione, stop almeno 0,5% (`bun ricerca/venti.ts operazione`), da leggere sul PC;
+     Poi: take profit dello 0,2% netto a operazione, stop almeno 0,5% (`bun ricerca/venti.ts operazione`): **non regge**, 30 prove su 30 in
+     perdita su un milione e mezzo di entrate; soglia a 0,75% invece di 1,5%: uguale. Con soli prezzi, su queste azioni, non c'è altro da cercare;
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
      «niente posizioni di notte», nata dalla domanda dell'utente su come guadagnare di notte: gli altri desk chiudono sempre la

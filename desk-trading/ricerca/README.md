@@ -454,6 +454,11 @@ soglia a 0,75% invece di 1,5% (chiesta dall'utente): 30 prove. Tutti i segnali,
 ognuno per conto suo, con quante entrate e come sono finite. Con lo stop fermo allo 0,5% si pareggia vincendo circa 74 volte su
 100; su prezzi inventati a caso se ne vincono 65.
 
+**Risultato (28/12/2026): non regge.** Un milione e mezzo di entrate nel 2004–2018, 30 prove su 30 in perdita, in media da −0,058% a
+−0,109% a operazione, cioè quanto i costi o peggio. Con lo stop fermo allo 0,5%: «segue 1,5%» prende lo 0,2% 63 volte su 100, «segue
+0,75%» 61, a caso 60, «contro» 66; ne servono circa 73. Abbassare la soglia non aiuta: più entrate, stesso esito. Anche senza costi
+nessuna prova è sopra zero. La verifica 2019–2023 non è stata aperta.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```
