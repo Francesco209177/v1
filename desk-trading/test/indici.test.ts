@@ -60,7 +60,7 @@ describe("Quando chiedere gli indici", () => {
     const tutti = INDICI.map(nuovo);
     expect(daChiedere(tutti, MATTINA)).toEqual(INDICI.map((i) => i.codice));
     const chiesti = tutti.map((v) => ({ ...v, chiesto: MATTINA }));
-    expect(daChiedere(chiesti, MATTINA + 60_000)).toEqual(["FTSEMIB.INDX", "STOXX50E.INDX", "GDAXI.INDX", "FCHI.INDX"]);
+    expect(daChiedere(chiesti, MATTINA + 60_000)).toEqual(["DBXI.XETRA", "STOXX50E.INDX", "GDAXI.INDX", "FCHI.INDX"]);
     expect(daChiedere(chiesti, MATTINA + 60_000, ["FTSE MIB"])).toEqual(["STOXX50E.INDX", "GDAXI.INDX", "FCHI.INDX"]);
     expect(daChiedere(chiesti, MATTINA + 30 * 60_000, ["FTSE MIB"])).toHaveLength(INDICI.length - 1);
   });
@@ -144,6 +144,9 @@ describe("La piattaforma legge gli indici dal file, e basta", () => {
     const vivo = conFile(contenuto).indici();
     expect(vivo.stato).toBe("vivo");
     expect(vivo.mancano).toEqual(["FTSE MIB"]);
+    // solo il FTSE MIB viene da un fondo che lo copia, e la pagina lo sa
+    const mib = { ...nuovo(INDICI.find((i) => i.nome === "FTSE MIB")!), valore: 50.81, ieri: 50.69, t: MATTINA };
+    expect(conFile({ ...contenuto, indici: [mib, dax] }).indici().indici.map((v) => [v.nome, v.fondo])).toEqual([["FTSE MIB", true], ["DAX", undefined]]);
     expect(vivo.indici[0]).toMatchObject({ codice: "GDAXI.INDX", aperta: true, fuso: "Europe/Berlin", giornata: { da: Date.parse("2026-12-08T08:00:00Z"), a: Date.parse("2026-12-08T16:30:00Z") } });
     expect(vivo.indici[1]).toMatchObject({ codice: "GSPC.INDX", aperta: false, giornata: { da: Date.parse("2026-12-07T14:30:00Z") } });
     expect("chiesto" in vivo.indici[0]!).toBe(false);

@@ -711,7 +711,7 @@ async function leggiIndici() {
       return el("div", { class: "indice" },
         el("i", { class: v.aperta ? "aperta" : "", title: v.aperta ? "borsa aperta" : "borsa chiusa" }),
         el("span", { class: "nome" }, v.nome),
-        el("span", { class: "valore" }, v.valore == null ? "–" : n2.format(v.valore)),
+        el("span", { class: "valore" }, v.valore == null ? "–" : v.fondo ? "fondo" : n2.format(v.valore)),
         el("span", { class: "var " + classe(varz ?? 0) }, pct(varz)));
     })));
   }

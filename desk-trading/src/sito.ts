@@ -493,6 +493,8 @@ export interface IndiceSito {
   linea: [number, number][];
   valore?: number | null;
   ieri?: number | null;
+  /** la variazione è quella di un fondo che copia l'indice: il valore non c'è nemmeno sul PC */
+  fondo?: boolean;
 }
 
 /** Le cinque borse più grandi (quando sono aperte) e gli indici del mondo. */
@@ -525,7 +527,8 @@ export function mondoDa(borse: BorsaDelMondo[], indici: Pick<IndiciPiattaforma, 
         basso: pctDa(v.minimo, base),
         linea: base ? punti.map(([t, x]): [number, number] => [t, Math.round((x / base - 1) * 10000) / 100]) : [],
       };
-      if (conValori) {
+      if (v.fondo) i.fondo = true;
+      if (conValori && !v.fondo) {
         i.valore = v.valore;
         i.ieri = v.ieri;
       }
@@ -552,14 +555,14 @@ export interface NastroSito {
  * Il nastro dalla piattaforma: sul sito solo nomi e percentuali; sul PC (conValori) anche i valori, che restano lì.
  */
 export function nastroDa(indici: Pick<IndiciPiattaforma, "indici"> | null, quotazioni: (Pick<QuotazioniPiattaforma, "desk" | "quotazioni"> | null)[], conValori = false): NastroSito {
-  const voce = (nome: string, valore: number, base: number | null): VoceNastro | null => {
+  const voce = (nome: string, valore: number, base: number | null, mostra = conValori): VoceNastro | null => {
     if (!base || !Number.isFinite(valore) || !Number.isFinite(base)) return null;
     const v: VoceNastro = { nome, variazione: cent((valore / base - 1) * 100) };
-    if (conValori) v.valore = valore;
+    if (mostra) v.valore = valore;
     return v;
   };
   return {
-    indici: (indici?.indici ?? []).map((v) => (v.valore === null ? null : voce(v.nome, v.valore, v.ieri))).filter((v): v is VoceNastro => v !== null),
+    indici: (indici?.indici ?? []).map((v) => (v.valore === null ? null : voce(v.nome, v.valore, v.ieri, conValori && !v.fondo))).filter((v): v is VoceNastro => v !== null),
     desk: quotazioni
       .filter((q): q is Pick<QuotazioniPiattaforma, "desk" | "quotazioni"> => q !== null)
       .map((q) => ({

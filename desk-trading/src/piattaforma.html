@@ -1986,13 +1986,13 @@ function disegnaNastro() {
     scorre._firma = firma;
   }
   const per = new Map();
-  for (const v of indici) per.set("mondo|" + v.codice, { prezzo: v.valore, ieri: v.ieri, indice: true });
+  for (const v of indici) per.set("mondo|" + v.codice, { prezzo: v.valore, ieri: v.ieri, indice: true, fondo: v.fondo });
   for (const ds of gruppi) for (const q of ds.quot.quotazioni) per.set(ds.id + "|" + q.titolo, q);
   for (const voce of scorre.querySelectorAll(".voce")) {
     const q = per.get(voce.dataset.k);
     if (!q) continue;
     const d = q.ieri ? (q.prezzo / q.ieri - 1) * 100 : (q.prezzo / q.apertura - 1) * 100;
-    voce.children[1].textContent = q.indice ? nIndice.format(q.prezzo) : prezzo(q.prezzo);
+    voce.children[1].textContent = q.fondo ? "" : q.indice ? nIndice.format(q.prezzo) : prezzo(q.prezzo);
     voce.children[2].textContent = freccia(d) + pct(d);
     voce.children[2].className = classe(d);
   }
@@ -3088,12 +3088,12 @@ function quandoIndice(v, ora) {
 
 function tesseraIndice(v, ora) {
   const d = variazione(v);
-  const titolo = v.nome + " (" + v.paese + ")" + (v.ieri ? " · chiusura di ieri " + nIndice.format(v.ieri) : "") + (v.t != null ? " · valore " + (v.aperta ? "delle " : "di ") + dataBreve(v.t, MIO_FUSO) + " " + hhmm(v.t, MIO_FUSO) + " (ora di chi guarda)" : "");
+  const titolo = v.nome + " (" + v.paese + ")" + (v.ieri ? " · chiusura di ieri " + nIndice.format(v.ieri) + (v.fondo ? " (il fondo che lo copia)" : "") : "") + (v.t != null ? " · valore " + (v.aperta ? "delle " : "di ") + dataBreve(v.t, MIO_FUSO) + " " + hhmm(v.t, MIO_FUSO) + " (ora di chi guarda)" : "");
   return el("div", { class: "tessera " + (d == null ? "vuota" : classe(d)), title: titolo },
     el("div", { class: "riga" }, el("span", {}, v.paese), el("span", { class: "stato" + (v.aperta ? " aperta" : "") }, el("i"), v.aperta ? "aperta" : "chiusa")),
     el("div", { class: "nome" }, v.nome),
-    el("div", { class: "valore" }, v.valore != null ? nIndice.format(v.valore) : "–"),
-    el("div", { class: "var " + classe(d) }, d != null ? freccia(d) + pct(d) : "–", d != null ? el("small", {}, conSegno(v.valore - v.ieri)) : null),
+    el("div", { class: "valore" }, v.fondo && d != null ? freccia(d) + pct(d) : v.valore != null ? nIndice.format(v.valore) : "–"),
+    v.fondo ? el("div", { class: "var" }, el("small", {}, "dal fondo che lo copia")) : el("div", { class: "var " + classe(d) }, d != null ? freccia(d) + pct(d) : "–", d != null ? el("small", {}, conSegno(v.valore - v.ieri)) : null),
     lineaIndice(v),
     el("div", { class: "quando" }, quandoIndice(v, ora)));
 }

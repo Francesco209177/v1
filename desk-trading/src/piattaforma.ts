@@ -10,7 +10,7 @@ import { type Chi, richiestaInAttesa, scriviRichiestaChiusura, titoloValido } fr
 import { sedutaPrima } from "./fonte.ts";
 import type { ValoreIndice } from "./indici.ts";
 import { chiTieneIlLucchetto, lucchettoVivo } from "./lucchetto.ts";
-import { INDICE_DELLA_BORSA, LE_CINQUE, mercato, seduteDi } from "./mondo.ts";
+import { daFondo, INDICE_DELLA_BORSA, LE_CINQUE, mercato, seduteDi } from "./mondo.ts";
 import { ambienteGermania, germaniaInUso } from "./germania.ts";
 import { ambienteNasdaq } from "./nasdaq.ts";
 import { aggiungiGiorni, giornoLocale, hhmm, istante, lunediDi, minutiDi, minutiLocali } from "./orologio.ts";
@@ -389,6 +389,8 @@ export type IndicePiattaforma = IndiceLetto & {
   aperta: boolean;
   /** la giornata del valore, dall'apertura alla chiusura della sua borsa: la linea si disegna lì dentro */
   giornata: { da: number; a: number } | null;
+  /** il valore è il prezzo di un fondo che copia l'indice: si mostra solo la variazione */
+  fondo?: boolean;
 };
 
 export interface IndiciPiattaforma {
@@ -950,7 +952,8 @@ export class Piattaforma {
     if (!letto) return { stato: "spento", aggiornato: null, fonte: "", errore: null, mancano: [], indici: [] };
     const ora = this.adesso();
     const fermo = letto.aggiornato === null || ora - letto.aggiornato > INDICI_FERMI_MS;
-    const indici = letto.indici.map((v) => {
+    const indici = letto.indici.map((letta) => {
+      const v = daFondo(letta.codice) ? { ...letta, fondo: true } : letta;
       const m = mercato(v.mercato);
       if (!m) return { ...v, fuso: "UTC", aperta: false, giornata: null };
       const giorno = v.t !== null ? giornoLocale(v.t, m.fuso) : null;

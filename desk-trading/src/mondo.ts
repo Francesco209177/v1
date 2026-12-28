@@ -68,13 +68,17 @@ export interface IndiceNoto {
   mercato: string;
   /** se la fonte non lo dà, si prova una volta all'avvio e poi non si chiede più */
   forse?: boolean;
+  /** la sigla è di un fondo che copia l'indice: vale la variazione, non il prezzo (non è il valore dell'indice) */
+  fondo?: boolean;
 }
 
 export const INDICI: IndiceNoto[] = [
   { codice: "GSPC.INDX", nome: "S&P 500", zona: "America", paese: "Stati Uniti", mercato: "nyse" },
   { codice: "IXIC.INDX", nome: "Nasdaq Composite", zona: "America", paese: "Stati Uniti", mercato: "nasdaq" },
   { codice: "DJI.INDX", nome: "Dow Jones", zona: "America", paese: "Stati Uniti", mercato: "nyse" },
-  { codice: "FTSEMIB.INDX", nome: "FTSE MIB", zona: "Europa", paese: "Italia", mercato: "euronext", forse: true },
+  // La fonte non dà il valore del FTSE MIB: si guarda il fondo Xtrackers che lo copia, a Francoforte. Lì le feste sono quasi
+  // le stesse di Milano (24 e 31 dicembre chiusi), quindi «la chiusura di ieri» è dello stesso giorno; a Parigi no.
+  { codice: "DBXI.XETRA", nome: "FTSE MIB", zona: "Europa", paese: "Italia", mercato: "euronext", forse: true, fondo: true },
   { codice: "STOXX50E.INDX", nome: "Euro Stoxx 50", zona: "Europa", paese: "Area euro", mercato: "euronext" },
   { codice: "GDAXI.INDX", nome: "DAX", zona: "Europa", paese: "Germania", mercato: "xetra" },
   { codice: "FCHI.INDX", nome: "CAC 40", zona: "Europa", paese: "Francia", mercato: "euronext" },
@@ -82,6 +86,9 @@ export const INDICI: IndiceNoto[] = [
   { codice: "000001.SHG", nome: "Shanghai Composite", zona: "Asia", paese: "Cina", mercato: "shanghai" },
   { codice: "HSI.INDX", nome: "Hang Seng", zona: "Asia", paese: "Hong Kong", mercato: "hongkong" },
 ];
+
+/** Questa sigla è di un fondo che copia l'indice? Allora il suo prezzo non si mostra come valore. */
+export const daFondo = (codice: string) => INDICI.some((i) => i.fondo && i.codice === codice);
 
 /** L'indice che racconta ognuna delle cinque borse del mappamondo. */
 export const INDICE_DELLA_BORSA: Record<string, string> = {

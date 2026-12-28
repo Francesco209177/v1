@@ -290,7 +290,10 @@ Nasdaq) e un giorno alla volta (‹ ›, gli ultimi 20); in alto cinque riquadri
 giornate, da quando ci sono queste regole, le mosse grandi non prese); a sinistra le entrate e le mosse non prese (oltre
 ±1,5%) col loro perché; a destra l'operazione scelta col grafico (quando ha deciso, dentro la posizione, entrata,
 uscita, stop, obiettivo, la prima mezz'ora) e sotto i passi. **Sul PC** il grafico ha le candele (Candele, Linea, Area;
-da 1 minuto a 1 ora) e i passi hanno i testi del registro, presi da `/api/azioni` sullo stesso computer. **Sul sito**
+da 1 minuto a 1 ora) e i passi hanno i testi del registro, presi da `/api/azioni` sullo stesso computer. Il grafico si
+muove: − e + per ingrandire (il + va sull'entrata del desk), ‹ › o trascinando per andare avanti e indietro, «Tutta» (o
+doppio clic) per tornare alla giornata intera, «Schermo intero» (Esc per uscire); Ctrl e rotella ingrandisce, a schermo
+intero basta la rotella; da tastiera le frecce, + − e 0. **Sul sito**
 le candele non ci sono (sono prezzi della fonte): il grafico ha solo le ore e i prezzi delle operazioni del desk, e dei
 passi solo chi e quando.
 
@@ -439,7 +442,10 @@ le prove in corso.
   insieme alla piattaforma: ogni minuto quelli delle borse aperte, ogni mezz'ora gli altri, e li scrive in
   `~/.desk-trading/indici.json`, solo su questo computer. La fonte conta una richiesta per indice: con le borse aperte
   sono tre o sei al minuto. EODHD dà gli indici con un ritardo, di solito un quarto d'ora, e ogni riquadro dice di che
-  ora è il suo valore. Il FTSE MIB la fonte non lo dà. I desk non li usano: sono solo da guardare.
+  ora è il suo valore. Il FTSE MIB la fonte non lo dà: al suo posto si legge il fondo Xtrackers che lo copia, a
+  Francoforte (`DBXI.XETRA`), e si mostra **solo la variazione**, perché il prezzo del fondo non è il valore
+  dell'indice. Nella pagina nuova i tre mercati dei desk (Milano, Nasdaq, Germania) stanno in grande, sopra gli altri.
+  I desk non li usano: sono solo da guardare.
 - **Adesso**: una riga per desk che dice che cosa sta facendo in questo momento (quanti titoli guarda, l'ora dell'ultimo
   prezzo, segnali e posizioni, il titolo più vicino alla soglia d'ingresso). Se la borsa è aperta e il desk oggi non ha
   scritto niente, o tace da cinque minuti, lo dice in giallo e mostra il comando per rilanciare la prova.

@@ -1330,6 +1330,16 @@ describe("Lo Strategy Lab e il nastro, come sulla piattaforma", () => {
     expect([pc.valore, pc.ieri]).toEqual([102, 100]);
     expect(mondoDa([], null)).toEqual({ borse: [], indici: [] });
   });
+  test("un indice letto da un fondo che lo copia: la variazione sì, il prezzo del fondo mai, nemmeno sul PC", () => {
+    const fondo = { codice: "DBXI.XETRA", nome: "FTSE MIB", zona: "Europa", paese: "Italia", mercato: "euronext", fuso: "Europe/Rome", aperta: true,
+      giornata: { da: 0, a: 1 }, t: 5, valore: 51, ieri: 50, apertura: 50.5, massimo: 51, minimo: 50, punti: [[1, 51]], fondo: true };
+    const indici = { indici: [fondo, { ...fondo, codice: "GDAXI.INDX", nome: "DAX", fondo: undefined }] } as never;
+    const [mib, dax] = mondoDa([], indici, true).indici;
+    expect(mib).toMatchObject({ nome: "FTSE MIB", variazione: 2, alto: 2, basso: 0, fondo: true });
+    expect([mib!.valore, mib!.ieri]).toEqual([undefined, undefined]);
+    expect([dax!.valore, dax!.fondo]).toEqual([51, undefined]);
+    expect(nastroDa(indici, [], true).indici).toEqual([{ nome: "FTSE MIB", variazione: 2 }, { nome: "DAX", variazione: 2, valore: 51 }]);
+  });
   test("le operazioni chiuse col nome della regola che le ha aperte", () => {
     const op = (titolo: string, alle: number) => ({ titolo, verso: "long" as const, quantita: 1, entrata: 10, dalle: alle - 60000, uscita: 11, alle, risultato: 1, motivo: "obiettivo" });
     const fuori = conRegola([op("ENI.MI", 2000), op("ENI.MI", 1000), op("A2A.MI", 2000)], [{ titolo: "ENI.MI", alle: 1000, regola: "slancio-30-long" }, { titolo: "A2A.MI", alle: 2000, regola: "slancio-30-short" }]);

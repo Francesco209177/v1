@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **769 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **770 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -246,6 +246,9 @@ titoli per qualche minuto non hanno prezzi nuovi.
 - **Azioni** (A): il risultato della strategia; i titoli dove il desk è entrato e le mosse grandi (oltre ±1,5%) che non ha
   preso, ognuna col suo perché; il grafico della giornata del titolo (candele, linea, area; da 1 minuto a 1 ora) con
   quando ha deciso, entrata, uscita, stop e obiettivo. Solo fatti dal registro e dalle barre del PC.
+  Dal 28/12 il grafico si ingrandisce (− +, Ctrl e rotella), si sposta (‹ ›, trascinando) e va a schermo intero: funzioni
+  `azFinestra`, `azMani`, `azApriPieno` in `src/sito.html`. In «Mondo» i tre mercati dei desk stanno in grande; il FTSE MIB
+  arriva da un fondo che lo copia (`DBXI.XETRA`): solo la variazione, mai il prezzo del fondo.
 - **Strategy Lab** (L): le regole come grafo, sei cifre, grafico e storico delle giornate.
 - **Mondo** (W): mappamondo, giornata in 3D, indici delle borse.
 - **M** / **N**: lasciano solo Milano o solo il Nasdaq, con un'animazione. Di nuovo la lettera o Esc: tornano tutti e due.
@@ -405,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 769 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 770 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
