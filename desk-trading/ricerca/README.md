@@ -571,7 +571,11 @@ Le perdite sono quasi tutte costi: 40 operazioni da 300 € allo 0,10% fanno 12 
 
 **Durante la giornata.** L'utente: «se una giornata è a +0,2% a me non interessa più operare». Le due prove ora seguono il conto istante per istante, posizioni
 aperte comprese (`momenti.ts`): il momento migliore e la sua ora, e come sarebbe finita chiudendo tutto la prima volta che si tocca +0,2% netto
-(6 € su 3.000), oppure +0,2% o −0,2%. Accanto, lo stesso col verso tirato a sorte. Da leggere sul PC.
+(6 € su 3.000), oppure +0,2% o −0,2%. Accanto, lo stesso col verso tirato a sorte.
+
+**Risultato (28/12/2026): il traguardo non si tocca mai.** Dopo i costi, 0 giornate su 13 a Milano e 0 su 100 in Germania (prima dei costi 3 su 13, e
+tra 8 e 22 su 100). È aritmetica: +0,2% su un posto da 300 € sono 60 centesimi, 30 dopo i costi, e per fare 6 € ne servono 20 vinte in più senza
+una persa. Andare a casa anche a −0,2% riduce la perdita (Germania da −12/−17 a circa −6 € al giorno, Milano da −106 a −69 €) solo perché si opera meno.
 
 Nella prova sui sei anni il verdetto è fissato prima: «regge» se il conto prudente è sopra zero in tutti
 e tre i periodi con forza 2; «non regge» se anche quello generoso è sotto zero.

@@ -580,8 +580,8 @@ c'è anche la Germania).
      4 posti da un decimo, +0,2% / −0,4% / 20 minuti / mercato contro dello 0,1% in 3 minuti, costi 0,10%. **Accesa da lui la sera del 28/12 su tutti e due**
      (`bun ricerca/metti.ts dinamica` e `… germania dinamica`; si torna indietro con `indietro`). **Sul passato non regge**: Germania −0,10/−0,14% a operazione
      dopo i costi, 40 operazioni al giorno, −12/−17 € al giorno; Milano 13 giornate, +14 € lordi, −106 € netti. Consigliato di rimettere Slancio almeno a
-     Milano. Vuole che **a +0,2% la giornata finisca** (si chiude tutto e basta per oggi): le due prove ora lo misurano, da leggere sul PC; nel desk non c'è
-     ancora. Prove: `bun ricerca/dinamica-minuti.ts` (minuti veri di Milano) e `bun
+     Milano. Vuole che **a +0,2% la giornata finisca** (si chiude tutto e basta per oggi): con la Dinamica il
+     +0,2% netto non si tocca **mai** (0 giornate su 13 a Milano, 0 su 100 in Germania): ogni vincita vale 30 centesimi netti, ne servono 20 di fila. Prove: `bun ricerca/dinamica-minuti.ts` (minuti veri di Milano) e `bun
      ricerca/dinamica-europa.ts` (sei anni di Germania). Sul sito e sulla piattaforma Milano e Germania mostrano lordo e netto;
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
