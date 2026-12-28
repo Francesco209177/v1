@@ -430,6 +430,17 @@ bun run insieme accendi          # un conto finto da 10.000 €; poi: stato, spe
 di fine giornata (una richiesta) e con le operazioni scritte da «Fuori dalla zona», che deve restare accesa. È uguale allo studio
 al centesimo su 2.956 giornate. È l'unico conto che tiene qualcosa di notte.
 
+## «20 euro e a casa» (28/12/2026)
+
+```
+bun ricerca/venti.ts        # qualche minuto, sui minuti delle 100 azioni già sul PC
+```
+
+Chiesta dall'utente: 10.000 €, 3 posti, stop che insegue il prezzo su long e short (anche in perdita), a +20 € netti nella giornata
+si chiude tutto, e così a −20 €. Quattro modi di entrare (la regola del desk, i più mossi, solo nel verso della borsa di oggi, al
+contrario) × tre ritracciamenti × tre limiti in perdita: 36 prove fissate prima, più un controllo con titolo e verso a sorte. Scelta
+sul 2004–2018, verifica 2019–2023 solo per quella scelta. Il risultato separa le giornate di borsa in salita e in discesa.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```
