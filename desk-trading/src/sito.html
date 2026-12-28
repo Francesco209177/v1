@@ -3013,10 +3013,10 @@ function azStrumenti(v, sel) {
     return b;
   };
   const grande = Boolean(AZ.pieno);
-  const indietro = tasto("indietro", "Indietro", "Indietro (o trascina il grafico)", () => azSposta(v, sel, -0.5));
-  const meno = tasto("meno", "Rimpicciolisci", "Rimpicciolisci (o Ctrl e rotella)", () => azTastoZoom(v, sel, 1.6));
-  const piu = tasto("piu", "Ingrandisci", "Ingrandisci (o Ctrl e rotella)", () => azTastoZoom(v, sel, 1 / 1.6));
-  const avanti = tasto("avanti", "Avanti", "Avanti (o trascina il grafico)", () => azSposta(v, sel, 0.5));
+  const indietro = tasto("indietro", "Indietro", "Indietro (o due dita di lato, o trascina)", () => azSposta(v, sel, -0.5));
+  const meno = tasto("meno", "Rimpicciolisci", "Rimpicciolisci (o due dita sul touchpad)", () => azTastoZoom(v, sel, 1.6));
+  const piu = tasto("piu", "Ingrandisci", "Ingrandisci (o due dita sul touchpad)", () => azTastoZoom(v, sel, 1 / 1.6));
+  const avanti = tasto("avanti", "Avanti", "Avanti (o due dita di lato, o trascina)", () => azSposta(v, sel, 0.5));
   const tutta = tasto("tutta", "Tutta la giornata", "Tutta la giornata (o doppio clic sul grafico)", azTutta, "Tutta");
   const pieno = tasto(grande ? "esci" : "pieno", grande ? "Esci dallo schermo intero" : "Schermo intero", grande ? "Torna alla pagina (Esc)" : "Il grafico a schermo intero", grande ? azChiudiPieno : azApriPieno, grande ? "Chiudi" : "Schermo intero");
   const g = el("div", { class: "segmenti az-zoom", role: "group", "aria-label": "Muovi il grafico" }, indietro, meno, piu, avanti, tutta, pieno);
@@ -3030,7 +3030,20 @@ function azStrumenti(v, sel) {
   };
   return g;
 }
-/** Le mani sul grafico: si trascina, Ctrl e rotella ingrandisce (a schermo intero basta la rotella), doppio clic: tutta. */
+/**
+ * Il gesto in corso col touchpad (o con la rotella): «zoom», «lato» o «pagina». Un gesto resta quello che era finché non ti
+ * fermi: la pagina che scorre non si blocca quando il grafico passa sotto il puntatore, e finito di rimpicciolire non salta.
+ */
+const AZ_GESTO = { tipo: "", alle: 0 };
+const AZ_GESTO_MS = 280;
+/** «ev.timeStamp» è l'ora delle dita, non quella in cui la pagina ha finito di disegnare: va bene anche su un PC lento. */
+function azGesto(ev, nuovo) {
+  if (!AZ_GESTO.tipo || ev.timeStamp - AZ_GESTO.alle > AZ_GESTO_MS) AZ_GESTO.tipo = nuovo;
+  AZ_GESTO.alle = ev.timeStamp;
+  return AZ_GESTO.tipo;
+}
+addEventListener("wheel", (ev) => { if (!(ev.target && ev.target.closest && ev.target.closest(".si-muove"))) { AZ_GESTO.tipo = "pagina"; AZ_GESTO.alle = ev.timeStamp; } }, { passive: true, capture: true });
+/** Le mani sul grafico: due dita sul touchpad (o la rotella) ingrandiscono, di lato spostano; si trascina; doppio clic: tutta. */
 function azMani(box, v, sel) {
   box.classList.add("si-muove");
   box.tabIndex = 0;
@@ -3040,16 +3053,16 @@ function azMani(box, v, sel) {
   box.addEventListener("wheel", (ev) => {
     if (!pronto()) return;
     const riga = ev.deltaMode === 1 ? 16 : 1, f = azFinestra(v, sel);
-    const lato = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.shiftKey ? ev.deltaY : 0;
-    if (lato) {
-      if (f.intera) return;
-      ev.preventDefault();
-      return azSposta(v, sel, (lato * riga) / largo());
-    }
-    if (!ev.ctrlKey && !AZ.pieno) return; // la rotella da sola fa scorrere la pagina
+    const dx = (ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX) * riga, dy = ev.deltaY * riga;
+    // il pizzico arriva come Ctrl e rotella. Già tutta la giornata: rimpicciolire non si può, e allora scorre la pagina
+    const g = ev.ctrlKey ? "zoom" : azGesto(ev, ev.shiftKey || Math.abs(dx) > Math.abs(dy) ? "lato" : f.intera && dy > 0 && !AZ.pieno ? "pagina" : "zoom");
+    if (g === "pagina") return;
     ev.preventDefault();
+    if (g === "lato") return azSposta(v, sel, dx / largo());
+    // le dita del pizzico danno passi piccoli, la rotella passi da cento e passa
+    const passo = Math.max(-120, Math.min(120, dy)) * (ev.ctrlKey && Math.abs(dy) < 50 ? 0.01 : 0.0025);
     const parte = Math.max(0, Math.min(1, (ev.clientX - box.getBoundingClientRect().left - AZ_SINISTRA) / largo()));
-    azIngrandisci(v, sel, Math.exp(Math.max(-120, Math.min(120, ev.deltaY * riga)) * 0.0025), f.da + parte * (f.a - f.da));
+    azIngrandisci(v, sel, Math.exp(passo), f.da + parte * (f.a - f.da));
   }, { passive: false });
   box.addEventListener("pointerdown", (ev) => {
     if (ev.button || !pronto()) return;
@@ -3176,7 +3189,7 @@ function azDettaglio(d, v, sel, pieno) {
       cellaDopo((su ? "Un long" : "Uno short") + " dalla soglia " + (su ? "+" : "−") + sogliaTesto(v) + "%", pct(m.daSoglia), classe(m.daSoglia), "fino all'ultimo prezzo: solo un fatto, non una regola"),
       cellaDopo(st.giornate > 1 ? "Ultime " + st.giornate + " giornate" : "Questa giornata", String(st.mosse), "viola", "mosse oltre ±" + sogliaTesto(v) + "%: " + st.dopo + " partite dopo le " + dp.ora + ", " + st.prima + " prima · il desk ne ha prese " + st.prese));
   }
-  legenda.append(el("span", { class: "destra" }, "ore di " + dove(v.fuso)));
+  legenda.append(el("span", { class: "destra" }, (SUL_PC ? "due dita sul touchpad: su e giù ingrandisci, di lato sposti · " : "") + "ore di " + dove(v.fuso)));
   const grafico = el("div", { class: "az-grafico ridisegna", "data-fuoco": "grafico" });
   grafico.disegna = (forza) => azGrafico(grafico, d, v, sel, forza === true);
   if (SUL_PC) azMani(grafico, v, sel);

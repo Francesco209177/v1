@@ -292,8 +292,9 @@ giornate, da quando ci sono queste regole, le mosse grandi non prese); a sinistr
 uscita, stop, obiettivo, la prima mezz'ora) e sotto i passi. **Sul PC** il grafico ha le candele (Candele, Linea, Area;
 da 1 minuto a 1 ora) e i passi hanno i testi del registro, presi da `/api/azioni` sullo stesso computer. Il grafico si
 muove: − e + per ingrandire (il + va sull'entrata del desk), ‹ › o trascinando per andare avanti e indietro, «Tutta» (o
-doppio clic) per tornare alla giornata intera, «Schermo intero» (Esc per uscire); Ctrl e rotella ingrandisce, a schermo
-intero basta la rotella; da tastiera le frecce, + − e 0. **Sul sito**
+doppio clic) per tornare alla giornata intera, «Schermo intero» (Esc per uscire). **Col touchpad**: due dita su e giù (o
+il pizzico) ingrandiscono e rimpiccioliscono dove sta il puntatore, di lato spostano; con la rotella è uguale. A giornata
+intera, rimpicciolendo ancora scorre la pagina. Da tastiera le frecce, + − e 0. **Sul sito**
 le candele non ci sono (sono prezzi della fonte): il grafico ha solo le ore e i prezzi delle operazioni del desk, e dei
 passi solo chi e quando.
 

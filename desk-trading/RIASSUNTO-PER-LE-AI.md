@@ -246,7 +246,7 @@ titoli per qualche minuto non hanno prezzi nuovi.
 - **Azioni** (A): il risultato della strategia; i titoli dove il desk è entrato e le mosse grandi (oltre ±1,5%) che non ha
   preso, ognuna col suo perché; il grafico della giornata del titolo (candele, linea, area; da 1 minuto a 1 ora) con
   quando ha deciso, entrata, uscita, stop e obiettivo. Solo fatti dal registro e dalle barre del PC.
-  Dal 28/12 il grafico si ingrandisce (− +, Ctrl e rotella), si sposta (‹ ›, trascinando) e va a schermo intero: funzioni
+  Dal 28/12 il grafico si ingrandisce (− +, due dita sul touchpad o rotella), si sposta (‹ ›, due dita di lato, trascinando) e va a schermo intero: funzioni
   `azFinestra`, `azMani`, `azApriPieno` in `src/sito.html`. In «Mondo» i tre mercati dei desk stanno in grande; il FTSE MIB
   arriva da un fondo che lo copia (`DBXI.XETRA`): solo la variazione, mai il prezzo del fondo.
 - **Strategy Lab** (L): le regole come grafo, sei cifre, grafico e storico delle giornate.
