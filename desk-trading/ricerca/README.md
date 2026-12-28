@@ -562,8 +562,15 @@ ritardo; il desk chiude alle 17:15 come prima, quindi chi entra alle 17:00 ha un
 prendere. Il gestore (Claude) non viene chiamato: decidono le regole.
 
 Con +0,2% e −0,4%, e lo 0,10% di costi, per andare in pari bisogna vincerne 83 su 100; a caso, prima dei costi, se ne vincono 67. Su prezzi inventati
-la prova dà −0,01% prima dei costi. Nella prova sui sei anni il verdetto è fissato prima: «regge» se il conto prudente è sopra zero in tutti
-e tre i periodi con forza 2; «non regge» se anche quello generoso è sotto zero. Da leggere sul PC.
+la prova dà −0,01% prima dei costi.
+
+**Risultato (28/12/2026): non regge.** Germania, 1.552 giornate e 61.429 operazioni (39,6 al giorno): prima dei costi −0,040% col conto prudente e
+−0,004% col generoso, dopo −0,140% e −0,104%, cioè tra −17 e −12 € al giorno su 3.000; negativa in tutti e tre i periodi. Col verso tirato a sorte
+viene uguale (−0,036% prima dei costi). Milano, 13 giornate di minuti veri e 403 operazioni: +14,46 € lordi, −106,44 € netti.
+Le perdite sono quasi tutte costi: 40 operazioni da 300 € allo 0,10% fanno 12 € al giorno.
+
+Nella prova sui sei anni il verdetto è fissato prima: «regge» se il conto prudente è sopra zero in tutti
+e tre i periodi con forza 2; «non regge» se anche quello generoso è sotto zero.
 
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
