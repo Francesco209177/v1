@@ -530,6 +530,18 @@ bun ricerca/onda-alta.ts     # il seguito: onde di almeno 1%, 1,5%, 2% e 3%. Qua
 Nei momenti agitati è facile illudersi, quindi conta l'esecuzione «come il desk» (stop e cima visti a minuto finito, uscita al minuto dopo).
 8 prove fissate prima; passa chi ha forza almeno 3 sul 2004–2018 ed è sopra zero in tutte e due le metà; poi la verifica 2019–2023. Da leggere sul PC.
 
+## Ferme o mosse (28/12/2026)
+
+```
+bun ricerca/mosse.ts                                           # sul passato, qualche minuto
+bun ricerca/metti.ts nasdaq segue-1.5-mosse P insieme          # nel desk, a desk fermo (dalle 22:45); poi: bun run prove riavvia
+```
+
+L'utente, dopo una perdita su un'azione ferma: «non devi prendermi azioni ferme, questo va messo anche nella strategia». L'ingresso nuovo
+`segue-1.5-mosse` è quello del desk Nasdaq, ma solo se tra massimo e minimo degli ultimi 15 minuti c'è almeno lo 0,5%. Sta nel menu (sito e
+`metti.ts`), non nei 17 ingressi degli studi. `mosse.ts` divide tutti i segnali del 2004–2018 per quanto l'azione si stava muovendo, con
+l'uscita del desk e col passo a 40 minuti: il filtro «aiuta» solo se è meglio in tutte e due le metà. Da leggere sul PC.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```

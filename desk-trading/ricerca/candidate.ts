@@ -114,6 +114,23 @@ export const INGRESSI: Ingresso[] = [
   },
 ];
 
+/**
+ * «Non prendermi azioni ferme» (l'utente, 28/12/2026): l'ingresso del desk Nasdaq, ma solo se negli ultimi 15 minuti tra il massimo e il
+ * minimo c'è almeno lo 0,5%. Sta nel menu, ma non nei 17 ingressi degli studi: la prova sul passato è ricerca/mosse.ts.
+ */
+export const MOSSA = { minuti: 15, almeno: 0.005 };
+const SI_MUOVE = ` e (piu_alto(massimo, ${MOSSA.minuti}) - piu_basso(minimo, ${MOSSA.minuti})) / chiusura >= ${MOSSA.almeno}`;
+export const INGRESSI_NUOVI: Ingresso[] = [
+  {
+    nome: "segue-1.5-mosse",
+    idea: "segue il movimento oltre l'1.5% sulla chiusura di ieri, da mezz'ora a cinque ore dopo l'apertura, ma solo su azioni che si muovono: almeno 0,5% tra massimo e minimo degli ultimi 15 minuti",
+    long: `${DOPO_MEZZORA}incrocia_sopra(chiusura, chiusura_ieri * 1.015)${SI_MUOVE}`,
+    short: `${DOPO_MEZZORA}incrocia_sotto(chiusura, chiusura_ieri * 0.985)${SI_MUOVE}`,
+  },
+];
+/** Tutti quelli che si possono mettere nel desk. */
+export const INGRESSI_MENU: Ingresso[] = [...INGRESSI, ...INGRESSI_NUOVI];
+
 /** «1.005» per +0,5%, «0.97» per −3%: il moltiplicatore come si scrive in REGOLE.md. */
 const per = (percento: number, segno: 1 | -1): string => String(Number((1 + (segno * percento) / 100).toFixed(4)));
 const virgola = (percento: number) => String(percento).replace(".", ",");

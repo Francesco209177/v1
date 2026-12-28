@@ -9,7 +9,7 @@ import { ambienteNasdaq } from "../src/nasdaq.ts";
 import { casaDesk, fileRegole } from "../src/percorsi.ts";
 import { metti, rimettiPrima } from "../src/strategia.ts";
 import { SLANCIO_SCELTA, SLANCIO_IDEA } from "../src/slancio.ts";
-import { INGRESSI, testoRegole, USCITE_MENU } from "./candidate.ts";
+import { INGRESSI_MENU, testoRegole, USCITE_MENU } from "./candidate.ts";
 
 // Il sito («Cambia strategia») usa le stesse funzioni: src/strategia.ts.
 export { conRegole } from "../src/strategia.ts";
@@ -32,13 +32,13 @@ if (import.meta.main) {
       console.log(SLANCIO_IDEA + " Stop e obiettivo 1%, uscita a tempo 60 minuti. Regole e limiti precedenti salvati in " + copia);
       process.exit(0);
     }
-    const ingresso = INGRESSI.find((i) => i.nome === nome);
+    const ingresso = INGRESSI_MENU.find((i) => i.nome === nome);
     const uscita = USCITE_MENU.find((u) => u.codice === codice);
     if (!ingresso || !uscita || (modo !== "long" && modo !== "short" && modo !== "insieme")) {
       throw new Error(
         [
           "Uso: bun ricerca/metti.ts [nasdaq] <ingresso> <uscita> <modo>",
-          `  ingresso: ${INGRESSI.map((i) => i.nome).join(", ")}`,
+          `  ingresso: ${INGRESSI_MENU.map((i) => i.nome).join(", ")}`,
           "  modo:     long, short, insieme",
           "  uscita:   una delle sigle qui sotto",
           ...USCITE_MENU.map((u) => `            ${u.codice}  ${u.nome}`),
