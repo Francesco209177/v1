@@ -290,6 +290,10 @@ export const TRAGUARDO = 0.002;
 export interface Stop {
   r: number;
   insegue: boolean;
+  /** il guadagno netto a cui si chiude; se non c'è, lo 0,2% */
+  traguardo?: number;
+  /** dopo tanti minuti si esce comunque */
+  tempo?: number;
 }
 export const STOP: Stop[] = [
   { r: 0.005, insegue: false },
@@ -302,20 +306,21 @@ export const STOP: Stop[] = [
 export const PROVE_OP = INGRESSI.flatMap((ingresso, i) => STOP.map((stop) => ({ ingresso, i, stop })));
 export type Fine = "traguardo" | "stop" | "sera";
 /** Un'operazione dall'apertura del minuto dopo il segnale. Il netto è in parti del capitale impiegato; null se lì non si scambia. */
-export function operazione(a: Azione, d: number, minuti: number, s: Segnale, { r, insegue }: Stop, costo: number): { netto: number; fine: Fine } | null {
+export function operazione(a: Azione, d: number, minuti: number, s: Segnale, { r, insegue, traguardo = TRAGUARDO, tempo = Number.POSITIVE_INFINITY }: Stop, costo: number): { netto: number; fine: Fine } | null {
   const [base, v] = [d * M, s.verso];
   const p = a.o[base + s.m + 1]!;
   if (p !== p) return null;
   const spese = costo + (v < 0 && costo ? SCOPERTO : 0);
-  const vince = p * (1 + v * (TRAGUARDO + spese));
+  const vince = p * (1 + v * (traguardo + spese));
   let meglio = p;
   for (let k = base + s.m + 1; k < base + minuti; k++) {
     const o = a.o[k]!;
     if (o !== o) continue;
+    if (k - base - s.m - 1 >= tempo) return { netto: v * (o / p - 1) - spese, fine: "sera" };
     const [h, l] = [a.h[k]!, a.l[k]!];
     const stop = Number.isFinite(r) ? meglio * (1 - v * r) : v > 0 ? 0 : Number.POSITIVE_INFINITY;
     if (v > 0 ? l <= stop : h >= stop) return { netto: v * ((v > 0 ? Math.min(o, stop) : Math.max(o, stop)) / p - 1) - spese, fine: "stop" };
-    if (v > 0 ? h >= vince : l <= vince) return { netto: TRAGUARDO, fine: "traguardo" };
+    if (v > 0 ? h >= vince : l <= vince) return { netto: traguardo, fine: "traguardo" };
     if (insegue) meglio = v > 0 ? Math.max(meglio, h) : Math.min(meglio, l);
   }
   return { netto: v * (a.f[base + minuti - 1]! / p - 1) - spese, fine: "sera" };

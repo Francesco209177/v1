@@ -475,6 +475,19 @@ circa 2 €. Un indizio: seguire chi scatta del 2% in 5 minuti perde 17–18 €
 tende a tornare indietro. `bun ricerca/mappa.ts` lo misura senza stop né traguardi: dopo uno scatto (0,5–1%, 1–2%, 2–3%, oltre 3%, in
 5 o 30 minuti) dove va il prezzo dopo 5, 15, 30, 60 minuti e la sera. Solo 2004–2018: il 2019–2023 resta chiuso.
 
+## L'uscita dell'utente (28/12/2026)
+
+```
+bun ricerca/tua.ts           # sul passato: entra il desk, esce lui. Qualche minuto
+bun ricerca/a-mano.ts        # dal vivo: le sue chiusure a mano contro la regola. Dopo le 21:45
+```
+
+Il 28/12 l'utente ha chiuso a mano le 7 operazioni del desk Nasdaq: +8,40 $ finti (+0,28%), di cui 6,56 da una sola, incassata dopo 5
+minuti a +1,47%. Le altre sei chiuse in due giri dopo circa 42 minuti, tra −0,41% e +0,38%. `tua.ts` traduce quell'uscita (scatto
+incassato, se no 45 minuti) e la confronta con quella del desk (stop 2%, se no la sera) su tutti i segnali del 2004–2018; il 2019–2023
+si apre solo se paga. `a-mano.ts` legge registro e barre e dice, operazione per operazione, che cosa avrebbe fatto la regola restando
+dentro: sotto le 100 operazioni non dà ragione a nessuno.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```
