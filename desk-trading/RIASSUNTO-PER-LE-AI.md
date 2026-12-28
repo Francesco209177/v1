@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **767 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **769 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -405,7 +405,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 767 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 769 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -543,7 +543,8 @@ c'è anche la Germania).
      19:00 italiane, perché tra le 28 sedute ce ne sono di corte. Da guardare i primi giorni: il ritardo dei prezzi e il
      confronto coi dati definitivi nella pagina. **Sugli anni di controllo le due varianti perdono**: 2024 −1,6% (15) e −1,8% (16), 2025 −1,5% e −1,8%, coi costi;
      formule uguali a Codex giorno per giorno sui dati veri del PC. Sono in simulazione per guardarle, non perché reggano;
-   - **varianti 15 e 16 sulle singole azioni** (chiesto il 27/12): `bun ricerca/qqq-azioni.ts`, risultato da leggere sul PC. Il
+   - **varianti 15 e 16 sulle singole azioni** (chiesto il 27/12): `bun ricerca/qqq-azioni.ts`: **non regge** (+0,014% a operazione prima dei
+     costi, −0,09% dopo; 101 azioni). Poi l'idea delle notizie (28/12): `bun ricerca/qqq-azioni.ts notizie`, da leggere sul PC. Il
      passaggio ai soli ETF l'aveva suggerito Claude per pagare meno costi; le azioni con questa regola non erano mai state provate;
    - **una strategia per la Germania** (chiesta il 27/12, col Nasdaq in pausa): `bun ricerca/germania.ts`, sette idee fissate
      prima, scelta sul 2020–2022 e verifica dal 2023 solo per l'idea scelta. **Nessuna passa**: tra 0,00% e +0,06% a operazione

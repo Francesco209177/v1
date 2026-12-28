@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { annuo, calendario, desk, deskEtf, FINE, giornata, lordo, netto, type Op, operazioni, SCOPERTO, sedute, studio } from "../ricerca/qqq-azioni.ts";
+import { annuo, calendario, desk, deskEtf, FILTRI, FINE, giornata, lordo, netto, notizie, type Op, operazioni, SCOPERTO, sedute, studio, volumi } from "../ricerca/qqq-azioni.ts";
 import { aperturaDi, minutiDi, sedutePrima } from "../src/qqq/motore.ts";
 import { BANDA, contoNuovo, esito, indicatori, patrimonio, pezzi, type Riga, riga, rigioca, SGUARDI, VARIANTI } from "../src/qqq/regole.ts";
 import type { Barra } from "../src/tipi.ts";
@@ -74,7 +74,7 @@ test("lo short: guadagna se scende, lo stop sta sopra, e costa un po' di più", 
 });
 
 test("il desk prende il primo segnale del giorno; nello stesso minuto, quello più lontano dalla banda", () => {
-  const op = (x: Partial<Op>): Op => ({ i: 0, titolo: "AAA", verso: 1, m: 30, uscitaM: 390, p: 50, x: 51, lontano: 1, stop: false, ...x });
+  const op = (x: Partial<Op>): Op => ({ i: 0, titolo: "AAA", verso: 1, m: 30, uscitaM: 390, p: 50, x: 51, lontano: 1, stop: false, volume: 1, salto: 0, ...x });
   const v = VARIANTI[0]!;
   const da = (o: Op) => desk([o], 1, v).fine;
   const scelta = (...o: Op[]) => desk(o, 1, v).fine;
@@ -115,11 +115,41 @@ test("gli ETF per il confronto danno il conto dei desk; una seduta vuota conta c
 
 test("il verdetto vuole tutti i periodi sopra zero, non solo la media", () => {
   const c = calendario("2004-01-01", FINE);
-  const ops = (resa: (i: number) => number): Op[] => c.flatMap((_, i) => (i % 3 ? [] : [{ i, titolo: "AAA", verso: 1 as const, m: 30, uscitaM: 390, p: 50, x: 50 * (1 + resa(i)), lontano: 1, stop: false }]));
+  const ops = (resa: (i: number) => number): Op[] => c.flatMap((_, i) => (i % 3 ? [] : [{ i, titolo: "AAA", verso: 1 as const, m: 30, uscitaM: 390, p: 50, x: 50 * (1 + resa(i)), lontano: 1, stop: false, volume: 1, salto: 0 }]));
   const buona = studio(ops((i) => 0.004 + (i % 2) * 0.004), c, new Map());
   expect(buona.regge).toBe(true);
   expect(buona.testo).toContain("VERDETTO: regge");
   const cattiva2025 = studio(ops((i) => (c[i]!.giorno >= "2025" ? -0.004 : 0.004 + (i % 2) * 0.004)), c, new Map());
   expect(cattiva2025.regge).toBe(false);
   expect(cattiva2025.testo).toContain("VERDETTO: non regge");
+});
+
+test("il volume è quello saputo in quel momento, confrontato con le 14 sedute prima e corretto per i frazionamenti", () => {
+  const mie = operazioni(cartella, "VIVACE", cal, []);
+  expect(mie.every((o) => o.volume! > 0.5 && o.volume! < 2)).toBe(true);
+  // la mattina dell'ingresso si scambia il quadruplo: si vede; se succede DOPO il segnale, no
+  const o = mie.at(-1)!;
+  const [da, entra] = [cal[o.i]!.da, cal[o.i]!.da + o.m * 60_000];
+  const gonfia = (nome: string, si: (t: number) => boolean) => {
+    scrivi(nome, "2023-08-01", vivace.map((b) => (b.t >= da && b.t < da + 390 * 60_000 && si(b.t) ? { ...b, v: b.v * 4 } : b)));
+    return operazioni(cartella, nome, cal, []).find((q) => q.i === o.i)!;
+  };
+  expect(gonfia("PRIMA", (t) => t < entra).volume!).toBeCloseTo(o.volume! * 4, 6);
+  expect(gonfia("DOPO", (t) => t >= entra).volume!).toBeCloseTo(o.volume!, 9);
+  const divisa = operazioni(cartella, "DIVISA", cal, [{ data: giorni[45]!, rapporto: 4 }]);
+  divisa.forEach((d, k) => expect(d.volume!).toBeCloseTo(mie[k]!.volume!, 4));
+  expect(volumi([undefined, ...Array.from({ length: 59 }, () => ({ t: 0, o: 1, h: 1, l: 1, c: 1, v: 2 }))])).toEqual([58, 118]);
+});
+
+test("notizie: si sceglie sugli anni vecchi, e la verifica si apre solo se un filtro passa", () => {
+  const c = calendario("2004-01-01", FINE);
+  const ops = (resa: (g: string, forte: boolean) => number): Op[] => c.flatMap(({ giorno }, i) => [false, true].map((forte) => ({ i, titolo: forte ? "NOTIZIA" : "CALMA", verso: 1 as const, m: 30, uscitaM: 390, p: 50, x: 50 * (1 + resa(giorno, forte) + (i % 2 ? 0.002 : -0.002)), lontano: 1, stop: false, volume: forte ? 4 : 1, salto: 0.001 })));
+  const niente = notizie(ops(() => 0.0002), c);
+  expect(niente).toMatchObject({ scelta: null, regge: false });
+  expect(niente.testo).not.toContain("LA VERIFICA");
+  const vera = notizie(ops((_, forte) => (forte ? 0.004 : 0)), c);
+  expect(vera).toMatchObject({ regge: true });
+  expect(vera.scelta).toMatch(/^volume almeno [23]/);
+  expect(notizie(ops((g, forte) => (forte && g < "2025" ? 0.004 : 0)), c)).toMatchObject({ regge: false });
+  expect(FILTRI).toHaveLength(6);
 });

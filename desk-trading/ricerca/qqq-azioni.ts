@@ -1,6 +1,7 @@
 // Le varianti 15 e 16 (i due desk QQQ) sulle singole azioni del Nasdaq 100, invece che sugli ETF. Solo ricerca: nessun desk toccato.
 //
-//   bun ricerca/qqq-azioni.ts      un paio di minuti; legge i minuti già scaricati da «tutto-nasdaq.ts», non scarica prezzi
+//   bun ricerca/qqq-azioni.ts            un paio di minuti; legge i minuti già scaricati da «tutto-nasdaq.ts», non scarica prezzi
+//   bun ricerca/qqq-azioni.ts notizie    gli stessi segnali, ma solo sulle azioni «con una notizia»: vedi in fondo
 //
 // La regola è quella congelata, con le stesse funzioni dei desk (src/qqq/regole.ts), e non si ritocca:
 //   - il segnale è dell'azione stessa: fuori dalla banda (28 sedute × 1,5) e dalla parte giusta del VWAP, ogni 30 minuti;
@@ -90,6 +91,9 @@ const ridotta = (r: Riga): Riga => {
   return x;
 };
 
+/** Il volume dei backtest «in gioco» si confronta con quello delle 14 sedute prima, fino allo stesso minuto. */
+const SEDUTE_VOLUME = 14;
+
 export interface Op {
   i: number;
   titolo: string;
@@ -101,10 +105,14 @@ export interface Op {
   /** quante volte la larghezza della banda: serve solo a scegliere tra segnali dello stesso minuto */
   lontano: number;
   stop: boolean;
+  /** quante volte il volume solito fino a quel minuto; null se non si sa */
+  volume: number | null;
+  /** di quanto ha aperto lontano dalla chiusura di ieri, senza segno */
+  salto: number;
 }
 
 /** L'operazione di quella giornata, se c'è: il primo sguardo che dà un segnale e si può eseguire. */
-export function giornata(r: Riga, ind: Indicatori): Omit<Op, "i" | "titolo"> | null {
+export function giornata(r: Riga, ind: Indicatori): Omit<Op, "i" | "titolo" | "volume" | "salto"> | null {
   const n = r.length;
   for (const [k, m] of SGUARDI.entries()) {
     if (n - (m + 1) < MINIMO_ALLA_FINE) return null;
@@ -129,6 +137,17 @@ export function giornata(r: Riga, ind: Indicatori): Omit<Op, "i" | "titolo"> | n
   return null;
 }
 
+/** Quanto si è scambiato dall'apertura fino a ogni sguardo compreso. */
+export function volumi(r: Riga): number[] {
+  const out: number[] = [];
+  let somma = 0;
+  for (let m = 0, k = 0; m < r.length && k < SGUARDI.length; m++) {
+    somma += r[m]?.v ?? 0;
+    if (m === SGUARDI[k]) out[k++] = somma;
+  }
+  return out;
+}
+
 /** Quanto varrebbe oggi un prezzo di allora: il prodotto dei frazionamenti dopo quel giorno. */
 const dopo = (split: Split[], giorno: string) => split.reduce((x, s) => (s.data > giorno ? x * s.rapporto : x), 1);
 
@@ -140,17 +159,24 @@ export interface Viste {
 /** Tutte le operazioni di un'azione. */
 export function operazioni(cartella: string, titolo: string, cal: Calendario, split: Split[], viste: Viste = { giornate: 0, guardabili: 0 }): Op[] {
   const out: Op[] = [];
-  let prima: { riga: Riga; f: number }[] = [];
+  let prima: { riga: Riga; f: number; v: number[] }[] = [];
   for (const { i, riga: r } of sedute(cartella, titolo, cal)) {
+    const v = volumi(r);
     const f = dopo(split, cal[i]!.giorno);
     if (prima.length === BANDA && r[0]) {
       const ind = indicatori(prima.map((s) => ({ riga: s.riga, divisore: s.f / f })));
       viste.giornate++;
       if (SGUARDI.some((m) => r.length - (m + 1) >= MINIMO_ALLA_FINE && guarda(r, m, ind).manca === null)) viste.guardabili++;
       const o = giornata(r, ind);
-      if (o) out.push({ i, titolo, ...o });
+      if (o) {
+        const k = SGUARDI.indexOf(o.m - 1);
+        // dopo un frazionamento 4 a 1 si scambia il quadruplo dei pezzi: il volume di prima si riporta a oggi
+        const soliti = prima.slice(-SEDUTE_VOLUME).map((s) => ((s.v[k] ?? 0) * s.f) / f);
+        const solito = media(soliti.filter((x) => x > 0));
+        out.push({ i, titolo, ...o, volume: solito > 0 && soliti.filter((x) => x > 0).length >= SEDUTE_VOLUME / 2 ? v[k]! / solito : null, salto: Math.abs(r[0].o / ind.ieri! - 1) });
+      }
     }
-    prima = [...prima.slice(-(BANDA - 1)), { riga: ridotta(r), f }];
+    prima = [...prima.slice(-(BANDA - 1)), { riga: ridotta(r), f, v }];
   }
   return out;
 }
@@ -262,6 +288,43 @@ export function studio(ops: Op[], cal: Calendario, etf: Map<string, EsitoConto>,
   };
 }
 
+// ───────────────────────────── solo sulle azioni con una notizia
+
+// Le notizie lasciano un'impronta: quella mattina il titolo scambia molto più del solito, o apre lontano da ieri. Così la domanda
+// «i segnali vanno meglio sulle azioni con una notizia?» si prova su vent'anni coi soli minuti, senza scaricare le notizie.
+// Sei filtri scritti prima di vedere i numeri; si sceglie sul 2004–2018 il più forte che, tolti i costi, è sopra zero con forza
+// almeno 2; la verifica (2019–2023, 2024, 2025) si apre solo per quello, e deve essere sopra zero in tutti e tre, con forza 2.
+export const FILTRI: [string, (o: Op) => boolean][] = [
+  ["volume almeno 2 volte", (o) => (o.volume ?? 0) >= 2],
+  ["volume almeno 3 volte", (o) => (o.volume ?? 0) >= 3],
+  ["volume almeno 5 volte", (o) => (o.volume ?? 0) >= 5],
+  ["salto almeno 2%", (o) => o.salto >= 0.02],
+  ["salto almeno 4%", (o) => o.salto >= 0.04],
+  ["volume 3 e salto 2%", (o) => (o.volume ?? 0) >= 3 && o.salto >= 0.02],
+];
+const PROVA: [string, string][] = [["2019–2023", "2019"], ["2024", "2024"], ["2025", "2025"]];
+
+export function notizie(ops: Op[], cal: Calendario): { testo: string; scelta: string | null; regge: boolean } {
+  const fino = (a: string) => ops.filter((o) => cal[o.i]!.giorno < a);
+  const tra = (nome: string) => ops.filter((o) => { const [, da, a] = PERIODI.find(([n]) => n === nome)!; const g = cal[o.i]!.giorno; return g >= da && g < a; });
+  const giorni = (x: Op[]) => [...Map.groupBy(x, (o) => o.i).values()].map((g) => media(g.map(netto)));
+  const riga1 = (nome: string, x: Op[]) => `   ${nome.padEnd(24)}${x.length.toLocaleString("it-IT", { useGrouping: "always" } as Intl.NumberFormatOptions).padStart(10)}${perc(media(x.map(lordo))).padStart(11)}${perc(media(x.map(netto))).padStart(11)}${num(forza(giorni(x))).padStart(8)}`;
+  const testa = `   ${"".padEnd(24)}${"operazioni".padStart(10)}${"lordo".padStart(11)}${"netto".padStart(11)}${"forza".padStart(8)}`;
+  const vecchie = fino("2019");
+  const provati = FILTRI.map(([nome, si]) => ({ nome, si, x: vecchie.filter(si) }));
+  const buoni = provati.filter((p) => media(p.x.map(netto)) > 0 && forza(giorni(p.x)) >= 2).sort((a, b) => forza(giorni(b.x)) - forza(giorni(a.x)));
+  const s = buoni[0] ?? null;
+  const out = ["1) LA SCELTA — anni 2004–2018, costi compresi", testa, riga1("tutti i segnali", vecchie), riga1("senza niente di strano", vecchie.filter((o) => (o.volume ?? 0) < 2 && o.salto < 0.02)), ...provati.map((p) => riga1(p.nome, p.x)), ""];
+  if (!s) return { scelta: null, regge: false, testo: [...out, "Nessun filtro porta i segnali sopra zero, tolti i costi: la verifica non si apre.", "VERDETTO: le notizie non salvano questa regola."].join("\n") };
+  const pezzi = PROVA.map(([nome]) => ({ nome, x: tra(nome).filter(s.si) }));
+  const regge = pezzi.every((p) => p.x.length > 0 && media(p.x.map(netto)) > 0) && forza(pezzi.flatMap((p) => giorni(p.x))) >= 2;
+  return {
+    scelta: s.nome,
+    regge,
+    testo: [...out, `Scelta: ${s.nome}.`, "", "2) LA VERIFICA — solo per quel filtro", testa, ...pezzi.map((p) => riga1(p.nome, p.x)), "", regge ? `VERDETTO: regge. Con «${s.nome}» i segnali coprono i costi anche negli anni mai guardati.` : `VERDETTO: non regge. «${s.nome}» andava bene negli anni della scelta, non in quelli della verifica.`, "L'elenco è quello delle azioni di oggi: i long veri sarebbero andati peggio di così."].join("\n"),
+  };
+}
+
 // ───────────────────────────── i titoli divisi tra qualche processo
 
 type Lavoro = { cartella: string; titoli: string[]; split: Record<string, Split[]>; etf: boolean };
@@ -325,6 +388,11 @@ if (!Bun.isMainThread) {
       ),
     );
     const ops = pezziFatti.flatMap((x) => x.ops);
+    if (process.argv[2] === "notizie") {
+      console.log(`\nI SEGNALI SULLE AZIONI CON UNA NOTIZIA — ${titoli.length} azioni — SIMULAZIONE sul passato, nessun desk toccato\n`);
+      console.log(notizie(ops, calendario("2004-01-01", FINE)).testo);
+      process.exit(0);
+    }
     console.log(`\nLA REGOLA DEI DUE DESK SULLE SINGOLE AZIONI — ${titoli.length} azioni — SIMULAZIONE sul passato, nessun desk toccato\n`);
     const viste = { giornate: pezziFatti.reduce((s, x) => s + x.viste.giornate, 0), guardabili: pezziFatti.reduce((s, x) => s + x.viste.guardabili, 0) };
     console.log(studio(ops, calendario("2004-01-01", FINE), pezziFatti[0]!.etf, viste).testo);

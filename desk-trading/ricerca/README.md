@@ -407,6 +407,15 @@ segnale di ogni azione, e i due desk da 10.000 € con un'operazione al giorno (
 dalla sua banda), accanto agli stessi desk sugli ETF. «Regge» se i due desk sono sopra zero in tutti i periodi e la media netta
 fino al 2023 è sopra zero con forza almeno 2. 2024 e 2025 si guardano una volta, a regola ferma; il 2026 non si legge.
 
+**Risultato (28/12/2026): non regge.** 101 azioni, circa 71.000 segnali. Un'operazione rende +0,014% prima dei costi e ne costa
+circa 0,11: in media −0,09%, negativa in tutti i periodi, long e short. Solo 11 azioni su 85 sopra zero. Il desk da 10.000 € con
+un'operazione al giorno: −31%, −19%, −16%, −15% ogni 220 sedute, poi +7% nel 2025, l'unico anno buono su cinque periodi. Sugli
+ETF la stessa regola va molto meglio (+7% e +6% fino al 2023, −1% nel 2024 e nel 2025).
+
+`bun ricerca/qqq-azioni.ts notizie`: gli stessi segnali, ma solo sulle azioni «con una notizia», riconosciute dall'impronta che
+lascia (volume molto sopra il solito, apertura lontana da ieri). Sei filtri fissati prima; si sceglie sul 2004–2018 e si
+verifica dal 2019 solo quello scelto.
+
 ## Una strategia per la Germania: sette idee
 
 ```
