@@ -449,7 +449,8 @@ migliore fa +6,50 € al giorno. Solo andare **contro** i più mossi rende qualc
 ritorno, meno di quanto costano le azioni. La verifica 2019–2023 non è stata aperta.
 
 `bun ricerca/venti.ts operazione`: chiesta subito dopo, lo **0,2% netto su ogni operazione** invece dei 20 € sulla giornata. Stessi
-ingressi; stop mai più stretto dello 0,5%, fermo (0,5%, 1%, 2%) o che insegue (0,5%, 1%), oppure nessuno: 24 prove. Tutti i segnali,
+ingressi; stop mai più stretto dello 0,5%, fermo (0,5%, 1%, 2%) o che insegue (0,5%, 1%), oppure nessuno. Tra gli ingressi c'è anche «segue» con la
+soglia a 0,75% invece di 1,5% (chiesta dall'utente): 30 prove. Tutti i segnali,
 ognuno per conto suo, con quante entrate e come sono finite. Con lo stop fermo allo 0,5% si pareggia vincendo circa 74 volte su
 100; su prezzi inventati a caso se ne vincono 65.
 

@@ -81,16 +81,20 @@ describe("La giornata", () => {
 describe("I segnali", () => {
   test("«segue» al passaggio dell'1,5% da ieri; «i più mossi» e «contro» sono opposti; «a caso» si ripete uguale", () => {
     const azioni = [azione([{ 0: 100 }, { 0: 100, 60: 101.6 }]), azione([{ 0: 100 }, { 0: 100, 10: 98, 100: 97 }]), azione([{ 0: 100 }, { 0: 100 }])];
-    const [segue, mossi, col, contro, caso] = segnali(azioni, 1, M, 5);
+    const [segue, meno, mossi, col, contro, caso] = segnali(azioni, 1, M, 5);
     // la seconda era già oltre −1,5% prima della mezz'ora: non è un passaggio
     expect(segue).toEqual([{ m: 60, t: 0, verso: 1 }]);
+    // con lo 0,75% ci sono anche i movimenti più piccoli, e chi sale adagio ci passa prima
+    expect(meno).toEqual([{ m: 60, t: 0, verso: 1 }]);
+    const adagio = [azione([{ 0: 100 }, { 0: 100, 40: 100.8, 90: 101.6 }]), azione([{ 0: 100 }, { 0: 100, 70: 99.2 }])];
+    expect(segnali(adagio, 1, M, 5).slice(0, 2)).toEqual([[{ m: 90, t: 0, verso: 1 }], [{ m: 40, t: 0, verso: 1 }, { m: 70, t: 1, verso: -1 }]]);
     expect(mossi!.map((s) => [s.m, s.t, s.verso])).toEqual([[29, 1, -1], [89, 0, 1], [119, 1, -1]]);
     expect(contro!.map((s) => [s.m, s.t, s.verso])).toEqual([[29, 1, 1], [89, 0, -1], [119, 1, 1]]);
     // la borsa scende fino alla fine: solo short, e quella che sale non si tocca
     expect(col!.map((s) => [s.m, s.t, s.verso])).toEqual([[29, 1, -1], [119, 1, -1]]);
     expect(caso!.length).toBe(30);
-    expect(segnali(azioni, 1, M, 5)[4]).toEqual(caso!);
-    expect(segnali(azioni, 1, M, 6)[4]).not.toEqual(caso!);
+    expect(segnali(azioni, 1, M, 5)[5]).toEqual(caso!);
+    expect(segnali(azioni, 1, M, 6)[5]).not.toEqual(caso!);
   });
   test("un frazionamento tra ieri e oggi non è un segnale, e una punta assurda si toglie", () => {
     expect(segnali([azione([{ 0: 400 }, { 0: 100, 60: 102 }])], 1, M, 1)[0]).toEqual([]);

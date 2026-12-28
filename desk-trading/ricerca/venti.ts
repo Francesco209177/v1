@@ -12,11 +12,12 @@
 //   - il basta in perdita: a −20 € («esco e me ne vado», la versione chiesta dall'utente), a −40 €, oppure nessuno. Fine giornata:
 //     tutto chiuso;
 //   - ogni giorno si riparte da 10.000 €: i 20 € si portano a casa.
-// Come si entra: «segue» (la regola del desk Nasdaq: passa ±1,5% da ieri, da mezz'ora a cinque ore dopo l'apertura), «i più mossi»
+// Come si entra: «segue 1,5%» (la regola del desk Nasdaq: passa ±1,5% da ieri, da mezz'ora a cinque ore dopo l'apertura), «segue
+// 0,75%» (uguale ma prima, chiesto dall'utente dopo il primo risultato dei 20 €), «i più mossi»
 // (ogni mezz'ora, nel verso della mossa), «col mercato» (come i più mossi, ma solo long se la borsa oggi sale e solo short se
 // scende: chiesto dall'utente), «contro» (i più mossi, al contrario). E «a caso»: titolo e verso tirati a sorte negli stessi momenti, per vedere quanto del risultato viene dalla regola e quanto dal modo di chiudere.
 //
-// Fissato prima dei numeri: 36 prove (4 ingressi × 3 ritracciamenti × 3 limiti), costo 0,05% andata e ritorno più 0,02% per lo
+// Fissato prima dei numeri: 36 prove (4 ingressi × 3 ritracciamenti × 3 limiti; con lo 0,75% diventano 45), costo 0,05% andata e ritorno più 0,02% per lo
 // short. Si sceglie sul 2004–2018 la più forte tra quelle sopra zero con forza almeno 2; il 2019–2023 si apre solo per lei, e
 // deve essere ancora sopra zero con forza 2. Chi esce col ritracciamento esce al livello esatto: su prezzi inventati a caso, dove si
 // dovrebbe fare zero, questo regala 1-2 € al giorno, quindi i risultati sono un filo generosi. L'elenco è quello delle azioni di oggi: chi è fallito non c'è, e questo aiuta i long.
@@ -40,7 +41,7 @@ const SCOPERTO = 0.0002;
 /** Andata e ritorno. */
 export const COSTI = [0, 0.0005, 0.001];
 export const BASE = 1;
-export const INGRESSI = ["segue", "i più mossi", "col mercato", "contro", "a caso"] as const;
+export const INGRESSI = ["segue 1,5%", "segue 0,75%", "i più mossi", "col mercato", "contro", "a caso"] as const;
 export const RITRACCIA = [0.005, 0.01, 0.02];
 export const LIMITI = [Number.POSITIVE_INFINITY, 20, 40];
 export const PROVE = INGRESSI.flatMap((ingresso, i) => RITRACCIA.flatMap((r) => LIMITI.map((limite) => ({ ingresso, i, r, limite }))));
@@ -109,21 +110,24 @@ export function mercato(azioni: Azione[], d: number, m: number): number {
   }
   return n ? somma / n : 0;
 }
-/** I segnali della giornata per i cinque modi di entrare, già in ordine di tempo e, nello stesso minuto, di forza. */
-export function segnali(azioni: Azione[], d: number, minuti: number, seme: number): Segnale[][] {
-  const [segue, mossi, col, contro, caso]: Segnale[][] = [[], [], [], [], []] as Segnale[][];
-  const fine = minuti - ULTIMI;
+/** I passaggi oltre una soglia, sopra o sotto la chiusura di ieri: chi era già oltre alla mezz'ora non conta finché non ci ripassa. */
+function passaggi(azioni: Azione[], d: number, fine: number, soglia: number): Segnale[] {
   const trovati: (Segnale & { quanto: number })[] = [];
   azioni.forEach((a, t) => {
     const ieri = a.ieri[d]!;
     if (ieri !== ieri) return;
     for (let m = 30; m <= Math.min(300, fine); m++) {
       const [ora, prima] = [a.f[d * M + m]! / ieri - 1, a.f[d * M + m - 1]! / ieri - 1];
-      if (ora > 0.015 && prima <= 0.015) trovati.push({ m, t, verso: 1, quanto: ora });
-      else if (ora < -0.015 && prima >= -0.015) trovati.push({ m, t, verso: -1, quanto: -ora });
+      if (ora > soglia && prima <= soglia) trovati.push({ m, t, verso: 1, quanto: ora });
+      else if (ora < -soglia && prima >= -soglia) trovati.push({ m, t, verso: -1, quanto: -ora });
     }
   });
-  segue!.push(...trovati.sort((a, b) => a.m - b.m || b.quanto - a.quanto).map(({ m, t, verso }) => ({ m, t, verso })));
+  return trovati.sort((a, b) => a.m - b.m || b.quanto - a.quanto).map(({ m, t, verso }) => ({ m, t, verso }));
+}
+/** I segnali della giornata per i sei modi di entrare, già in ordine di tempo e, nello stesso minuto, di forza. */
+export function segnali(azioni: Azione[], d: number, minuti: number, seme: number): Segnale[][] {
+  const [mossi, col, contro, caso]: Segnale[][] = [[], [], [], []] as Segnale[][];
+  const fine = minuti - ULTIMI;
   const caso_ = sorte(seme);
   for (let m = 29; m <= Math.min(299, fine); m += 30) {
     const ora = azioni.flatMap((a, t) => {
@@ -141,7 +145,7 @@ export function segnali(azioni: Azione[], d: number, minuti: number, seme: numbe
     }
     for (let k = 0; k < POSTI; k++) caso!.push({ m, t: ora[Math.floor(caso_() * ora.length)]!.t, verso: caso_() < 0.5 ? 1 : -1 });
   }
-  return [segue!, mossi!, col!, contro!, caso!];
+  return [passaggi(azioni, d, fine, 0.015), passaggi(azioni, d, fine, 0.0075), mossi!, col!, contro!, caso!];
 }
 
 export interface Giornata {
@@ -280,7 +284,7 @@ export function anno(cartella: string, titoli: string[], quale: number): Anno {
 // Stessi ingressi e stesse azioni, ma si guarda ogni operazione da sola: si chiude appena fa +0,2% netto, oppure allo stop, oppure la
 // sera. Lo stop, mai più stretto dello 0,5% (chiesto dall'utente), può stare fermo sotto l'ingresso (0,5%, 1%, 2%), inseguire il punto
 // migliore (0,5%, 1%), o non esserci. Tutti i segnali, senza il limite dei posti: così le operazioni sono tante e la media dice la
-// verità. Fissato prima dei numeri: 24 prove (4 ingressi × 6 uscite), stesso costo, stessa scelta (2004–2018, sopra zero con forza
+// verità. Fissato prima dei numeri: 30 prove (5 ingressi × 6 uscite), stesso costo, stessa scelta (2004–2018, sopra zero con forza
 // almeno 2) e stessa verifica. Se nello stesso minuto si toccano traguardo e stop, vale lo stop.
 export const TRAGUARDO = 0.002;
 export interface Stop {
@@ -418,7 +422,7 @@ export function studio(anni: Anno[]): { testo: string; scelta: number | null; re
   // la versione chiesta: +20 o −20 e a casa
   const tue = conti.filter((c) => PROVE[c.n]!.limite === 20);
   const tua = tue.reduce((a, b) => (b.media > a.media ? b : a));
-  out.push(`LA TUA VERSIONE (a +20 € o a −20 € si va a casa), la migliore delle dodici: «${nomeProva(PROVE[tua.n]!)}»: ${spiega(tua.x)}`);
+  out.push(`LA TUA VERSIONE (a +20 € o a −20 € si va a casa), la migliore delle ${tue.length}: «${nomeProva(PROVE[tua.n]!)}»: ${spiega(tua.x)}`);
   const borsa = anni.flatMap((a) => a.giorni.flatMap((g, i) => (prima(g) ? [a.borsa[i]!] : [])));
   for (const [quando, si] of [["sale", (b: number) => b >= 0], ["scende", (b: number) => b < 0]] as const) {
     const x = tua.x.filter((_, i) => si(borsa[i]!));
