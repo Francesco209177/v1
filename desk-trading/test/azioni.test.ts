@@ -290,3 +290,16 @@ describe("La schermata «Azioni» della piattaforma", () => {
     expect(js).not.toContain("fetch(");
   });
 });
+
+test("nel grafico le candele cominciano dall'apertura della borsa e durano i loro minuti interi, anche dove mancano scambi", () => {
+  const pagina = readFileSync(join(import.meta.dir, "..", "src", "sito.html"), "utf8");
+  const testo = /function azAggrega\(barre, tf, da\) \{[\s\S]*?\n\}/.exec(pagina)![0];
+  const azAggrega = new Function("MIN", `${testo}; return azAggrega;`)(60_000) as (b: number[][], tf: number, da?: number) => { t: number; fine: number; o: number; h: number; l: number; c: number; v: number }[];
+  const apre = 1_000 * 300_000;
+  // il primo scambio è alle +1, e dopo +6 nessuno scambia fino a +10
+  const barre = [1, 2, 5, 6, 10].map((m, i) => [apre + m * 60_000, 100 + i, 101 + i, 99 + i, 100.5 + i, 10]);
+  const minuti = (tf: number, da?: number) => azAggrega(barre, tf, da).map((c) => [(c.t - apre) / 60_000, (c.fine - apre) / 60_000]);
+  expect(minuti(5, apre)).toEqual([[0, 5], [5, 10], [10, 15]]);
+  expect(minuti(1, apre)).toEqual([[1, 2], [2, 3], [5, 6], [6, 7], [10, 11]]);
+  expect(azAggrega(barre, 5, apre)[1]).toMatchObject({ o: 102, h: 104, l: 101, c: 103.5, v: 20 });
+});
