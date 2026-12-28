@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir, networkInterfaces } from "node:os";
 import { join } from "node:path";
-import { barreDellaSeduta, type EntrataAzione, giorniConQuesteRegole, giornoAzioni, type GiornoAzioni, type MossaMancata, operazioniDelGiorno, type OrariAzioni, regoleUsate, SOGLIA_MOSSA } from "./azioni.ts";
+import { barreDellaSeduta, type EntrataAzione, giorniConQuesteRegole, giornoAzioni, type GiornoAzioni, type MossaMancata, operazioniDelGiorno, oraDelTraguardo, type OrariAzioni, regoleUsate, SOGLIA_MOSSA } from "./azioni.ts";
 import { type Borsa, borsaChiusa } from "./calendario.ts";
 import { type Chi, richiestaInAttesa, scriviRichiestaChiusura, titoloValido } from "./chiusura-a-mano.ts";
 import { sedutaPrima } from "./fonte.ts";
@@ -668,7 +668,8 @@ export interface AzioniPiattaforma {
   giorni: string[];
   /** false se il giorno scelto è stato fatto con regole diverse da quelle di adesso: i conti sono di quelle regole */
   stesseRegole: boolean;
-  conti: { giorno: ContoPeriodo & { aperte: number }; cinque: ContoPeriodo; regole: ContoPeriodo };
+  /** «traguardo»: quando la giornata è arrivata al traguardo, se nelle regole c'è */
+  conti: { giorno: ContoPeriodo & { aperte: number; traguardo?: number }; cinque: ContoPeriodo; regole: ContoPeriodo };
   entrate: EntrataAzione[];
   mancate: MossaMancata[];
   /** la soglia di una mossa grande, in percentuale */
@@ -1118,6 +1119,7 @@ export class Piattaforma {
     const capitale = regole?.limiti.capitale ?? null;
 
     const costo = COSTI_DESK[desk] ?? 0;
+    const traguardo = oraDelTraguardo(oggi.eventi);
     const conto = (giorni: string[]): ContoPeriodo => {
       let risultato = 0, operazioni = 0, vinte = 0, costi = 0;
       const spesa = (o: { quantita: number; entrata: number | null; uscita: number | null }) => (costi += costo * o.quantita * (o.entrata ?? o.uscita ?? 0));
@@ -1193,7 +1195,7 @@ export class Piattaforma {
       scelta: slancio ? { alle: hhmm(oggi.apertura + 31), posti: slancio.posti } : null,
       giorni: tutti.slice(-60),
       stesseRegole,
-      conti: { giorno: { ...conto([giorno]), aperte: oggi.g.conti.aperte }, cinque: conto(finestra.slice(-5)), regole: conto(finestra) },
+      conti: { giorno: { ...conto([giorno]), aperte: oggi.g.conti.aperte, ...(traguardo === null ? {} : { traguardo }) }, cinque: conto(finestra.slice(-5)), regole: conto(finestra) },
       entrate: oggi.g.entrate,
       mancate: oggi.g.mancate,
       soglia: SOGLIA_MOSSA * 100,

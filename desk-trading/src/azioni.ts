@@ -300,7 +300,7 @@ export interface MossaMancata extends Mossa {
   slancio: SlancioTitolo | null;
 }
 
-const USCITA_CORTA: Record<string, string> = { stop: "stop", obiettivo: "obiettivo", regola: "uscita della regola", chiusura: "ora di chiusura", emergenza: "/stop", a_mano: "chiusa a mano" };
+const USCITA_CORTA: Record<string, string> = { stop: "stop", obiettivo: "obiettivo", regola: "uscita della regola", chiusura: "ora di chiusura", emergenza: "/stop", a_mano: "chiusa a mano", traguardo: "traguardo del giorno" };
 
 /** Com'è finito ogni segnale d'ingresso della giornata, per «titolo|verso». */
 function esitiSegnali(eventi: Evento[], giri: Map<string, Evento[]>): Map<string, string[]> {
@@ -328,6 +328,14 @@ interface Contesto {
   fermi: Set<string>;
   acceso: boolean;
   slancio: { titoli: Map<string, SlancioTitolo>; posti: number; alle: string } | null;
+  /** quando la giornata è arrivata al traguardo: da lì il desk non apre più */
+  traguardo: number | null;
+}
+
+/** Quando la giornata è arrivata al traguardo di REGOLE.md; null se non c'è arrivata. */
+export function oraDelTraguardo(eventi: Evento[]): number | null {
+  const e = eventi.find((x) => x.ruolo === "controllore" && x.tipo === "traguardo");
+  return e ? Date.parse(e.ts) : null;
 }
 
 /** Perché il desk non ha preso una mossa: null se l'ha presa. */
@@ -338,6 +346,7 @@ function perche(titolo: string, m: Mossa, c: Contesto, fuso: string): { codice: 
   const persa = stesse.at(-1);
   if (persa) return { codice: "uscita", perche: `uscita prima: ${USCITA_CORTA[persa.motivo] ?? persa.motivo} alle ${hhmm(minutiLocali(persa.alle!, fuso))}` };
   if (sue.length) return { codice: "contro", perche: `il desk era ${sue.at(-1)!.verso}, contro la mossa` };
+  if (c.traguardo !== null && (m.soglia ?? m.partenza) >= c.traguardo) return { codice: "limiti", perche: `traguardo del giorno già raggiunto alle ${hhmm(minutiLocali(c.traguardo, fuso))}` };
   const esiti = c.esiti.get(`${titolo}|${m.verso}`) ?? [];
   if (esiti.includes("posizioni")) return { codice: "posizioni", perche: "segnale rifiutato: posizioni piene" };
   if (esiti.includes("limiti")) return { codice: "limiti", perche: "segnale rifiutato da un limite" };
@@ -426,6 +435,7 @@ export function giornoAzioni(g: IngressoGiorno): GiornoAzioni {
     fermi: new Set(eventi.filter((e) => e.tipo === "prezzo_fermo" && e.titolo).map((e) => e.titolo!)),
     acceso: eventi.some((e) => e.ruolo === "sistema" && e.tipo === "apertura"),
     slancio: classifica && g.slancio ? { titoli: classifica, posti: g.slancio.posti, alle: hhmm(orari.apertura + 31) } : null,
+    traguardo: oraDelTraguardo(eventi),
   };
   const mosse: GiornoAzioni["mosse"] = [];
   const mancate: MossaMancata[] = [];

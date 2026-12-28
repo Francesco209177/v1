@@ -555,6 +555,7 @@ non va e non parte. Se una regola non si traduce in un calcolo preciso, si ferma
 - perdita massima giorno: …         (cifra o % del patrimonio)
 - perdita massima settimana: …     (cifra o % del patrimonio)
 - silenzio massimo: … minuti       (se non rispondo per così tanto, il desk va in pausa)
+- traguardo giorno: …              (facoltativo: arrivati a questo guadagno, tolti i costi, chiude tutto e per oggi basta)
 
 ## Orari
 - borsa: NYSE | NASDAQ | MILANO | XETRA | TOKYO | CONTINUA

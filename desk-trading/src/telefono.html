@@ -448,7 +448,7 @@ const pct = (x) => (x == null || !Number.isFinite(x) ? "–" : segno(x) + n2.for
 const prezzo = (x) => (x == null ? "–" : x < 10 ? n3.format(x) : n2.format(x));
 const ora = (t) => (t == null ? "–" : ore.format(new Date(t)));
 const AMBITO = { vivo: "desk dal vivo (simulato)", automatica: "prova automatica" };
-const MOTIVO = { obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa dalla piattaforma" };
+const MOTIVO = { traguardo: "traguardo del giorno", obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa dalla piattaforma" };
 const QUANTE = 10;
 /** quanto resta scritto sotto il tasto l'esito della richiesta */
 const ESITO_MS = 90000;

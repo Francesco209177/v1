@@ -47,6 +47,8 @@ export interface Giornata {
   note: NotaMattino[];
   chiusuraDetta: boolean;
   pagellaFatta: boolean;
+  /** quando la giornata è arrivata al traguardo: da lì si chiude tutto e non si apre più */
+  traguardo?: number;
   /** uscite a cui oggi ho risposto «Lascia stare» (titolo:motivo): non si ripropongono */
   lasciate: string[];
   /** allarmi già mandati, per non ripeterli ogni minuto */

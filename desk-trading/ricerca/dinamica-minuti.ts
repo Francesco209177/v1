@@ -18,7 +18,7 @@ import { media, num, perc } from "./estremi.ts";
 import { type Momenti, momenti, TRAGUARDO } from "./momenti.ts";
 
 const POSTO = 300;
-/** Quante sedute prima servono al volume solito: le stesse che si porta dietro il desk. */
+/** Quante sedute prima servono al volume solito: il desk se ne porta dietro da quattro a sei. */
 const SEDUTE = 6;
 export interface Seduta {
   titolo: string;

@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **835 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **841 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 835 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 841 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -583,6 +583,9 @@ c'è anche la Germania).
      Milano. Vuole che **a +0,2% la giornata finisca** (si chiude tutto e basta per oggi): con la Dinamica il
      +0,2% netto non si tocca **mai** (0 giornate su 13 a Milano, 0 su 100 in Germania): ogni vincita vale 30 centesimi netti, ne servono 20 di fila. Prove: `bun ricerca/dinamica-minuti.ts` (minuti veri di Milano) e `bun
      ricerca/dinamica-europa.ts` (sei anni di Germania). Sul sito e sulla piattaforma Milano e Germania mostrano lordo e netto;
+   - **«a +0,2% basta per oggi»** (28/12, «Metti la regola», per il Nasdaq): `src/traguardo.ts`, riga «traguardo giorno» nei limiti. Al traguardo, tolti i
+     costi, chiude tutto e non apre più fino a domani. La mette lui: `bun ricerca/metti.ts nasdaq traguardo 0,2%`. Prova: `bun ricerca/traguardo.ts`,
+     da leggere sul PC;
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
      «niente posizioni di notte», nata dalla domanda dell'utente su come guadagnare di notte: gli altri desk chiudono sempre la

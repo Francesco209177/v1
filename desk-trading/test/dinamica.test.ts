@@ -58,6 +58,13 @@ test("ampiezza, variazione e volume_relativo guardano i minuti veri di oggi, mai
   expect(vale("paniere(3)", 6)).toBeNull();
   expect(new Valutatore({ barre: bb.slice(495), giorni: bb.slice(495).map(() => "oggi") }).numero(leggiEspressione("volume_relativo(5)"), 6)).toBeNull();
 });
+test("la giornata più vecchia, se arriva tagliata, non abbassa il volume solito", () => {
+  const due = [...barre(IERI - 86_400_000, 495, () => 90), ...ieri(90), ...barre(OGGI, 10, () => 100)];
+  const vale = (bb: Barra[]) => new Valutatore({ barre: bb, giorni: bb.map((b) => new Date(b.t).toISOString().slice(0, 10)) }).numero(leggiEspressione("volume_relativo(5)"), bb.length - 1);
+  expect(vale(due)).toBeCloseTo(1, 9);
+  // della prima restano solo gli ultimi minuti
+  expect(vale(due.slice(480))).toBeCloseTo(1, 9);
+});
 test("il paniere è la media delle azioni, e tace se di troppe non si sa il prezzo", () => {
   const su = barre(OGGI, 10, (m) => 100 + m * 0.1);
   const ferma = barre(OGGI, 10, (m) => (m < 3 ? 50 : undefined));

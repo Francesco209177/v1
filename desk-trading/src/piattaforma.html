@@ -2122,9 +2122,9 @@ document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("co
 
 /** Un'entrata è ancora in corso finché non arriva un'uscita dello stesso titolo dopo di lei. */
 const chiusaDopo = (ds, o) => ds.D.ordini.some((x) => x.uscita && x.titolo === o.titolo && x.ts >= o.ts);
-const MOTIVI = { stop: "allo stop", obiettivo: "all'obiettivo", regola: "per la regola d'uscita", chiusura: "alla chiusura", emergenza: "d'emergenza", a_mano: "dalla piattaforma" };
+const MOTIVI = { traguardo: "al traguardo del giorno", stop: "allo stop", obiettivo: "all'obiettivo", regola: "per la regola d'uscita", chiusura: "alla chiusura", emergenza: "d'emergenza", a_mano: "dalla piattaforma" };
 /** Come è uscita un'operazione, in una parola. */
-const MOTIVI_BREVI = { stop: "stop", obiettivo: "target", regola: "regola", chiusura: "fine seduta", emergenza: "emergenza", a_mano: "a mano" };
+const MOTIVI_BREVI = { traguardo: "traguardo", stop: "stop", obiettivo: "target", regola: "regola", chiusura: "fine seduta", emergenza: "emergenza", a_mano: "a mano" };
 function disegnaOrdini(ds) {
   const lista = ds.el.ordini;
   const ordini = [...ds.D.ordini].reverse();
@@ -4220,8 +4220,8 @@ try {
 } catch {}
 const TF_AZIONI = [[1, "1 min"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 ora"]];
 const TIPI_AZIONI = [["candele", "Candele"], ["linea", "Linea"], ["area", "Area"]];
-const USCITE_AZIONI = { stop: "stop preso", obiettivo: "obiettivo preso", regola: "uscita della regola", chiusura: "ora di chiusura", emergenza: "/stop", a_mano: "chiusa a mano" };
-const USCITE_FRASE = { stop: "Stop toccato", obiettivo: "Obiettivo toccato", regola: "Uscita della regola", chiusura: "Ora di chiusura del desk", emergenza: "/stop: chiuso tutto", a_mano: "Chiusa a mano" };
+const USCITE_AZIONI = { traguardo: "traguardo del giorno", stop: "stop preso", obiettivo: "obiettivo preso", regola: "uscita della regola", chiusura: "ora di chiusura", emergenza: "/stop", a_mano: "chiusa a mano" };
+const USCITE_FRASE = { traguardo: "Traguardo del giorno: chiuso tutto", stop: "Stop toccato", obiettivo: "Obiettivo toccato", regola: "Uscita della regola", chiusura: "Ora di chiusura del desk", emergenza: "/stop: chiuso tutto", a_mano: "Chiusa a mano" };
 const conPct = (x) => (x == null || !Number.isFinite(x) ? "–" : conSegno(x) + "%");
 const conValuta = (x, v) => conSegno(x) + " " + v;
 const orarioDi = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
@@ -4334,7 +4334,7 @@ function disegnaStrisciaAzioni(d, ds) {
   const netto = (k) => (k.netto == null ? "" : "netto " + conValuta(k.netto, v) + " · ");
   $("azStriscia").replaceChildren(
     cifra("desk-giorno", "Desk · giornata", d.nome, "", dataDelGiorno(d.giorno) + " · " + (d.stesseRegole ? "le regole di adesso" : "le regole di allora"), "--colore:var(--" + d.desk + ")"),
-    cifra("", lordo(ds.info.oggi === d.giorno ? "Oggi" : "La giornata", c.giorno), conValuta(c.giorno.risultato, v), classe(c.giorno.risultato), sulCapitale(c.giorno) + netto(c.giorno) + quante(c.giorno) + (c.giorno.aperte ? " · " + c.giorno.aperte + " aperte" : "")),
+    cifra("", lordo(ds.info.oggi === d.giorno ? "Oggi" : "La giornata", c.giorno), conValuta(c.giorno.risultato, v), classe(c.giorno.risultato), sulCapitale(c.giorno) + netto(c.giorno) + quante(c.giorno) + (c.giorno.aperte ? " · " + c.giorno.aperte + " aperte" : "") + (c.giorno.traguardo ? " · 🏁 traguardo alle " + hhmm(c.giorno.traguardo, d.fuso) + ", per oggi basta" : "")),
     cifra("", lordo(c.cinque.giornate > 1 ? "Ultime " + c.cinque.giornate + " giornate" : "Ultima giornata", c.cinque), conValuta(c.cinque.risultato, v), classe(c.cinque.risultato), sulCapitale(c.cinque) + netto(c.cinque) + quante(c.cinque)),
     cifra("", lordo(d.stesseRegole ? "Con queste regole" : "Con quelle regole", c.regole), conValuta(c.regole.risultato, v), classe(c.regole.risultato), sulCapitale(c.regole) + netto(c.regole) + (c.regole.dal ? "dal " + giornoBreve(c.regole.dal) + " · " : "") + giornate(c.regole)),
     cifra("mancate", "Mosse grandi non prese", String(d.mancate.length), "", "titoli oltre ±" + n2.format(d.soglia).replace(/,?0+$/, "") + "%, senza il desk"));

@@ -3,6 +3,7 @@
 //
 //   bun ricerca/metti.ts [nasdaq] <ingresso> <uscita> <modo>      es.: bun ricerca/metti.ts nasdaq rottura-60 D insieme
 //   bun ricerca/metti.ts [germania] dinamica                      la strategia dinamica di Milano e della Germania, coi suoi limiti
+//   bun ricerca/metti.ts [nasdaq|germania] traguardo 0,2%         a +0,2% tolti i costi si chiude tutto e per oggi basta («traguardo via» lo toglie)
 //   bun ricerca/metti.ts [nasdaq|germania] indietro               rimette le regole di prima
 //
 // Titoli, limiti e orari restano quelli che ci sono: cambia solo la parte «Regole d'ingresso e d'uscita».
@@ -10,7 +11,8 @@ import { DINAMICA, DINAMICA_SCELTA } from "../src/dinamica.ts";
 import { ambienteGermania } from "../src/germania.ts";
 import { ambienteNasdaq } from "../src/nasdaq.ts";
 import { casaDesk, fileRegole } from "../src/percorsi.ts";
-import { inParole, metti, rimettiPrima } from "../src/strategia.ts";
+import { inParole, metti, mettiTraguardo, rimettiPrima } from "../src/strategia.ts";
+import { sogliaTraguardo } from "../src/traguardo.ts";
 import { SLANCIO_SCELTA, SLANCIO_IDEA } from "../src/slancio.ts";
 import { INGRESSI_MENU, testoRegole, USCITE_MENU } from "./candidate.ts";
 
@@ -30,6 +32,15 @@ if (import.meta.main) {
       process.exit(0);
     }
     const [nome, codice, modo] = argomenti;
+    if (nome === "traguardo") {
+      const via = codice === "via";
+      if (!via && !/^[\d.,]+\s*%?$/.test(codice ?? "")) throw new Error(`Uso: bun ricerca/metti.ts ${desk ? `${desk} ` : ""}traguardo 0,2%   (oppure «traguardo via» per toglierlo)`);
+      const { copia, lette } = mettiTraguardo(file, casaDesk(), via ? null : codice!);
+      const soglia = sogliaTraguardo(lette);
+      console.log(soglia === null ? "Fatto: il traguardo del giorno non c'è più, il desk lavora fino a sera." : `Fatto: quando la giornata arriva a +${soglia.toFixed(2).replace(".", ",")} tolti i costi (${codice} di ${lette.limiti.capitale}), il desk chiude tutto e fino al giorno dopo non apre più niente.`);
+      console.log(`\nIl resto delle regole non è cambiato. Quelle di prima sono salvate in ${copia}\nPer accenderlo, a desk fermo: bun run prove riavvia`);
+      process.exit(0);
+    }
     if (nome === DINAMICA) {
       if (desk === "nasdaq") throw new Error("La Dinamica è solo per Milano e la Germania.");
       const { copia } = metti(file, casaDesk(), DINAMICA_SCELTA);
@@ -48,6 +59,7 @@ if (import.meta.main) {
         [
           "Uso: bun ricerca/metti.ts [nasdaq|germania] <ingresso> <uscita> <modo>",
           "     bun ricerca/metti.ts [germania] dinamica",
+          "     bun ricerca/metti.ts [nasdaq|germania] traguardo 0,2%",
           `  ingresso: ${INGRESSI_MENU.map((i) => i.nome).join(", ")}`,
           "  modo:     long, short, insieme",
           "  uscita:   una delle sigle qui sotto",

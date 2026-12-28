@@ -438,11 +438,15 @@ export class Valutatore {
         let adesso = 0;
         for (let k = i; k >= da && barre[k]!.t > t - largo; k--) adesso += barre[k]!.v;
         let solito = 0;
+        // La giornata più vecchia può arrivare tagliata: se comincia dopo quest'ora non dice niente, e non si conta.
+        const ora = (x: number) => ((x % GIORNO_MS) + GIORNO_MS) % GIORNO_MS;
+        const tagliata = da > 0 && ora(barre[0]!.t) > ora(t) - largo + MINUTO ? giorni[0] : null;
         for (let k = 0; k < da; k++) {
+          if (giorni[k] === tagliata) continue;
           const fa = (((t - barre[k]!.t) % GIORNO_MS) + GIORNO_MS) % GIORNO_MS;
           if (fa < largo) solito += barre[k]!.v;
         }
-        solito /= Math.max(1, new Set(giorni.slice(0, da)).size);
+        solito /= Math.max(1, new Set(giorni.slice(0, da).filter((g) => g !== tagliata)).size);
         return solito > 0 ? adesso / solito : null;
       }
       case "paniere":

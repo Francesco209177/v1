@@ -580,6 +580,20 @@ una persa. Andare a casa anche a −0,2% riduce la perdita (Germania da −12/�
 Nella prova sui sei anni il verdetto è fissato prima: «regge» se il conto prudente è sopra zero in tutti
 e tre i periodi con forza 2; «non regge» se anche quello generoso è sotto zero.
 
+## «A +0,2% basta per oggi» (28/12/2026)
+
+```
+bun ricerca/metti.ts nasdaq traguardo 0,2%     # nel desk, a desk fermo (dalle 22:45); poi: bun run prove riavvia
+bun ricerca/metti.ts nasdaq traguardo via      # lo toglie
+bun ricerca/traguardo.ts                       # sul passato, qualche minuto
+```
+
+Chiesto dall'utente per il Nasdaq. È una riga facoltativa dei limiti in REGOLE.md, «traguardo giorno: 0,2%» (in parti del capitale simulato: 6 $ su 3.000).
+Ogni minuto, prima di guardare i segnali, il desk somma le operazioni chiuse oggi e quelle aperte al prezzo di adesso, tolti i costi (0,05% andata
+e ritorno più 0,02% per lo short; 0,10% a Milano e in Germania). Appena arriva al traguardo chiude tutto («traguardo del giorno») e fino a
+domani non apre più; continua però a leggere e salvare i prezzi. Resta così anche dopo un riavvio. Sta in `src/traguardo.ts`. La prova sul passato
+dice quante giornate ci arrivano e che cosa cambia, anche col filtro «niente ferme». Da leggere sul PC.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```

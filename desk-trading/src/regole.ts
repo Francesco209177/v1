@@ -34,6 +34,8 @@ export interface Limiti {
   perditaGiorno: Quantita;
   perditaSettimana: Quantita;
   silenzioMinuti: number;
+  /** arrivati a questo guadagno, tolti i costi, si chiude tutto e per oggi basta; se manca, si lavora fino a sera */
+  traguardoGiorno?: Quantita;
 }
 
 export interface Orari {
@@ -79,7 +81,9 @@ const CHIAVI_LIMITI: Record<string, keyof Limiti> = {
   "perdita massima giorno": "perditaGiorno",
   "perdita massima settimana": "perditaSettimana",
   "silenzio massimo": "silenzioMinuti",
+  "traguardo giorno": "traguardoGiorno",
 };
+const FACOLTATIVI: (keyof Limiti)[] = ["traguardoGiorno"];
 const CHIAVI_REGOLA = ["ingresso", "uscita", "stop", "obiettivo", "importo", "verso"];
 const CHIAVI_ORARI = ["borsa", "fuso", "mio fuso", "note del mattino", "apertura", "chiusura"];
 
@@ -175,7 +179,7 @@ export function leggiRegole(testo: string): Regole {
     else limiti[chiave] = q;
   }
   for (const [nome, chiave] of Object.entries(CHIAVI_LIMITI)) {
-    if (!limiti[chiave]) problemi.push(`Limiti: manca «${nome}»`);
+    if (!limiti[chiave] && !FACOLTATIVI.includes(chiave)) problemi.push(`Limiti: manca «${nome}»`);
   }
   const intero = (chiave: keyof Limiti, nome: string): number => {
     const q = limiti[chiave];
@@ -230,6 +234,7 @@ export function leggiRegole(testo: string): Regole {
       perditaGiorno: limiti.perditaGiorno!,
       perditaSettimana: limiti.perditaSettimana!,
       silenzioMinuti: intero("silenzioMinuti", "silenzio massimo"),
+      ...(limiti.traguardoGiorno ? { traguardoGiorno: limiti.traguardoGiorno } : {}),
     },
     orari: { borsa, fuso, mioFuso, note, apertura: apertura ?? 0, chiusura: chiusura ?? 0, intervallo: INTERVALLO_BORSA[borsa] ?? null },
   };

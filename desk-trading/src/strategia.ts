@@ -135,6 +135,25 @@ export function metti(file: string, casa: string, s: Scelta, adesso = new Date()
   return { copia, lette, blocchi };
 }
 
+/** Mette, cambia o toglie (null) il traguardo del giorno. Il resto del file non si tocca; prima si salva una copia. */
+export function mettiTraguardo(file: string, casa: string, valore: string | null, adesso = new Date()): { copia: string; lette: Regole } {
+  const prima = readFileSync(file, "utf8");
+  const righe = prima.split("\n").filter((r) => !/^\s*[-*•]?\s*traguardo giorno\s*:/i.test(r));
+  if (valore !== null) {
+    const da = righe.findIndex((r) => /^##\s+Limiti\b/i.test(r));
+    if (da < 0) throw new Error("Nel file delle regole non trovo il titolo «## Limiti».");
+    let a = righe.findIndex((r, i) => i > da && /^##\s/.test(r));
+    if (a < 0) a = righe.length;
+    while (a > da + 1 && !righe[a - 1]!.trim()) a--;
+    righe.splice(a, 0, `- traguardo giorno: ${valore}`);
+  }
+  const dopo = righe.join("\n");
+  const lette = leggiRegole(dopo);
+  const copia = salvaCopia(casa, prima, adesso);
+  scriviAccanto(file, dopo);
+  return { copia, lette };
+}
+
 /**
  * Rimette una copia scelta, intera: anche titoli, limiti e orari sono quelli che c'erano allora. Prima salva una copia
  * delle regole di adesso, così si può tornare indietro anche da qui. Se il desk non capisce la copia non scrive niente.

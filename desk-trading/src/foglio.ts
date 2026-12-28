@@ -22,7 +22,7 @@ export interface Operazione {
   prezzoUscita: number | null;
   /** quello che ha registrato il portafoglio simulato all'uscita */
   risultato: number | null;
-  /** perché si è usciti: stop, obiettivo, regola, chiusura, emergenza, a_mano */
+  /** perché si è usciti: stop, obiettivo, regola, chiusura, emergenza, a_mano, traguardo */
   uscita: string | null;
 }
 
@@ -73,6 +73,7 @@ const USCITE: Record<string, string> = {
   chiusura: "chiusura della giornata",
   emergenza: "/stop",
   a_mano: "chiusa a mano",
+  traguardo: "traguardo del giorno",
 };
 /** Come si legge nel foglio il motivo di un'uscita. */
 export const comeUscita = (motivo: string | null): string => (motivo === null ? "ancora aperta" : (USCITE[motivo] ?? motivo));

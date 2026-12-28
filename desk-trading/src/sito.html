@@ -1330,7 +1330,7 @@ const prezzo = (x) => (x == null ? "–" : x < 10 ? n3.format(x) : n2.format(x))
 const ora = (t) => (t == null ? "–" : ore.format(new Date(t)));
 const giorno = (g) => giorni.format(new Date(g + "T12:00:00Z"));
 const AMBITO = { vivo: "desk dal vivo (simulato)", automatica: "prova automatica" };
-const MOTIVO = { obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa a mano" };
+const MOTIVO = { traguardo: "traguardo del giorno", obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa a mano" };
 const QUANTE = 10;
 const S = { codice: null, fino: null, e: null, letto: null, copia: false, errori: 0, tentativi: 0, aperto: false, tocco: new Map(), timer: null,
   /** i giorni passati, aperti con la chiave arrivata nei dati; quale giorno guarda ogni desk; dove si vedono tutte le operazioni */
@@ -2649,8 +2649,8 @@ const orario = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String
 const dove = (fuso) => (fuso === "Europe/Rome" ? "Milano" : fuso === "Europe/Berlin" ? "Francoforte" : String(fuso || "").split("/").pop().replace(/_/g, " "));
 const conMaiuscola = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const sogliaTesto = (a) => n2.format(a.soglia).replace(/,?0+$/, "");
-const USCITE_AZIONI = { stop: "stop preso", obiettivo: "obiettivo preso", regola: "uscita della regola", chiusura: "ora di chiusura", emergenza: "/stop", a_mano: "chiusa a mano" };
-const USCITE_FRASE = { stop: "Stop toccato", obiettivo: "Obiettivo toccato", regola: "Uscita della regola", chiusura: "Ora di chiusura del desk", emergenza: "/stop: chiuso tutto", a_mano: "Chiusa a mano" };
+const USCITE_AZIONI = { traguardo: "traguardo del giorno", stop: "stop preso", obiettivo: "obiettivo preso", regola: "uscita della regola", chiusura: "ora di chiusura", emergenza: "/stop", a_mano: "chiusa a mano" };
+const USCITE_FRASE = { traguardo: "Traguardo del giorno: chiuso tutto", stop: "Stop toccato", obiettivo: "Obiettivo toccato", regola: "Uscita della regola", chiusura: "Ora di chiusura del desk", emergenza: "/stop: chiuso tutto", a_mano: "Chiusa a mano" };
 const colore = (nome) => "var(--" + nome + ")";
 const mescola = (c, quanto) => "color-mix(in srgb, " + c + " " + quanto + "%, transparent)";
 const inchiostro = (a) => "rgba(var(--inchiostro)," + a + ")";
@@ -2896,7 +2896,7 @@ function azStriscia(d, v) {
   const breve = (g) => g.slice(8, 10) + "/" + g.slice(5, 7);
   return el("div", { class: "striscia-azioni" },
     cifra("desk-giorno", "Desk · giornata", v.nome, "", giorno(v.giorno) + " · " + (v.stesseRegole ? "le regole di adesso" : "le regole di allora"), "--colore:" + coloreDi(d)),
-    cifra("", lordo(d.oggi === v.giorno ? "Oggi" : "La giornata", c.giorno), soldi(c.giorno.risultato, val), classe(c.giorno.risultato), sulCapitale(c.giorno) + netto(c.giorno) + quante(c.giorno) + (c.giorno.aperte ? " · " + c.giorno.aperte + " aperte" : "")),
+    cifra("", lordo(d.oggi === v.giorno ? "Oggi" : "La giornata", c.giorno), soldi(c.giorno.risultato, val), classe(c.giorno.risultato), sulCapitale(c.giorno) + netto(c.giorno) + quante(c.giorno) + (c.giorno.aperte ? " · " + c.giorno.aperte + " aperte" : "") + (c.giorno.traguardo ? " · 🏁 traguardo alle " + oraDi(c.giorno.traguardo, v.fuso) + ", per oggi basta" : "")),
     cifra("", lordo(c.cinque.giornate > 1 ? "Ultime " + c.cinque.giornate + " giornate" : "Ultima giornata", c.cinque), soldi(c.cinque.risultato, val), classe(c.cinque.risultato), sulCapitale(c.cinque) + netto(c.cinque) + quante(c.cinque)),
     cifra("", lordo(v.stesseRegole ? "Con queste regole" : "Con quelle regole", c.regole), soldi(c.regole.risultato, val), classe(c.regole.risultato), sulCapitale(c.regole) + netto(c.regole) + (c.regole.dal ? "dal " + breve(c.regole.dal) + " · " : "") + giornate(c.regole)),
     cifra("mancate", "Mosse grandi non prese", String(v.mancate.length), "", "titoli oltre ±" + sogliaTesto(v) + "%, senza il desk"));
@@ -3819,7 +3819,7 @@ const STO = {
   fuoco: false, selezione: null, scorri: new Map(), dopo: false,
 };
 const ST_MIN = 60000;
-const ST_MOTIVI = { stop: "stop", obiettivo: "target", regola: "regola", chiusura: "fine seduta", emergenza: "emergenza", a_mano: "a mano" };
+const ST_MOTIVI = { traguardo: "traguardo", stop: "stop", obiettivo: "target", regola: "regola", chiusura: "fine seduta", emergenza: "emergenza", a_mano: "a mano" };
 const ST_COLORE_MOTIVO = { obiettivo: "var(--su)", stop: "var(--giu)", regola: "var(--avviso)", chiusura: "var(--nasdaq)" };
 const ST_MAX_TITOLI = 48;
 const ST_MAX_RIGHE = 300;
@@ -4362,7 +4362,7 @@ function disegnaStoricoOp() {
 const TP = { scelto: null, chiuso: false, firma: "", archi: [], grafo: null, isp: null };
 const TP_BORSA = { MILANO: "euronext", XETRA: "xetra", NASDAQ: "nasdaq", NYSE: "nyse", TOKYO: "tokyo" };
 const TP_NOMI_BORSA = { MILANO: "Euronext", XETRA: "Xetra", NASDAQ: "Nasdaq", NYSE: "NYSE", TOKYO: "Borsa di Tokyo" };
-const TP_MOTIVI = { stop: "stop", obiettivo: "target", regola: "regola", chiusura: "fine seduta", emergenza: "emergenza", a_mano: "a mano" };
+const TP_MOTIVI = { traguardo: "traguardo", stop: "stop", obiettivo: "target", regola: "regola", chiusura: "fine seduta", emergenza: "emergenza", a_mano: "a mano" };
 const TP_FUSO = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
 const TP_CORTO = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 });
 /** Sul telefono le colonne si mettono una sotto l'altra: l'arco entra nel nodo a quest'altezza (come .tp-porta.in). */

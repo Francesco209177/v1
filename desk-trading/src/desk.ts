@@ -17,6 +17,7 @@ import { caricaStato, type Giro, giornataNuova, salvaStato, type StatoDesk } fro
 import { paniere, usaDinamica } from "./dinamica.ts";
 import { SLANCIO_POSTI, usaSlancio } from "./slancio.ts";
 import { esamina, type SegnaleIngresso, valeAdesso } from "./tecnico.ts";
+import { nettoDiOggi, sogliaTraguardo } from "./traguardo.ts";
 import { type Aggiornamento, type Tasto, TASTI_PROPOSTA, type Telegram, toccoDa } from "./telegram.ts";
 import { apre, type Barra, eShort, type Lato, latoIngresso, latoUscita, type Movimento, type Posizione, type Preparazione, type Verso, versoDi } from "./tipi.ts";
 
@@ -46,9 +47,9 @@ export interface Pezzi {
   chiusuraUna?: string;
 }
 
-type MotivoUscita = "stop" | "obiettivo" | "regola" | "chiusura" | "emergenza" | "a_mano";
-/** chiusura, emergenza e a_mano: solo proposte di chiudere le posizioni */
-type Modo = "operativo" | "chiusura" | "emergenza" | "a_mano";
+type MotivoUscita = "stop" | "obiettivo" | "regola" | "chiusura" | "emergenza" | "a_mano" | "traguardo";
+/** chiusura, emergenza e a_mano: solo proposte di chiudere le posizioni. traguardo: uguale, ma si continua a guardare i prezzi di tutti */
+type Modo = "operativo" | "chiusura" | "emergenza" | "a_mano" | "traguardo";
 
 export function idOperazione(minuto: number, titolo: string, lato: Lato, regola: string, fuso: string): string {
   return `${giornoLocale(minuto, fuso)}-${oraLocale(minuto, fuso).replace(":", "")}-${titolo}-${lato}-${regola}`;
@@ -293,7 +294,7 @@ export class Desk {
           this.evento("sistema", "intervallo", null, `La borsa è nell'intervallo di metà seduta (${hhmm(da)}–${hhmm(a)}): il desk aspetta, senza proposte e senza allarmi.`);
           await this.manda(null, `☕ La borsa è nell'intervallo di metà seduta: fino alle ${hhmm(a)} (ora della borsa) non si scambia e il desk aspetta.`);
         }
-      } else await this.giroTitoli(adesso, this.stato.fermo ? "emergenza" : "operativo");
+      } else await this.giroTitoli(adesso, this.stato.fermo ? "emergenza" : (await this.alTraguardo(adesso)) ? "traguardo" : "operativo");
     } else if (this.stato.fermo) {
       await this.giroTitoli(adesso, "emergenza");
     }
@@ -432,6 +433,34 @@ export class Desk {
 
   // ───────────────────────────── il tecnico su ogni titolo
 
+  /** La giornata è arrivata al traguardo di REGOLE.md? Una volta arrivata, lo resta fino a domani. */
+  private async alTraguardo(adesso: Date): Promise<boolean> {
+    const { regole } = this.p;
+    const g = this.stato.giornata;
+    if (g.traguardo) return true;
+    const soglia = sogliaTraguardo(regole);
+    if (soglia === null) return false;
+    let netto: number;
+    try {
+      const aperte: { pos: Posizione; prezzo: number }[] = [];
+      for (const pos of await this.p.esecutore.posizioni()) {
+        const esame = esamina(pos.titolo, (await this.prezzi.barre(pos.titolo, adesso)).barre, regole, adesso, pos);
+        // su un minuto sospetto non si decide: si riguarda tra un minuto
+        if (esame.stato === "sospetto") return false;
+        aperte.push({ pos, prezzo: esame.ultima && esame.ultima.t + MINUTO > pos.apertaAlle ? esame.ultima.c : pos.prezzoCarico });
+      }
+      netto = nettoDiOggi(await this.p.esecutore.movimenti(), aperte, regole, adesso);
+    } catch {
+      return false; // il portafoglio non si legge: lo dice già il giro dei titoli
+    }
+    if (netto < soglia) return false;
+    g.traguardo = +adesso;
+    this.evento("controllore", "traguardo", null, `La giornata è a +${soldi(netto)} tolti i costi: è arrivata al traguardo di ${soldi(soglia)}. Si chiude tutto, e fino a domani non si apre più niente.`, { netto, soglia });
+    await this.manda(null, `🏁 Traguardo: la giornata è a +${soldi(netto)} tolti i costi (ne bastavano ${soldi(soglia)}). Chiudo tutto, e fino a domani non apro più niente.`);
+    this.salva();
+    return true;
+  }
+
   /** operativo: segnali d'ingresso e d'uscita. chiusura, emergenza e a_mano: solo proposte di chiudere le posizioni. */
   private async giroTitoli(adesso: Date, modo: Modo, solo: string | null = null): Promise<void> {
     const { regole } = this.p;
@@ -445,7 +474,7 @@ export class Desk {
     this.spegni("portafoglio");
     const inPortafoglio = posizioni.map((x) => x.titolo);
     // chiudendo a mano una posizione sola, si guarda solo quella
-    const daGuardare = modo === "operativo" ? [...new Set([...regole.titoli, ...inPortafoglio])] : inPortafoglio.filter((t) => solo === null || t === solo);
+    const daGuardare = modo === "operativo" || modo === "traguardo" ? [...new Set([...regole.titoli, ...inPortafoglio])] : inPortafoglio.filter((t) => solo === null || t === solo);
     const ora = minutiLocali(adesso, regole.orari.fuso);
     const dopoApertura = ora - regole.orari.apertura;
     const { intervallo } = regole.orari;
@@ -660,7 +689,7 @@ export class Desk {
     const giro = this.nuovoGiro(id, pos.titolo, latoUscita(verso), verso, etichetta, motivo, pos.quantita, prezzo);
     const perche = PERCHE_USCITA[motivo]!(pos);
     // Chiudere a mano non nasce da un segnale del tecnico: l'ora di chiusura, /stop, il tasto della piattaforma o del sito.
-    const daOrologio = motivo === "chiusura" || motivo === "emergenza" || motivo === "a_mano";
+    const daOrologio = motivo === "chiusura" || motivo === "emergenza" || motivo === "a_mano" || motivo === "traguardo";
     this.evento(daOrologio ? "sistema" : "tecnico", daOrologio ? "chiusura" : "segnale_uscita", pos.titolo, `Uscita da ${pos.titolo}: ${perche}.`, {
       idGiro: id,
       motivo,
@@ -909,6 +938,10 @@ export class Desk {
     );
     if (!scadute.length) {
       await this.manda(null, "Non ci sono proposte scadute da riproporre.");
+      return;
+    }
+    if (this.stato.giornata.traguardo) {
+      await this.manda(null, "La giornata è già arrivata al traguardo: fino a domani non apro più niente.");
       return;
     }
     for (const vecchio of scadute) {

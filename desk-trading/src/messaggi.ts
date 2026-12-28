@@ -26,6 +26,7 @@ export const PERCHE_USCITA: Record<string, (p: Posizione) => string> = {
   regola: (p) => `è scattata l'uscita della regola «${p.regola}»`,
   chiusura: () => "è l'ora di chiusura di REGOLE.md: si propone di chiudere tutto",
   emergenza: () => "hai scritto /stop: si propone di chiudere tutto",
+  traguardo: () => "la giornata è arrivata al traguardo: si chiude tutto e per oggi basta",
   a_mano: () => "l'hai chiesto tu, col tasto della piattaforma o dal sito",
 };
 
