@@ -569,6 +569,10 @@ la prova dà −0,01% prima dei costi.
 viene uguale (−0,036% prima dei costi). Milano, 13 giornate di minuti veri e 403 operazioni: +14,46 € lordi, −106,44 € netti.
 Le perdite sono quasi tutte costi: 40 operazioni da 300 € allo 0,10% fanno 12 € al giorno.
 
+**Durante la giornata.** L'utente: «se una giornata è a +0,2% a me non interessa più operare». Le due prove ora seguono il conto istante per istante, posizioni
+aperte comprese (`momenti.ts`): il momento migliore e la sua ora, e come sarebbe finita chiudendo tutto la prima volta che si tocca +0,2% netto
+(6 € su 3.000), oppure +0,2% o −0,2%. Accanto, lo stesso col verso tirato a sorte. Da leggere sul PC.
+
 Nella prova sui sei anni il verdetto è fissato prima: «regge» se il conto prudente è sopra zero in tutti
 e tre i periodi con forza 2; «non regge» se anche quello generoso è sotto zero.
 

@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as europa from "../ricerca/dinamica-europa.ts";
 import * as minuti from "../ricerca/dinamica-minuti.ts";
+import { momenti } from "../ricerca/momenti.ts";
 import type { Seduta, Vista } from "../ricerca/germania.ts";
 import { DINAMICA_SCELTA, NUMERI, paniere, usaDinamica } from "../src/dinamica.ts";
 import { leggiEspressione, Valutatore } from "../src/espressioni.ts";
@@ -192,6 +193,25 @@ test("la prova sui minuti salvati dà gli stessi segnali e le stesse uscite del 
   // mai più di quattro insieme
   for (let m = 0; m < 495; m++) expect(giri.filter((g) => g.entra <= m && g.esce > m).length).toBeLessThanOrEqual(4);
   expect(minuti.testo("Milano", [{ giorno: "2026-03-03", giri }])).toContain("03/03");
+  const mm = minuti.attimi(ss, giri, 495);
+  expect(mm.fine).toBeCloseTo(300 * giri.reduce((s, g) => s + g.lordo - 0.001, 0), 6);
+  expect(mm.lordo.euro).toBeGreaterThanOrEqual(mm.netto.euro);
+  expect(mm.netto.euro).toBeGreaterThanOrEqual(Math.max(0, mm.fine) - 1e-9);
+});
+
+test("i momenti della giornata: il punto più alto, quando, e andare a casa lì", () => {
+  // la prima sale fino al 3% all'istante 5 e poi torna a zero; la seconda perde il 4% dall'istante 8
+  const prima = { da: 1, a: 7, lordo: 0, vale: (t: number) => [0, 0, 0.01, 0.015, 0.02, 0.03, 0.01][t]! };
+  const seconda = { da: 8, a: 10, lordo: -0.04, vale: () => -0.02 };
+  const m = momenti([prima, seconda], 12);
+  expect(m.lordo).toEqual({ euro: expect.closeTo(9, 9), t: 5 });
+  expect(m.netto).toEqual({ euro: expect.closeTo(8.7, 9), t: 5 });
+  expect(m.fine).toBeCloseTo(-0.3 - 12.3, 9);
+  // il traguardo di 6 € netti si tocca all'istante 5: 9 − 0,30
+  expect(m.casa).toBeCloseTo(8.7, 9);
+  const giu = momenti([seconda], 12);
+  expect(giu).toMatchObject({ lordo: { euro: 0, t: null }, netto: { euro: 0, t: null }, casa: expect.closeTo(-12.3, 9), casaDue: expect.closeTo(-6.3, 9) });
+  expect(minuti.testoMomenti([{ giorno: "2026-12-16", momenti: m }], 540)).toContain("+8,70 € alle 09:06");
 });
 
 /** Una seduta da 102 barre di 5 minuti: ferma a 100, tranne dove si dice. */

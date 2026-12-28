@@ -16,6 +16,7 @@
 import { COSTO_EUROPA, DINAMICA_POSTI, NUMERI } from "../src/dinamica.ts";
 import { forza, media, num, perc } from "./estremi.ts";
 import { FUORI, leggiTutte, noto, type Seduta, type Vista, viste } from "./germania.ts";
+import { type Momenti, momenti, TRAGUARDO } from "./momenti.ts";
 
 /** Quanto vale un posto: il 10% di 3.000 €. */
 const POSTO = 300;
@@ -104,6 +105,27 @@ export function giornata(vv: Vista[], generoso: boolean, sorte?: () => number): 
   }
   return out;
 }
+/** Il conto della giornata alla fine di ogni barra. */
+export function attimi(vv: Vista[], giri: Giro[]): Momenti {
+  const di = new Map(vv.map((v) => [v.titolo, v.s]));
+  // un'operazione uscita durante la barra «a» è già chiusa quando la barra finisce; chi esce all'apertura anche
+  return momenti(giri.map((g) => { const s = di.get(g.titolo)!; const p = s.o[g.da]!; return { da: g.da, a: g.a, lordo: g.lordo, vale: (k: number) => g.verso * ((noto(s, k + 1) ?? p) / p - 1) }; }), FUORI + 1);
+}
+/** Quante giornate hanno avuto un momento buono, e che cosa cambia andando a casa lì. */
+export function testoMomenti(tutte: { nome: string; mm: Momenti[] }[]): string {
+  const euro = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x).toFixed(2).replace(".", ",")}`;
+  const su100 = (mm: Momenti[], si: (m: Momenti) => boolean) => `${mm.length ? Math.round((mm.filter(si).length / mm.length) * 100) : 0} su 100`;
+  const medio = (mm: Momenti[], quale: "fine" | "casa" | "casaDue") => euro(mm.length ? media(mm.map((m) => m[quale])) : 0);
+  return [
+    "4) DURANTE LA GIORNATA: quante hanno avuto un momento buono, contando anche le posizioni aperte",
+    `   ${"".padEnd(24)}${"+0,2% lordo".padStart(13)}${"+0,2% netto".padStart(13)}${"sopra zero netto".padStart(18)}`,
+    ...tutte.map(({ nome, mm }) => `   ${nome.padEnd(24)}${su100(mm, (m) => m.lordo.euro >= TRAGUARDO).padStart(13)}${su100(mm, (m) => m.netto.euro >= TRAGUARDO).padStart(13)}${su100(mm, (m) => m.netto.t !== null).padStart(18)}`),
+    "",
+    "   In media al giorno, in euro, tolti i costi:",
+    `   ${"".padEnd(24)}${"arrivando a sera".padStart(18)}${"a casa a +0,2%".padStart(17)}${"a casa a +0,2% o −0,2%".padStart(25)}`,
+    ...tutte.map(({ nome, mm }) => `   ${nome.padEnd(24)}${medio(mm, "fine").padStart(18)}${medio(mm, "casa").padStart(17)}${medio(mm, "casaDue").padStart(25)}`),
+  ].join("\n");
+}
 export interface Giorno {
   giorno: string;
   prudente: Giro[];
@@ -161,9 +183,15 @@ if (import.meta.main) {
   try {
     const { titoli, storie, stacchi } = await leggiTutte();
     const [gg, caso]: [Giorno[], () => number] = [[], sorte(20261228)];
-    for (const { giorno, vv } of viste(storie, stacchi)) if (vv.some((v) => v.passate.length)) gg.push({ giorno, prudente: giornata(vv, false), generoso: giornata(vv, true), caso: giornata(vv, false, caso) });
+    const mm: Momenti[][] = [[], [], []];
+    for (const { giorno, vv } of viste(storie, stacchi)) {
+      if (!vv.some((v) => v.passate.length)) continue;
+      const g = { giorno, prudente: giornata(vv, false), generoso: giornata(vv, true), caso: giornata(vv, false, caso) };
+      gg.push(g);
+      [g.prudente, g.generoso, g.caso].forEach((x, i) => mm[i]!.push(attimi(vv, x)));
+    }
     console.log(`\nSIMULAZIONE sul passato, nessun desk toccato — ${titoli.length} azioni tedesche, ${gg.length} giornate dal ${gg[0]!.giorno} al ${gg.at(-1)!.giorno}\n`);
-    console.log(testo(gg).testo);
+    console.log(`${testo(gg).testo}\n\n${testoMomenti(["prudente", "generoso", "verso a caso, prudente"].map((nome, i) => ({ nome, mm: mm[i]! })))}`);
     process.exit(0);
   } catch (e) {
     console.error(e instanceof Error ? e.message : "Errore imprevisto.");

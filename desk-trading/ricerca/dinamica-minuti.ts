@@ -15,6 +15,7 @@ import { FonteSalvata, segnaSospette } from "../src/prezzi.ts";
 import { caricaRegole } from "../src/regole.ts";
 import type { Barra } from "../src/tipi.ts";
 import { media, num, perc } from "./estremi.ts";
+import { type Momenti, momenti, TRAGUARDO } from "./momenti.ts";
 
 const POSTO = 300;
 /** Quante sedute prima servono al volume solito: le stesse che si porta dietro il desk. */
@@ -130,6 +131,28 @@ export function giornata(ss: Seduta[], minuti: number, scambia: (v: 1 | -1) => 1
   for (const g of aperte) chiudi(g, minuti, g.s.oggi.at(-1)!.c, "sera");
   return out;
 }
+/** Il conto della giornata minuto per minuto. */
+export function attimi(ss: Seduta[], giri: Giro[], minuti: number): Momenti {
+  const di = new Map(ss.map((s) => [s.titolo, s.oggi]));
+  return momenti(giri.map((g) => ({ da: g.entra, a: g.esce, lordo: g.lordo, vale: (m) => { const b = di.get(g.titolo)!; return g.verso * (b[Math.max(0, fino(b, m))]!.c / g.prezzo - 1); } })), minuti);
+}
+/** Durante la giornata: il momento migliore, e come sarebbe finita andando a casa lì. */
+export function testoMomenti(gg: { giorno: string; momenti: Momenti }[], apertura: number): string {
+  const euro = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x).toFixed(2).replace(".", ",")} €`;
+  const ora = (t: number | null) => (t === null ? "" : ` alle ${String(Math.floor((apertura + t + 1) / 60)).padStart(2, "0")}:${String((apertura + t + 1) % 60).padStart(2, "0")}`);
+  const punto = (x: { euro: number; t: number | null }) => (x.t === null ? "mai sopra zero" : euro(x.euro) + ora(x.t));
+  const tocca = (quale: "lordo" | "netto") => gg.filter((g) => g.momenti[quale].euro >= TRAGUARDO).length;
+  const somma = (quale: "fine" | "casa" | "casaDue") => euro(gg.reduce((s, g) => s + g.momenti[quale], 0));
+  return [
+    "DURANTE LA GIORNATA — il momento migliore, contando anche le posizioni aperte",
+    `   ${"".padEnd(8)}${"prima dei costi".padStart(22)}${"dopo i costi".padStart(22)}${"finita a (netto)".padStart(19)}${"a casa a +0,2%".padStart(17)}`,
+    ...gg.map(({ giorno, momenti: x }) => `   ${`${giorno.slice(8)}/${giorno.slice(5, 7)}`.padEnd(8)}${punto(x.lordo).padStart(22)}${punto(x.netto).padStart(22)}${euro(x.fine).padStart(19)}${euro(x.casa).padStart(17)}`),
+    "",
+    `Giornate con almeno un momento a +0,2% (+${TRAGUARDO} €): ${tocca("lordo")} su ${gg.length} prima dei costi, ${tocca("netto")} su ${gg.length} dopo.`,
+    `Giornate con almeno un momento sopra zero, dopo i costi: ${gg.filter((g) => g.momenti.netto.t !== null).length} su ${gg.length}.`,
+    `In tutto, al netto: arrivando a sera ${somma("fine")}; andando a casa appena tocca +0,2% ${somma("casa")}; a casa a +0,2% o a −0,2% ${somma("casaDue")}.`,
+  ].join("\n");
+}
 export function testo(nome: string, gg: { giorno: string; giri: Giro[] }[]): string {
   if (!gg.length) return "Non ci sono ancora giornate salvate con una seduta prima: si riprova domani.";
   const tutti = gg.flatMap((g) => g.giri);
@@ -166,9 +189,13 @@ if (import.meta.main) {
     const gg = giorni.flatMap((giorno) => {
       const ss = per.flatMap((x) => x.get(giorno) ?? []);
       // servono almeno metà dei titoli, e la seduta prima
-      return ss.filter((s) => s.ieri !== null && s.oggi.length).length * 2 >= titoli.length ? [{ giorno, giri: giornata(ss, orari.chiusura - orari.apertura) }] : [];
+      if (ss.filter((s) => s.ieri !== null && s.oggi.length).length * 2 < titoli.length) return [];
+      const minuti = orari.chiusura - orari.apertura;
+      const giri = giornata(ss, minuti);
+      return [{ giorno, giri, momenti: attimi(ss, giri, minuti) }];
     });
     console.log(testo(germania ? "Germania" : "Milano", gg));
+    if (gg.length) console.log(`\n${testoMomenti(gg, orari.apertura)}`);
     process.exit(0);
   } catch (e) {
     console.error(e instanceof Error ? e.message : "Errore imprevisto.");
