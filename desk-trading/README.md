@@ -713,6 +713,7 @@ bun run germania accendi        # scrive le regole se mancano, accende il serviz
 bun run germania stato          # anche: spegni, riavvia, regole
 bun run tutti                   # in un colpo: Milano, Nasdaq, Germania e «zona»
 bun run zona stato              # la simulazione a leva 3 sul Nasdaq (conto finto a parte): vedi ricerca/README.md
+bun run insieme stato           # il conto finto «Insieme»: Nasdaq col freno + «Fuori dalla zona» (ricerca/README.md)
 ```
 
 ### Due desk QQQ · SIMULAZIONE · varianti 15 e 16

@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **770 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **779 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 770 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 779 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -438,6 +438,7 @@ cd ~/v1/desk-trading && git pull                      # prendere l'ultima versio
 cd ~/v1/desk-trading && bun run prove riavvia && bun run sito riavvia   # dopo un aggiornamento del desk o del sito
 cd ~/v1/desk-trading && bun run tutti                 # Milano, Nasdaq, Germania e «zona» in un colpo: accese? cosa hanno scritto
 cd ~/v1/desk-trading && bun run zona stato            # la simulazione a leva 3 sul Nasdaq: conto finto, operazioni, giornate
+cd ~/v1/desk-trading && bun run insieme stato         # il conto finto «Insieme»: Nasdaq col freno + «Fuori dalla zona»
 cd ~/v1/desk-trading && bun run prove stato           # le due prove sono accese? cosa hanno scritto e quando
 cd ~/v1/desk-trading && bun run regole                # la strategia di Milano; Nasdaq: bun run nasdaq regole
 cd ~/v1/desk-trading && bun run occasioni             # occasioni mancate e indizi (anche per email)
@@ -554,7 +555,11 @@ c'è anche la Germania).
      «Revisione del dossier Nasdaq». In breve: conti giusti, ma di giorno il Nasdaq rende poco, coi fondi le tasse mangiano tutto,
      ±20 € al giorno è caso meno i costi, la regola non va su altri mercati. **Proposta**: tenere solo «Fuori dalla zona», leva 2
      invece di 3, strumento con perdite compensabili, costo misurato entro 0,02% per giro (sopra 0,03% si chiude), controllo a
-     fine marzo 2027 sulle operazioni e sui costi, non sul guadagno. Aspetta la risposta dell'utente; niente è stato cambiato;
+     fine marzo 2027 sulle operazioni e sui costi, non sul guadagno;
+   - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
+     «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
+     «niente posizioni di notte», nata dalla domanda dell'utente su come guadagnare di notte: gli altri desk chiudono sempre la
+     sera. Numeri e limiti in `ricerca/README.md`. L'utente deve accenderla sul PC. Controllo a fine marzo 2027;
    - **una strategia per la Germania** (chiesta il 27/12, col Nasdaq in pausa): `bun ricerca/germania.ts`, sette idee fissate
      prima, scelta sul 2020–2022 e verifica dal 2023 solo per l'idea scelta. **Nessuna passa**: tra 0,00% e +0,06% a operazione
      prima dei costi, contro lo 0,10% che costa. Consigliato di spegnere la Germania (`bun run germania spegni`: sparisce anche dal sito);

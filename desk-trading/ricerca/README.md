@@ -401,6 +401,35 @@ Controllo indipendente delle ricerche fatte con ChatGPT, coi soli dati fino al 2
 - La «configurazione 95» di ChatGPT è zona a 28 sedute × 1,5, un'operazione, tenuta fino a sera: il massimo provato su tutti e
   due i parametri. Non è la regola pubblicata (14 × 1, uscita al rientro).
 
+## «Insieme»: il Nasdaq col freno più «Fuori dalla zona» (28/12/2026)
+
+Chiesta dall'utente dopo aver visto che il Nasdaq guadagna di notte. Regole pubblicate e criterio scritti prima dei numeri, dati
+fino al 2023, dopo costi e tasse italiane.
+
+- **Comprare la sera e vendere la mattina non rende.** 2000–2023, da 10.000 €, dopo le tasse: 232 € coi fondi (26% su ogni notte
+  buona, perdite mai scalate), 8.172 € coi CFD (finanziamento ogni notte). Tenere sempre: 39.706 €, ma con un calo dell'83%.
+- **Il freno** (tenere finché a fine mese il Nasdaq è sopra la media di 10 mesi; Faber 2007): 38.104 €, calo 43%. Due operazioni l'anno.
+- **Freno 1x + «Fuori dalla zona» 1x**, ogni 220 sedute, 0,02% per giro della zona. Guadagnano in momenti diversi (legame −0,08).
+
+| Periodo | Prima delle tasse | Dopo | Calo massimo |
+|---|---|---|---|
+| aprile 2012 – 2023 | +18,8% | +14,1% | −31% |
+| febbraio 2004 – marzo 2012, zona su VTI | +9,0% | +5,9% | −20% |
+| tutto, 2004–2023 | +14,7% | +10,7% | −31% |
+
+Nel 2008 l'insieme fa +27% mentre il Nasdaq perde il 42%. Annate da 220 sedute: tipica +15%, 27 su 100 arrivano al 25%, 16 su 100
+perdono. **Limiti**: i minuti di QQQ iniziano il 24/3/2011, prima la zona si guarda su tutta la borsa USA (VTI, col 30% di
+sedute mancanti) e quasi tutto il suo guadagno è nel 2008; prima del 2004 l'insieme non si può provare e il solo freno perdeva il
+43%; il 2012–2023 è stato un periodo molto buono. La leva di notte è 1, di giorno può arrivare a 2.
+
+```
+bun run insieme accendi          # un conto finto da 10.000 €; poi: stato, spegni
+```
+
+`src/insieme.ts`, file in `~/.desk-trading-insieme`. Non è un servizio: a ogni «stato» rifà il conto dall'inizio, coi prezzi ufficiali
+di fine giornata (una richiesta) e con le operazioni scritte da «Fuori dalla zona», che deve restare accesa. È uguale allo studio
+al centesimo su 2.956 giornate. È l'unico conto che tiene qualcosa di notte.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```
