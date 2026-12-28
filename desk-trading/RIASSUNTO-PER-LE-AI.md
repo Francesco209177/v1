@@ -569,6 +569,7 @@ c'è anche la Germania).
      `bun ricerca/tua.ts`, dal vivo `bun ricerca/a-mano.ts` (dopo le 21:45; servono 100 operazioni). La sua chiave,
      detta da lui: IL PASSO, percentuale divisa per i minuti (CRWV +0,29% al minuto, incassata; le altre tutte sotto lo 0,01%).
      **Sul passato non batte il desk**: −0,065% a operazione contro −0,052%; senza costi tutte le uscite sono a zero, come a sorte.
+     Entrare allo 0,75% invece che all'1,5%: non aiuta (−0,068%); 14 prove su 14 in perdita.
      Vuole **un'uscita dinamica nel desk**: è nel menu coi codici P10, P20, P40 (non accesa: dopo il risultato è sconsigliata);
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al

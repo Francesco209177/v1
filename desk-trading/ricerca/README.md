@@ -496,7 +496,8 @@ dentro: sotto le 100 operazioni non dà ragione a nessuno.
 **Risultato (28/12/2026): il passo non batte l'uscita del desk.** 458.850 entrate all'1,5%, 2004–2018, a operazione e dopo i costi: il passo a
 40 minuti −0,065% (il migliore dei tre), il desk −0,052%. Senza costi tutte e sette le uscite stanno tra −0,009% e +0,008%, cioè a zero, come con
 azione e verso tirati a sorte (tra −0,006% e +0,000%). L'uscita cambia la forma dei risultati (quante vinte, quanto grandi), non la
-media. Nessuna supera l'esame: il 2019–2023 resta chiuso. L'entrata allo 0,75% con queste uscite è da leggere sul PC.
+media. Nessuna supera l'esame: il 2019–2023 resta chiuso. **Entrare allo 0,75%** (764.697
+entrate) non aiuta: il passo a 40 minuti −0,068%, l'uscita del desk −0,065%; senza costi tra −0,005% e −0,010%. 14 prove su 14 in perdita.
 
 **Nel desk.** L'uscita col passo sta nel menu delle strategie (sito e `metti.ts`) coi codici **P10, P20, P40**: i minuti lasciati prima di
 giudicare. Non è fra le 28 uscite degli studi, che non sanno rifare un'uscita legata al prezzo d'ingresso: la rifà `tua.ts`, e un test
