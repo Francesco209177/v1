@@ -30,6 +30,10 @@ export interface Prova {
   riparte: boolean;
   /** false: la cima di quando si è entrati; true: quella di adesso */
   mobile: boolean;
+  /** lo stop è metà dell'onda, mai meno dello 0,5% (onda-alta.ts); se manca, 0,5% */
+  mezza?: boolean;
+  /** come il desk: stop e cima si vedono a minuto finito, e si esce all'apertura di quello dopo (onda-alta.ts) */
+  comeIlDesk?: boolean;
 }
 const SI_NO = [false, true];
 export const PROVE: Prova[] = FINESTRE.flatMap((finestra) => SI_NO.flatMap((riparte) => SI_NO.flatMap((mobile) => ALTEZZE.map((altezza) => ({ finestra, altezza, riparte, mobile })))));
@@ -84,16 +88,20 @@ export function giri(a: Azione, d: number, minuti: number, o: Onde, p: Prova): G
     const cima = v > 0 ? o.alto[m]! : o.basso[m]!;
     // il minuto apre già oltre la cima: l'onda è passata
     if (v * (cima - entrata) <= 0) continue;
-    const stop = entrata * (1 - v * STOP);
-    let [k, fuori] = [m + 1, Number.NaN];
+    const stop = entrata * (1 - v * (p.mezza ? Math.max(STOP, (o.alto[m]! - o.basso[m]!) / entrata / 2) : STOP));
+    let [k, fuori, esci] = [m + 1, Number.NaN, false];
     for (; k < minuti; k++) {
       const x = a.o[base + k]!;
       if (x !== x) continue;
-      if (k - m - 1 >= TEMPO) {
+      if (esci || k - m - 1 >= TEMPO) {
         fuori = x;
         break;
       }
       const [h, l] = [a.h[base + k]!, a.l[base + k]!];
+      if (p.comeIlDesk) {
+        esci = v > 0 ? l <= stop || h > cima : h >= stop || l < cima;
+        continue;
+      }
       if (v > 0 ? l <= stop : h >= stop) {
         fuori = v > 0 ? Math.min(x, stop) : Math.max(x, stop);
         break;

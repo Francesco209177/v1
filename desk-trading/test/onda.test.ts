@@ -1,6 +1,7 @@
 // La sinusoide: si compra sul minimo degli ultimi minuti e si vende sul massimo. Prezzi inventati.
 import { expect, test } from "bun:test";
 import { giri, onde, type Prova, PROVE, segno, studio } from "../ricerca/onda.ts";
+import { PROVE as ALTE, studio as studioAlte } from "../ricerca/onda-alta.ts";
 import type { Anno } from "../ricerca/tua.ts";
 import { type Azione, completa, M, vuota } from "../ricerca/venti.ts";
 
@@ -60,6 +61,35 @@ test("la cima mobile scende col prezzo, e fa uscire prima", () => {
   expect(fa(a, { mobile: true })[0]).toMatchObject({ entra: 61, esce: 67 });
   expect(fa(a, { mobile: true })[0]!.lordo).toBeCloseTo(0, 6);
   expect(fa(a)[0]).toMatchObject({ entra: 61, esce: 70 });
+});
+test("come il desk: stop e cima si vedono a minuto finito, e si esce all'apertura di quello dopo; lo stop a metà onda", () => {
+  const a = azione({ 0: 100, 60: 98.4, 61: 98.8, 62: 100.4, 63: 100.1 });
+  expect(fa(a)[0]!.lordo).toBeCloseTo(100 / 98.4 - 1, 6);
+  // la cima è superata nel minuto 62: si esce a 100,4, l'apertura del 63
+  expect(fa(a, { comeIlDesk: true })[0]).toMatchObject({ entra: 61, esce: 63 });
+  expect(fa(a, { comeIlDesk: true })[0]!.lordo).toBeCloseTo(100.4 / 98.4 - 1, 6);
+  const giu = azione({ 0: 100, 60: 98.4, 61: 97.8, 62: 97.2 });
+  expect(fa(giu)[0]!.lordo).toBeCloseTo(-0.005, 6);
+  expect(fa(giu, { comeIlDesk: true })[0]!.lordo).toBeCloseTo(97.8 / 98.4 - 1, 6);
+  // metà di un'onda dell'1,6%: circa 0,8%, toccato solo dal minuto 62
+  expect(fa(giu, { mezza: true })[0]).toMatchObject({ entra: 61, esce: 62 });
+  expect(fa(giu, { mezza: true })[0]!.lordo).toBeCloseTo(-0.8 / 98.4, 5);
+});
+test("onde alte: passa solo chi paga in tutti e due i periodi, e allora si apre la verifica", () => {
+  const anni = (prima: number, dopo: number): Anno[] =>
+    Array.from({ length: 20 }, (_, y) => {
+      const giorni = Array.from({ length: 40 }, (_, i) => `${2004 + y}-03-${String(1 + (i % 28)).padStart(2, "0")}`);
+      const conti = new Float64Array(40 * ALTE.length * 5);
+      giorni.forEach((_, g) => ALTE.forEach((p, n) => { const x = (n === 3 ? (y < 7 ? prima : dopo) : -0.0007) + (g % 2 ? 0.0002 : -0.0002); [10, 10 * x, 10 * (x + 0.0005), 5, 5 * 0.003].forEach((v, k) => (conti[(g * ALTE.length + n) * 5 + k] = v)); }));
+      return { giorni, conti };
+    });
+  expect(ALTE.filter((p) => p.comeIlDesk)).toHaveLength(8);
+  const si = studioAlte(anni(0.001, 0.0008));
+  expect(si.buone).toEqual([3]);
+  expect(si.testo).toContain("LA VERIFICA");
+  expect(si.testo).toContain("REGGE");
+  expect(studioAlte(anni(0.003, -0.0001)).buone).toEqual([]);
+  expect(studioAlte(anni(0.003, -0.0001)).testo).toContain("il 2019–2023 non si apre");
 });
 test("la verifica si apre solo se paga negli anni vecchi, dopo i costi", () => {
   const anni = (prima: number): Anno[] =>

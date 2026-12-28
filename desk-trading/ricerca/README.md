@@ -517,7 +517,18 @@ Idea dell'utente: durante il giorno il prezzo fa delle onde; si compra sul minim
 contrario. Onda alta almeno 0,3%, 0,5% o 1%; si entra sul minimo oppure quando è risalito di un quarto; si esce in cima all'onda, oppure
 alla cima degli ultimi 5 minuti di adesso; stop 0,5%, fuori dopo 30 minuti. Accanto, le stesse regole su 15 minuti. 24 prove fissate prima,
 2004–2018; il 2019–2023 si apre solo se una paga. Su prezzi inventati a caso, prima dei costi, dà tra −0,02% e +0,02%: meno dei
-costi (0,05–0,07%). Risultato da leggere sul PC.
+costi (0,05–0,07%).
+
+**Risultato (28/12/2026): non passa, ma c'è un indizio.** 24 prove su 24 sotto zero dopo i costi. Però sui 5 minuti, comprando sul minimo e
+vendendo in cima, più l'onda è alta e più rende: senza costi +0,006% (0,3%), +0,018% (0,5%), +0,053% (1%, 170.555 entrate), che dopo i costi
+è −0,007%. Sui 15 minuti la stessa scala è più debole (+0,002%, +0,008%, +0,026%). Il 2019–2023 resta chiuso.
+
+```
+bun ricerca/onda-alta.ts     # il seguito: onde di almeno 1%, 1,5%, 2% e 3%. Qualche minuto
+```
+
+Nei momenti agitati è facile illudersi, quindi conta l'esecuzione «come il desk» (stop e cima visti a minuto finito, uscita al minuto dopo).
+8 prove fissate prima; passa chi ha forza almeno 3 sul 2004–2018 ed è sopra zero in tutte e due le metà; poi la verifica 2019–2023. Da leggere sul PC.
 
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
