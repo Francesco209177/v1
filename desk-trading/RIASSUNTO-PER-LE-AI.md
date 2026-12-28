@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **841 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **843 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 841 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 843 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -573,19 +573,21 @@ c'è anche la Germania).
      Vuole **un'uscita dinamica nel desk**: è nel menu coi codici P10, P20, P40 (non accesa: dopo il risultato è sconsigliata);
    - **la sinusoide** (28/12, idea sua: comprare sul minimo degli ultimi 5 minuti e vendere sul massimo): `bun ricerca/onda.ts`: 24 prove
      su 24 sotto zero dopo i costi, ma **più l'onda è alta più rende** (1%: +0,053% prima dei costi, −0,007% dopo). Il seguito, onde dall'1% al
-     3% con l'esecuzione del desk: `bun ricerca/onda-alta.ts`, da leggere sul PC. Lo studio sulle notizie con più azioni: «Non ora»;
+     3% con l'esecuzione del desk: `bun ricerca/onda-alta.ts`: **prima idea che passa anche la verifica 2019–2023** (onda 3%:
+     +0,037% a operazione; onda 2%: +0,006%), ma coi costi doppi va sotto zero. Il controllo con un conto vero, `bun ricerca/onda-conto.ts`, è da leggere sul PC. Lo studio sulle notizie con più azioni: «Non ora»;
    - **niente azioni ferme** (28/12, chiesto da lui per la strategia del Nasdaq): ingresso `segue-1.5-mosse` nel menu, almeno 0,5% di movimento negli
-     ultimi 15 minuti. Lo accende lui a desk fermo; prova sul passato `bun ricerca/mosse.ts`, da leggere sul PC;
+     ultimi 15 minuti. **Sul passato è il contrario** (`bun ricerca/mosse.ts`:
+     mosse −0,066%, ferme −0,038%): sconsigliato, non acceso;
    - **la Dinamica** (28/12, dettata da lui al posto di Slancio su Milano e Germania, `src/dinamica.ts`): 0,75% da ieri, 0,5% in 5 minuti, volume 1,5 volte,
-     4 posti da un decimo, +0,2% / −0,4% / 20 minuti / mercato contro dello 0,1% in 3 minuti, costi 0,10%. **Accesa da lui la sera del 28/12 su tutti e due**
+     4 posti da un decimo, +0,2% / −0,4% / 20 minuti / mercato contro dello 0,1% in 3 minuti, costi 0,10%. **Accesa da lui la sera del 28/12; a Milano ha poi rimesso Slancio, resta in Germania**
      (`bun ricerca/metti.ts dinamica` e `… germania dinamica`; si torna indietro con `indietro`). **Sul passato non regge**: Germania −0,10/−0,14% a operazione
      dopo i costi, 40 operazioni al giorno, −12/−17 € al giorno; Milano 13 giornate, +14 € lordi, −106 € netti. Consigliato di rimettere Slancio almeno a
      Milano. Vuole che **a +0,2% la giornata finisca** (si chiude tutto e basta per oggi): con la Dinamica il
      +0,2% netto non si tocca **mai** (0 giornate su 13 a Milano, 0 su 100 in Germania): ogni vincita vale 30 centesimi netti, ne servono 20 di fila. Prove: `bun ricerca/dinamica-minuti.ts` (minuti veri di Milano) e `bun
      ricerca/dinamica-europa.ts` (sei anni di Germania). Sul sito e sulla piattaforma Milano e Germania mostrano lordo e netto;
    - **«a +0,2% basta per oggi»** (28/12, «Metti la regola», per il Nasdaq): `src/traguardo.ts`, riga «traguardo giorno» nei limiti. Al traguardo, tolti i
-     costi, chiude tutto e non apre più fino a domani. La mette lui: `bun ricerca/metti.ts nasdaq traguardo 0,2%`. Prova: `bun ricerca/traguardo.ts`,
-     da leggere sul PC;
+     costi, chiude tutto e non apre più fino a domani. La mette lui: `bun ricerca/metti.ts nasdaq traguardo 0,2%`. **Accesa il 28/12 sera.** Sul passato
+     (`bun ricerca/traguardo.ts`) 54 giornate su 100 ci arrivano ma il risultato non cambia; uscendo anche a −0,2% la giornata peggiore va da −99 a −17 $;
    - **conto finto «Insieme»** (28/12, «iniziamo a prepararla»): Nasdaq tenuto col freno di fine mese (giorno e notte, leva 1) più
      «Fuori dalla zona» a leva 1; 10.000 €; `src/insieme.ts`, `bun run insieme accendi | stato | spegni`. È l'unica eccezione al
      «niente posizioni di notte», nata dalla domanda dell'utente su come guadagnare di notte: gli altri desk chiudono sempre la

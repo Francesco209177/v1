@@ -1,6 +1,7 @@
 // La sinusoide: si compra sul minimo degli ultimi minuti e si vende sul massimo. Prezzi inventati.
 import { expect, test } from "bun:test";
 import { giri, onde, type Prova, PROVE, segno, studio } from "../ricerca/onda.ts";
+import * as CONTO from "../ricerca/onda-conto.ts";
 import { PROVE as ALTE, studio as studioAlte } from "../ricerca/onda-alta.ts";
 import type { Anno } from "../ricerca/tua.ts";
 import { type Azione, completa, M, vuota } from "../ricerca/venti.ts";
@@ -106,4 +107,33 @@ test("la verifica si apre solo se paga negli anni vecchi, dopo i costi", () => {
   const no = studio(anni(-0.0003));
   expect(no.testo).toContain("−0,030% dopo: su 1.000 € impiegati, −0,30 € ogni volta");
   expect(no.testo).toContain("il 2019–2023 non si apre");
+});
+
+test("il conto vero: tre posti, prima le onde più alte, un'azione una volta sola, e il minuto di ritardo", () => {
+  const p = CONTO.REGOLE[1]!.p;
+  // cadono tutte al minuto 60, di quanto si dice, e risalgono al 65
+  const cade = (x: number, da = 60) => azione({ 0: 100, [da]: 100 - x, [da + 5]: 100.5 });
+  const azioni = [cade(2.5), cade(4), cade(3), cade(3.5), cade(2.6, 62), cade(1.5)];
+  const oo = azioni.map((a) => onde(a, 0, M, 5));
+  const gg = CONTO.giornata(azioni, 0, M, oo, p, [1, -1], 0);
+  expect(gg.slice(0, 3).map((g) => [g.verso, g.entra, g.esce])).toEqual([[1, 61, 66], [1, 61, 66], [1, 61, 66]]);
+  expect(gg.slice(0, 3).map((g) => +g.lordo.toFixed(4))).toEqual([+(100.5 / 96 - 1).toFixed(4), +(100.5 / 96.5 - 1).toFixed(4), +(100.5 / 97 - 1).toFixed(4)]);
+  for (let m = 0; m < M; m++) expect(gg.filter((g) => g.entra <= m && g.esce > m).length).toBeLessThanOrEqual(3);
+  // con tre azioni sole: la caduta è long, la risalita al 65 fa anche uno short
+  expect(CONTO.giornata([azioni[1]!], 0, M, [oo[1]!], p, [-1], 0).every((g) => g.verso === -1)).toBe(true);
+  expect(CONTO.giornata([azioni[1]!], 0, M, [oo[1]!], p, [1], 1)[0]).toMatchObject({ entra: 62 });
+});
+test("il verdetto del conto: serve reggere coi costi a 0,10%, in tutti e due i periodi e col ritardo", () => {
+  const anni = (prima: number, dopo: number, tardi: number): CONTO.Anno[] =>
+    Array.from({ length: 20 }, (_, y) => {
+      const giorni = Array.from({ length: 100 }, (_, i) => `${2004 + y}-${String(1 + Math.floor(i / 25)).padStart(2, "0")}-${String(1 + (i % 25)).padStart(2, "0")}`);
+      const conti = new Float64Array(100 * 8 * 4);
+      giorni.forEach((_, g) => { for (let n = 0; n < 8; n++) { const x = n === 4 ? (y < 15 ? prima : dopo) : n === 7 ? tardi : 0; [2, 1, 2 * (x + (g % 2 ? 0.001 : -0.001)), 1].forEach((v, j) => (conti[(g * 8 + n) * 4 + j] = v)); } });
+      return { giorni, conti };
+    });
+  expect(CONTO.studio(anni(0.002, 0.002, 0.002)).buone).toEqual([1]);
+  expect(CONTO.studio(anni(0.002, 0.002, 0.002)).testo).toContain("SI PUÒ METTERE IN PROVA");
+  expect(CONTO.studio(anni(0.002, 0.001, 0.002)).buone).toEqual([]);
+  expect(CONTO.studio(anni(0.002, 0.002, 0.0005)).buone).toEqual([]);
+  expect(CONTO.studio(anni(0.0008, 0.0008, 0.0008)).testo).toContain("RESTA UN INDIZIO");
 });

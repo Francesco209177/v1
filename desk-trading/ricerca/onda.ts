@@ -77,44 +77,51 @@ export interface Giro {
   /** senza costi, in parti del capitale impiegato */
   lordo: number;
 }
+/** Un'operazione dal segnale del minuto m: si entra all'apertura del minuto dopo (o più tardi, con «ritardo»). null se lì non si può entrare. */
+export function giro(a: Azione, d: number, minuti: number, o: Onde, m: number, v: 1 | -1, p: Prova, ritardo = 0): Giro | null {
+  const base = d * M;
+  const da = m + 1 + ritardo;
+  const entrata = a.o[base + da]!;
+  if (entrata !== entrata) return null;
+  const cima = v > 0 ? o.alto[m]! : o.basso[m]!;
+  // il minuto apre già oltre la cima: l'onda è passata
+  if (v * (cima - entrata) <= 0) return null;
+  const stop = entrata * (1 - v * (p.mezza ? Math.max(STOP, (o.alto[m]! - o.basso[m]!) / entrata / 2) : STOP));
+  let [k, fuori, esci] = [da, Number.NaN, false];
+  for (; k < minuti; k++) {
+    const x = a.o[base + k]!;
+    if (x !== x) continue;
+    if (esci || k - da >= TEMPO) {
+      fuori = x;
+      break;
+    }
+    const [h, l] = [a.h[base + k]!, a.l[base + k]!];
+    if (p.comeIlDesk) {
+      esci = v > 0 ? l <= stop || h > cima : h >= stop || l < cima;
+      continue;
+    }
+    if (v > 0 ? l <= stop : h >= stop) {
+      fuori = v > 0 ? Math.min(x, stop) : Math.max(x, stop);
+      break;
+    }
+    const adesso = p.mobile ? (v > 0 ? o.alto[k - 1]! : o.basso[k - 1]!) : cima;
+    if (v > 0 ? h > adesso : l < adesso) {
+      fuori = v > 0 ? Math.max(x, adesso) : Math.min(x, adesso);
+      break;
+    }
+  }
+  if (fuori !== fuori) [k, fuori] = [minuti - 1, a.f[base + minuti - 1]!];
+  return { verso: v, entra: da, esce: k, lordo: v * (fuori / entrata - 1) };
+}
 /** Le operazioni di un'azione in un giorno, una alla volta. */
 export function giri(a: Azione, d: number, minuti: number, o: Onde, p: Prova): Giro[] {
   const out: Giro[] = [];
-  const base = d * M;
   for (let m = 30; m <= Math.min(300, minuti - 31); m++) {
     const v = segno(a, d, m, o, p);
-    const entrata = a.o[base + m + 1]!;
-    if (!v || entrata !== entrata) continue;
-    const cima = v > 0 ? o.alto[m]! : o.basso[m]!;
-    // il minuto apre già oltre la cima: l'onda è passata
-    if (v * (cima - entrata) <= 0) continue;
-    const stop = entrata * (1 - v * (p.mezza ? Math.max(STOP, (o.alto[m]! - o.basso[m]!) / entrata / 2) : STOP));
-    let [k, fuori, esci] = [m + 1, Number.NaN, false];
-    for (; k < minuti; k++) {
-      const x = a.o[base + k]!;
-      if (x !== x) continue;
-      if (esci || k - m - 1 >= TEMPO) {
-        fuori = x;
-        break;
-      }
-      const [h, l] = [a.h[base + k]!, a.l[base + k]!];
-      if (p.comeIlDesk) {
-        esci = v > 0 ? l <= stop || h > cima : h >= stop || l < cima;
-        continue;
-      }
-      if (v > 0 ? l <= stop : h >= stop) {
-        fuori = v > 0 ? Math.min(x, stop) : Math.max(x, stop);
-        break;
-      }
-      const adesso = p.mobile ? (v > 0 ? o.alto[k - 1]! : o.basso[k - 1]!) : cima;
-      if (v > 0 ? h > adesso : l < adesso) {
-        fuori = v > 0 ? Math.max(x, adesso) : Math.min(x, adesso);
-        break;
-      }
-    }
-    if (fuori !== fuori) [k, fuori] = [minuti - 1, a.f[base + minuti - 1]!];
-    out.push({ verso: v, entra: m + 1, esce: k, lordo: v * (fuori / entrata - 1) });
-    m = k - 1;
+    const g = v ? giro(a, d, minuti, o, m, v, p) : null;
+    if (!g) continue;
+    out.push(g);
+    m = g.esce - 1;
   }
   return out;
 }

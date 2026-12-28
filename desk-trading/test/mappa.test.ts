@@ -53,7 +53,7 @@ test("un indizio deve valere in tutti e due i periodi", () => {
   expect(misura(anni(-0.002, -0.003), 11, "2004", "2011")).toMatchObject({ casi: 1400, media: expect.closeTo(-0.002, 9) });
 });
 
-test("i nove programmi partono davvero, coi loro processi, e arrivano in fondo", async () => {
+test("i dieci programmi partono davvero, coi loro processi, e arrivano in fondo", async () => {
   const casa = cartellaNuova();
   const cal = calendario("2018-01-02", "2018-01-12");
   for (const [k, nome] of ["AAA", "BBB"].entries()) {
@@ -70,8 +70,8 @@ test("i nove programmi partono davvero, coi loro processi, e arrivano in fondo",
     const [fuori, errori] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
     return { codice: await p.exited, fuori, errori };
   };
-  const [a, b, c, d, e, f, g, h, i] = await Promise.all([lancia("venti.ts"), lancia("venti.ts", "operazione"), lancia("dinamico.ts"), lancia("mappa.ts"), lancia("tua.ts"), lancia("onda.ts"), lancia("onda-alta.ts"), lancia("mosse.ts"), lancia("traguardo.ts")]);
-  for (const x of [a, b, c, d, e, f, g, h, i]) expect([x.codice, x.errori]).toEqual([0, ""]);
+  const [a, b, c, d, e, f, g, h, i, l] = await Promise.all([lancia("venti.ts"), lancia("venti.ts", "operazione"), lancia("dinamico.ts"), lancia("mappa.ts"), lancia("tua.ts"), lancia("onda.ts"), lancia("onda-alta.ts"), lancia("mosse.ts"), lancia("traguardo.ts"), lancia("onda-conto.ts")]);
+  for (const x of [a, b, c, d, e, f, g, h, i, l]) expect([x.codice, x.errori]).toEqual([0, ""]);
   expect(a.fuori).toContain("LA TUA VERSIONE");
   expect(b.fuori).toContain("+0,2% netto e si chiude");
   expect(c.fuori).toContain("8 giornate dal 2004 al 2018");
@@ -81,4 +81,5 @@ test("i nove programmi partono davvero, coi loro processi, e arrivano in fondo",
   expect(g.fuori).toContain("ANNO PER ANNO");
   expect(h.fuori).toContain("IL FILTRO");
   expect(i.fuori).toContain("Col traguardo il desk di adesso fa");
+  expect(l.fuori).toContain("VERDETTO");
 }, 60_000);

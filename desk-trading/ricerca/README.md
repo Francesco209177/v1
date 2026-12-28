@@ -528,7 +528,19 @@ bun ricerca/onda-alta.ts     # il seguito: onde di almeno 1%, 1,5%, 2% e 3%. Qua
 ```
 
 Nei momenti agitati è facile illudersi, quindi conta l'esecuzione «come il desk» (stop e cima visti a minuto finito, uscita al minuto dopo).
-8 prove fissate prima; passa chi ha forza almeno 3 sul 2004–2018 ed è sopra zero in tutte e due le metà; poi la verifica 2019–2023. Da leggere sul PC.
+8 prove fissate prima; passa chi ha forza almeno 3 sul 2004–2018 ed è sopra zero in tutte e due le metà; poi la verifica 2019–2023.
+
+**Risultato (28/12/2026): due versioni passano, verifica compresa.** È la prima volta. Onda 3% con stop 0,5%: +0,094% a operazione dopo i costi nel 2004–2018,
++0,037% nel 2019–2023 (2.297 entrate, forza 2,2). Onda 2% con stop a metà: +0,069% e +0,006% (8.723 entrate, forza 3,4). Coi costi doppi (0,10%) la
+verifica va sotto zero: −0,013% e −0,044%. Due quinti delle entrate sul 3% sono del 2008. Su prezzi inventati e molto agitati l'esecuzione «come il desk» dà circa
+zero, quella «perfetta» regala circa 0,05%: conta solo la prima. Il 2019–2023 ora è aperto anche per questa idea; il 2024–2026 resta chiuso.
+
+```
+bun ricerca/onda-conto.ts    # il controllo prima di crederci: un conto da 10.000 $ con 3 posti. Qualche minuto
+```
+
+Costi da 0,05% a 0,20%, solo long e solo short, un minuto di ritardo, senza le 20 giornate migliori. Si può mettere in prova, con soldi finti, solo se coi costi a
+0,10% è sopra zero nel 2004–2018 e nel 2019–2023, con forza 2, e anche col ritardo. Da leggere sul PC.
 
 ## Ferme o mosse (28/12/2026)
 
@@ -540,7 +552,11 @@ bun ricerca/metti.ts nasdaq segue-1.5-mosse P insieme          # nel desk, a des
 L'utente, dopo una perdita su un'azione ferma: «non devi prendermi azioni ferme, questo va messo anche nella strategia». L'ingresso nuovo
 `segue-1.5-mosse` è quello del desk Nasdaq, ma solo se tra massimo e minimo degli ultimi 15 minuti c'è almeno lo 0,5%. Sta nel menu (sito e
 `metti.ts`), non nei 17 ingressi degli studi. `mosse.ts` divide tutti i segnali del 2004–2018 per quanto l'azione si stava muovendo, con
-l'uscita del desk e col passo a 40 minuti: il filtro «aiuta» solo se è meglio in tutte e due le metà. Da leggere sul PC.
+l'uscita del desk e col passo a 40 minuti: il filtro «aiuta» solo se è meglio in tutte e due le metà.
+
+**Risultato (28/12/2026): non aiuta, è il contrario.** 434.637 segnali: le mosse rendono −0,066% a operazione, le ferme −0,038%, tutte insieme −0,052%. Più
+l'azione si stava muovendo, peggio va seguirla (oltre il 2%: −0,312%). Torna con la sinusoide: dopo un movimento forte il prezzo tende a tornare indietro.
+Consigliato di non accendere `segue-1.5-mosse`.
 
 ## La Dinamica di Milano e della Germania (28/12/2026)
 
@@ -592,7 +608,10 @@ Chiesto dall'utente per il Nasdaq. È una riga facoltativa dei limiti in REGOLE.
 Ogni minuto, prima di guardare i segnali, il desk somma le operazioni chiuse oggi e quelle aperte al prezzo di adesso, tolti i costi (0,05% andata
 e ritorno più 0,02% per lo short; 0,10% a Milano e in Germania). Appena arriva al traguardo chiude tutto («traguardo del giorno») e fino a
 domani non apre più; continua però a leggere e salvare i prezzi. Resta così anche dopo un riavvio. Sta in `src/traguardo.ts`. La prova sul passato
-dice quante giornate ci arrivano e che cosa cambia, anche col filtro «niente ferme». Da leggere sul PC.
+dice quante giornate ci arrivano e che cosa cambia, anche col filtro «niente ferme».
+
+**Risultato (28/12/2026):** 3.775 giornate, 54 su 100 arrivano a +0,2% (a caso 41 su 100), ma il risultato non cambia: −1,24 $ al giorno invece di −1,25. Uscendo anche a
+−0,2% si perde un po' meno (−0,99 $) e soprattutto la giornata peggiore passa da −98,89 a −16,83 $. Accesa dall'utente sul Nasdaq la sera del 28/12.
 
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
