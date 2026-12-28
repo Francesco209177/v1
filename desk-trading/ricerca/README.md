@@ -470,6 +470,11 @@ altro. Tradotto: ogni minuto, coi posti liberi (3), si prende chi si è mosso di
 fuori a +0,2% netto, oppure in rosso dopo 1, 3 o 5 minuti, oppure a −0,5%, oppure dopo mezz'ora. Nel verso della mossa o al contrario:
 18 prove fissate prima, più azione e verso a sorte. Scelta sul 2004–2018, verifica 2019–2023 solo per quella scelta.
 
+**Risultato (28/12/2026): non regge.** 18 prove su 18 in perdita: da −12 € al giorno (4 entrate) a −677 € (272 entrate). Ogni giro costa
+circa 2 €. Un indizio: seguire chi scatta del 2% in 5 minuti perde 17–18 € al giorno anche senza costi, cioè dopo lo scatto il prezzo
+tende a tornare indietro. `bun ricerca/mappa.ts` lo misura senza stop né traguardi: dopo uno scatto (0,5–1%, 1–2%, 2–3%, oltre 3%, in
+5 o 30 minuti) dove va il prezzo dopo 5, 15, 30, 60 minuti e la sera. Solo 2004–2018: il 2019–2023 resta chiuso.
+
 ## Tutto lo storico al minuto del Nasdaq, da dare a un'altra AI
 
 ```

@@ -441,58 +441,70 @@ export function studio(anni: Anno[]): { testo: string; scelta: number | null; re
   };
 }
 
+/** Le azioni coi minuti sul PC (senza i fondi). */
+export function azioniSulPc(): { cartella: string; titoli: string[] } {
+  const cartella = join(process.env.DESK_RICERCA_NASDAQ ?? join(homedir(), ".desk-ricerca-nasdaq"), "minuti");
+  const titoli = existsSync(cartella) ? readdirSync(cartella).filter((t) => !t.startsWith(".") && !EXTRA.includes(t)).sort() : [];
+  if (!titoli.length) throw new Error("Qui non ci sono i minuti delle azioni: prima «bun ricerca/tutto-nasdaq.ts».");
+  return { cartella, titoli };
+}
 interface Lavoro {
   cartella: string;
   titoli: string[];
   anni: number[];
-  operazione: boolean;
+  modo: string;
 }
-if (!Bun.isMainThread) {
+/** Dal 2004 al 2023, un anno per volta, in al massimo 4 processi: ognuno tiene in memoria un anno di tutte le azioni. */
+export async function perAnni<T extends { giorni: string[] }>(url: string, modo = ""): Promise<T[]> {
+  const { cartella, titoli } = azioniSulPc();
+  const anni = Array.from({ length: ULTIMO - PRIMO + 1 }, (_, i) => PRIMO + i);
+  const quanti = Math.max(1, Math.min(4, navigator.hardwareConcurrency - 1));
+  console.log(`${titoli.length} azioni, dal ${PRIMO} al ${ULTIMO}. Leggo i minuti: ci vuole qualche minuto…`);
+  const fatti = new Map<number, T>();
+  await Promise.all(
+    Array.from(
+      { length: quanti },
+      (_, k) =>
+        new Promise<void>((ok, no) => {
+          const w = new Worker(url, { env: { ...process.env } as Record<string, string> });
+          w.onmessage = (e: MessageEvent) => {
+            if (e.data.fine) {
+              ok();
+              return w.terminate();
+            }
+            fatti.set(e.data.quale, e.data.anno);
+            if (fatti.size % 5 === 0) console.log(`  ${fatti.size} anni su ${anni.length}`);
+          };
+          w.onerror = (e) => no(new Error(e.message));
+          w.postMessage({ cartella, titoli, anni: anni.filter((_, n) => n % quanti === k), modo } satisfies Lavoro);
+        }),
+    ),
+  );
+  return [...fatti].sort(([a], [b]) => a - b).map(([, a]) => a).filter((a) => a.giorni.length);
+}
+/** Dalla parte del processo: fa gli anni che gli toccano. */
+export function rispondi(fai: (l: Lavoro, anno: number) => unknown): void {
   self.onmessage = (e: MessageEvent) => {
     const l = e.data as Lavoro;
-    for (const a of l.anni) postMessage({ quale: a, anno: (l.operazione ? annoOp : anno)(l.cartella, l.titoli, a) });
+    for (const a of l.anni) postMessage({ quale: a, anno: fai(l, a) });
     postMessage({ fine: true });
   };
-} else if (import.meta.main) {
+}
+export async function avvia(fai: () => Promise<string>): Promise<never> {
   try {
-    const cartella = join(process.env.DESK_RICERCA_NASDAQ ?? join(homedir(), ".desk-ricerca-nasdaq"), "minuti");
-    const titoli = existsSync(cartella) ? readdirSync(cartella).filter((t) => !t.startsWith(".") && !EXTRA.includes(t)).sort() : [];
-    if (!titoli.length) throw new Error("Qui non ci sono i minuti delle azioni: prima «bun ricerca/tutto-nasdaq.ts».");
-    const anni = Array.from({ length: ULTIMO - PRIMO + 1 }, (_, i) => PRIMO + i);
-    // ogni processo tiene in memoria un anno di tutte le azioni, circa 200 MB
-    const quanti = Math.max(1, Math.min(4, navigator.hardwareConcurrency - 1));
-    console.log(`20 EURO E A CASA — ${titoli.length} azioni, dal ${PRIMO} al ${ULTIMO}. Leggo i minuti: ci vuole qualche minuto…`);
-    const aOperazione = process.argv[2] === "operazione";
-    const fatti = new Map<number, Anno | AnnoOp>();
-    await Promise.all(
-      Array.from(
-        { length: quanti },
-        (_, k) =>
-          new Promise<void>((ok, no) => {
-            const w = new Worker(import.meta.url, { env: { ...process.env } as Record<string, string> });
-            w.onmessage = (e: MessageEvent) => {
-              if (e.data.fine) {
-                ok();
-                return w.terminate();
-              }
-              fatti.set(e.data.quale, e.data.anno);
-              if (fatti.size % 5 === 0) console.log(`  ${fatti.size} anni su ${anni.length}`);
-            };
-            w.onerror = (e) => no(new Error(e.message));
-            w.postMessage({ cartella, titoli, anni: anni.filter((_, n) => n % quanti === k), operazione: aOperazione } satisfies Lavoro);
-          }),
-      ),
-    );
-    const tutti = [...fatti].sort(([a], [b]) => a - b).map(([, a]) => a).filter((a) => a.giorni.length);
-    if (aOperazione) {
-      console.log(`\nSIMULAZIONE sul passato, nessun desk toccato\n\n${studioOp(tutti as AnnoOp[]).testo}`);
-      process.exit(0);
-    }
-    console.log(`\nSIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio(tutti as Anno[]).testo}`);
-    console.log("I conti sono un filo generosi: si esce al livello esatto del ritracciamento (vale 1-2 € al giorno) e chi è fallito non è nell'elenco.");
+    console.log(await fai());
     process.exit(0);
   } catch (e) {
     console.error(e instanceof Error ? e.message : "Errore imprevisto.");
     process.exit(1);
   }
 }
+
+const QUI = import.meta.url;
+if (import.meta.main && Bun.isMainThread)
+  await avvia(async () => {
+    console.log("20 EURO E A CASA");
+    if (process.argv[2] === "operazione") return `\nSIMULAZIONE sul passato, nessun desk toccato\n\n${studioOp(await perAnni<AnnoOp>(QUI, "operazione")).testo}`;
+    return `\nSIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio(await perAnni<Anno>(QUI)).testo}\nI conti sono un filo generosi: si esce al livello esatto del ritracciamento (vale 1-2 € al giorno) e chi è fallito non è nell'elenco.`;
+  });
+else if (import.meta.main) rispondi((l, a) => (l.modo === "operazione" ? annoOp : anno)(l.cartella, l.titoli, a));

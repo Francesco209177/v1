@@ -1,0 +1,49 @@
+// La mappa degli scatti: si parte dal minuto dopo, il segno dice se continua o torna indietro. Prezzi inventati.
+import { expect, test } from "bun:test";
+import { type Anno, casella, CASELLE, DOPO, giornata, misura, studio } from "../ricerca/mappa.ts";
+import { type Azione, completa, M, vuota } from "../ricerca/venti.ts";
+
+function azione(g: Record<number, number>): Azione {
+  const a = vuota(1);
+  let p = g[0]!;
+  for (let m = 0; m < M; m++) {
+    const [o, c] = [p, g[m] ?? p];
+    [a.o[m], a.c[m], a.h[m], a.l[m]] = [o, c, Math.max(o, c), Math.min(o, c)];
+    p = c;
+  }
+  return completa(a);
+}
+
+test("uno scatto all'insù del 2,5% che poi torna: meno; all'ingiù che continua: più", () => {
+  const su = giornata([azione({ 0: 100, 60: 102.5, 63: 101.5, 80: 101 })], 0, M);
+  const c = (k: number) => su.somme[casella(0, 2, k)]!;
+  expect(su.quanti[casella(0, 2, 0)]).toBe(1);
+  expect(c(0)).toBeCloseTo(101.5 / 102.5 - 1, 6);
+  expect(c(2)).toBeCloseTo(101 / 102.5 - 1, 6);
+  expect(c(4)).toBeCloseTo(101 / 102.5 - 1, 6);
+  const giu = giornata([azione({ 0: 100, 60: 97.5, 70: 96 })], 0, M);
+  expect(giu.somme[casella(0, 2, 1)]!).toBeCloseTo(-(96 / 97.5 - 1), 6);
+});
+test("si parte dall'apertura del minuto dopo, non dal prezzo dello scatto; la stessa azione conta una volta ogni mezz'ora", () => {
+  const a = azione({ 0: 100, 60: 102.5 });
+  a.o[61] = 101;
+  expect(giornata([a], 0, M).somme[casella(0, 2, 0)]!).toBeCloseTo(102.5 / 101 - 1, 5);
+  const due = giornata([azione({ 0: 100, 60: 102.5, 75: 105.1, 120: 107.8 })], 0, M);
+  expect(due.quanti[casella(0, 2, 0)]).toBe(2);
+  // a fine giornata le finestre che non ci stanno non si contano
+  const tardi = giornata([azione({ 0: 100, 370: 102.5 })], 0, M);
+  expect(DOPO.map((_, k) => tardi.quanti[casella(0, 2, k)])).toEqual([1, 1, 0, 0, 1]);
+});
+test("un indizio deve valere in tutti e due i periodi", () => {
+  const anni = (prima: number, dopo: number): Anno[] =>
+    Array.from({ length: 15 }, (_, y) => {
+      const giorni = Array.from({ length: 40 }, (_, i) => `${2004 + y}-03-${String(1 + (i % 28)).padStart(2, "0")}`);
+      const [somme, quanti] = [new Float64Array(40 * CASELLE.length), new Uint32Array(40 * CASELLE.length).fill(5)];
+      giorni.forEach((_, g) => CASELLE.forEach((_, c) => (somme[g * CASELLE.length + c] = 5 * ((c === 11 ? (y < 7 ? prima : dopo) : 0) + (g % 2 ? 0.001 : -0.001)))));
+      return { giorni, somme, quanti };
+    });
+  expect(studio(anni(-0.002, -0.003)).indizi).toEqual([11]);
+  expect(studio(anni(-0.005, 0.0005)).indizi).toEqual([]);
+  expect(studio(anni(-0.001, -0.001)).indizi).toEqual([]);
+  expect(misura(anni(-0.002, -0.003), 11, "2004", "2011")).toMatchObject({ casi: 1400, media: expect.closeTo(-0.002, 9) });
+});

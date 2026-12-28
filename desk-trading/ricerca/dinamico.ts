@@ -15,12 +15,8 @@
 //
 // Fissato prima dei numeri: 18 prove (3 soglie × 2 versi × 3 pazienze), costo 0,05% andata e ritorno più 0,02% per lo short. Si
 // sceglie sul 2004–2018 la più forte tra quelle sopra zero con forza almeno 2; il 2019–2023 si apre solo per lei.
-import { existsSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { forza, media, num, perc } from "./estremi.ts";
-import { EXTRA } from "./tutto-nasdaq.ts";
-import { type Azione, BASE, CAPITALE, carica, COSTI, M, POSTI, TRAGUARDO } from "./venti.ts";
+import { avvia, type Azione, BASE, CAPITALE, carica, COSTI, M, perAnni, POSTI, rispondi, TRAGUARDO } from "./venti.ts";
 
 const QUOTA = CAPITALE / POSTI;
 const SCOPERTO = 0.0002;
@@ -39,8 +35,6 @@ export const PROVE = [
   ...PAZIENZE.map((pazienza) => ({ mossa: MOSSE[0]!, w: 0, modo: "a caso" as "segue" | "contro" | "a caso", pazienza })),
 ];
 type Prova = (typeof PROVE)[number];
-const PRIMO = 2004;
-const ULTIMO = 2023;
 const VERIFICA = "2019";
 
 /** Per ogni minuto, le azioni che negli ultimi 5 si sono mosse almeno di «mossa», dalla più forte: [azione, verso della mossa]. */
@@ -181,50 +175,5 @@ export function studio(anni: Anno[]): { testo: string; scelta: number | null; re
   return { scelta: s.n, regge, testo: [...out, `Scelta: «${nome(PROVE[s.n]!)}». ${spiega(s)}`, "", `2) LA VERIFICA — ${y.x.length} giornate dal 2019 al 2023, mai guardate per questa regola`, testa, riga(y), `   ${spiega(y)}`, "", regge ? `VERDETTO: regge, in media ${euro(y.media)} al giorno. Prima dei soldi veri va seguita in simulazione.` : "VERDETTO: non regge. Andava bene negli anni della scelta, non in quelli della verifica."].join("\n") };
 }
 
-interface Lavoro {
-  cartella: string;
-  titoli: string[];
-  anni: number[];
-}
-if (!Bun.isMainThread) {
-  self.onmessage = (e: MessageEvent) => {
-    const l = e.data as Lavoro;
-    if (!l?.anni) return;
-    for (const a of l.anni) postMessage({ quale: a, anno: anno(l.cartella, l.titoli, a) });
-    postMessage({ fine: true });
-  };
-} else if (import.meta.main) {
-  try {
-    const cartella = join(process.env.DESK_RICERCA_NASDAQ ?? join(homedir(), ".desk-ricerca-nasdaq"), "minuti");
-    const titoli = existsSync(cartella) ? readdirSync(cartella).filter((t) => !t.startsWith(".") && !EXTRA.includes(t)).sort() : [];
-    if (!titoli.length) throw new Error("Qui non ci sono i minuti delle azioni: prima «bun ricerca/tutto-nasdaq.ts».");
-    const anni = Array.from({ length: ULTIMO - PRIMO + 1 }, (_, i) => PRIMO + i);
-    const quanti = Math.max(1, Math.min(4, navigator.hardwareConcurrency - 1));
-    console.log(`IL DESK DINAMICO — ${titoli.length} azioni, dal ${PRIMO} al ${ULTIMO}. Leggo i minuti: ci vuole qualche minuto…`);
-    const fatti = new Map<number, Anno>();
-    await Promise.all(
-      Array.from(
-        { length: quanti },
-        (_, k) =>
-          new Promise<void>((ok, no) => {
-            const w = new Worker(import.meta.url, { env: { ...process.env } as Record<string, string> });
-            w.onmessage = (e: MessageEvent) => {
-              if (e.data.fine) {
-                ok();
-                return w.terminate();
-              }
-              fatti.set(e.data.quale, e.data.anno);
-              if (fatti.size % 5 === 0) console.log(`  ${fatti.size} anni su ${anni.length}`);
-            };
-            w.onerror = (e) => no(new Error(e.message));
-            w.postMessage({ cartella, titoli, anni: anni.filter((_, n) => n % quanti === k) } satisfies Lavoro);
-          }),
-      ),
-    );
-    console.log(`\nSIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio([...fatti].sort(([a], [b]) => a - b).map(([, a]) => a).filter((a) => a.giorni.length)).testo}`);
-    process.exit(0);
-  } catch (e) {
-    console.error(e instanceof Error ? e.message : "Errore imprevisto.");
-    process.exit(1);
-  }
-}
+if (import.meta.main && Bun.isMainThread) await avvia(async () => `\nIL DESK DINAMICO — SIMULAZIONE sul passato, 10.000 € ogni mattina, nessun desk toccato\n\n${studio(await perAnni<Anno>(import.meta.url)).testo}`);
+else if (import.meta.main) rispondi((l, a) => anno(l.cartella, l.titoli, a));
