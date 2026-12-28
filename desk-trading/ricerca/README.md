@@ -484,7 +484,8 @@ bun ricerca/a-mano.ts        # dal vivo: le sue chiusure a mano contro la regola
 
 Il 28/12 l'utente ha chiuso a mano le 7 operazioni del desk Nasdaq: +8,40 $ finti (+0,28%), di cui 6,56 da una sola, incassata dopo 5
 minuti a +1,47%. Le altre sei chiuse in due giri dopo circa 42 minuti, tra −0,41% e +0,38%. `tua.ts` traduce quell'uscita (scatto
-incassato, se no 45 minuti) e la confronta con quella del desk (stop 2%, se no la sera) su tutti i segnali del 2004–2018; il 2019–2023
+incassato, se no 45 minuti; poi, corretto da lui, **il passo**: percentuale divisa per i minuti, chi sta sotto lo 0,01% al minuto
+libera il posto) e la confronta con quella del desk (stop 2%, se no la sera) su tutti i segnali del 2004–2018; il 2019–2023
 si apre solo se paga. `a-mano.ts` legge registro e barre e dice, operazione per operazione, che cosa avrebbe fatto la regola restando
 dentro: sotto le 100 operazioni non dà ragione a nessuno.
 

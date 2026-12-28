@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Chiusa, punto, regola, segnapunti, testo } from "../ricerca/a-mano.ts";
-import { type Anno, misura, PROVE, studio, USCITE } from "../ricerca/tua.ts";
+import { type Anno, colPasso, LENTO, misura, PROVE, studio, USCITE } from "../ricerca/tua.ts";
 import { type Azione, completa, M, operazione, vuota } from "../ricerca/venti.ts";
 import { ambienteDi, dirBarreOggi, dirEventi } from "../src/percorsi.ts";
 import { type DeskPiattaforma, Piattaforma } from "../src/piattaforma.ts";
@@ -71,7 +71,7 @@ function azione(g: Record<number, number>): Azione {
   return completa(a);
 }
 test("la tua uscita: lo scatto si incassa, se no dopo 45 minuti si chiude; il desk aspetta la sera", () => {
-  const esce = (a: Azione, n: number) => operazione(a, 0, M, { m: 30, t: 0, verso: 1 }, USCITE[n]!.stop, 0)!;
+  const esce = (a: Azione, n: number) => operazione(a, 0, M, { m: 30, t: 0, verso: 1 }, USCITE[n]!.stop!, 0)!;
   expect(esce(azione({ 0: 100, 35: 102 }), 0)).toEqual({ netto: 0.015, fine: "traguardo" });
   const lenta = azione({ 0: 100, 60: 100.2, 75: 100.25, 76: 101, 200: 104 });
   // si entra al 31: 45 minuti dopo è l'apertura del 76, prima che salga
@@ -80,18 +80,36 @@ test("la tua uscita: lo scatto si incassa, se no dopo 45 minuti si chiude; il de
   expect(esce(azione({ 0: 100, 40: 99.5 }), 2)).toEqual({ netto: expect.closeTo(-0.004, 6), fine: "stop" });
   expect(esce(azione({ 0: 100, 40: 99.5 }), 0).netto).toBeCloseTo(-0.005, 6);
 });
+test("il passo: percentuale divisa per i minuti; lo scatto si incassa, chi è lento esce, chi va forte resta", () => {
+  const esce = (a: Azione, grazia: number, verso: 1 | -1 = 1) => colPasso(a, 0, M, { m: 30, t: 0, verso }, { grazia }, 0)!.netto;
+  // +1,2% in 5 minuti: 0,24% al minuto, si esce al minuto dopo
+  expect(esce(azione({ 0: 100, 35: 101.2, 36: 101.5, 200: 90 }), 10)).toBeCloseTo(0.012, 6);
+  // fermo: dopo 10 minuti il passo è zero
+  expect(esce(azione({ 0: 100, 41: 100.05, 300: 103 }), 10)).toBeCloseTo(0, 6);
+  // sotto di poco: esce lo stesso, senza aspettare lo stop
+  expect(esce(azione({ 0: 100, 33: 99.7, 300: 97 }), 20)).toBeCloseTo(-0.003, 6);
+  // sale piano ma abbastanza (0,03% al minuto): resta, finché il passo non scende sotto lo 0,01%
+  const costante: Record<number, number> = { 0: 100 };
+  for (let m = 31; m <= 60; m++) costante[m] = 100 + (m - 30) * 0.03;
+  const x = esce(azione(costante), 10);
+  expect(x).toBeCloseTo(0.009, 6);
+  expect(0.009 / 89).toBeGreaterThan(LENTO);
+  // short, e lo stop del desk al 2% resta
+  expect(esce(azione({ 0: 100, 35: 98.8 }), 10, -1)).toBeCloseTo(0.012, 6);
+  expect(esce(azione({ 0: 100, 32: 97 }), 40)).toBeCloseTo(-0.02, 6);
+});
 test("la tua uscita: la verifica si apre solo se paga negli anni vecchi", () => {
   const anni = (prima: number): Anno[] =>
     Array.from({ length: 20 }, (_, y) => {
       const giorni = Array.from({ length: 40 }, (_, i) => `${2004 + y}-03-${String(1 + (i % 28)).padStart(2, "0")}`);
       const conti = new Float64Array(40 * PROVE.length * 5);
-      giorni.forEach((_, g) => PROVE.forEach((_, n) => { const x = (n === 0 ? prima : -0.0007) + (g % 2 ? 0.0002 : -0.0002); [10, 10 * x, 10 * (x + 0.0005), 5, 5 * 0.003].forEach((v, k) => (conti[(g * PROVE.length + n) * 5 + k] = v)); }));
+      giorni.forEach((_, g) => PROVE.forEach((_, n) => { const x = (n === 4 ? prima : -0.0007) + (g % 2 ? 0.0002 : -0.0002); [10, 10 * x, 10 * (x + 0.0005), 5, 5 * 0.003].forEach((v, k) => (conti[(g * PROVE.length + n) * 5 + k] = v)); }));
       return { giorni, conti };
     });
-  expect(studio(anni(0.0005)).buone).toEqual([0]);
+  expect(studio(anni(0.0005)).buone).toEqual([4]);
   const male = studio(anni(-0.0006));
   expect(male.buone).toEqual([]);
   expect(male.testo).toContain("Meglio la tua, di +0,010%");
   expect(male.testo).not.toContain("LA VERIFICA");
-  expect(misura(anni(0.0005), 0, () => true)).toMatchObject({ q: 8000, vinte: 0.5, bene: expect.closeTo(0.003, 9) });
+  expect(misura(anni(0.0005), 4, () => true)).toMatchObject({ q: 8000, vinte: 0.5, bene: expect.closeTo(0.003, 9) });
 });
