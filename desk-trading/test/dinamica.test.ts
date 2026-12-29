@@ -5,6 +5,7 @@ import { join } from "node:path";
 import * as europa from "../ricerca/dinamica-europa.ts";
 import * as minuti from "../ricerca/dinamica-minuti.ts";
 import { momenti } from "../ricerca/momenti.ts";
+import * as perche from "../ricerca/dinamica-perche.ts";
 import type { Seduta, Vista } from "../ricerca/germania.ts";
 import { DINAMICA_SCELTA, NUMERI, paniere, usaDinamica } from "../src/dinamica.ts";
 import { leggiEspressione, Valutatore } from "../src/espressioni.ts";
@@ -255,4 +256,16 @@ test("sei anni di Germania: segnale, uscite prudenti e generose, e il verdetto",
   expect(europa.testo(gg(0.0015)).verdetto).toBe("REGGE");
   expect(europa.testo(gg(0.0005)).verdetto).toBe("NON REGGE");
   expect(europa.testo(gg(0.0005)).testo).toContain("bisogna vincerne 83 su 100");
+});
+
+test("perché poche operazioni: ogni condizione conta le volte, una dopo l'altra", () => {
+  const seduta = (t: string, bb: Barra[]) => minuti.sedute(t, [...ieri(), ...bb], "Europe/Rome", 540, 1035).get("2026-03-03")!;
+  const caro = scatta(0.01).map((x) => ({ ...x, o: x.o * 4, h: x.h * 4, l: x.l * 4, c: x.c * 4 }));
+  const cara = minuti.sedute("CARA", [...ieri(400), ...caro], "Europe/Rome", 540, 1035).get("2026-03-03")!;
+  // scatta e ha volume; scatta senza volume; non scatta; costa troppo
+  const ss = [seduta("A", scatta(0.01)), seduta("B", scatta(0.01).map((x) => ({ ...x, v: 100 }))), seduta("C", scatta(0.001)), cara];
+  const { volte, quali } = perche.conta(ss, 60);
+  expect(volte).toEqual({ ieri: 4, mossa: 3, volume: 2, costa: 1 });
+  expect([...quali.costa]).toEqual(["A"]);
+  expect(perche.testo("Germania", ss, 60, 540, 1)).toContain("una seduta sola".slice(4));
 });

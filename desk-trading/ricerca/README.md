@@ -568,6 +568,7 @@ Consigliato di non accendere `segue-1.5-mosse`.
 bun ricerca/dinamica-minuti.ts              # Milano, sui minuti veri salvati dal desk: la regola esatta, poche giornate
 bun ricerca/dinamica-minuti.ts germania     # la Germania, dal 28/12/2026
 bun ricerca/dinamica-europa.ts              # la Germania dal 2020, barre da 5 minuti: un minuto o due
+bun ricerca/dinamica-perche.ts              # perché oggi poche operazioni: quante volte ogni condizione è stata passata
 bun ricerca/metti.ts dinamica               # nel desk di Milano, a desk fermo; poi: bun run prove riavvia
 bun ricerca/metti.ts germania dinamica      # nel desk della Germania
 ```
