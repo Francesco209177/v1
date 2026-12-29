@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **850 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **854 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 850 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 854 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -578,7 +578,9 @@ c'è anche la Germania).
      (`bun ricerca/onda-conto.ts`, 10.000 $, 3 posti, costi 0,10%) **non passa**: +0,23 $ al giorno, −1,29 nel 2019–2023, sotto zero con un minuto di ritardo. Resta un indizio, non accesa. Lo studio sulle notizie con più azioni: «Non ora»;
    - **il verso sbagliato?** (29/12, ipotesi sua: si entra nel punto più alto; e «guarda il Nasdaq generale»): `bun ricerca/contro.ts`, `bun
      ricerca/contro-germania.ts`; la sinusoide sui giorni veri dei tre desk `bun ricerca/onda-giorni.ts`; la regola di uno studio del 2006 che descrive la sua
-     sinusoide `bun ricerca/onda-studio.ts`. Da leggere sul PC. Nessun desk cambiato;
+     sinusoide `bun ricerca/onda-studio.ts`. Girare il verso non basta (tutte sotto zero dopo i costi). **La regola dello studio invece passa, verifica 2019–2023
+     compresa**: comprare dopo un crollo del 6% in un'ora e tenere un'ora, +0,676% a operazione dopo i costi (900 casi). Il controllo severo col conto vero, `bun
+     ricerca/crollo-conto.ts`, è da leggere sul PC; poi servono le azioni fallite, che nell'elenco non ci sono. Nessun desk cambiato;
    - **niente azioni ferme** (28/12, chiesto da lui per la strategia del Nasdaq): ingresso `segue-1.5-mosse` nel menu, almeno 0,5% di movimento negli
      ultimi 15 minuti. **Sul passato è il contrario** (`bun ricerca/mosse.ts`:
      mosse −0,066%, ferme −0,038%): sconsigliato, non acceso;

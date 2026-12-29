@@ -562,7 +562,22 @@ generale saresti entrato short». `contro.ts`: 16 prove fissate prima (8 al cont
 Lo studio: Zawadowski, Andor, Kertész, «Short-term market reaction after extreme price changes of liquid stocks», Quantitative Finance 2006 (arXiv cond-mat/0406696).
 Nasdaq 2000–2002: dopo un crollo di oltre il 4% in un'ora il prezzo recupera nei 30–60 minuti dopo (1,3% e 1,6% in media, pagata la differenza tra
 compra e vendi); a New York quasi niente. Nagel, «Evaporating Liquidity» (2012): questi rimbalzi rendono soprattutto quando il mercato è agitato.
-Tutto da leggere sul PC.
+
+**Risultati (29/12/2026).**
+- *Al contrario*: Germania −0,132% a operazione invece di −0,140%, Nasdaq 8 prove su 8 sotto zero dopo i costi; col Nasdaq generale 8 su 8 sotto zero. La cosa più
+  buona è girare le più mosse uscendo dopo un'ora: +0,059% prima dei costi. **Il verso da solo non basta.**
+- *Giorni veri* (07–29/12): Nasdaq, onda 1%, 1.319 operazioni, +0,067% prima dei costi e +0,007% dopo, come nel passato; Milano, 86 operazioni, −0,145% prima dei costi: lì il
+  prezzo continua; Germania, troppo poco.
+- *La regola dello studio*: **passa, verifica compresa.** Comprare dopo un crollo del 6% in un'ora e tenere un'ora: +0,865% dopo i costi nel 2004–2018 (1.121 casi), **+0,676% nel
+  2019–2023** (900 casi, forza 5,0); col 4%: +0,282% e +0,140%. Vendere dopo le salite non regge. Il 2019–2023 ora è aperto; il 2024–2026 resta chiuso.
+
+```
+bun ricerca/crollo-conto.ts        # si prova a smontarla: conto da 10.000 $, 3 posti, costi fino a 0,50%, ritardi. Qualche minuto
+```
+
+Dubbi che restano: i crolli arrivano tutti insieme nei giorni di panico, in quei minuti comprare costa molto di più, un prezzo sbagliato sembra un crollo che si riprende, e
+l'elenco è quello delle azioni di oggi: chi è fallito non c'è. I primi tre li guarda `crollo-conto.ts`; per il quarto servono i prezzi delle azioni uscite dalla borsa.
+Da leggere sul PC.
 
 ## Ferme o mosse (28/12/2026)
 
