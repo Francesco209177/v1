@@ -2,6 +2,8 @@
 import { expect, test } from "bun:test";
 import { giri, onde, type Prova, PROVE, segno, studio } from "../ricerca/onda.ts";
 import * as CONTO from "../ricerca/onda-conto.ts";
+import * as GIORNI from "../ricerca/onda-giorni.ts";
+import * as STUDIO from "../ricerca/onda-studio.ts";
 import { PROVE as ALTE, studio as studioAlte } from "../ricerca/onda-alta.ts";
 import type { Anno } from "../ricerca/tua.ts";
 import { type Azione, completa, M, vuota } from "../ricerca/venti.ts";
@@ -136,4 +138,35 @@ test("il verdetto del conto: serve reggere coi costi a 0,10%, in tutti e due i p
   expect(CONTO.studio(anni(0.002, 0.001, 0.002)).buone).toEqual([]);
   expect(CONTO.studio(anni(0.002, 0.002, 0.0005)).buone).toEqual([]);
   expect(CONTO.studio(anni(0.0008, 0.0008, 0.0008)).testo).toContain("RESTA UN INDIZIO");
+});
+
+test("sui giorni veri: le barre dei desk, anche con più minuti di quelli americani, danno le stesse onde", () => {
+  const apre = Date.parse("2026-12-28T08:00:00Z");
+  // 495 minuti di Milano; al minuto 400 cade dell'1,5%, al 405 torna su
+  const barre = (cade: number) => Array.from({ length: 495 }, (_, m) => { const p = m < cade || m >= cade + 5 ? 100 : 98.5; const prima = m === cade ? 100 : m === cade + 5 ? 98.5 : p; return { t: apre + m * 60_000, o: prima, h: Math.max(prima, p), l: Math.min(prima, p), c: p, v: 100 }; });
+  const gg = GIORNI.giornate([barre(400), barre(200)], "Europe/Rome", 540, 1035);
+  expect(gg.map((g) => g.giorno)).toEqual(["2026-12-28"]);
+  const uno = gg[0]!.giri[1]!.filter((g) => g.verso === 1);
+  expect(uno.map((g) => g.entra).sort((a, b) => a - b)).toEqual([201, 401]);
+  expect(uno[0]!.lordo).toBeCloseTo(100 / 98.5 - 1, 4);
+  // un'onda di almeno il 2% non c'è
+  expect(gg[0]!.giri[3]).toEqual([]);
+  expect(GIORNI.testo("Milano", "milano", gg)).toContain("nessuna onda");
+  expect(GIORNI.testo("Germania", "germania", [])).toContain("non ci sono ancora giornate");
+});
+
+test("la regola dello studio: dal punto più alto dell'ultima ora, un'ora tra un caso e l'altro, si esce dopo 30 o 60 minuti", () => {
+  // sale piano fino a 103, poi scende del 4,4% in mezz'ora e recupera
+  const a = azione({ 0: 100, 50: 103, 60: 101, 80: 98.5, 100: 100, 130: 101 });
+  expect(STUDIO.casi(a, 0, M, 1, 60, 0.04)).toEqual([80]);
+  expect(STUDIO.casi(a, 0, M, 1, 60, 0.05)).toEqual([]);
+  // un'altra ora dopo il primo caso, se è ancora sotto; con la finestra corta il massimo è già uscito
+  const giu = azione({ 0: 100, 50: 95 });
+  expect(STUDIO.casi(giu, 0, M, 1, 60, 0.04)).toEqual([50, 110].filter((m) => m - 49 <= 60));
+  expect(STUDIO.casi(azione({ 0: 100, 70: 104.5 }), 0, M, -1, 60, 0.04)).toEqual([70]);
+  // si entra al minuto 81 (98,5) e si esce all'apertura del 111 (100) o del 141 (101)
+  expect(STUDIO.rende(a, 0, M, 80, 1, 30)).toBeCloseTo(100 / 98.5 - 1, 6);
+  expect(STUDIO.rende(a, 0, M, 80, 1, 60)).toBeCloseTo(101 / 98.5 - 1, 6);
+  expect(STUDIO.rende(a, 0, M, 80, -1, 60)).toBeCloseTo(-(101 / 98.5 - 1), 6);
+  expect(STUDIO.PROVE).toHaveLength(16);
 });

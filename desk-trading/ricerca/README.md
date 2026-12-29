@@ -546,6 +546,24 @@ Costi da 0,05% a 0,20%, solo long e solo short, un minuto di ritardo, senza le 2
 +0,23 (forza 0,3; 2019–2023 −1,29), con un minuto di ritardo −0,76; 8 anni su 20 in guadagno; senza le 20 giornate migliori −5.824 $ in tutto. Onda 2%: a 0,10%
 −1,58 $ al giorno. Il long va meglio dello short, ma l'elenco delle azioni di oggi lo aiuta.
 
+## Il verso sbagliato? (29/12/2026)
+
+```
+bun ricerca/contro.ts              # Nasdaq: le entrate del desk girate al contrario, e guardando il Nasdaq generale
+bun ricerca/contro-germania.ts     # la Dinamica girata al contrario, sei anni
+bun ricerca/onda-giorni.ts         # la sinusoide sui giorni veri raccolti dai tre desk, oggi compreso: pochi secondi
+bun ricerca/onda-studio.ts         # la regola di uno studio pubblicato sulla sinusoide, sui nostri dati
+```
+
+L'utente, dopo una giornata storta: «entriamo sempre nel punto più alto e poi crolla: l'entrata ha il verso sbagliato», e «se guardavi l'andamento del Nasdaq
+generale saresti entrato short». `contro.ts`: 16 prove fissate prima (8 al contrario, 8 col mercato, che è la media delle azioni), costi 0,10%, esame sul
+2004–2018 e verifica 2019–2023. `contro-germania.ts`: la regola di adesso girata, su tutti gli anni, e sei versioni scelte sul 2020–2022.
+
+Lo studio: Zawadowski, Andor, Kertész, «Short-term market reaction after extreme price changes of liquid stocks», Quantitative Finance 2006 (arXiv cond-mat/0406696).
+Nasdaq 2000–2002: dopo un crollo di oltre il 4% in un'ora il prezzo recupera nei 30–60 minuti dopo (1,3% e 1,6% in media, pagata la differenza tra
+compra e vendi); a New York quasi niente. Nagel, «Evaporating Liquidity» (2012): questi rimbalzi rendono soprattutto quando il mercato è agitato.
+Tutto da leggere sul PC.
+
 ## Ferme o mosse (28/12/2026)
 
 ```

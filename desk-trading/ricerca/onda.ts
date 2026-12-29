@@ -45,7 +45,9 @@ export interface Onde {
 }
 /** Per ogni minuto, massimo e minimo degli ultimi «w» minuti compreso questo; NaN se ne manca più di uno su cinque. */
 export function onde(a: Azione, d: number, minuti: number, w: number): Onde {
-  const e: Onde = { alto: new Float32Array(M).fill(Number.NaN), basso: new Float32Array(M).fill(Number.NaN) };
+  // le borse europee hanno più minuti di quella americana (onda-giorni.ts)
+  const quanti = Math.max(M, minuti);
+  const e: Onde = { alto: new Float32Array(quanti).fill(Number.NaN), basso: new Float32Array(quanti).fill(Number.NaN) };
   for (let m = w - 1; m < minuti; m++) {
     let [alto, basso, n] = [0, Number.POSITIVE_INFINITY, 0];
     for (let k = d * M + m - w + 1; k <= d * M + m; k++) {
@@ -113,10 +115,10 @@ export function giro(a: Azione, d: number, minuti: number, o: Onde, m: number, v
   if (fuori !== fuori) [k, fuori] = [minuti - 1, a.f[base + minuti - 1]!];
   return { verso: v, entra: da, esce: k, lordo: v * (fuori / entrata - 1) };
 }
-/** Le operazioni di un'azione in un giorno, una alla volta. */
-export function giri(a: Azione, d: number, minuti: number, o: Onde, p: Prova): Giro[] {
+/** Le operazioni di un'azione in un giorno, una alla volta; non si entra dopo il minuto «ultimo». */
+export function giri(a: Azione, d: number, minuti: number, o: Onde, p: Prova, ultimo = 300): Giro[] {
   const out: Giro[] = [];
-  for (let m = 30; m <= Math.min(300, minuti - 31); m++) {
+  for (let m = 30; m <= Math.min(ultimo, minuti - 31); m++) {
     const v = segno(a, d, m, o, p);
     const g = v ? giro(a, d, minuti, o, m, v, p) : null;
     if (!g) continue;

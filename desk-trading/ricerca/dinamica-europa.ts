@@ -58,11 +58,18 @@ export function segnale({ s, ieri, passate }: Vista, k: number): { verso: 1 | -1
   const solito = vicine.reduce((x, p) => x + (p.s.v[k]! > 0 ? p.s.v[k]! * p.f : 0), 0) / Math.max(1, vicine.length);
   return solito > 0 && s.v[k]! >= NUMERI.volume * solito ? { verso, mossa } : null;
 }
+/** Le stesse entrate con qualcosa di diverso: girate al contrario, solo da una certa mossa in su, o con altri numeri d'uscita (contro-germania.ts). */
+export interface Variante {
+  contro?: boolean;
+  soglia?: number;
+  guadagno?: number;
+  perdita?: number;
+}
 /** Come finisce un'operazione entrata all'apertura della barra «da». */
-export function esito(s: Seduta, verso: 1 | -1, da: number, mm: (number | null)[], generoso: boolean): { a: number; lordo: number; fine: Fine } | null {
+export function esito(s: Seduta, verso: 1 | -1, da: number, mm: (number | null)[], generoso: boolean, { guadagno = NUMERI.guadagno, perdita = NUMERI.perdita }: Variante = {}): { a: number; lordo: number; fine: Fine } | null {
   const p = s.o[da]!;
   if (!(p > 0)) return null;
-  const [su, giu] = [p * (1 + verso * NUMERI.guadagno), p * (1 - verso * NUMERI.perdita)];
+  const [su, giu] = [p * (1 + verso * guadagno), p * (1 - verso * perdita)];
   const chiudi = (a: number, q: number, fine: Fine) => ({ a, lordo: verso * (q / p - 1), fine });
   let esce: Fine | null = null;
   for (let k = da; k < FUORI; k++) {
@@ -84,7 +91,7 @@ export function esito(s: Seduta, verso: 1 | -1, da: number, mm: (number | null)[
   return q === null ? null : chiudi(FUORI, q, "sera");
 }
 /** Una giornata: 4 posti, i più mossi per primi, si rientra subito. «verso»: per la prova a caso, tirato a sorte. */
-export function giornata(vv: Vista[], generoso: boolean, sorte?: () => number): Giro[] {
+export function giornata(vv: Vista[], generoso: boolean, sorte?: () => number, altro: Variante = {}): Giro[] {
   const mm = mercato(vv);
   const out: Giro[] = [];
   let aperte: Giro[] = [];
@@ -92,11 +99,11 @@ export function giornata(vv: Vista[], generoso: boolean, sorte?: () => number): 
     // chi esce durante la barra k libera il posto per la fine di quella barra
     aperte = aperte.filter((g) => g.a > k);
     if (aperte.length >= DINAMICA_POSTI) continue;
-    const pronti = vv.flatMap((v) => { const x = aperte.some((g) => g.titolo === v.titolo) ? null : segnale(v, k); return x ? [{ v, ...x }] : []; }).sort((a, b) => b.mossa - a.mossa || (a.v.titolo < b.v.titolo ? -1 : 1));
+    const pronti = vv.flatMap((v) => { const x = aperte.some((g) => g.titolo === v.titolo) ? null : segnale(v, k); return x && x.mossa >= (altro.soglia ?? 0) ? [{ v, ...x }] : []; }).sort((a, b) => b.mossa - a.mossa || (a.v.titolo < b.v.titolo ? -1 : 1));
     for (const x of pronti) {
       if (aperte.length >= DINAMICA_POSTI) break;
-      const verso = sorte ? (sorte() < 0.5 ? 1 : -1) : x.verso;
-      const e = esito(x.v.s, verso, k + 1, mm, generoso);
+      const verso = sorte ? (sorte() < 0.5 ? 1 : -1) : altro.contro ? (-x.verso as 1 | -1) : x.verso;
+      const e = esito(x.v.s, verso, k + 1, mm, generoso, altro);
       if (!e) continue;
       const g = { titolo: x.v.titolo, verso, da: k + 1, ...e };
       aperte.push(g);
