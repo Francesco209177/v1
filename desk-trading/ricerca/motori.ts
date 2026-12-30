@@ -26,11 +26,12 @@ import { fonteEodhd } from "./occasioni.ts";
 export const MERCATI: Record<string, string> = { SPY: "S&P 500", QQQ: "Nasdaq 100", IWM: "piccole USA", EFA: "Europa e Asia", EEM: "Paesi emergenti", EWG: "Germania", EWI: "Italia", EWJ: "Giappone", TLT: "Stato USA 20 anni", IEF: "Stato USA 10 anni", LQD: "obbligazioni aziende", GLD: "oro", SLV: "argento", USO: "petrolio", DBC: "materie prime" };
 const NOMI = Object.keys(MERCATI);
 const ANNO = 252;
-const [CORTO, FONDO] = [0.004 / ANNO, 0.0075 / ANNO];
+export const CORTO = 0.004 / ANNO;
+const FONDO = 0.0075 / ANNO;
 export const DAL = "2000-01-03";
 /** BOT a 12 mesi, asta del 10/12/2026: 2,82% netto; meno il bollo dello 0,2%. */
 export const BOT = 0.0282 - 0.002;
-const TASSA = 0.26;
+export const TASSA = 0.26;
 const SOLDI = 10_000;
 
 export interface Dati {
@@ -62,7 +63,7 @@ export function prepara(fondi: Record<string, Riga[]>, tassi: Map<string, number
   return { giorni, o: o!, c: c!, cassa };
 }
 
-const mediaMobile = (x: Float64Array, n: number) => {
+export const mediaMobile = (x: Float64Array, n: number) => {
   let s = 0;
   return Float64Array.from(x, (v, i) => ((s += v - (i >= n ? x[i - n]! : 0)), i >= n - 1 ? s / n : Number.NaN));
 };
@@ -252,7 +253,15 @@ export function testo(m: Motori): string {
       return `   ${n.padEnd(34)}${soldi(x.medio).padStart(10)}${soldi(x.peggiore).padStart(12)}${`${Math.round(x.perde * 100)} su 100`.padStart(13)}${`${Math.round(x.batte * 100)} su 100`.padStart(17)}`;
     }),
     "   Le tasse sono calcolate come se perdite e guadagni si compensassero: con gli ETF si paga di più. Il passato non è una promessa: conviene aspettarsi la metà.",
+    "   Commissioni fisse NON contate: circa 50 ordini l'anno, a 3 € l'uno 150 € l'anno. Con 10.000 € il PRUDENTE così rende meno del BOT.",
   ].join("\n");
+}
+
+/** Il rendimento dei titoli di Stato americani a 3 mesi, giorno per giorno, dal sito pubblico della Federal Reserve di St. Louis. */
+export async function tassiStato(): Promise<[string, number][]> {
+  const r = await fetch("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", { signal: AbortSignal.timeout(60_000) }).catch(() => null);
+  if (!r?.ok) throw new Error("Il sito della Federal Reserve (tasso dei titoli di Stato) non risponde: riprova tra poco.");
+  return (await r.text()).split("\n").slice(1).flatMap((x) => { const [g, v] = x.trim().split(","); return g && v && Number.isFinite(+v) ? [[g, +v] as [string, number]] : []; });
 }
 
 const cartella = () => process.env.DESK_RICERCA_FONDI ?? join(homedir(), ".desk-ricerca-fondi");
@@ -279,9 +288,7 @@ async function leggi(scrivi: (r: string) => void): Promise<Dati> {
       return (await fonte.rettificate(`${n}.US`, "1993-01-01", adesso)).filter((r) => r.giorno < adesso);
     });
   const tassi = await salvato("tasso", async () => {
-    const r = await fetch("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", { signal: AbortSignal.timeout(60_000) });
-    if (!r.ok) throw new Error("Il sito della Federal Reserve (tasso dei titoli di Stato) non risponde: riprova tra poco.");
-    return (await r.text()).split("\n").slice(1).flatMap((x) => { const [g, v] = x.trim().split(","); return g && v && Number.isFinite(+v) ? [[g, +v] as [string, number]] : []; });
+    return tassiStato();
   });
   return prepara(fondi, new Map(tassi));
 }

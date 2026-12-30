@@ -34,7 +34,8 @@
     "desk-londra": "bun run src/londra/servizio.ts",
     "zona": "bun run src/zona.ts",
     "insieme": "bun run src/insieme.ts",
+    "motori": "bun run src/motori.ts",
     "qqq": "bun run src/qqq/servizio.ts",
-    "tutti": "bun run src/prove.ts stato; echo; bun run src/zona.ts stato; echo; bun run src/insieme.ts stato; echo; bun run src/qqq/servizio.ts stato"
+    "tutti": "bun run src/prove.ts stato; echo; bun run src/zona.ts stato; echo; bun run src/insieme.ts stato; echo; bun run src/motori.ts stato; echo; bun run src/qqq/servizio.ts stato"
   }
 }

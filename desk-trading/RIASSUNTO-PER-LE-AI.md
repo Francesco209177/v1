@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **860 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **866 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 860 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 866 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -438,6 +438,7 @@ cd ~/v1/desk-trading && git pull                      # prendere l'ultima versio
 cd ~/v1/desk-trading && bun run prove riavvia && bun run sito riavvia   # dopo un aggiornamento del desk o del sito
 cd ~/v1/desk-trading && bun run tutti                 # Milano, Nasdaq, Germania e «zona» in un colpo: accese? cosa hanno scritto
 cd ~/v1/desk-trading && bun run zona stato            # la simulazione a leva 3 sul Nasdaq: conto finto, operazioni, giornate
+cd ~/v1/desk-trading && bun run motori                # il conto finto «Tre motori»: che cosa fare alla prossima seduta e come va
 cd ~/v1/desk-trading && bun run insieme stato         # il conto finto «Insieme»: Nasdaq col freno + «Fuori dalla zona»
 cd ~/v1/desk-trading && bun run prove stato           # le due prove sono accese? cosa hanno scritto e quando
 cd ~/v1/desk-trading && bun run regole                # la strategia di Milano; Nasdaq: bun run nasdaq regole
@@ -579,7 +580,9 @@ c'è anche la Germania).
    - **«Tre motori», la proposta per il 2027** (30/12, mandato: «trovami tu gli oggetti e la strategia», deve battere il titolo di Stato, long e short): `bun
      ricerca/motori.ts`. Un terzo ciascuno: S&P 500 sopra la media di 200 giorni; rimbalzo RSI(2) su S&P 500 e Nasdaq 100, long e short; tendenza a 12 mesi su 15 mercati,
      long e short. **Tiene le posizioni anche la notte.** 2000–2023 +4,0% l'anno oltre il titolo di Stato, calo massimo −12%; verifica 2024–2026 +4,4%, calo −9%: regge. Dubbi e
-     tabella delle 22 prove in `ricerca/README.md`. È una ricerca: nessun conto finto acceso, si aspetta la risposta dell'utente;
+     tabella delle 22 prove in `ricerca/README.md`. Conto finto dal vivo in `src/motori.ts`
+     (`bun run motori accendi`, poi `bun run motori`): 10.000 €, tre profili, dice anche gli ordini del giorno dopo; niente servizio, niente Telegram, niente sito. Con 3 € a ordine il
+     profilo prudente perde contro il BOT; il normale dal 2025 è pari. Giudizio: dopo 6 mesi si guardano ordini e costi, non il guadagno;
    - **il verso sbagliato?** (29/12, ipotesi sua: si entra nel punto più alto; e «guarda il Nasdaq generale»): `bun ricerca/contro.ts`, `bun
      ricerca/contro-germania.ts`; la sinusoide sui giorni veri dei tre desk `bun ricerca/onda-giorni.ts`; la regola di uno studio del 2006 che descrive la sua
      sinusoide `bun ricerca/onda-studio.ts`. Girare il verso non basta (tutte sotto zero dopo i costi). **La regola dello studio invece passa, verifica 2019–2023

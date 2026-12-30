@@ -589,7 +589,17 @@ partono in salita.
 - Il cambio euro-dollaro non è contato: servono versioni coperte o strumenti a leva giornaliera.
 
 Conti fatti due volte, con due programmi scritti separatamente (Python e questo): stessi numeri. Fonti: EODHD per i fondi, AQR, Kenneth French e FRED per le serie lunghe.
-Da fare, se l'utente dice sì: un conto finto che la segue dal vivo. Nessun desk toccato.
+
+**Il conto finto dal vivo** (30/12/2026, `src/motori.ts`): 10.000 €, separato da tutti i desk, tre profili insieme (motori al 20%, 100%, 200%).
+
+```
+bun run motori accendi       # parte dalla prossima seduta di New York
+bun run motori               # che cosa fare alla prossima seduta, e come va. Da leggere la mattina, prima delle 15:30
+```
+
+Per la tendenza usa un fondo vero (DBMF) invece dei 15 mercati, e toglie 3 € a ordine. **Coi 3 € a ordine i numeri peggiorano**: circa 50 ordini l'anno. Fatto partire nel passato: dal
+2/1/2020 NORMALE +4.765 € dopo le tasse contro +1.983 € del BOT; dal 2/1/2025 **+500 € contro +528 €**, cioè pari; PRUDENTE perde contro il BOT tutte e due le volte (−308 € e −267 €).
+Con 10.000 € il profilo PRUDENTE quindi non ha senso con un broker a commissione fissa. Il BOT è contato al rendimento di oggi per tutto il periodo.
 
 ## Il verso sbagliato? (29/12/2026)
 
