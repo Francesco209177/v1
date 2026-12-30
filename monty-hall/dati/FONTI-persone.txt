@@ -1,0 +1,21 @@
+FONTI DELLE PERSONE (conduttore.glb, pubblico.glb)
+
+Corpo, volto, scheletro, pesi, occhi, pelle, capelli corti, completo dell'uomo e tailleur del pubblico
+  MakeHuman 1.2.0 e MPFB 2, raccolta di base. Autori: MakeHuman team e comunita'. Licenza: CC0 1.0
+  https://static.makehumancommunity.org  -  https://download.tuxfamily.org/makehuman/
+
+Capi della comunita' di MakeHuman (https://www.makehumancommunity.org), rielaborati: taglie, tagli, colori, parti nuove
+  "M Suit 01" di Mindfront, CC BY 4.0 (cartamodello di frac e calzoni del conduttore)   http://www.makehumancommunity.org/node/390
+  "Shoes Oxford male" di Mindfront, CC BY 4.0 (scarpe del conduttore)                   http://www.makehumancommunity.org/node/620
+  "Hand Gloves" di MargaretToigo (MRT), CC0 (guanti)                                     http://www.makehumancommunity.org/node/1852
+  "Evening gown" di punkduck, CC BY 3.0 (abito lungo, pubblico)                          http://www.makehumancommunity.org/node/806
+  "black cocktail dress" di punkduck, CC BY 3.0 (abito corto, pubblico)                  http://www.makehumancommunity.org/node/379
+  "Elvs 50s updo1" di Elvaerwyn, CC BY (acconciatura, pubblico)                          http://www.makehumancommunity.org/node/2001
+  "Messy Bun" di Umongus, CC0 (acconciatura, pubblico)                                   http://www.makehumancommunity.org/node/3542
+
+Movimenti
+  Passo "walk-formal" di Mesh2Motion, CC0   https://mesh2motion.org   (gambe e busto; piedi, braccia e bastone rifatti)
+  Tutti gli altri gesti: fatti per questo sito (lavori/persone_moti.py)
+
+Fatti da zero per questo sito, partendo dalle misure del corpo
+  maschera, filetti d'oro e craquelure, cilindro, colletto, papillon, gilet, revers, code del frac, benda, bastone (lavori/persone_*.py)

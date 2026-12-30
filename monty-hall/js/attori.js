@@ -30,15 +30,15 @@ export async function creaAttori(M, TE) {
     benda(v) { if (benda) benda.visible = v; },
     /* un gesto che torna da solo in posa */
     gesto(n, tieni = 0) { const d = passaA(n, .3, true); anima(.01, () => {}, { ritardo: Math.max(.2, d - .35 + tieni), gruppo: 'gesto', dopo: () => { if (ora === clipH[n]) passaA('fermo', .45); } }); return d; },
-    vai(x, z, dopo) {
+    vai(x, z, dopo, giro = 0) {
       ferma('host'); ferma('gesto');
       const x0 = host.x, z0 = host.z, d = Math.hypot(x - x0, z - z0);
-      if (d < .12 || calmo) { host.x = x; host.z = z; dopo?.(); return 0; }
-      const ang = Math.atan2(x - x0, z - z0), g0 = host.giro, dur = d / (velocita * 1.25), v = clipH.cammina;
-      passaA('cammina', .3); if (v) v.timeScale = 1.25;
+      if (d < .12 || calmo) { host.x = x; host.z = z; host.giro = giro; dopo?.(); return 0; }
+      const ang = Math.atan2(x - x0, z - z0), g0 = host.giro, dur = d / (velocita * 1.5), v = clipH.cammina;
+      passaA('cammina', .3); if (v) v.timeScale = 1.5;
       anima(.38, t => { host.giro = mischia(g0, ang * .92, t); }, { gruppo: 'host' });
       anima(dur, t => { host.x = mischia(x0, x, t); host.z = mischia(z0, z, t); }, { gruppo: 'host', curva: t => t < .12 ? t * t / .24 / .88 : t > .88 ? 1 - (1 - t) ** 2 / .24 / .88 : (t - .06) / .88 });
-      anima(.45, t => { host.giro = mischia(ang * .92, 0, t); }, { ritardo: dur - .28, gruppo: 'host', dopo: () => { passaA('fermo', .4); dopo?.(); } });
+      anima(.45, t => { host.giro = mischia(ang * .92, giro, t); }, { ritardo: dur - .28, gruppo: 'host', dopo: () => { passaA('fermo', .4); dopo?.(); } });
       return dur + .2;
     }
   };
@@ -56,7 +56,7 @@ export async function creaAttori(M, TE) {
       const m = new T.MeshStandardMaterial({ vertexColors: !!g.attributes.color, color: 0x8a8080, roughness: .9, envMapIntensity: .25 });
       const im = new T.InstancedMesh(g, m, per[i].length), q = new T.Quaternion();
       per[i].forEach((p, j) => im.setMatrixAt(j, new T.Matrix4().compose(new T.Vector3(p[0], p[1] + .45, p[2] - .02), q.setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI + p[3] + ((j * 37) % 11 - 5) * .03), new T.Vector3(1, 1, 1)).multiply(base)));
-      im.frustumCulled = false; pub.add(im);
+      im.frustumCulled = false; im.userData.z = per[i].map(p => p[2]); TE.aFile.push(im); pub.add(im);
     });
   }
 
@@ -89,7 +89,7 @@ export async function creaAttori(M, TE) {
     premio(i, cosa) {
       const x = TE.porte[i].x;
       if (cosa === 'auto') { auto.metti(x, -6.5); return auto; }
-      const c = capre.find(k => !k.o.visible) || capre[0]; c.o.visible = true; c.o.position.set(x, 0, -4.35); c.o.rotation.y = (i - 1) * -.22; return c;
+      const c = capre.find(k => !k.o.visible) || capre[0]; c.o.visible = true; c.o.position.set(x, 0, -3.85); c.o.rotation.y = [.62, .55, -.62][i]; c.o.scale.setScalar(1.12); return c;
     },
     via() { capre.forEach(c => { c.o.visible = false; }); A.visible = false; auto.fari(0); },
     aggiorna(dt) {

@@ -77,6 +77,9 @@ export function texture(nome, { colore = false, ripeti = true, ribalta = true } 
   return v;
 }
 
+/* quando tutte le immagini chieste finora sono arrivate */
+export const pronte = () => Promise.allSettled([...fatte.values()].map(v => v.userData.pronta));
+
 /* ---------- modelli ---------- */
 const lettore = new GLTFLoader();
 lettore.setMeshoptDecoder(MeshoptDecoder);

@@ -74,10 +74,10 @@ def orlo(p,sp=.0026,dentro=.014,scelta=None):
         else:out.unisci(q)
     return out
 def maschera(m):
-    D=ma.scolpisci(m.c);b=ma.distanza_bordo(D['AX'],D['YY']);q=ma.maglia_rilievo(D,b,4);T,K,_=q.triangoli();uv=np.zeros((len(q.V),2));uv[q.F.ravel()]=q.UC.reshape(-1,2);N=q.normali();t=leggera(q.V,T,np.c_[N],(.55,.55,.55),3300,.01);p=Panno(q.V,np.c_[t,t[:,2]],uv[np.c_[t,t[:,2]]]);p.A={'uv0':uv[:,0],'uv1':uv[:,1]};p.pulisci();th=p.A['uv0']*2*ma.TH-ma.TH;y=ma.Y0+p.A['uv1']*(ma.Y1-ma.Y0);U=np.c_[ma.u_di(th),(y-ma.YA)/(ma.YB-ma.YA)];p.UC=U[p.F];p.W=rigido(len(p.V),'testa')
+    D=ma.scolpisci(m.c);b=ma.distanza_bordo(D['AX'],D['YY']);q=ma.maglia_rilievo(D,b,4);T,K,_=q.triangoli();uv=np.zeros((len(q.V),2));uv[q.F.ravel()]=q.UC.reshape(-1,2);N=q.normali();t=leggera(q.V,T,np.c_[N],(.55,.55,.55),3000,.01);p=Panno(q.V,np.c_[t,t[:,2]],uv[np.c_[t,t[:,2]]]);p.A={'uv0':uv[:,0],'uv1':uv[:,1]};p.pulisci();th=p.A['uv0']*2*ma.TH-ma.TH;y=ma.Y0+p.A['uv1']*(ma.Y1-ma.Y0);U=np.c_[ma.u_di(th),(y-ma.YA)/(ma.YB-ma.YA)];p.UC=U[p.F];p.W=rigido(len(p.V),'testa')
     o=orlo(p,.0030,.0045);dy=m.X['bacino']-m.A.S0.J['bacino']
     # foglio: colore, ruvidita', normali dal rilievo fine
-    G=ma.dipingi(D,b);w,h=ma.FW,ma.FH;P=G['P'].astype(float);gy=np.gradient(P,axis=0);gx=np.gradient(P,axis=1);nn=np.cross(gx,gy);nn/=np.linalg.norm(nn,axis=2,keepdims=True);nn*=np.where((nn*(P-[0,0,ma.Z0])).sum(2,keepdims=True)<0,-1,1);P2=P+nn*G['H'][...,None]*1.6;gy=np.gradient(P2,axis=0);gx=np.gradient(P2,axis=1);hn=np.cross(gx,gy);hn/=np.linalg.norm(hn,axis=2,keepdims=True);hn*=np.where((hn*nn).sum(2,keepdims=True)<0,-1,1);S,mk=normali_foglio(p,hn,w,h);S=riempi(S,mk);S/=np.linalg.norm(S,axis=-1,keepdims=True)
+    G=ma.dipingi(D,b);w,h=ma.FW,ma.FH;P=G['P'].astype(float);gy=np.gradient(P,axis=0);gx=np.gradient(P,axis=1);nn=np.cross(gx,gy);nn/=np.linalg.norm(nn,axis=2,keepdims=True);nn*=np.sign((nn*(P-[0,0,ma.Z0]))[...,[0,2]].sum());H=gf(G['H'],1.)*.36;P2=P+nn*H[...,None];gy=np.gradient(P2,axis=0);gx=np.gradient(P2,axis=1);hn=np.cross(gx,gy);hn/=np.linalg.norm(hn,axis=2,keepdims=True);hn*=np.where((hn*nn).sum(2,keepdims=True)<0,-1,1);S,mk=normali_foglio(p,hn,w,h);S=riempi(S,mk);S/=np.linalg.norm(S,axis=-1,keepdims=True)
     srgb=lambda a:np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-9)**(1/2.4)-.055);salva(srgb(riempi(G['C'],mk)),TX+'/maschera_c.png');salva(riempi(np.stack([np.ones_like(G['ruv']),G['ruv'],G['met']],-1),mk),TX+'/maschera_o.png');salva(S*.5+.5,TX+'/maschera_n.png')
     p.unisci(o);p.V=p.V+(m.X['testa']-m.A.S0.J['testa']);p.W=ossa_nuove(p.W);return p
 def revers_posati(f):
@@ -100,55 +100,72 @@ def revers_posati(f):
         if out is None:out=r
         else:out.unisci(r)
     return out
-def fai():
-    m=Montaggio();P=m.P;g=Glb('conduttore');nodi={};A=m.A;J=A.J
-    rad=g.nodo('conduttore');nr=g.nodo('radice',rad)
-    for b in NODI:
-        q=PADRI[b];t=J[b]-(J[q] if q else np.zeros(3));nodi[b]=g.nodo(b,nr if q is None else nodi[q],translation=[float(x) for x in t])
-    ib=np.zeros((len(NODI),4,4));
-    for i,b in enumerate(NODI):ib[i]=np.eye(4);ib[i,3,:3]=-J[b]   # colonne: traslazione in fondo
-    g.J['skins']=[dict(joints=[nodi[b] for b in NODI],skeleton=nodi['bacino'],inverseBindMatrices=g.acc(ib.reshape(-1,16),'MAT4',5126))]
-    low,cal=frac(m);fr=Panno.carica(CA+'/frac1.npz');rv=revers_posati(fr);ms=maschera(m);tot=0;pr={}
-    Image.open(COM+'/620/Shoes_Oxford_NRM.png').convert('RGB').resize((512,512),Image.LANCZOS).save(TX+'/scarpe_n.png')
-    sk=Image.open(MH+'/skins/textures/young_lightskinned_male_diffuse.png').convert('RGB').resize((1024,1024),Image.LANCZOS);sk.save(TX+'/pelle_c.png');Image.open(MH+'/eyes/materials/brown_eye.png').convert('RGB').resize((128,128),Image.LANCZOS).save(TX+'/occhi_c.png')
-    M=dict(frac=g.materiale('frac',(.0105,.0105,.0125),0,.86,nor=TX+'/frac_n.png',forza=1.,due=True),raso=g.materiale('raso',(.0075,.0075,.009),0,.27,due=True),camicia=g.materiale('camicia',(.70,.685,.65),0,.72,due=True),guanti=g.materiale('guanti',(.74,.73,.70),0,.62),scarpe=g.materiale('scarpe',(.006,.006,.007),0,.10,nor=TX+'/scarpe_n.png'),
-      maschera=g.materiale('maschera',(1,1,1),1.,1.,img=TX+'/maschera_c.png',orm=TX+'/maschera_o.png',nor=TX+'/maschera_n.png',due=True),cilindro=g.materiale('cilindro',(.0055,.0055,.007),0,.26,due=True),pelle=g.materiale('pelle',(.55,.50,.47),0,.52,img=TX+'/pelle_c.png'),capelli=g.materiale('capelli',(.012,.0085,.007),0,.42),occhi=g.materiale('occhi',(.55,.55,.55),0,.12,img=TX+'/occhi_c.png'),
-      benda=g.materiale('benda',(.30,.006,.010),0,.38,due=True),bastone=g.materiale('bastone',(.005,.0045,.004),0,.12),argento=g.materiale('argento',(.78,.76,.72),1.,.20))
+def polsini(low,A):
+    """i polsini della camicia spuntano un dito dalla manica: nascono dall'orlo della manica, quindi non la bucano mai"""
+    out=None
+    for l,ch in catene(low.bordo()):
+        v=low.V[l]
+        if not ch or v[:,1].mean()>1.12 or np.abs(v[:,0].mean())<.2 or len(l)>80:continue
+        q='s' if v[0,0]>0 else 'd';l=np.array(l);d=nor(A.J['mano_'+q]-A.J['avambraccio_'+q]);c=v.mean(0);L=len(l);v=np.stack([gf(v[:,i],2.,mode='wrap') for i in range(3)],1);t=(v-c)@d;r=v-c-t[:,None]*d;R=[]
+        # segue l'orlo obliquo della manica: spunta uguale tutto attorno
+        for k,(av,st) in enumerate(((-.022,.885),(.0,.895),(.0125,.885),(.0140,.865),(.002,.82))):R.append(c+d*(t[:,None]+av)+r*st)
+        F,U=griglia(L,5,True);p=Panno(np.concatenate(R),F,U*[.24,.05]);nn=(p.normali()*(p.V-c-((p.V-c)@d)[:,None]*d))[L:3*L].sum();p.F,p.UC=(p.F,p.UC) if nn>0 else (p.F[:,::-1],p.UC[:,::-1]);W=np.zeros((len(p.V),len(OSSA)));W[:,IO['avambraccio_'+q]]=1;p.W=W
+        if out is None:out=p
+        else:out.unisci(p)
+    return out
+def isole_uv(p):
+    """pezzi della trama: facce che si toccano con la stessa trama"""
+    k=np.c_[p.F.ravel(),np.round(p.UC.reshape(-1,2)*20000).astype(int)];_,ix=np.unique(k,axis=0,return_inverse=True);F=ix.reshape(-1,4);q=np.arange(F.max()+1)
+    def f(x):
+        while q[x]!=x:q[x]=q[q[x]];x=q[x]
+        return x
+    for a in F:
+        r=f(a[0])
+        for b in a[1:]:q[f(b)]=r
+    return np.array([f(a) for a in F[:,0]])
+def banda(cal,m):
+    """banda di raso lungo la cucitura esterna dei calzoni"""
+    out=None;N=cal.normali()
+    for a,b_,e in(('pdS','ppS',1),('pdD','ppD',-1)):
+        va,vb=np.unique(cal.F[cal.I==PZ[a]]),np.unique(cal.F[cal.I==PZ[b_]]);co=np.intersect1d(va,vb);bo=co[e*cal.V[co,0]>=np.interp(cal.V[co,1],np.sort(cal.V[va,1]),np.zeros(len(va)))]
+        # lato esterno: a ogni quota il punto piu' lontano dal centro
+        x0=m.X['coscia_'+('s' if e>0 else 'd')][0];ex=co[e*(cal.V[co,0]-x0)>0];ex=ex[np.argsort(-cal.V[ex,1])];P=cal.V[ex];n=N[ex];t=np.gradient(P,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);b=np.cross(n,t);b/=np.linalg.norm(b,axis=1,keepdims=True);W=cal.W[ex];ok=np.r_[True,np.linalg.norm(np.diff(P,axis=0),axis=1)>1e-4];P,n,b,W=P[ok],n[ok],b[ok],W[ok]
+        for _ in range(2):P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4;b[1:-1]=(b[:-2]+2*b[1:-1]+b[2:])/4
+        h=.0016;V=np.concatenate([P-b*.0105-n*.0012,P-b*.0085+n*h,P+n*(h+.0002),P+b*.0085+n*h,P+b*.0105-n*.0012]);L=len(P);F,_=griglia(L,5);l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];U=np.c_[np.tile(l,5),np.repeat([0,.0025,.011,.0195,.022],L)];q=Panno(V,F,U[F],np.concatenate([W]*5))
+        if (q.normali()[2*L:3*L]*n).sum()<0:q.F=q.F[:,::-1];q.UC=q.UC[:,::-1]
+        if out is None:out=q
+        else:out.unisci(q)
+    return out
+def bottoni_frac(f,dove,r=.0098):
+    """bottoni coperti di raso: dischi bombati posati sulla stoffa. dove: (x,y,verso z)"""
+    N=f.normali();out=None
+    for x,y,s_ in dove:
+        k=np.nonzero(N[:,2]*s_>.2)[0];i=k[np.argmin(np.hypot(f.V[k,0]-x,f.V[k,1]-y))];c,n=f.V[i],N[i];a=nor(np.cross(n,[0,1,0]));b=np.cross(n,a);an=np.linspace(0,2*np.pi,11)[:-1];V=[c+n*.0052]+[c+(a*math.cos(t)+b*math.sin(t))*r*.7+n*.0043 for t in an]+[c+(a*math.cos(t)+b*math.sin(t))*r+n*.0012 for t in an];F=[[0,1+j,1+(j+1)%10,1+(j+1)%10] for j in range(10)]+[[1+j,11+j,11+(j+1)%10,1+(j+1)%10] for j in range(10)];V=np.array(V);U=np.c_[(V-c)@a,(V-c)@b];q=Panno(V,F,U[np.array(F)],np.repeat(f.W[i:i+1],len(V),0))
+        if (q.normali()[0]@n)<0:q.F=q.F[:,::-1];q.UC=q.UC[:,::-1]
+        if out is None:out=q
+        else:out.unisci(q)
+    return out
+def alleggerita(p,n,pesi=(.5,.5,.5,.3,.3),err=.02):
+    """versione con meno triangoli di un pezzo, tenendo trame e pesi"""
+    T,K,_=p.triangoli();k=np.c_[T.ravel(),np.round(K.reshape(-1,2)*32768).astype(int)];u,ix=np.unique(k,axis=0,return_inverse=True);i=u[:,0];U=u[:,1:]/32768.;N=p.normali()[i];t=leggera(p.V[i],ix.reshape(-1,3),np.c_[N,U],pesi,n,err);q=Panno(p.V[i],np.c_[t,t[:,2]],U[np.c_[t,t[:,2]]],p.W[i]);q.pulisci();return q
+# foglio di ogni materiale: lato in pixel e se le trame sono gia' a posto
+FOGLI=dict(frac=(1024,True),raso=(512,False),camicia=(1024,False),guanti=(512,False),maschera=(512,True),cilindro=(512,False),pelle=(512,True),capelli=(256,False),benda=(512,False),scarpe=(512,True))
+def pezzi_finali():
+    """tutte le maglie del conduttore in posa di riposo, una per materiale, con le trame impacchettate -> cache/finale.npz"""
+    m=Montaggio();P=m.P;A=m.A;low,cal=frac(m);fr=Panno.carica(CA+'/frac1.npz');Q={}
     def metti(mat,p,rip=True):
-        nonlocal tot
         q=m.a_riposo(p) if rip else p.copia()
         if q.W.shape[1]!=len(NODI):q.W=ossa_nuove(q.W)
-        V,N,U,T,W,_=vertici(q);o,w=quattro(W);pr.setdefault(mat,[]).append((V,N,U,T,o,w))
-    o1=orlo(low);o2=orlo(cal);metti('frac',low,False);metti('frac',o1,False);metti('frac',cal,False);metti('frac',o2,False);metti('raso',rv,False);metti('raso',P['nastro'])
-    for n in('camicia','gilet','reversg','bottoni','colletto','papillon'):metti('camicia',P[n])
-    a,I,W=completo(m.c);iu=a.U[a.FU].mean(1)
-    for ce in((.744,.646),(.108,.643)):k=(np.abs(iu-ce)<[.075,.032]).all(1);q=Panno(a.V,a.F[k],a.U[a.FU[k]],W);q.pulisci();metti('camicia',q)
-    gu,_=m.abito(COM+'/1852/gloves_hand.mhclo');metti('guanti',gu,False);sc,_=m.abito(COM+'/620/shoes_oxford_male.mhclo');T,K,_=sc.triangoli();metti('scarpe',sc,False)
-    metti('maschera',ms,False);metti('cilindro',P['cilindro']);metti('pelle',P['pelle']);metti('capelli',P['capelli']);metti('occhi',P['occhi'])
-    pri=[];tr={}
-    for mat,L in pr.items():
-        o=0;Z=[[] for _ in range(6)]
-        for V,N,U,T,b,w in L:
-            for z,x in zip(Z,(V,N,U,T+o,b,w)):z.append(x)
-            o+=len(V)
-        V,N,U,T,b,w=[np.concatenate(z) for z in Z];tr[mat]=len(T);pri.append(g.primitiva(V,N,U,T,M[mat],b,w))
-    me=g.maglia('conduttore',pri);g.nodo('corpo',rad,mesh=me,skin=0)
-    # la benda segue la testa, il bastone la mano sinistra
-    be=m.a_riposo(P['benda']);V,N,U,T,_,_=vertici(be);tr['benda']=len(T);x=g.nodo('benda',nodi['testa']);g.J['nodes'][x]['mesh']=g.maglia('benda',[g.primitiva(V-J['testa'],N,U,T,M['benda'])])
-    bp=[]
-    for n,mt in(('canna','bastone'),('argento','argento')):V,N,U,T,_,_=vertici(P[n]);tr[n]=len(T);bp.append(g.primitiva(V,N,U,T,M[mt]))
-    nb=g.nodo('bastone',nodi['mano_s'],mesh=g.maglia('bastone',bp));print('triangoli',tr,sum(tr.values()))
-    # movimenti
-    z=np.load(CA+'/moti.npz',allow_pickle=False);FPS=30
-    for n in('fermo','cammina','indica_destra','indica_sinistra','presenta','inchino'):
-        Q,PP,BQ,BP=(z[f'{n}_{k}'] for k in('Q','P','BQ','BP'));k=len(Q);ti=g.acc((np.arange(k)/FPS)[:,None],'SCALAR',5126,None,True);an=dict(name=n,samplers=[],channels=[]);
-        def can(nodo,path,v,tipo):an['samplers'].append(dict(input=ti,output=g.acc(v,tipo,5126),interpolation='LINEAR'));an['channels'].append(dict(sampler=len(an['samplers'])-1,target=dict(node=nodo,path=path)))
-        for j,b in enumerate(NODI):can(nodi[b],'rotation',Q[:,j],'VEC4')
-        can(nodi['bacino'],'translation',PP,'VEC3');can(nb,'rotation',BQ,'VEC4');can(nb,'translation',BP,'VEC3');ex=dict(giro=bool(z[f'{n}_giro']),durata=round((k-1)/FPS,3))
-        if n=='cammina':ex['velocita']=float(z['cammina_v'])
-        if n=='indica_destra':ex['verso']='x positiva (destra vista dal pubblico)'
-        if n=='indica_sinistra':ex['verso']='x negativa (sinistra vista dal pubblico)'
-        an['extras']=ex;g.J['animations'].append(an)
-    # posa di partenza dei nodi: il primo fotogramma di 'fermo' per il bastone
-    g.J['nodes'][nb]['rotation']=[float(x) for x in z['fermo_BQ'][0]];g.J['nodes'][nb]['translation']=[float(x) for x in z['fermo_BP'][0]];g.scrivi(CA+'/conduttore_grezzo.glb');print('grezzo',os.path.getsize(CA+'/conduttore_grezzo.glb')//1024,'KB')
-if __name__=='__main__':fai()
+        q.A={};q.I=np.zeros(len(q.F),int)
+        if mat in Q:Q[mat].unisci(q)
+        else:Q[mat]=q
+    bf=bottoni_frac(low,[(e*x,y+.004,1) for e in(1,-1) for x,y in((.121,1.235),(.124,1.175),(.123,1.118))]+[(.047,1.128,-1),(-.047,1.128,-1)])
+    for p in(low,orlo(low),cal,orlo(cal)):metti('frac',p,False)
+    for p in(revers_posati(fr),banda(cal,m),bf):metti('raso',p,False)
+    metti('raso',P['nastro'])
+    for n in('camicia','gilet','reversg','bottoni','colletto','papillon'):metti('camicia',P[n] if n!='papillon' else alleggerita(P[n],1100))
+    metti('camicia',polsini(low,A),False);gu,_=m.abito(COM+'/1852/gloves_hand.mhclo');metti('guanti',gu,False);sc,_=m.abito(COM+'/620/shoes_oxford_male.mhclo');metti('scarpe',alleggerita(sc,2600),False);metti('maschera',maschera(m),False);metti('cilindro',P['cilindro']);metti('pelle',alleggerita(m.a_riposo(P['pelle']),1700),False);metti('capelli',alleggerita(P['capelli'],1100));metti('occhi',P['occhi']);metti('benda',P['benda'])
+    for n,(l,pronte) in FOGLI.items():
+        if not pronte:foglio(Q[n],marg=3/l,gruppi=isole_uv(Q[n]))
+    np.savez(CA+'/finale.npz',nomi=list(Q),**{f'{n}_{k}':v for n,q in Q.items() for k,v in(('V',q.V),('F',q.F),('UC',q.UC),('W',q.W))});print({n:len(q.triangoli()[0]) for n,q in Q.items()},sum(len(q.triangoli()[0]) for q in Q.values()));return m,Q
+if __name__=='__main__':pezzi_finali()

@@ -11,6 +11,7 @@ const Q = c => `<span class="q" style="--c:var(--${c})"></span>`;
 const F = (a, b) => `<span class="fr" role="img" aria-label="${a} fratto ${b}"><i>${a}</i><i>${b}</i></span>`;
 const FREDDO = [.42, .62, 1], CALDO = [1, .62, .28];
 const POSTI = [-5.9, -2.05, 2.05, 5.9], FONDO = -2.05;   // dove si ferma il conduttore: accanto alle lesene, mai davanti a una porta
+const INIZIO = [-2.05, -.9, .12];                  // da dove parla: fra la porta 1 e la 2
 
 export function creaAtti({ TE, AT, SU, RE }) {
   /* TE teatro e AT attori mancano nella versione senza 3D: i comandi funzionano lo stesso */
@@ -20,31 +21,44 @@ export function creaAtti({ TE, AT, SU, RE }) {
   const pan = i => (i - 1) * .55;
 
   /* ================= il palco: porte, premi, conduttore ================= */
+  let richiude = null;                             // conclude subito una chiusura delle porte ancora in corso
   const palco = {
-    pulisci(bendato = false, subito = true) {
-      turno++; ['porte', 'gesto', 'host', 'auto', 'fuoco', 'giuoco'].forEach(ferma);
+    /* rimette tutto a posto: l'auto rientra, le porte si chiudono, il conduttore torna al suo posto. subito = senza farlo vedere */
+    pulisci(bendato = false, subito = false) {
+      turno++; ['porte', 'gesto', 'auto', 'fuoco'].forEach(ferma);
       if (!TE) return;
-      [0, 1, 2].forEach(i => { TE.porta(i, 0); TE.filo(i, 0); TE.numero(i, .55); TE.nicchia(i, 0, FREDDO); }); TE.F.nicchia.intensity = 0;
-      AT.via(); AT.host.benda(bendato); RE.fuoco.k = 0; palco.segui(null);
-      if (subito) AT.host.metti(-2.05, .1, .12);
+      richiude?.();
+      const aperte = TE.porte.filter(p => p.ap > .01).map(p => [p.i, p.ap]), z0 = AT.auto.z, fuori = AT.auto.o.visible && z0 > -6, k0 = RE.fuoco.k;
+      const finito = () => { richiude = null; [0, 1, 2].forEach(i => { TE.porta(i, 0); TE.nicchia(i, 0, FREDDO); }); TE.F.nicchia.intensity = 0; AT.via(); };
+      [0, 1, 2].forEach(i => { TE.filo(i, 0); TE.numero(i, .55); });
+      AT.host.benda(bendato);
+      if (subito || calmo) { finito(); RE.fuoco.k = 0; AT.host.metti(...INIZIO); return; }
+      if (k0) anima(.9, t => { RE.fuoco.k = mischia(k0, 0, t); }, { gruppo: 'fuoco' });
+      if (aperte.length) {
+        const attesa = fuori ? .85 : 0; richiude = finito;
+        if (fuori) anima(1, t => AT.auto.muovi(mischia(z0, -6.5, t)), { gruppo: 'auto' });
+        SU.suona('scorre', { v: .6, passo: 1.3, ritardo: attesa }); SU.suona('scorre_fine', { v: .5, ritardo: attesa + .85 });
+        anima(.95, t => aperte.forEach(([i, a]) => TE.porta(i, mischia(a, 0, t))), { ritardo: attesa, gruppo: 'porte', dopo: finito });
+      } else finito();
+      AT.host.vai(INIZIO[0], INIZIO[1], null, INIZIO[2]);
     },
     /* si va via a meta' partita: niente azioni in ritardo e la telecamera torna libera */
     lascia() { turno++; SU.giro('tensione', 0, 1); ferma('fuoco'); const k0 = RE.fuoco.k; if (k0) anima(.7, t => { RE.fuoco.k = mischia(k0, 0, t); }, { gruppo: 'fuoco' }); },
-    segui(x, v = 2.6) { if (!TE) return; const l = TE.F.segui, a = l.intensity, x0 = l.target.position.x, x1 = x ?? AT.host.x, v1 = x == null ? 1.7 : v; anima(.8, t => { l.target.position.x = mischia(x0, x1, t); l.intensity = mischia(a, v1, t); }, { gruppo: 'giuoco' }); },
     scegli(i) { if (!TE) return; [0, 1, 2].forEach(j => { const da = TE.porte[j].filo, a = j === i ? 1 : 0; anima(.35, t => { TE.filo(j, mischia(da, a, t)); TE.numero(j, mischia(TE.porte[j].num, j === i ? 1 : .4, t)); }, { gruppo: 'porte' }); }); },
     /* il conduttore va accanto alla porta, dalla parte piu' vicina, e la indica */
     vaiA(i, poi) {
       if (!TE) return dopo(500, poi);
       const c = [POSTI[i], POSTI[i + 1]].sort((a, b) => Math.abs(a - AT.host.x) - Math.abs(b - AT.host.x))[0], t = turno;
-      AT.host.vai(c, FONDO, () => { if (t !== turno) return; AT.host.gesto(c < TE.porte[i].x ? 'indica_sinistra' : 'indica_destra', .8); dopo(550, poi); });
+      AT.host.vai(c, FONDO, () => { if (t !== turno) return; AT.host.gesto(c < TE.porte[i].x ? 'indica_destra' : 'indica_sinistra', .8); const pronto = () => richiude ? dopo(150, pronto) : poi(); dopo(550, pronto); });
     },
     guarda(i, k = 1, per = 0) {
-      if (!TE || calmo) return; const x = TE.porte[i].x, a = RE.fuoco, k0 = a.k; Object.assign(a, { p: [x * .62, 1.75, 6.6], g: [x, 1.65, -3.2], f: 34 });
+      if (!TE || calmo) return; const x = TE.porte[i].x, a = RE.fuoco, k0 = a.k; Object.assign(a, { p: [x * .66, 1.5, 6.2], g: [x * .95, 1.05, -3.3], f: 29 });
       anima(1.5, t => { a.k = mischia(k0, k, t); }, { gruppo: 'fuoco' }); if (per) anima(1.6, t => { a.k = mischia(k, 0, t); }, { ritardo: per, gruppo: 'fuoco' });
     },
     apri(i, cosa, { esce = false, guarda = true } = {}) {
       SU.suona('scorre', { pan: pan(i), v: 1 }); SU.suona('scorre_fine', { pan: pan(i), ritardo: 1.25 });
       if (!TE) return;
+      if (richiude) { ferma('porte'); richiude(); }
       const p = AT.premio(i, cosa), col = cosa === 'auto' ? CALDO : FREDDO;
       anima(1.45, t => TE.porta(i, t), { gruppo: 'porte', curva: curve.lunga }); anima(1.3, t => TE.nicchia(i, t, col), { gruppo: 'porte', ritardo: .1 });
       TE.numero(i, .15); if (guarda) palco.guarda(i, 1, esce ? 5.2 : 2.6);
@@ -55,8 +69,8 @@ export function creaAtti({ TE, AT, SU, RE }) {
       anima(2.6, t => AT.auto.muovi(mischia(-6.5, -1.7, t)), { ritardo: 1.5, gruppo: 'auto', curva: t => t < .7 ? .5 * t * t / .35 / 1.0 * .7 : 1 - (1 - t) ** 2 / .09 * .3 });
       /* la telecamera gira di lato verso il centro del palco; per la porta 2, dalla parte opposta al conduttore. Sui telefoni resta davanti. */
       const a = RE.fuoco, x = TE.porte[i].x, s = Math.abs(x) > 1 ? -Math.sign(x) : AT.host.x > 0 ? -1 : 1, alto = innerWidth < innerHeight;
-      const P0 = [x * .62, 1.75, 6.6], G0 = [x, 1.65, -3.2], P1 = alto ? [x * .8, 1.5, 6.4] : [x + s * 4, 1.1, 2.6], G1 = alto ? [x, .95, -1.6] : [x + s * .3, .75, -1.6];
-      anima(2.4, t => { a.p = P0.map((v, j) => mischia(v, P1[j], t)); a.g = G0.map((v, j) => mischia(v, G1[j], t)); a.f = mischia(34, 40, t); }, { ritardo: 1.6, gruppo: 'fuoco' });
+      const P0 = [x * .66, 1.5, 6.2], G0 = [x * .95, 1.05, -3.3], P1 = alto ? [x * .8, 1.5, 6.4] : [x + s * 4, 1.1, 2.6], G1 = alto ? [x, .95, -1.6] : [x + s * .3, .75, -1.6];
+      anima(2.4, t => { a.p = P0.map((v, j) => mischia(v, P1[j], t)); a.g = G0.map((v, j) => mischia(v, G1[j], t)); a.f = mischia(29, 40, t); }, { ritardo: 1.6, gruppo: 'fuoco' });
       SU.suona('clacson', { pan: pan(i), ritardo: 4, v: .5 });
     }
   };
@@ -67,7 +81,7 @@ export function creaAtti({ TE, AT, SU, RE }) {
     const P = { g: [0, 0], v: [0, 0], x: 0 }, dico = t => { $('h2', el).textContent = t; };
     let G = { fase: 'fine' };
     const conta = () => { $('.conta', el).innerHTML = P.g[0] + P.g[1] + P.x ? ['Restando', 'Cambiando'].map((t, i) => `<span>${Q(i ? 'cambia' : 'resta')}${t}: <b>${P.v[i]}</b> su <b>${P.g[i]}</b></span>`).join('') + (P.x ? `<span>Non valide: <b>${P.x}</b></span>` : '') : ''; };
-    const fine = () => { G.fase = 'fine'; tasti(el, [['Nuova partita', nuova]]); };
+    const fine = () => { G.fase = 'fine'; tasti(el, [['Nuova partita', () => nuova()]]); };
     function nuova() {
       palco.pulisci(!sa); G = { auto: rnd(3), fase: 'scegli' }; conta();
       dico(sa ? "Dietro una porta c'è l'auto. Quale scegli?" : "Stavolta sono bendato: non so dov'è l'auto. Quale scegli?");
@@ -155,12 +169,20 @@ export function creaAtti({ TE, AT, SU, RE }) {
     });
     g.innerHTML = h;
   }
+  /* gioca q partite in circa due secondi e mezzo: parte piano, cosi' si vedono oscillare le prime */
   function gioca(q) {
-    cancelAnimationFrame(animS); let r = q; const passo = Math.max(1, Math.ceil(q / 100)); let scatto = 0;
+    cancelAnimationFrame(animS);
+    const t0 = performance.now(), durata = calmo ? 1 : 2500;
+    let fatte = 0, scatto = 0;
     const giro = () => {
-      for (let j = Math.min(passo, r); j > 0; j--, r--) { S.n++; for (const c of [0, 1]) S.v[c] += partita(...NK, true, c); if (S.n >= S.prox || r === 1) { for (const c of [0, 1]) S.st[c].push([S.n, S.v[c] / S.n]); S.prox = Math.max(S.n + 1, Math.round(S.n * 1.05)); } }
-      if (scatto++ % 5 === 0) SU.suona('lampada' + (1 + scatto % 5), { v: .35, pan: Math.random() - .5 });
-      disegnaSim(); if (r) animS = requestAnimationFrame(giro);
+      const meta = Math.min(q, Math.max(fatte + 1, Math.round(q * taglia((performance.now() - t0) / durata) ** 2.4)));
+      while (fatte < meta) {
+        fatte++; S.n++;
+        for (const c of [0, 1]) S.v[c] += partita(...NK, true, c);
+        if (S.n >= S.prox || fatte === q) { for (const c of [0, 1]) S.st[c].push([S.n, S.v[c] / S.n]); S.prox = Math.max(S.n + 1, Math.round(S.n * 1.05)); }
+      }
+      if (scatto++ % 7 === 0) SU.suona('lampada' + (1 + scatto % 5), { v: .35, pan: Math.random() - .5 });
+      disegnaSim(); if (fatte < q) animS = requestAnimationFrame(giro);
     };
     giro();
   }
@@ -198,9 +220,9 @@ export function creaAtti({ TE, AT, SU, RE }) {
     if (n === cinB) return; cinB = n; $('#cinT').textContent = CIN[n];
     $$('#cinE b').forEach((b, i) => { b.textContent = LAB[n][i]; b.style.color = i ? 'var(--cambia)' : 'var(--resta)'; b.style.opacity = LAB[n][i] ? 1 : 0; });
     const apre = n !== 1;
-    if (TE) { ['porte', 'gesto'].forEach(ferma); const da = TE.porte[2].ap, a = apre ? 1 : 0; if (apre && !AT.capre[0].o.visible) AT.premio(2, 'capra'); if (Math.abs(da - a) > .01) { if (n) SU.suona('scorre', { pan: .5, v: .7 }); anima(1.2, t => { TE.porta(2, mischia(da, a, t)); TE.nicchia(2, mischia(da, a, t), FREDDO); }, { gruppo: 'porte', curva: curve.lunga }); } TE.filo(0, 1, [.35, .55, 1]); TE.filo(1, n === 0 ? .5 : n === 1 ? .5 : 1, [1, .5, .12]); TE.filo(2, n === 1 ? .5 : 0, [1, .5, .12]); if (n === 2 && AT.host.x < 1) AT.host.vai(2.05, FONDO, () => AT.host.gesto('indica_sinistra', .6)); if (n === 1) AT.host.vai(-2.05, .1); }
+    if (TE) { ['porte', 'gesto'].forEach(ferma); const da = TE.porte[2].ap, a = apre ? 1 : 0; if (apre && !AT.capre[0].o.visible) AT.premio(2, 'capra'); if (Math.abs(da - a) > .01) { if (n) SU.suona('scorre', { pan: .5, v: .7 }); anima(1.2, t => { TE.porta(2, mischia(da, a, t)); TE.nicchia(2, mischia(da, a, t), FREDDO); }, { gruppo: 'porte', curva: curve.lunga }); } TE.filo(0, 1, [.35, .55, 1]); TE.filo(1, n === 0 ? .5 : n === 1 ? .5 : 1, [1, .5, .12]); TE.filo(2, n === 1 ? .5 : 0, [1, .5, .12]); if (n === 2 && AT.host.x < 1) AT.host.vai(2.05, FONDO, () => AT.host.gesto('indica_destra', .6)); if (n === 1) AT.host.vai(-2.05, .1); }
   }
-  const cinquanta = { entra() { palco.pulisci(); cinB = -1; TE?.cifre(false); }, esci() { TE?.cifre(true); } };
+  const cinquanta = { entra() { palco.pulisci(false, true); cinB = -1; TE?.cifre(false); }, esci() { TE?.cifre(true); } };
 
   /* ================= il programma in C, riga per riga ================= */
   function codice() {
@@ -253,14 +275,14 @@ export function creaAtti({ TE, AT, SU, RE }) {
       $('h2', el).innerHTML = `<span>${s ? s.dico : 'Il programma gioca una partita, una riga alla volta.'}</span>`;
       const v = s ? s.v : { N: 3, k: 1 }; $('.vars', el).innerHTML = Object.entries(v).map(([k, x]) => `<span class="${s && prima[k] !== x ? 'nuova' : ''}">${k} = ${x}</span>`).join(''); prima = v;
       if (s) { fo.children[s.r].classList.add('qui'); porta(s.r, true); SU.suona('tasto' + (1 + n % 8), { v: .5 }); }
-      const fin = n >= passi.length; tasti(el, fin ? [['Nuova partita', nuova]] : [['Riga dopo', () => { corsa = false; una(); }], [corsa ? 'Ferma' : 'Esegui tutto', () => { corsa = !corsa; if (corsa) tutto(); else mostra(); }, 1]]);
+      const fin = n >= passi.length; tasti(el, fin ? [['Nuova partita', () => nuova()]] : [['Riga dopo', () => { corsa = false; una(); }], [corsa ? 'Ferma' : 'Esegui tutto', () => { corsa = !corsa; if (corsa) tutto(); else mostra(); }, 1]]);
     };
     const una = () => { if (n >= passi.length) return; const s = passi[n++]; s.mossa?.(); mostra(); };
     const tutto = () => { if (!corsa) return; una(); if (n >= passi.length) { corsa = false; return; } dopo(1500, tutto); };
-    function nuova() { palco.pulisci(!sa); corsa = false; n = 0; passi = traccia(); prima = {}; mostra(); porta(inizio.partita, false); }
+    function nuova(subito) { palco.pulisci(!sa, subito); corsa = false; n = 0; passi = traccia(); prima = {}; mostra(); porta(inizio.partita, false); }
     $$('.chips button', el).forEach(b => { b.onclick = () => { const v = b.dataset.c === 'sa' ? (sa = +!sa) : (cambia = +!cambia); b.textContent = `${b.dataset.c} = ${v}`; b.setAttribute('aria-pressed', !!v); nuova(); }; });
     $$('#codV button').forEach(b => { b.onclick = () => { const v = +b.dataset.v; $$('#codV button').forEach(x => x.setAttribute('aria-pressed', x === b)); fo.hidden = !v; $('#codU').hidden = !!v; }; });
-    return { entra: nuova, esci() { corsa = false; palco.lascia(); } };
+    return { entra: () => nuova(true), esci() { corsa = false; palco.lascia(); } };
   }
 
   /* ---------- tabelle fisse ---------- */

@@ -25,7 +25,9 @@ export function creaMotore(tela) {
   const bianco = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); bianco.needsUpdate = true;
 
   const giu = sm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float primo;
-    vec3 s(vec2 d){vec3 c=texture2D(t,v+d*px).rgb;return min(c,vec3(60.));}
+    /* un valore che non e' un numero non deve diventare un lampo */
+    float n_(float x){return x>=0.?min(x,60.):0.;}
+    vec3 s(vec2 d){vec3 c=texture2D(t,v+d*px).rgb;return vec3(n_(c.r),n_(c.g),n_(c.b));}
     vec3 g(vec3 c){float l=max(c.r,max(c.g,c.b));float k=max(0.,l-.92);k=k*k/(k+.5);return c*k/max(l,1e-4);}
     void main(){vec3 a=s(vec2(-2.,2.)),b=s(vec2(0.,2.)),c=s(vec2(2.,2.)),d=s(vec2(-2.,0.)),e=s(vec2(0.)),f=s(vec2(2.,0.)),h=s(vec2(-2.,-2.)),i=s(vec2(0.,-2.)),l=s(vec2(2.,-2.)),m=s(vec2(-1.,1.)),n=s(vec2(1.,1.)),o=s(vec2(-1.,-1.)),p=s(vec2(1.,-1.));
     vec3 r;if(primo>.5){vec3 A=(a+b+d+e)*.25,B=(b+c+e+f)*.25,C=(d+e+h+i)*.25,D=(e+f+i+l)*.25,E=(m+n+o+p)*.25;
@@ -71,7 +73,7 @@ export function creaMotore(tela) {
 
   /* livelli: definizione massima, campioni per i bordi, effetti */
   const LIV = [{ pr: 2, ms: 4, sfo: 1, rif: 1, om: 2048 }, { pr: 1.35, ms: 4, sfo: 1, rif: 1, om: 2048 }, { pr: 1, ms: 4, sfo: 0, rif: 1, om: 1024 }, { pr: .8, ms: 2, sfo: 0, rif: 0, om: 1024 }, { pr: .55, ms: 0, sfo: 0, rif: 0, om: 0 }];
-  let liv = lenta ? 4 : 0, L = 1, H = 1, media = 14, conta = 0, bloccato = false;
+  let liv = window.LIVELLO ?? (lenta ? 4 : 0), L = 1, H = 1, media = 14, conta = 0, bloccato = false;
   const cambia = new Set();
 
   function misura() {

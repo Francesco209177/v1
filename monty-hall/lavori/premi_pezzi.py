@@ -152,8 +152,8 @@ def zoccolo(cx, cy, rett, osso, nf=12, sc=1.):
 # ---------- bulbo con cornea sporgente; la pupilla resta orizzontale rispetto al terreno ----------
 def bulbo(nf=22):
     g = PF.SGUARDO; su = np.array([0, 0, 1.]) @ PF.RT; o = n_(np.cross(su, g)); o = o if o[1] < 0 else -o; v = n_(np.cross(g, o)); v = v if v @ su > 0 else -v; R = PF.R_OCCHIO - .25
-    V, F, UV, giri = [], [], [], []; lim = math.radians(45); cz = 5.6; rc = math.hypot(R * math.sin(lim), R * math.cos(lim) - cz)
-    for th in np.radians([5, 12, 20, 29, 38, 45, 52, 64, 82, 104]):
+    V, F, UV, giri = [], [], [], []; lim = math.radians(54); cz = 4.4; rc = math.hypot(R * math.sin(lim), R * math.cos(lim) - cz)
+    for th in np.radians([6, 14, 23, 32, 41, 49, 54, 62, 78, 104]):
         r = R if th >= lim else (lambda c: c)(cz * math.cos(th) + math.sqrt(max(rc * rc - (cz * math.sin(th)) ** 2, 0))); gg = []
         for j in range(nf): f = 2 * math.pi * j / nf; p = PF.OCCHIO + r * (g * math.cos(th) + (o * math.cos(f) + v * math.sin(f)) * math.sin(th)); gg.append(len(V)); V.append(p); UV.append((.5 + .5 * math.cos(f) * th / math.radians(104), .5 + .5 * math.sin(f) * th / math.radians(104)))
         giri.append(gg)

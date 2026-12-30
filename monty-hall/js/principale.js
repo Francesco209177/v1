@@ -3,7 +3,7 @@
  */
 import * as T from 'three';
 import { creaMotore } from './motore.js';
-import { avanzamento, anisotropia } from './dati.js';
+import { avanzamento, anisotropia, prendi, pronte } from './dati.js';
 import { creaTeatro } from './teatro.js';
 import { creaAttori } from './attori.js';
 import { creaRegia } from './regia.js';
@@ -50,6 +50,18 @@ const LUCI = [
   ['fine', 0, .10, .7, .8, 0, 0], ['fine', .6, .62, .16, 1, .25, 0]
 ];
 
+/* prepara i materiali di tutto quello che si vedra', nascosto compreso: senza, il primo sguardo a ogni cosa farebbe uno scatto */
+async function riscalda(M, TE, cam) {
+  const nascosti = [];
+  TE.S.traverse(o => { if (!o.visible) { nascosti.push(o); o.visible = true; } });
+  const prova = new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType });
+  cam.position.set(0, 4, 20); cam.lookAt(0, 3, -3); cam.updateMatrixWorld();
+  M.R.setRenderTarget(prova);
+  try { await M.R.compileAsync(TE.S, cam); } finally { M.R.setRenderTarget(null); prova.dispose(); }
+  TE.rifletti(cam); M.disegna(TE.S, cam);
+  nascosti.forEach(o => { o.visible = false; });
+}
+
 async function avvia() {
   const SU = creaSuono();
   let M = null, TE = null, AT = null;
@@ -66,7 +78,8 @@ async function avvia() {
   const RE = creaRegia({ cam, M: M || finto, T });
   try { await document.fonts.load('60px Limelight'); } catch { /* resta il carattere di riserva */ }
   if (M) {
-    try { TE = await creaTeatro(M); AT = await creaAttori(M, TE); }
+    Object.keys(window.PESI || {}).filter(f => !/suoni/.test(f)).forEach(f => prendi(f).catch(() => {}));      // partono tutti insieme
+    try { TE = await creaTeatro(M); AT = await creaAttori(M, TE); await pronte(); if (!M.lenta || window.LIVELLO != null) await riscalda(M, TE, cam); }
     catch (e) { console.warn('teatro non disponibile:', e); M = TE = AT = null; }
   }
   if (!TE) document.documentElement.classList.add('piatto');
@@ -86,7 +99,7 @@ async function avvia() {
     SU.giro('tema', { apertura: 1.3, prove: .6, albero: .6, cinquanta: .5, cento: .5, codice: .55, fine: 1.3 }[a] || 0, 3, 'musica');
   }
   const dopoIn = [];
-  RE.quando((a, prima) => { ATTI.A[prima]?.esci?.(); ATTI.A[a]?.entra?.(); suoniDi(a); if (AT && (a === 'fine' || a === 'apertura')) { ATTI.palco.pulisci(); AT.host.metti(0, -.2, 0); } if (a === 'fine') { SU.suona('applauso', { v: .8 }); AT?.host.gesto('inchino'); } if (a === 'cento') SU.suona('faro2', { v: .7 }); if (a === 'prove' && !ATTI.sim().n) ATTI.gioca(1000); });
+  RE.quando((a, prima) => { ATTI.A[prima]?.esci?.(); ATTI.A[a]?.entra?.(); suoniDi(a); if (AT && (a === 'fine' || a === 'apertura')) { ATTI.palco.pulisci(false, !prima); if (prima) AT.host.vai(0, -.2, () => { if (a === 'fine') AT.host.gesto('inchino'); }); else AT.host.metti(0, -.2, 0); } if (a === 'fine') SU.suona('applauso', { v: .8 }); if (a === 'cento') SU.suona('faro2', { v: .7 }); if (a === 'prove' && !ATTI.sim().n) ATTI.gioca(1000); });
 
   /* ---------- quello che dipende da quanto si e' scesi ---------- */
   const battute = $$('section[data-battute]').map(s => ({ id: s.id, el: $$('[data-b]', s), n: -1 }));
@@ -117,7 +130,9 @@ async function avvia() {
     sipPrima = sip;
     /* luci */
     TE.stato.ribalta = rib; TE.luci(casa, scena); const s = scena, F = TE.F, chiuso = 1 - sip;
-    F.chiave.intensity = 3.1 * s + chiuso * 2.2; F.controA.intensity = 1.5 * s * sip; F.controB.intensity = .9 * s * sip; if (RE.attiva === 'apertura' || RE.attiva === 'fine') F.segui.intensity = 1.6 * s * sip;
+    F.chiave.intensity = 3.1 * s + chiuso * 2.2; F.controA.intensity = 3.2 * s * sip; F.controB.intensity = 2.2 * s * sip;
+    /* l'occhio di bue segue il conduttore */
+    const g = F.segui.target.position; g.x += (AT.host.x - g.x) * .07; g.z += (AT.host.z - g.z) * .07; F.segui.intensity = 2.5 * s * sip;
     if (RE.q('cento') > -.45 && RE.q('codice') < -.45) F.controA.intensity = F.controB.intensity = F.chiave.intensity = F.segui.intensity = 0;
     /* i cento palchi si vedono dal palcoscenico: via il palco, che sta alle spalle */
     const qc = RE.q('cento'), qd = RE.q('codice'), dentro = qc > -.45 && qd < -.45;
@@ -128,7 +143,7 @@ async function avvia() {
       const l = ATTI.A.cento.scritte(), P = l.map(x => {
         if (!x) return null;
         const b = TE.mis.palchi[x[0]];
-        pv.set(b.p[0], b.p[1] + 1.62, b.p[2]).project(cam);
+        pv.set(b.p[0], b.p[1] + (ATTI.A.cento.stato().svelato ? 2.75 : 1.62), b.p[2]).project(cam);
         return [taglia((pv.x * .5 + .5) * M.L, 60, M.L - 60), Math.max(36, (-pv.y * .5 + .5) * M.H)];
       });
       /* se i due palchi sono vicini, le scritte si scostano */

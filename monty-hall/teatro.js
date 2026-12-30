@@ -1,5 +1,5 @@
 /* Costruito da lavori/costruisci.mjs a partire da js/: modificare quelli, non questo file. */
-window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"mat/affresco_c.webp":245864,"mat/cornicione_c.webp":10324,"mat/cornicione_n.webp":18064,"mat/cornicione_r.webp":15246,"mat/damasco_c.webp":5932,"mat/damasco_n.webp":13518,"mat/damasco_r.webp":9836,"mat/fregio_c.webp":19254,"mat/fregio_n.webp":33902,"mat/fregio_r.webp":30528,"mat/legno_palco_c.webp":54158,"mat/legno_palco_n.webp":13208,"mat/legno_palco_r.webp":14174,"mat/marmo_chiaro_c.webp":146140,"mat/marmo_chiaro_n.webp":1944,"mat/marmo_chiaro_r.webp":25486,"mat/marmo_nero_c.webp":193592,"mat/marmo_nero_n.webp":1944,"mat/marmo_nero_r.webp":8294,"mat/moquette_c.webp":4642,"mat/moquette_n.webp":107962,"mat/moquette_r.webp":5252,"mat/noce_c.webp":158324,"mat/noce_n.webp":3350,"mat/noce_r.webp":5554,"mat/oro_c.webp":76494,"mat/oro_n.webp":1120,"mat/oro_r.webp":6638,"mat/ottone_c.webp":31506,"mat/ottone_n.webp":4670,"mat/ottone_r.webp":45350,"mat/parapetto_c.webp":57322,"mat/parapetto_n.webp":111330,"mat/parapetto_r.webp":83464,"mat/stucco_c.webp":2394,"mat/stucco_n.webp":1608,"mat/stucco_r.webp":860,"mat/velluto_c.webp":9856,"mat/velluto_n.webp":19274,"mat/velluto_r.webp":38108,"palco.glb":621820,"palco_giro.webp":5050,"palco_nicchie.webp":94870,"palco_scena.webp":209580,"sala.glb":2098352,"sala.json":21901,"sala_casa.webp":437842,"sala_giro.webp":9394,"sala_scena.webp":251474,"scale.json":118,"suoni/gioco.mp3":1032063,"suoni/macchine.mp3":99854,"suoni/musica.mp3":1373172,"suoni/risposte.mp3":56132,"suoni/sala.mp3":750691,"suoni.json":5542};
+window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"capra.glb":1061532,"conduttore.glb":1527588,"icone.webp":43582,"mat/affresco_c.webp":245864,"mat/cornicione_c.webp":10324,"mat/cornicione_n.webp":18064,"mat/cornicione_r.webp":15246,"mat/damasco_c.webp":5932,"mat/damasco_n.webp":13518,"mat/damasco_r.webp":9836,"mat/fregio_c.webp":19254,"mat/fregio_n.webp":33902,"mat/fregio_r.webp":30528,"mat/legno_palco_c.webp":54158,"mat/legno_palco_n.webp":13208,"mat/legno_palco_r.webp":14174,"mat/marmo_chiaro_c.webp":146140,"mat/marmo_chiaro_n.webp":1944,"mat/marmo_chiaro_r.webp":25486,"mat/marmo_nero_c.webp":193592,"mat/marmo_nero_n.webp":1944,"mat/marmo_nero_r.webp":8294,"mat/moquette_c.webp":4642,"mat/moquette_n.webp":107962,"mat/moquette_r.webp":5252,"mat/noce_c.webp":158324,"mat/noce_n.webp":3350,"mat/noce_r.webp":5554,"mat/oro_c.webp":76494,"mat/oro_n.webp":1120,"mat/oro_r.webp":6638,"mat/ottone_c.webp":31506,"mat/ottone_n.webp":4670,"mat/ottone_r.webp":45350,"mat/parapetto_c.webp":57322,"mat/parapetto_n.webp":111330,"mat/parapetto_r.webp":83464,"mat/stucco_c.webp":2394,"mat/stucco_n.webp":1608,"mat/stucco_r.webp":860,"mat/velluto_c.webp":9856,"mat/velluto_n.webp":19274,"mat/velluto_r.webp":38108,"palco.glb":621820,"palco_giro.webp":5050,"palco_nicchie.webp":94870,"palco_scena.webp":209580,"pubblico.glb":138108,"sala.glb":2098352,"sala.json":21901,"sala_casa.webp":437842,"sala_giro.webp":9394,"sala_scena.webp":251474,"scale.json":118,"suoni/gioco.mp3":1050656,"suoni/macchine.mp3":95621,"suoni/musica.mp3":1367869,"suoni/risposte.mp3":56132,"suoni/sala.mp3":782152,"suoni.json":5700};
 (() => {
   var __defProp = Object.defineProperty;
   var __export = (target, all) => {
@@ -31588,7 +31588,9 @@ void main() {
     const bianco = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     bianco.needsUpdate = true;
     const giu = sm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float primo;
-    vec3 s(vec2 d){vec3 c=texture2D(t,v+d*px).rgb;return min(c,vec3(60.));}
+    /* un valore che non e' un numero non deve diventare un lampo */
+    float n_(float x){return x>=0.?min(x,60.):0.;}
+    vec3 s(vec2 d){vec3 c=texture2D(t,v+d*px).rgb;return vec3(n_(c.r),n_(c.g),n_(c.b));}
     vec3 g(vec3 c){float l=max(c.r,max(c.g,c.b));float k=max(0.,l-.92);k=k*k/(k+.5);return c*k/max(l,1e-4);}
     void main(){vec3 a=s(vec2(-2.,2.)),b=s(vec2(0.,2.)),c=s(vec2(2.,2.)),d=s(vec2(-2.,0.)),e=s(vec2(0.)),f=s(vec2(2.,0.)),h=s(vec2(-2.,-2.)),i=s(vec2(0.,-2.)),l=s(vec2(2.,-2.)),m=s(vec2(-1.,1.)),n=s(vec2(1.,1.)),o=s(vec2(-1.,-1.)),p=s(vec2(1.,-1.));
     vec3 r;if(primo>.5){vec3 A=(a+b+d+e)*.25,B=(b+c+e+f)*.25,C=(d+e+h+i)*.25,D=(e+f+i+l)*.25,E=(m+n+o+p)*.25;
@@ -31641,7 +31643,7 @@ void main() {
       c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),c));
       c+=(h(gl_FragCoord.xy+7.7)-.5)/255.;gl_FragColor=vec4(c,1.);}`, U);
     const LIV = [{ pr: 2, ms: 4, sfo: 1, rif: 1, om: 2048 }, { pr: 1.35, ms: 4, sfo: 1, rif: 1, om: 2048 }, { pr: 1, ms: 4, sfo: 0, rif: 1, om: 1024 }, { pr: 0.8, ms: 2, sfo: 0, rif: 0, om: 1024 }, { pr: 0.55, ms: 0, sfo: 0, rif: 0, om: 0 }];
-    let liv = lenta ? 4 : 0, L = 1, H = 1, media = 14, conta = 0, bloccato = false;
+    let liv = window.LIVELLO ?? (lenta ? 4 : 0), L = 1, H = 1, media = 14, conta = 0, bloccato = false;
     const cambia = /* @__PURE__ */ new Set();
     function misura() {
       L = innerWidth;
@@ -34544,6 +34546,7 @@ void main() {
     fatte.set(k, v);
     return v;
   }
+  var pronte = () => Promise.allSettled([...fatte.values()].map((v) => v.userData.pronta));
   var lettore = new GLTFLoader();
   lettore.setMeshoptDecoder(MeshoptDecoder);
   async function modello(nome) {
@@ -34784,8 +34787,9 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       m.customProgramCacheKey = () => "fioco" + k;
       return m;
     };
-    const poltrone = new Group();
+    const poltrone = new Group(), aFile = [];
     {
+      mis.poltrone.sort((a, b) => a[2] - b[2]);
       const P = mis.poltrone.map((p) => posto(p.slice(0, 3), p[3]));
       pezzo("poltrona").traverse((o) => {
         if (!o.isMesh) return;
@@ -34795,6 +34799,8 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         const im = new InstancedMesh(o.geometry, m, P.length);
         P.forEach((p, i) => im.setMatrixAt(i, p.clone().multiply(o.matrixWorld)));
         im.frustumCulled = false;
+        im.userData.z = mis.poltrone.map((p) => p[2]);
+        aFile.push(im);
         poltrone.add(im);
       });
     }
@@ -35028,7 +35034,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       return l;
     };
     const F2 = {
-      chiave: faro([-3.6, 9.8, 10.4], [0.35, 1.5, -2.2], [1, 0.8, 0.58], 0.6, true),
+      chiave: faro([-1.4, 9.8, 10.4], [1.1, 1.5, -2.2], [1, 0.8, 0.58], 0.6, true),
       segui: faro([3.4, 10.4, 13], [0, 1.2, 0], [1, 0.92, 0.8], 0.085, false),
       controA: faro([-6.4, 7.4, -2.2], [0.6, 1, 0.8], [0.42, 0.55, 1], 0.62, false),
       controB: faro([6.4, 7.4, -2.2], [-0.6, 1, 0.8], [1, 0.56, 0.3], 0.62, false),
@@ -35112,8 +35118,15 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       gCento.add(o);
       return o;
     };
-    pannello(larga, 1.5, 1.62, -1.2, "vec2 d=(v-vec2(.5,.45))*vec2(1.,1.1);float k=exp(-dot(d,d)*7.);gl_FragColor=vec4(vT*k*2.6*smoothstep(0.,.4,vA),1.);", { blending: AdditiveBlending }).renderOrder = 1;
-    pannello(1.42, 1.42, 1.52, -0.72, "if(vA<.25||vQ<-.5)discard;vec4 c=texture2D(t,vec2((v.x+(vQ>.5?1.:0.))*.5,v.y));float k=smoothstep(.25,.7,vA);gl_FragColor=vec4(c.rgb*(.55+vT*1.1)*k,c.a*k);").renderOrder = 2;
+    const fondo = pannello(larga, 1.5, 1.62, -1.2, "vec2 d=(v-vec2(.5,.45))*vec2(1.,1.1);float k=exp(-dot(d,d)*7.);gl_FragColor=vec4(min(vT,vec3(1.4,.8,.5))*k*(vQ>.5?1.1:.28)*smoothstep(0.,.4,vA),1.);", { blending: AdditiveBlending });
+    fondo.renderOrder = 1;
+    for (let i = 0; i < NP; i++) if (i % 20 === 0 || i % 20 === 19) fondo.setMatrixAt(i, new Matrix4().makeScale(0, 0, 0));
+    const figure = pannello(1.24, 1.42, 1.33, 0, "if(vA<.25||vQ<-.5)discard;vec4 c=texture2D(t,vQ>.5?vec2(.53,-.05)+v*vec2(.40,.90):vec2(.095,.139)+v*vec2(.345,.771));float k=smoothstep(.25,.7,vA);gl_FragColor=vec4(c.rgb*(.34+min(vT,vec3(1.))*.95)*k,c.a*k);");
+    figure.renderOrder = 2;
+    mis.palchi.forEach((b, i) => {
+      const vx = b.p[0], vz = b.p[2] + 5, l = Math.hypot(vx, vz), cos = (vx * b.n[0] + vz * b.n[2]) / l, k = 0.32 / Math.max(cos, 0.3) / l;
+      figure.setMatrixAt(i, new Matrix4().makeRotationY(Math.atan2(-vx, -vz)).setPosition(vx * (1 + k), b.p[1], vz * (1 + k) - 5));
+    });
     const tNum = (() => {
       const c = document.createElement("canvas");
       c.width = 1280;
@@ -35267,7 +35280,16 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           F2.nicchia.intensity = v * 2.1;
         }
       },
+      aFile,
       aggiorna(t, dt, cam) {
+        const limite = cam.matrixWorld.elements[10] > 0 ? cam.position.z + 0.6 : 1e9;
+        aFile.forEach((im) => {
+          const z = im.userData.z;
+          let n = 0;
+          while (n < z.length && z[n] < limite) n++;
+          im.count = n;
+          im.visible = n > 0;
+        });
         uSip.tempo.value = t;
         fasci.forEach((f) => f());
         pol.rotation.y = Math.sin(t * 0.05) * 0.1;
@@ -35312,8 +35334,174 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     }
   }
 
-  // finto:pelo
-  var faiPelo = () => null;
+  // js/pelo.js
+  var trama = null;
+  function faiTrama(L = 256, celle = 40) {
+    if (trama) return trama;
+    let s = 20260117;
+    const caso = () => ((s = Math.imul(s ^ s >>> 15, 2246822519) + 374761393 | 0) >>> 0) / 4294967296;
+    const alt = new Float32Array(L * L), tin = new Float32Array(L * L).fill(0.5), p = L / celle;
+    for (let cy = 0; cy < celle; cy++) for (let cx = 0; cx < celle; cx++) {
+      const x = (cx + 0.5 + (caso() - 0.5) * 0.9) * p, y = (cy + 0.5 + (caso() - 0.5) * 0.9) * p, h = 0.52 + 0.48 * caso(), t = caso(), r = p * (0.62 + 0.3 * caso()), R = Math.ceil(r);
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+        const X = Math.floor(x) + i, Y = Math.floor(y) + j, d2 = Math.hypot(X + 0.5 - x, Y + 0.5 - y) / r;
+        if (d2 >= 1) continue;
+        const k = (Y + L) % L * L + (X + L) % L, v = h * (1 - d2 * d2 * (0.35 + 0.65 * d2));
+        if (v > alt[k]) {
+          alt[k] = v;
+          tin[k] = t;
+        }
+      }
+    }
+    const n = 7, c = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) c.push([(i + 0.15 + 0.7 * caso()) / n, (j + 0.15 + 0.7 * caso()) / n, caso()]);
+    const d = new Uint8Array(L * L * 4);
+    for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+      let a = 9;
+      for (const q of c) {
+        let dx = Math.abs(x / L - q[0]), dy = Math.abs(y / L - q[1]);
+        dx = Math.min(dx, 1 - dx);
+        dy = Math.min(dy, 1 - dy);
+        a = Math.min(a, Math.hypot(dx, dy) * n * (0.8 + 0.4 * q[2]));
+      }
+      const k = y * L + x;
+      d[k * 4] = alt[k] * 255;
+      d[k * 4 + 1] = tin[k] * 255;
+      d[k * 4 + 2] = Math.max(0, 1 - a * a * 1.15) * 255;
+      d[k * 4 + 3] = 255;
+    }
+    trama = new DataTexture(d, L, L);
+    trama.wrapS = trama.wrapT = RepeatWrapping;
+    trama.magFilter = LinearFilter;
+    trama.minFilter = LinearMipmapLinearFilter;
+    trama.generateMipmaps = true;
+    trama.anisotropy = 4;
+    trama.needsUpdate = true;
+    return trama;
+  }
+  var LUCE_PRIMA = "float dotNL = saturate( dot( geometryNormal, directLight.direction ) );";
+  var LUCE_DOPO = `float nl_ = dot( geometryNormal, directLight.direction );
+	float dotNL = saturate( ( nl_ + uAvvolge ) / ( 1. + uAvvolge ) );
+	float orlo_ = 1. - saturate( dot( geometryNormal, geometryViewDir ) );
+	dotNL += uControluce * orlo_ * orlo_ * pow( saturate( dot( - geometryViewDir, directLight.direction ) * .6 + .4 ), 3. );`;
+  var RIFLESSO = "reflectedLight.directSpecular += irradiance * BRDF_GGX(";
+  var luceMorbida = (f) => f.replace("#include <lights_physical_pars_fragment>", ShaderChunk.lights_physical_pars_fragment.replace(LUCE_PRIMA, LUCE_DOPO).replace(RIFLESSO, "reflectedLight.directSpecular += saturate( nl_ ) * directLight.color * BRDF_GGX("));
+  function materialeGusci(base, U) {
+    const m = base.clone();
+    m.name = base.name + "_gusci";
+    m.alphaToCoverage = true;
+    m.transparent = false;
+    m.side = FrontSide;
+    m.roughness = Math.max(0.7, m.roughness);
+    if (m.normalScale) m.normalScale = m.normalScale.clone().multiplyScalar(0.7);
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, U);
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
+      attribute float lungPelo; attribute vec3 versoPelo; uniform float uStrati, uFitto, uAspetto, uGonfia;
+      varying float vStrato, vLung; varying vec2 vUvP; varying vec3 vVerso;`).replace("#include <begin_vertex>", `
+      float k_ = ( float( gl_InstanceID ) + 1. ) / uStrati, l_ = lungPelo * uGonfia;
+      vStrato = k_; vLung = lungPelo; vUvP = vec2( uv.x * uAspetto, uv.y ) * uFitto + step( 0., position.x ) * vec2( .37, .61 );
+      /* il pelo esce dalla pelle e poi si corica lungo il verso; quello lungo cade */
+      vec3 fuori_ = normal * ( .66 * k_ - .24 * k_ * k_ ) + versoPelo * ( .30 * k_ + .46 * k_ * k_ ) + vec3( 0., -1., 0. ) * k_ * k_ * .42 * smoothstep( .018, .045, lungPelo );
+      vec3 transformed = position + fuori_ * l_;
+      #ifdef USE_SKINNING
+        vVerso = normalize( normalMatrix * ( skinMatrix * vec4( versoPelo, 0. ) ).xyz + vec3( 0., 1e-4, 0. ) );
+      #else
+        vVerso = normalize( normalMatrix * versoPelo + vec3( 0., 1e-4, 0. ) );
+      #endif`).replace("#include <project_vertex>", "#include <project_vertex>\n if ( lungPelo < .0012 ) gl_Position = vec4( 0., 0., 2., 0. );");
+      s.fragmentShader = luceMorbida(s.fragmentShader).replace("#include <common>", `#include <common>
+      uniform sampler2D uTrama; uniform float uStrati, uRadice, uAvvolge, uControluce, uSpesso;
+      varying float vStrato, vLung; varying vec2 vUvP; varying vec3 vVerso;`).replace("#include <map_fragment>", `#include <map_fragment>
+      vec4 pelo_ = texture2D( uTrama, vUvP ), ciocca_ = texture2D( uTrama, vUvP * .27 + .17 ), ciuffo_ = texture2D( uTrama, vUvP * .125 + .31 );
+      /* ciocche di mezzo centimetro a punta, fatte di peli fini, piu' o meno alte a ciuffi */
+      float alt_ = ( ciocca_.r * ( .52 + .66 * pelo_.r ) + .10 * pelo_.r ) * mix( .74, 1.14, ciuffo_.b ) * uSpesso, passo_ = length( fwidth( vUvP ) ) * 40.;
+      float sfuma_ = max( fwidth( alt_ ) * .9, mix( .05, .34, saturate( ( passo_ - .3 ) * .6 ) ) );
+      float a_ = saturate( ( alt_ - vStrato * .94 ) / sfuma_ + .5 );
+      if ( a_ < .06 ) discard;
+      diffuseColor.a = a_;
+      /* buio alla radice, punte piu' chiare, ogni pelo con la sua tinta */
+      float corto_ = smoothstep( .0016, .0085, vLung );
+      diffuseColor.rgb *= mix( 1., mix( uRadice, 1.10, pow( vStrato, .66 ) ), corto_ ) * mix( 1., mix( .88, 1.10, pelo_.g ) * mix( .82, 1.08, ciocca_.g ) * mix( .88, 1.04, ciuffo_.b ), corto_ );`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      vec3 lato_ = normalize( cross( normal, vVerso ) + 1e-4 );
+      normal = normalize( normal + lato_ * ( ( pelo_.g - .5 ) * .5 + ( ciocca_.g - .5 ) * .9 ) * smoothstep( .0016, .0085, vLung ) + vVerso * ( .10 + .22 * vStrato ) );`);
+    };
+    m.customProgramCacheKey = () => "pelo-gusci-4";
+    return m;
+  }
+  function ombreggiaPelle(mesh) {
+    const m = mesh.material = mesh.material.clone(), prima = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      prima?.call(m, s, r);
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n attribute float _pelo; varying float vLung;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vLung = _pelo;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n varying float vLung;").replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= mix( 1., .46, smoothstep( .003, .013, vLung ) );");
+    };
+    m.customProgramCacheKey = () => "pelo-pelle-1";
+    m.userData.sottoPelo = true;
+  }
+  function faiPelo(mesh, { strati = 16, densita = 1, lunghezza = 1, radice = 0.34, avvolge = 0.32, controluce = 0.24 } = {}) {
+    const g = mesh.geometry, nome = mesh.name + "_gusci", comandi = (o2) => ({
+      gusci: o2,
+      uniformi: o2.material.userData.U,
+      strati(n) {
+        n = Math.max(0, Math.round(n));
+        o2.geometry.instanceCount = n;
+        o2.material.userData.U.uStrati.value = Math.max(1, n);
+        o2.visible = n > 0;
+      },
+      visibile(v) {
+        o2.visible = !!v;
+      },
+      libera() {
+        o2.removeFromParent();
+        o2.material.dispose();
+      }
+    });
+    if (!g.attributes._pelo || !g.attributes._verso) throw new Error("mancano gli attributi _pelo e _verso");
+    const gia = mesh.parent?.children.find((c) => c.name === nome);
+    if (gia) return comandi(gia);
+    const q = new InstancedBufferGeometry();
+    q.index = g.index;
+    q.instanceCount = strati;
+    q.boundingSphere = g.boundingSphere;
+    q.boundingBox = g.boundingBox;
+    for (const k in g.attributes) if (k !== "_pelo" && k !== "_verso") q.setAttribute(k, g.attributes[k]);
+    q.setAttribute("lungPelo", g.attributes._pelo);
+    q.setAttribute("versoPelo", g.attributes._verso);
+    const im = mesh.material.map?.image, U = { uTrama: { value: faiTrama() }, uStrati: { value: strati }, uFitto: { value: 26 * densita }, uAspetto: { value: im?.width && im?.height ? im.width / im.height : 1 }, uGonfia: { value: lunghezza }, uRadice: { value: radice }, uAvvolge: { value: avvolge }, uControluce: { value: controluce }, uSpesso: { value: 1 } };
+    const m = materialeGusci(mesh.material, U);
+    m.userData = { U };
+    const o = mesh.isSkinnedMesh ? new SkinnedMesh(q, m) : new Mesh(q, m);
+    if (mesh.isSkinnedMesh) {
+      o.bindMode = mesh.bindMode;
+      o.bind(mesh.skeleton, mesh.bindMatrix);
+    }
+    o.name = nome;
+    o.userData.guscio = true;
+    o.castShadow = false;
+    o.receiveShadow = true;
+    o.frustumCulled = false;
+    o.layers.mask = mesh.layers.mask;
+    o.position.copy(mesh.position);
+    o.quaternion.copy(mesh.quaternion);
+    o.scale.copy(mesh.scale);
+    o.renderOrder = mesh.renderOrder;
+    if (!mesh.material.userData.sottoPelo) ombreggiaPelle(mesh);
+    mesh.parent?.traverse((c) => {
+      if (c.isMesh && c.material.name === "capra_ciocche") {
+        const k = c.material = c.material.clone();
+        k.alphaToCoverage = true;
+        k.alphaTest = 0.32;
+        k.onBeforeCompile = (s) => {
+          s.uniforms.uAvvolge = U.uAvvolge;
+          s.uniforms.uControluce = U.uControluce;
+          s.fragmentShader = luceMorbida(s.fragmentShader).replace("#include <common>", "#include <common>\n uniform float uAvvolge, uControluce;");
+        };
+        k.customProgramCacheKey = () => "pelo-ciocche-1";
+      }
+    });
+    mesh.parent?.add(o);
+    return comandi(o);
+  }
 
   // js/attori.js
   async function creaAttori(M, TE) {
@@ -35374,19 +35562,20 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         } });
         return d;
       },
-      vai(x, z, dopo) {
+      vai(x, z, dopo, giro = 0) {
         ferma("host");
         ferma("gesto");
         const x0 = host.x, z0 = host.z, d = Math.hypot(x - x0, z - z0);
         if (d < 0.12 || calmo) {
           host.x = x;
           host.z = z;
+          host.giro = giro;
           dopo?.();
           return 0;
         }
-        const ang = Math.atan2(x - x0, z - z0), g0 = host.giro, dur = d / (velocita * 1.25), v = clipH.cammina;
+        const ang = Math.atan2(x - x0, z - z0), g0 = host.giro, dur = d / (velocita * 1.5), v = clipH.cammina;
         passaA("cammina", 0.3);
-        if (v) v.timeScale = 1.25;
+        if (v) v.timeScale = 1.5;
         anima(0.38, (t) => {
           host.giro = mischia(g0, ang * 0.92, t);
         }, { gruppo: "host" });
@@ -35395,7 +35584,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           host.z = mischia(z0, z, t);
         }, { gruppo: "host", curva: (t) => t < 0.12 ? t * t / 0.24 / 0.88 : t > 0.88 ? 1 - (1 - t) ** 2 / 0.24 / 0.88 : (t - 0.06) / 0.88 });
         anima(0.45, (t) => {
-          host.giro = mischia(ang * 0.92, 0, t);
+          host.giro = mischia(ang * 0.92, giro, t);
         }, { ritardo: dur - 0.28, gruppo: "host", dopo: () => {
           passaA("fermo", 0.4);
           dopo?.();
@@ -35427,6 +35616,8 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         const im = new InstancedMesh(g, m, per[i].length), q = new Quaternion();
         per[i].forEach((p, j) => im.setMatrixAt(j, new Matrix4().compose(new Vector3(p[0], p[1] + 0.45, p[2] - 0.02), q.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI + p[3] + (j * 37 % 11 - 5) * 0.03), new Vector3(1, 1, 1)).multiply(base)));
         im.frustumCulled = false;
+        im.userData.z = per[i].map((p) => p[2]);
+        TE.aFile.push(im);
         pub.add(im);
       });
     }
@@ -35514,8 +35705,9 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         }
         const c = capre.find((k) => !k.o.visible) || capre[0];
         c.o.visible = true;
-        c.o.position.set(x, 0, -4.35);
-        c.o.rotation.y = (i - 1) * -0.22;
+        c.o.position.set(x, 0, -3.85);
+        c.o.rotation.y = [0.62, 0.55, -0.62][i];
+        c.o.scale.setScalar(1.12);
         return c;
       },
       via() {
@@ -35864,6 +36056,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
   var CALDO = [1, 0.62, 0.28];
   var POSTI = [-5.9, -2.05, 2.05, 5.9];
   var FONDO = -2.05;
+  var INIZIO = [-2.05, -0.9, 0.12];
   function creaAtti({ TE, AT, SU, RE }) {
     let turno = 0;
     const dopo = (ms, f) => {
@@ -35883,23 +36076,47 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       });
     };
     const pan = (i) => (i - 1) * 0.55;
+    let richiude = null;
     const palco = {
-      pulisci(bendato = false, subito = true) {
+      /* rimette tutto a posto: l'auto rientra, le porte si chiudono, il conduttore torna al suo posto. subito = senza farlo vedere */
+      pulisci(bendato = false, subito = false) {
         turno++;
-        ["porte", "gesto", "host", "auto", "fuoco", "giuoco"].forEach(ferma);
+        ["porte", "gesto", "auto", "fuoco"].forEach(ferma);
         if (!TE) return;
+        richiude?.();
+        const aperte = TE.porte.filter((p) => p.ap > 0.01).map((p) => [p.i, p.ap]), z0 = AT.auto.z, fuori = AT.auto.o.visible && z0 > -6, k0 = RE.fuoco.k;
+        const finito = () => {
+          richiude = null;
+          [0, 1, 2].forEach((i) => {
+            TE.porta(i, 0);
+            TE.nicchia(i, 0, FREDDO);
+          });
+          TE.F.nicchia.intensity = 0;
+          AT.via();
+        };
         [0, 1, 2].forEach((i) => {
-          TE.porta(i, 0);
           TE.filo(i, 0);
           TE.numero(i, 0.55);
-          TE.nicchia(i, 0, FREDDO);
         });
-        TE.F.nicchia.intensity = 0;
-        AT.via();
         AT.host.benda(bendato);
-        RE.fuoco.k = 0;
-        palco.segui(null);
-        if (subito) AT.host.metti(-2.05, 0.1, 0.12);
+        if (subito || calmo) {
+          finito();
+          RE.fuoco.k = 0;
+          AT.host.metti(...INIZIO);
+          return;
+        }
+        if (k0) anima(0.9, (t) => {
+          RE.fuoco.k = mischia(k0, 0, t);
+        }, { gruppo: "fuoco" });
+        if (aperte.length) {
+          const attesa = fuori ? 0.85 : 0;
+          richiude = finito;
+          if (fuori) anima(1, (t) => AT.auto.muovi(mischia(z0, -6.5, t)), { gruppo: "auto" });
+          SU.suona("scorre", { v: 0.6, passo: 1.3, ritardo: attesa });
+          SU.suona("scorre_fine", { v: 0.5, ritardo: attesa + 0.85 });
+          anima(0.95, (t) => aperte.forEach(([i, a]) => TE.porta(i, mischia(a, 0, t))), { ritardo: attesa, gruppo: "porte", dopo: finito });
+        } else finito();
+        AT.host.vai(INIZIO[0], INIZIO[1], null, INIZIO[2]);
       },
       /* si va via a meta' partita: niente azioni in ritardo e la telecamera torna libera */
       lascia() {
@@ -35910,14 +36127,6 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         if (k0) anima(0.7, (t) => {
           RE.fuoco.k = mischia(k0, 0, t);
         }, { gruppo: "fuoco" });
-      },
-      segui(x, v = 2.6) {
-        if (!TE) return;
-        const l = TE.F.segui, a = l.intensity, x0 = l.target.position.x, x1 = x ?? AT.host.x, v1 = x == null ? 1.7 : v;
-        anima(0.8, (t) => {
-          l.target.position.x = mischia(x0, x1, t);
-          l.intensity = mischia(a, v1, t);
-        }, { gruppo: "giuoco" });
       },
       scegli(i) {
         if (!TE) return;
@@ -35935,14 +36144,15 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         const c = [POSTI[i], POSTI[i + 1]].sort((a, b) => Math.abs(a - AT.host.x) - Math.abs(b - AT.host.x))[0], t = turno;
         AT.host.vai(c, FONDO, () => {
           if (t !== turno) return;
-          AT.host.gesto(c < TE.porte[i].x ? "indica_sinistra" : "indica_destra", 0.8);
-          dopo(550, poi);
+          AT.host.gesto(c < TE.porte[i].x ? "indica_destra" : "indica_sinistra", 0.8);
+          const pronto = () => richiude ? dopo(150, pronto) : poi();
+          dopo(550, pronto);
         });
       },
       guarda(i, k = 1, per = 0) {
         if (!TE || calmo) return;
         const x = TE.porte[i].x, a = RE.fuoco, k0 = a.k;
-        Object.assign(a, { p: [x * 0.62, 1.75, 6.6], g: [x, 1.65, -3.2], f: 34 });
+        Object.assign(a, { p: [x * 0.66, 1.5, 6.2], g: [x * 0.95, 1.05, -3.3], f: 29 });
         anima(1.5, (t) => {
           a.k = mischia(k0, k, t);
         }, { gruppo: "fuoco" });
@@ -35954,6 +36164,10 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         SU.suona("scorre", { pan: pan(i), v: 1 });
         SU.suona("scorre_fine", { pan: pan(i), ritardo: 1.25 });
         if (!TE) return;
+        if (richiude) {
+          ferma("porte");
+          richiude();
+        }
         const p = AT.premio(i, cosa), col = cosa === "auto" ? CALDO : FREDDO;
         anima(1.45, (t) => TE.porta(i, t), { gruppo: "porte", curva: curve.lunga });
         anima(1.3, (t) => TE.nicchia(i, t, col), { gruppo: "porte", ritardo: 0.1 });
@@ -35971,11 +36185,11 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         SU.suona("avvio", { pan: pan(i), ritardo: 0.5 });
         anima(2.6, (t) => AT.auto.muovi(mischia(-6.5, -1.7, t)), { ritardo: 1.5, gruppo: "auto", curva: (t) => t < 0.7 ? 0.5 * t * t / 0.35 / 1 * 0.7 : 1 - (1 - t) ** 2 / 0.09 * 0.3 });
         const a = RE.fuoco, x = TE.porte[i].x, s = Math.abs(x) > 1 ? -Math.sign(x) : AT.host.x > 0 ? -1 : 1, alto = innerWidth < innerHeight;
-        const P0 = [x * 0.62, 1.75, 6.6], G0 = [x, 1.65, -3.2], P1 = alto ? [x * 0.8, 1.5, 6.4] : [x + s * 4, 1.1, 2.6], G1 = alto ? [x, 0.95, -1.6] : [x + s * 0.3, 0.75, -1.6];
+        const P0 = [x * 0.66, 1.5, 6.2], G0 = [x * 0.95, 1.05, -3.3], P1 = alto ? [x * 0.8, 1.5, 6.4] : [x + s * 4, 1.1, 2.6], G1 = alto ? [x, 0.95, -1.6] : [x + s * 0.3, 0.75, -1.6];
         anima(2.4, (t) => {
           a.p = P0.map((v, j) => mischia(v, P1[j], t));
           a.g = G0.map((v, j) => mischia(v, G1[j], t));
-          a.f = mischia(34, 40, t);
+          a.f = mischia(29, 40, t);
         }, { ritardo: 1.6, gruppo: "fuoco" });
         SU.suona("clacson", { pan: pan(i), ritardo: 4, v: 0.5 });
       }
@@ -35991,7 +36205,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       };
       const fine = () => {
         G.fase = "fine";
-        tasti(el, [["Nuova partita", nuova]]);
+        tasti(el, [["Nuova partita", () => nuova()]]);
       };
       function nuova() {
         palco.pulisci(!sa);
@@ -36167,21 +36381,22 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     }
     function gioca(q) {
       cancelAnimationFrame(animS);
-      let r = q;
-      const passo = Math.max(1, Math.ceil(q / 100));
-      let scatto = 0;
+      const t0 = performance.now(), durata = calmo ? 1 : 2500;
+      let fatte2 = 0, scatto = 0;
       const giro = () => {
-        for (let j = Math.min(passo, r); j > 0; j--, r--) {
+        const meta = Math.min(q, Math.max(fatte2 + 1, Math.round(q * taglia((performance.now() - t0) / durata) ** 2.4)));
+        while (fatte2 < meta) {
+          fatte2++;
           S.n++;
           for (const c of [0, 1]) S.v[c] += partita(...NK, true, c);
-          if (S.n >= S.prox || r === 1) {
+          if (S.n >= S.prox || fatte2 === q) {
             for (const c of [0, 1]) S.st[c].push([S.n, S.v[c] / S.n]);
             S.prox = Math.max(S.n + 1, Math.round(S.n * 1.05));
           }
         }
-        if (scatto++ % 5 === 0) SU.suona("lampada" + (1 + scatto % 5), { v: 0.35, pan: Math.random() - 0.5 });
+        if (scatto++ % 7 === 0) SU.suona("lampada" + (1 + scatto % 5), { v: 0.35, pan: Math.random() - 0.5 });
         disegnaSim();
-        if (r) animS = requestAnimationFrame(giro);
+        if (fatte2 < q) animS = requestAnimationFrame(giro);
       };
       giro();
     }
@@ -36259,12 +36474,12 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         TE.filo(0, 1, [0.35, 0.55, 1]);
         TE.filo(1, n === 0 ? 0.5 : n === 1 ? 0.5 : 1, [1, 0.5, 0.12]);
         TE.filo(2, n === 1 ? 0.5 : 0, [1, 0.5, 0.12]);
-        if (n === 2 && AT.host.x < 1) AT.host.vai(2.05, FONDO, () => AT.host.gesto("indica_sinistra", 0.6));
+        if (n === 2 && AT.host.x < 1) AT.host.vai(2.05, FONDO, () => AT.host.gesto("indica_destra", 0.6));
         if (n === 1) AT.host.vai(-2.05, 0.1);
       }
     }
     const cinquanta = { entra() {
-      palco.pulisci();
+      palco.pulisci(false, true);
       cinB = -1;
       TE?.cifre(false);
     }, esci() {
@@ -36396,7 +36611,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           SU.suona("tasto" + (1 + n % 8), { v: 0.5 });
         }
         const fin = n >= passi.length;
-        tasti(el, fin ? [["Nuova partita", nuova]] : [["Riga dopo", () => {
+        tasti(el, fin ? [["Nuova partita", () => nuova()]] : [["Riga dopo", () => {
           corsa = false;
           una();
         }], [corsa ? "Ferma" : "Esegui tutto", () => {
@@ -36420,8 +36635,8 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         }
         dopo(1500, tutto);
       };
-      function nuova() {
-        palco.pulisci(!sa);
+      function nuova(subito) {
+        palco.pulisci(!sa, subito);
         corsa = false;
         n = 0;
         passi = traccia();
@@ -36445,7 +36660,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           $("#codU").hidden = !!v;
         };
       });
-      return { entra: nuova, esci() {
+      return { entra: () => nuova(true), esci() {
         corsa = false;
         palco.lascia();
       } };
@@ -36474,7 +36689,29 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
   }
 
   // js/fonti.js
-  var fonti_default = false ? "" : `I PREMI DIETRO LE PORTE: FONTI
+  var fonti_default = false ? "" : `FONTI DELLE PERSONE (conduttore.glb, pubblico.glb)
+
+Corpo, volto, scheletro, pesi, occhi, pelle, capelli corti, completo dell'uomo e tailleur del pubblico
+  MakeHuman 1.2.0 e MPFB 2, raccolta di base. Autori: MakeHuman team e comunita'. Licenza: CC0 1.0
+  https://static.makehumancommunity.org  -  https://download.tuxfamily.org/makehuman/
+
+Capi della comunita' di MakeHuman (https://www.makehumancommunity.org), rielaborati: taglie, tagli, colori, parti nuove
+  "M Suit 01" di Mindfront, CC BY 4.0 (cartamodello di frac e calzoni del conduttore)   http://www.makehumancommunity.org/node/390
+  "Shoes Oxford male" di Mindfront, CC BY 4.0 (scarpe del conduttore)                   http://www.makehumancommunity.org/node/620
+  "Hand Gloves" di MargaretToigo (MRT), CC0 (guanti)                                     http://www.makehumancommunity.org/node/1852
+  "Evening gown" di punkduck, CC BY 3.0 (abito lungo, pubblico)                          http://www.makehumancommunity.org/node/806
+  "black cocktail dress" di punkduck, CC BY 3.0 (abito corto, pubblico)                  http://www.makehumancommunity.org/node/379
+  "Elvs 50s updo1" di Elvaerwyn, CC BY (acconciatura, pubblico)                          http://www.makehumancommunity.org/node/2001
+  "Messy Bun" di Umongus, CC0 (acconciatura, pubblico)                                   http://www.makehumancommunity.org/node/3542
+
+Movimenti
+  Passo "walk-formal" di Mesh2Motion, CC0   https://mesh2motion.org   (gambe e busto; piedi, braccia e bastone rifatti)
+  Tutti gli altri gesti: fatti per questo sito (lavori/persone_moti.py)
+
+Fatti da zero per questo sito, partendo dalle misure del corpo
+  maschera, filetti d'oro e craquelure, cilindro, colletto, papillon, gilet, revers, code del frac, benda, bastone (lavori/persone_*.py)
+
+I PREMI DIETRO LE PORTE: FONTI
 
 auto.glb
   Titolo: Car Concept
@@ -36510,13 +36747,12 @@ ORCHESTRA (CC0 1.0)
   Musiche ("tema", "tensione", "vinto", "perso", "scelta") scritte per questa pagina.
 
 CLIP CC0 1.0
-  "38.wav", di adcbicycle, https://freesound.org/s/14186/  ->  sipario, sipario_chiude
-  "Sighs2_ses1.wav", di freesound, https://freesound.org/s/25281/  ->  delusione
+  "Any_Word2_ses2.wav", di freesound, https://freesound.org/s/25274/  ->  sorpresa, delusione
+  "103_a_t2.wav", di freesound, https://freesound.org/s/50295/  ->  delusione
   "Orchester stimmen.mp3", di Ohrwurm, https://freesound.org/s/64385/  ->  accordatura
   "Thud2.wav", di BMacZero, https://freesound.org/s/96137/  ->  leva, lampada
+  "Wood_Knocks.aif", di RutgerMuller, https://freesound.org/s/103998/  ->  tre_colpi
   "DoorKnock_heavy.aif", di kbnevel, https://freesound.org/s/119833/  ->  tre_colpi
-  "pljesak16-44.wav", di dkustic, https://freesound.org/s/134760/  ->  applauso, applauso_breve
-  "train_door_2.wav", di Ferdinger, https://freesound.org/s/146207/  ->  scorre
   "21_500_Distant.wav", di Chippy569, https://freesound.org/s/162514/  ->  minimo
   "21_500_D6.wav", di Chippy569, https://freesound.org/s/162515/  ->  minimo
   "23_StartBig_Distant.wav", di Chippy569, https://freesound.org/s/162524/  ->  avvio
@@ -36526,43 +36762,41 @@ CLIP CC0 1.0
   "63HornNT1a.wav", di Chippy569, https://freesound.org/s/162541/  ->  clacson
   "Birds_flapping 3.wav", di Adam_N, https://freesound.org/s/164475/  ->  sipario, sipario_chiude
   "Goat Sound 2.wav", di Erokia, https://freesound.org/s/188182/  ->  capra
-  "Applause, enthusiastic, short", di peridactyloptrix, https://freesound.org/s/196091/  ->  applauso
+  "Applause, enthusiastic, short", di peridactyloptrix, https://freesound.org/s/196091/  ->  applauso, applauso_breve
   "Baby goat bleating", di jsbarrett, https://freesound.org/s/200333/  ->  capra
-  "Cell door 4.aiff", di kd_jack, https://freesound.org/s/214232/  ->  scorre, scorre_fine
-  "Wing Flap (Flag Flapping) 4a", di ani_music, https://freesound.org/s/244976/  ->  sipario_chiude, tendina
-  "Wing Flap (Flag Flapping) 3a", di ani_music, https://freesound.org/s/244977/  ->  sipario_chiude, tendina
+  "Cell door 4.aiff", di kd_jack, https://freesound.org/s/214232/  ->  scorre_fine
+  "Wing Flap (Flag Flapping) 4a", di ani_music, https://freesound.org/s/244976/  ->  tendina
+  "Wing Flap (Flag Flapping) 3a", di ani_music, https://freesound.org/s/244977/  ->  tendina
   "Wing Flap (Flag Flapping) 2a", di ani_music, https://freesound.org/s/244978/  ->  tendina
-  "Waving Torch.wav", di spookymodem, https://freesound.org/s/249809/  ->  sipario, sipario_chiude
   "Gym Lights Powering Up", di OBXJohn, https://freesound.org/s/262510/  ->  faro
   "Opening Old Elevator Door.wav", di ryanharding95, https://freesound.org/s/272438/  ->  scorre
   "goat.aif", di beskhu, https://freesound.org/s/273911/  ->  capra
   "Applause 4.WAV", di Sandermotions, https://freesound.org/s/277019/  ->  applauso_breve
   "Applause 2.WAV", di Sandermotions, https://freesound.org/s/277021/  ->  applauso
   "Applause 1.WAV", di Sandermotions, https://freesound.org/s/277022/  ->  applauso, applauso_breve
-  "Ball dropping on bench.wav", di casemundy, https://freesound.org/s/330523/  ->  sipario, tre_colpi
   "Gasp 4.wav", di jayfrosting, https://freesound.org/s/333396/  ->  sorpresa
-  "Gasp 2 with wonder.wav", di jayfrosting, https://freesound.org/s/333398/  ->  sorpresa
-  "Gasp 3 with worry.wav", di jayfrosting, https://freesound.org/s/333399/  ->  delusione
+  "Gasp 5.wav", di jayfrosting, https://freesound.org/s/333402/  ->  sorpresa
   "Gasp 1 with surprise.wav", di jayfrosting, https://freesound.org/s/333412/  ->  sorpresa
-  "Stomping Ground Super Bassy", di oscaraudiogeek, https://freesound.org/s/334228/  ->  tre_colpi
   "theater_audience_mincing.wav", di leo153, https://freesound.org/s/338254/  ->  brusio
+  "Factory_Crane_Bang.wav", di mickyman5000, https://freesound.org/s/340632/  ->  scorre_fine
+  "Factory_Crane_Roll.wav", di mickyman5000, https://freesound.org/s/340634/  ->  scorre
   "SHOWER CURTAIN SLIDING.wav", di metrostock99, https://freesound.org/s/345102/  ->  sipario, sipario_chiude, tendina
+  "open a sliding door.wav", di ZoraGr, https://freesound.org/s/347790/  ->  sipario, sipario_chiude, scorre
+  "gasp.wav", di dr_skitz, https://freesound.org/s/353924/  ->  sorpresa
   "Typewriter snippet 01 mono [loop]", di cabled_mess, https://freesound.org/s/360603/  ->  tasto
   "Large_crowd_far_away_stereo.wav", di eguobyte, https://freesound.org/s/360702/  ->  brusio
-  "Opening Old Garage Door", di deleted_user_7146007, https://freesound.org/s/383828/  ->  scorre
   "Chain pulley 750kg - Pulled down 1 short", di ldezem, https://freesound.org/s/386173/  ->  tendina
   "Ratchet - Vlc - Tighten 1", di ldezem, https://freesound.org/s/386203/  ->  lampada
   "Ratchet - Vlc - Tighten 1 short", di ldezem, https://freesound.org/s/386204/  ->  leva, lampada
   "Ratchet - Stahlwille - Tighten 1", di ldezem, https://freesound.org/s/386206/  ->  lampada
   "Tool-case - Close short", di ldezem, https://freesound.org/s/386403/  ->  leva
   "bmb1.wav", di suzenako, https://freesound.org/s/388552/  ->  faro
-  "bmb0.wav", di suzenako, https://freesound.org/s/388553/  ->  faro, scorre_fine
+  "bmb0.wav", di suzenako, https://freesound.org/s/388553/  ->  faro
   "Fabric Flap.wav", di akennedybrewer, https://freesound.org/s/389170/  ->  tendina
+  "thump- cloth", di morganveilleux, https://freesound.org/s/389999/  ->  sipario, sipario_chiude
   "20170516 Applause in a small classical music recital", di kijjaz, https://freesound.org/s/393571/  ->  applauso, applauso_breve
-  "Mechanical doors close", di ThatMisfit, https://freesound.org/s/413451/  ->  scorre_fine
-  "Medium Crowd Clapping 2", di jentlemen, https://freesound.org/s/432329/  ->  applauso_breve
-  "Medium Crowd Clapping 1", di jentlemen, https://freesound.org/s/432330/  ->  applauso
-  "Medium Crowd Clapping 7", di jentlemen, https://freesound.org/s/432332/  ->  applauso_breve
+  "Whoosh", di Locky_bee, https://freesound.org/s/398608/  ->  sipario, sipario_chiude, tendina
+  "Deep Thumps.wav", di eardeer, https://freesound.org/s/400997/  ->  tre_colpi
   "Medium Crowd Clapping 6", di jentlemen, https://freesound.org/s/432333/  ->  applauso
 
 TEATRO
@@ -36634,6 +36868,31 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
     ["fine", 0, 0.1, 0.7, 0.8, 0, 0],
     ["fine", 0.6, 0.62, 0.16, 1, 0.25, 0]
   ];
+  async function riscalda(M, TE, cam) {
+    const nascosti = [];
+    TE.S.traverse((o) => {
+      if (!o.visible) {
+        nascosti.push(o);
+        o.visible = true;
+      }
+    });
+    const prova = new WebGLRenderTarget(8, 8, { type: HalfFloatType });
+    cam.position.set(0, 4, 20);
+    cam.lookAt(0, 3, -3);
+    cam.updateMatrixWorld();
+    M.R.setRenderTarget(prova);
+    try {
+      await M.R.compileAsync(TE.S, cam);
+    } finally {
+      M.R.setRenderTarget(null);
+      prova.dispose();
+    }
+    TE.rifletti(cam);
+    M.disegna(TE.S, cam);
+    nascosti.forEach((o) => {
+      o.visible = false;
+    });
+  }
   async function avvia() {
     const SU = creaSuono();
     let M = null, TE = null, AT = null;
@@ -36660,9 +36919,13 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
     } catch {
     }
     if (M) {
+      Object.keys(window.PESI || {}).filter((f) => !/suoni/.test(f)).forEach((f) => prendi(f).catch(() => {
+      }));
       try {
         TE = await creaTeatro(M);
         AT = await creaAttori(M, TE);
+        await pronte();
+        if (!M.lenta || window.LIVELLO != null) await riscalda(M, TE, cam);
       } catch (e) {
         console.warn("teatro non disponibile:", e);
         M = TE = AT = null;
@@ -36698,13 +36961,13 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       ATTI.A[a]?.entra?.();
       suoniDi(a);
       if (AT && (a === "fine" || a === "apertura")) {
-        ATTI.palco.pulisci();
-        AT.host.metti(0, -0.2, 0);
+        ATTI.palco.pulisci(false, !prima2);
+        if (prima2) AT.host.vai(0, -0.2, () => {
+          if (a === "fine") AT.host.gesto("inchino");
+        });
+        else AT.host.metti(0, -0.2, 0);
       }
-      if (a === "fine") {
-        SU.suona("applauso", { v: 0.8 });
-        AT?.host.gesto("inchino");
-      }
+      if (a === "fine") SU.suona("applauso", { v: 0.8 });
       if (a === "cento") SU.suona("faro2", { v: 0.7 });
       if (a === "prove" && !ATTI.sim().n) ATTI.gioca(1e3);
     });
@@ -36756,9 +37019,12 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       TE.luci(casa, scena);
       const s = scena, F2 = TE.F, chiuso = 1 - sip;
       F2.chiave.intensity = 3.1 * s + chiuso * 2.2;
-      F2.controA.intensity = 1.5 * s * sip;
-      F2.controB.intensity = 0.9 * s * sip;
-      if (RE.attiva === "apertura" || RE.attiva === "fine") F2.segui.intensity = 1.6 * s * sip;
+      F2.controA.intensity = 3.2 * s * sip;
+      F2.controB.intensity = 2.2 * s * sip;
+      const g = F2.segui.target.position;
+      g.x += (AT.host.x - g.x) * 0.07;
+      g.z += (AT.host.z - g.z) * 0.07;
+      F2.segui.intensity = 2.5 * s * sip;
       if (RE.q("cento") > -0.45 && RE.q("codice") < -0.45) F2.controA.intensity = F2.controB.intensity = F2.chiave.intensity = F2.segui.intensity = 0;
       const qc = RE.q("cento"), qd = RE.q("codice"), dentro = qc > -0.45 && qd < -0.45;
       TE.gPalco.visible = !dentro;
@@ -36773,7 +37039,7 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
         const l = ATTI.A.cento.scritte(), P = l.map((x) => {
           if (!x) return null;
           const b2 = TE.mis.palchi[x[0]];
-          pv.set(b2.p[0], b2.p[1] + 1.62, b2.p[2]).project(cam);
+          pv.set(b2.p[0], b2.p[1] + (ATTI.A.cento.stato().svelato ? 2.75 : 1.62), b2.p[2]).project(cam);
           return [taglia((pv.x * 0.5 + 0.5) * M.L, 60, M.L - 60), Math.max(36, (-pv.y * 0.5 + 0.5) * M.H)];
         });
         if (P[0] && P[1] && Math.abs(P[0][1] - P[1][1]) < 54) {

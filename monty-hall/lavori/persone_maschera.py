@@ -120,8 +120,8 @@ def dipingi(D,b,w=FW,h=FH):
     lo=np.abs(an/.0030)+np.abs(y-1.7640)/.0042-1;g_=np.minimum(g_,np.where(lo<3,lo*.0024,1))              # losanga in mezzo alla fronte
     use=.62*n2+.55*n3+.40*n1+.55*np.clip(conv,0,1)-.35*np.clip(cav,0,1);or_=(1-ss(-.00006,.00010,g_))*(1-ss(.62,1.05,use))*(1-.75*CR)
     ly=np.interp(AX[0],D['AX'][0],D['ly'][0])[None];x=an/.0232;su=.0062*np.clip(1-x**1.7,0,1)**.95*(1-.24*np.exp(-(an/.0026)**2)+.10*np.exp(-((an-.0062)/.004)**2));giu=.0072*np.clip(1-x**1.9,0,1)**.95;la=np.minimum(su-(y-ly),(y-ly)+giu);lab=ss(-.0001,.0005,la)*(1-ss(.30,.85,.75*n2+.45*n3+.35*n1+.35*np.clip(conv,0,1)))*(1-.7*CR)
-    oro=np.clip(np.maximum(or_,lab*.95),0,1);co=np.array([.80,.555,.235])*(1+.10*n2+.08*n1)[...,None];co=co*(1-.45*np.clip(cav,0,1)[...,None]);C=C*(1-oro[...,None])+co*oro[...,None];ruv=ruv*(1-oro)+(.33+.07*n2+.05*n1)*oro;H=H+.00010*np.clip(or_,0,1)+.00003*lab
-    return dict(C=np.clip(C,0,1),met=oro,ruv=np.clip(ruv,.18,.95),H=H,P=P,R=R,th=th,y=y)
+    oro=np.clip(np.maximum(or_,lab*.95),0,1);co=np.array([.70,.440,.130])*(1+.10*n2+.08*n1)[...,None];co=co*(1-.45*np.clip(cav,0,1)[...,None]);C=C*(1-oro[...,None])+co*oro[...,None];ruv=ruv*(1-oro)+(.33+.07*n2+.05*n1)*oro;H=H+.00010*np.clip(or_,0,1)+.00003*lab
+    return dict(C=np.clip(C,0,1),met=oro*.55,ruv=np.clip(ruv,.18,.95),H=H,P=P,R=R,th=th,y=y)
 if __name__=='__main__':
     c=corpo();D=scolpisci(c);b=distanza_bordo(D['AX'],D['YY']);np.savez_compressed(CA+'/rilievo.npz',R=D['R'].astype('f4'));q=maglia_rilievo(D,b,4);q.salva(CA+'/maschera_prova.npz');print('prova',len(q.V),len(q.F))
     T=dipingi(D,b);srgb=lambda a:np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-9)**(1/2.4)-.055);sal=lambda a,f:Image.fromarray((np.clip(a,0,1)*255+.5).astype('u1')).save(f)

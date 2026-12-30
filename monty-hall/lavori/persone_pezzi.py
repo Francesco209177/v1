@@ -29,12 +29,12 @@ def busto(c):
 def camicia_gilet(c):
     Z=busto(c);O={}
     # sparato della camicia: liscio e un poco bombato
-    a=np.radians(np.linspace(-46,46,15));y=np.linspace(1.250,1.603,15);A,Y=np.meshgrid(a,y);P=Z.P(A,Y,.0050+.0035*np.cos(A*1.6)*ss(1.25,1.33,Y)*ss(1.60,1.52,Y));F,_=griglia(15,15);p=Panno(P.reshape(-1,3),F,np.stack([A*.14,Y],-1).reshape(-1,2)[F]);O['camicia']=p
+    a=np.radians(np.linspace(-31,31,13));y=np.linspace(1.250,1.603,15);A,Y=np.meshgrid(a,y);P=Z.P(A,Y,.0050+.0035*np.cos(A*1.6)*ss(1.25,1.33,Y)*ss(1.60,1.52,Y));F,_=griglia(13,15);p=Panno(P.reshape(-1,3),F,np.stack([A*.14,Y],-1).reshape(-1,2)[F]);O['camicia']=p
     # gilet: scollo profondo, due punte in basso; ai lati si assottiglia e finisce sotto i davanti del frac
     G_=np.concatenate([curva(PIEGA,48),[(.100,1.06),(.100,1.03)]]);xp=lambda y:np.interp(-np.asarray(y),-G_[:,1],G_[:,0])
-    sotto=lambda X,Y:.0105-.0135*ss(-.004,.030,np.abs(X)-xp(Y))
+    sotto=lambda X,Y:.0105-.0190*ss(-.006,.022,np.abs(X)-xp(Y))
     a=np.radians(np.linspace(-66,66,43));y=np.linspace(1.040,1.610,49);A,Y=np.meshgrid(a,y);X0=Z.P(A,Y,.0)[...,0];P=Z.P(A,Y,sotto(X0,Y)+.002*np.exp(-(A/.05)**2));F,_=griglia(43,49);p=Panno(P.reshape(-1,3),F,np.stack([A*.14,Y],-1).reshape(-1,2)[F]);x=np.abs(p.V[:,0]);q=np.c_[x,p.V[:,1]]
-    V_=curva([(.0790,1.640),(.0735,1.585),(.0655,1.500),(.0530,1.420),(.0320,1.345),(.0,1.288)],50);V_=np.r_[V_,[(-.05,1.262)]];f1,_=spezzata(V_[::-1],q);giu=np.interp(x,[0,.010,.036,.075,.120,.170],[1.092,1.082,1.0615,1.0720,1.0900,1.1050]);p.taglia(np.minimum(np.minimum(f1,(p.V[:,1]-giu)*.96),xp(p.V[:,1])+.034-x));O['gilet']=p
+    V_=curva([(.0790,1.640),(.0735,1.585),(.0655,1.500),(.0530,1.420),(.0320,1.345),(.0,1.288)],50);V_=np.r_[V_,[(-.05,1.262)]];f1,_=spezzata(V_[::-1],q);giu=np.interp(x,[0,.010,.036,.075,.120,.170],[1.092,1.082,1.0615,1.0720,1.0900,1.1050]);p.taglia(np.minimum(np.minimum(f1,(p.V[:,1]-giu)*.96),xp(p.V[:,1])+.022-x));O['gilet']=p
     # revers del gilet: una striscia lungo lo scollo
     L=curva([(.0735,1.585),(.0655,1.500),(.0530,1.420),(.0320,1.345),(.0025,1.2895)],56);d=np.gradient(L,axis=0);d/=np.linalg.norm(d,axis=1,keepdims=True);n=np.c_[-d[:,1],d[:,0]];n=n*np.sign(n[:,:1]+1e-9) if n[:,0].mean()>0 else -n;R=[]
     s=np.linspace(0,1,len(L));lar=.030*ss(-.02,.12,s)*(1-.55*ss(.78,1.,s))
@@ -43,7 +43,9 @@ def camicia_gilet(c):
     for e in(1,-1):
         X,Y=R[...,0],R[...,1];zc=Z.z0;A=np.zeros_like(X)
         for _ in range(12):r=Z.r(A,Y)+.012;A=np.arcsin(np.clip(X/r,-1,1))
-        P=np.stack([Z.P(A[k],Y[k],np.minimum(h[k],sotto(X[k],Y[k])+h[k]-.0105)) for k in range(5)]);P[...,0]*=e;F,_=griglia(len(L),5);U=np.stack([np.broadcast_to(s*.32,X.shape),np.array([0,.0036,.015,.030,.0335])[:,None]*np.ones_like(X)],-1).reshape(-1,2);q=Panno(P.reshape(-1,3),F[:,::-1] if e>0 else F,U[F[:,::-1] if e>0 else F]);pz.append(q)
+        P=np.stack([Z.P(A[k],Y[k],np.minimum(h[k],sotto(X[k],Y[k])+h[k]-.0105)) for k in range(5)]);P[...,0]*=e;F,_=griglia(len(L),5);U=np.stack([np.broadcast_to(s*.32,X.shape),np.array([0,.0036,.015,.030,.0335])[:,None]*np.ones_like(X)],-1).reshape(-1,2);q=Panno(P.reshape(-1,3),F,U[F]);
+        if q.normali()[:,2].sum()<0:q.F=q.F[:,::-1];q.UC=q.UC[:,::-1]
+        pz.append(q)
     pz[0].unisci(pz[1]);O['reversg']=pz[0]
     # bottoni del gilet e perle della camicia
     bt=None
@@ -56,11 +58,13 @@ def camicia_gilet(c):
     O['bottoni']=bt
     for k,p in O.items():p.W=pesi_da(c,p.V,BUSTO)
     return O,Z
-def collo_colletto(c):
+def collo_colletto(c,p0=None):
     """colletto diplomatico rigido con le due alette, e papillon"""
     W=pesi_nostri(c,c.W)[:c.nc];k=(W[c.F][:,:,[IO['collo'],IO['petto'],IO['testa']]].sum(2)>.6).all(1)&(c.V[c.F][:,:,1].max(1)<1.665)&(c.V[c.F][:,:,1].min(1)>1.545);z0=.020;N=Cilindrata(c.V,c.F[k],z0,math.pi,1.55,1.66,360,110);N.R=gf(N.R,(6,10),mode=('nearest','wrap'))
-    n=52;a=np.linspace(-math.pi,math.pi,n+1)[:-1];av=.5+.5*np.cos(a);su=1.638-.0165*av**1.5;giu=1.598-.024*av;o={};R=[]
-    base=np.minimum(N.r(a,1.605),.094)+.0062
+    n=52;a=np.linspace(-math.pi,math.pi,n+1)[:-1];av=.5+.5*np.cos(a);su=1.6400-.0185*av**1.5;giu=1.596-.022*av;o={};R=[]
+    base=np.minimum(N.r(a,1.605),.090)+.0040-.0030*(1-av)
+    if p0 is not None:
+        k=p0.I==PZ['collo'];q=Panno(p0.V,p0.F[k]);q.pulisci();dy_=p0.V[:,1].max()-1.619;q.V[:,1]-=dy_;G_=Cilindrata(q.V,q.F,z0,math.pi,1.55,1.66,360,110);bav=np.array([np.where(G_.M[:,int((x+math.pi)/(2*math.pi)*360)%360],G_.R[:,int((x+math.pi)/(2*math.pi)*360)%360],9).min() for x in a]);bav=gf(np.minimum(bav,.2),1.5,mode='wrap');base=np.minimum(base,bav-.0045)
     def riga(t,d):y=giu+(su-giu)*t;r=base+d+.0012*t;return np.stack([np.sin(a)*r,y,z0+np.cos(a)*r],-1)
     R=np.array([riga(0,0),riga(.5,.0004),riga(1,.0),riga(1.,-.0022),riga(.35,-.0024)]);F,_=griglia(n,5,True);U=np.stack([np.broadcast_to(a*.075,(5,n)),np.array([0,.022,.044,.047,.075])[:,None]*np.ones((5,n))],-1).reshape(-1,2);UC=U[F];w=np.ptp(UC[...,0],1)>.2;UC[w,:,0]=np.where(UC[w,:,0]<0,UC[w,:,0]+2*math.pi*.075,UC[w,:,0]);p=Panno(R.reshape(-1,3),F,UC)
     for e in(1,-1):  # alette: triangoli ripiegati in avanti
@@ -125,12 +129,21 @@ def cilindro():
     Q=RX(math.radians(-2.5))@RZ(math.radians(-2.2));C=np.array([0,y0,cz])
     for z in(p,b):z.V=(z.V-C)@Q.T+C;z.W=rigido(len(z.V),'testa')
     return p,b
-def attorno_testa(c,mas,y0,y1,extra=.003):
-    """raggio massimo di testa e maschera attorno al centro della testa"""
-    W=pesi_nostri(c,c.W)[:c.nc];k=(W[c.F][:,:,IO['testa']]>.5).all(1);z0=.045;H=Cilindrata(c.V,c.F[k],z0,math.pi,1.62,1.85,360,230);M=Cilindrata(mas.V,mas.F,z0,math.pi,1.62,1.85,360,230);R=np.where(M.M,np.maximum(M.R,H.R),H.R);H.R=gf(R,(5,4),mode=('nearest','wrap'));return H
-def benda(c,mas):
+def attorno_testa(c,mas,cap):
+    """raggio massimo di testa, capelli e maschera attorno al centro della testa, teso come una fascia (inviluppo convesso a ogni quota)"""
+    from scipy.spatial import ConvexHull
+    W=pesi_nostri(c,c.W)[:c.nc];k=(W[c.F][:,:,IO['testa']]>.5).all(1);z0=.045;H=Cilindrata(c.V,c.F[k],z0,math.pi,1.62,1.85,360,230);M=Cilindrata(mas.V,mas.F,z0,math.pi,1.62,1.85,360,230);K=Cilindrata(cap.V,cap.F,z0,math.pi,1.62,1.85,360,230);R=np.where(M.M,np.maximum(M.R,H.R),H.R);R=np.where(K.M,np.maximum(R,K.R),R);a=(np.arange(360)+.5)/360*2*math.pi-math.pi
+    for i in range(R.shape[0]):
+        P=np.c_[np.sin(a)*R[i],np.cos(a)*R[i]];h=P[ConvexHull(P).vertices];an=np.arctan2(h[:,0],h[:,1]);o=np.argsort(an);h=h[o];n=len(h);r=np.zeros(360);d=np.c_[np.sin(a),np.cos(a)]
+        for j in range(n):
+            p0=h[j];e=h[(j+1)%n]-p0;de=d[:,0]*e[1]-d[:,1]*e[0]
+            with np.errstate(all='ignore'):t=(p0[0]*e[1]-p0[1]*e[0])/de;u=(p0[0]*d[:,1]-p0[1]*d[:,0])/de
+            q=(np.abs(de)>1e-12)&(t>0)&(u>=-1e-6)&(u<=1+1e-6);r[q]=np.maximum(r[q],t[q])
+        R[i]=np.maximum(r,R[i]*.0+r)
+    H.R=gf(R,(4,3),mode=('nearest','wrap'));return H
+def benda(c,mas,cap):
     """fascia di seta attorno alla testa, sopra la maschera, annodata dietro"""
-    H=attorno_testa(c,mas,1.72,1.78);n=60;a=np.linspace(-math.pi,math.pi,n+1)[:-1];righe=11;R=[];die=.5-.5*np.cos(a)
+    H=attorno_testa(c,mas,cap);n=60;a=np.linspace(-math.pi,math.pi,n+1)[:-1];righe=11;R=[];die=.5-.5*np.cos(a)
     for j in range(righe):
         t=j/(righe-1);y=1.7255+t*.0470;y=y+(-.0060+.010*t)*0+die*(-.010-.012*(t-.5));gonf=.0034+.0019*np.sin(t*math.pi*3.1+a*1.1+.6)*np.sin(math.pi*t)+.0011*np.sin(t*math.pi*6.2-a*2.3);r=np.maximum.reduce([H.r(a,y-.004),H.r(a,y),H.r(a,y+.004)])+gonf+(-.0022 if j in(0,righe-1) else 0);R.append(np.stack([np.sin(a)*r,y,H.z0+np.cos(a)*r],-1))
     R=np.array(R);F,_=griglia(n,righe,True);U=np.stack([np.broadcast_to(a*.1,(righe,n)),np.broadcast_to(np.linspace(0,.05,righe)[:,None],(righe,n))],-1).reshape(-1,2);UC=U[F];w=np.ptp(UC[...,0],1)>.3;UC[w,:,0]=np.where(UC[w,:,0]<0,UC[w,:,0]+2*math.pi*.1,UC[w,:,0]);p=Panno(R.reshape(-1,3),F,UC)

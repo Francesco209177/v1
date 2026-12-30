@@ -1,7 +1,7 @@
 // Collaudo dei premi in three.js r170 (Chromium senza scheda grafica). Fotografa i GLB veri, compressi.
 // Comando: node premi_prova.mjs CARTELLA_FOTO 'elenco viste in JSON'   (senza elenco: tutte le viste finali)
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
-const QUI = path.dirname(fileURLToPath(import.meta.url)), SITO = path.join(QUI, '..'), ATT = process.env.ATTREZZI || '/tmp/claude-0/s/348297197493/scratchpad/attrezzi', PROVE = process.env.PROVE || '/tmp/claude-0/s/348297197493/scratchpad/lavoro/premi/scaricati';
+const QUI = path.dirname(fileURLToPath(import.meta.url)), SITO = process.env.SITO || path.join(QUI, '..'), ATT = process.env.ATTREZZI || '/tmp/claude-0/s/348297197493/scratchpad/attrezzi', PROVE = process.env.PROVE || '/tmp/claude-0/s/348297197493/scratchpad/lavoro/premi/scaricati';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
 const FOTO = process.argv[2] || '.', viste = process.argv[3] ? JSON.parse(process.argv[3].startsWith('[') ? process.argv[3] : fs.readFileSync(process.argv[3], 'utf8')) : JSON.parse(fs.readFileSync(path.join(QUI, 'premi_viste.json'), 'utf8'));
 const tipi = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.wasm': 'application/wasm' };

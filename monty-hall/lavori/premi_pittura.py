@@ -3,6 +3,7 @@
 import numpy as np, os, sys, time
 from PIL import Image
 from scipy import ndimage as nd
+from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import premi_forma as PF, premi_corpo as PC, premi_pezzi as PZ
 LAV = sys.argv[1].rstrip('/') + '/'; H, W = 2048, 1280; rng = np.random.default_rng(7); ss, n_, gauss = PC.ss, PZ.n_, PC.gauss; t0 = time.time()
@@ -52,8 +53,12 @@ def corpo():
     P = PC.meta(LAV); N = P.normali(); campi = {'p': P.V, 'n': N, 'v': P.d['verso'], 'pelo': P.d['pelo'], 'bocca': P.d['bocca'], 'pal': P.d['palpebra'], 'umido': P.d['umido'], 'ore': P.d['orecchio'], 'ou': P.d['orecchio_u'], 'ov': P.d['orecchio_v'], 'od': P.d['orecchio_dentro']}
     g, pieno, Tu, Tv = stendi(P, W, H, campi); I = np.nonzero(pieno); print('stesa', round(time.time() - t0, 1), 'coperto', pieno.mean().round(3)); p = g['p'][I].astype(float); n = n_(g['n'][I]); v = g['v'][I]; tu, tv = Tu[I].astype(float), Tv[I].astype(float); mpp = np.sqrt(np.maximum(np.linalg.norm(np.cross(tu, tv), axis=1), 1e-14))
     # normale vera della scultura (non per orecchie e palpebre, gia' precise)
-    f = PF.capra(False); ore = g['ore'][I] > .5; liscio = ore | (g['umido'][I] > .02) | (np.linalg.norm(PF.mondo_testa(p) - PF.OCCHIO, axis=1) < 19); i = np.nonzero(~liscio)[0]; q = p.copy(); ns = n.copy()
-    for a in np.array_split(i, max(1, len(i) // 200000)): q[a] = f.posa(p[a], 2, .012); k = f.grad(q[a], .0009); ok = (k * n[a]).sum(1) > .35; ns[a[ok]] = k[ok]
+    f = PF.capra(False); ore = g['ore'][I] > .5; liscio = ore | (g['umido'][I] > .02) | (np.linalg.norm(PF.mondo_testa(p) - PF.OCCHIO, axis=1) < 19); i = np.nonzero(~liscio)[0]; ns = n.copy(); mem = LAV + 'scultura.npy'      # il calcolo lungo si tiene da parte finche' la maglia non cambia
+    if os.path.exists(mem) and os.path.getmtime(mem) > max(os.path.getmtime(LAV + 'mezza.npz'), os.path.getmtime(PF.__file__)) and np.load(mem, mmap_mode='r').shape == ns.shape: ns = np.load(mem)
+    else:
+        def fai(a): q = f.posa(p[a], 2, .012); k = f.grad(q, .0009); ok = (k * n[a]).sum(1) > .35; ns[a[ok]] = k[ok]
+        with ThreadPoolExecutor(2) as ex: list(ex.map(fai, np.array_split(i, max(1, len(i) // 60000))))
+        np.save(mem, ns)
     print('normali', round(time.time() - t0, 1)); T = PF.mondo_testa(p); M = PF.ruota_mand(T, -PF.APRE); x, y, z = p.T; tx, ty, tz = np.abs(T[:, 0]), T[:, 1], T[:, 2]; r = PF.rima(np.c_[tx, ty, tz]); do = np.linalg.norm(np.c_[tx, ty, tz] - PF.OCCHIO, axis=1); pelo = g['pelo'][I]
     # striature lungo il verso
     Fl = np.zeros((H, W, 2), np.float32); a = (v * tu).sum(1) / mpp; b = (v * tv).sum(1) / mpp; k = np.hypot(a, b) + 1e-6; Fl[I[0], I[1]] = np.stack([a / k, b / k], 1); Fl = allarga(Fl, pieno); L1 = lic(Fl, 18, .55, 1); L2 = lic(Fl, 34, 1.5, 2, 1.6); s1, s2 = L1[I], L2[I]; print('striature', round(time.time() - t0, 1))
@@ -63,20 +68,20 @@ def corpo():
     C = mix(C, fulvo, gamba * (.22 + .30 * ss(z, .30, .10))); C = mix(C, scuro, gamba * .34 * ss(-ns[:, 1], .1, .8) * ss(z, .235, .12) * ss(fr2, .30, .60)); C = mix(C, srgb((122, 100, 82)), .75 * gauss(np.c_[x, y, z], (.0855, -.268, .252), (.016, .012, .020)) * ss(fr2, .2, .5))
     C = mix(C, scuro, .55 * ss(z, .058, .034) * gamba)
     # testa: ciuffo e tempie grigio fulvi, sopracciglia chiare, muso piu' scuro
-    C = mix(C, srgb((168, 142, 116)), su_t * .42 * ss(tz, 78, 108) * ss(fr2, .25, .6)); fascia = np.exp(-(((ty + 122) * .45 + (tz - 48) * .9 - 6) / 15.) ** 2) * ss(tx, 26, 40) * ss(-ty, 60, 95) * ss(-ty, 190, 160); C = mix(C, srgb((172, 144, 116)), su_t * .34 * fascia); C = mix(C, srgb((186, 158, 132)), su_t * .55 * ss(-ty, 166, 208))
+    C = mix(C, srgb((168, 142, 116)), su_t * .42 * ss(tz, 78, 108) * ss(fr2, .25, .6)); fascia = np.exp(-(((ty + 122) * .45 + (tz - 48) * .9 - 6) / 15.) ** 2) * ss(tx, 26, 40) * ss(-ty, 60, 95) * ss(-ty, 190, 160); C = mix(C, srgb((172, 144, 116)), su_t * .34 * fascia); C = mix(C, srgb((188, 160, 132)), su_t * (.34 + .26 * fr2) * ss(tz, -30, 20)); C = mix(C, srgb((172, 142, 116)), su_t * .62 * ss(-ty, 150, 206))
     na = PC.naso(np.c_[tx, ty, tz]); la = PC.labbra(np.c_[tx, ty, tz], np.c_[tx, M[:, 1], M[:, 2]]); C = mix(C, srgb((150, 118, 100)), su_t * .55 * ss(PC.naso(np.c_[np.maximum(tx - 4, 0), ty - 5, tz]), .1, .8)); mac = frat(T, .22, 3, 2)
-    cuoio = mix(np.tile(srgb((166, 112, 98)), (len(p), 1)), srgb((104, 70, 64)), ss(mac, .46, .66)); C = mix(C, cuoio, na); C = mix(C, srgb((146, 100, 90)), .85 * la); narice = np.minimum(1, np.exp(-(np.linalg.norm((np.c_[tx, ty, tz] - [10.2, -211, 37.5]) / [8.6, 9.5, 5.2], axis=1) / 1.0) ** 4)); C = mix(C, srgb((34, 20, 19)), narice * ss(-ns @ (PF.RT @ np.array([0, -1., .1])), -.86, -.55) * .92)
+    cuoio = mix(np.tile(srgb((154, 104, 92)), (len(p), 1)), srgb((112, 76, 68)), .55 * ss(mac, .44, .70)); C = mix(C, cuoio, na); C = mix(C, srgb((146, 100, 90)), .85 * la); narice = np.minimum(1, np.exp(-(np.linalg.norm((np.c_[tx, ty, tz] - [10.2, -211, 37.5]) / [8.6, 9.5, 5.2], axis=1) / 1.0) ** 4)); C = mix(C, srgb((34, 20, 19)), narice * ss(-ns @ (PF.RT @ np.array([0, -1., .1])), -.86, -.55) * .92)
     C = mix(C, srgb((178, 146, 120)), .55 * ss(r, 13, 4) * ss(do, 34, 24)); C = mix(C, srgb((74, 52, 45)), .92 * ss(r, 3.0, .7) * (do < 26)); lac = gauss(np.c_[tx, ty, tz], PF.OCCHIO + np.array([6, -22, -9]), (7, 7, 7)); C = mix(C, srgb((128, 98, 82)), .55 * lac)
-    um = g['umido'][I]; C = mix(C, srgb((72, 42, 40)), np.clip(um * 1.2, 0, 1)); bo = g['bocca'][I]; C = mix(C, mix(np.tile(srgb((150, 88, 82)), (len(p), 1)), srgb((74, 34, 34)), ss(-ty, 185, 135)), bo)
+    um = g['umido'][I]; C = mix(C, srgb((50, 29, 27)), np.clip(um * 1.2, 0, 1)); bo = g['bocca'][I]; C = mix(C, mix(np.tile(srgb((150, 88, 82)), (len(p), 1)), srgb((74, 34, 34)), ss(-ty, 185, 135)), bo)
     # orecchie
     ou, ov, od = g['ou'][I], g['ov'][I], g['od'][I]; CO = mix(np.tile(crema, (len(p), 1)), grigio, .25 * ss(ou, .55, 1.) + .12 * fr); vene = np.abs(np.sin(ov * 9 + np.sin(ou * 7) * .6)) ** 14; CI = mix(np.tile(srgb((206, 158, 136)), (len(p), 1)), srgb((112, 62, 52)), ss(ou, .62, .05) * (1 - .55 * np.abs(ov) ** 2)); CI = mix(CI, srgb((170, 104, 92)), .35 * vene * ss(ou, .1, .3)); CI = mix(CI, crema, ss(np.abs(ov), .62, .96)); C = np.where(ore[:, None], mix(CO, CI, ss(od, .55, .9)), C)
     # ciocche: contrasto lungo il pelo, piu' forte dove il pelo e' lungo
-    f_ = np.clip(pelo / .018, .0, 1.25) * (1 - na) * (1 - bo); C = C * (1 + (.30 * (s1 - .5) + .34 * (s2 - .5)) * (.35 + .65 * f_))[:, None]; C = mix(C, fulvo * .82, .30 * f_ * ss(s2, .46, .20)); C *= (1 + .05 * (fr2 - .5))[:, None]
+    f_ = np.clip(pelo / .018, .0, 1.25) * (1 - na) * (1 - bo); corto = 1 - ss(pelo, .005, .014); C = C * (1 + (.30 * (s1 - .5) + .34 * (s2 - .5)) * (.30 + .70 * f_) * (1 - .35 * su_t))[:, None]; C *= (.95 - (.15 + .07 * su_t) * corto * (1 - na) * (1 - la) * (1 - bo))[:, None]; C = mix(C, fulvo * .82, .30 * f_ * ss(s2, .46, .20)); C *= (1 + .05 * (fr2 - .5))[:, None]
     # rilievo (mm): pelo, rughe del naso, pieghe delle palpebre, increspature delle labbra
     h = (.38 * (s1 - .5) + .75 * (s2 - .5)) * np.clip(f_, .18, 1); cel = frat(T, .75, 2, 1); h += na * .55 * np.abs(cel - .5) * 2; h += (do < 30) * .34 * np.sin(r * 2 * np.pi / 2.7 + 1.2 * fr2 * 6) * ss(r, 11, 5) * ss(r, .9, 2.4); h += la * .22 * np.sin(np.arctan2(tx, 60) * 150 + mac * 6)
     Hh = np.zeros((H, W), np.float32); Hh[I] = h; Hh = allarga(Hh, pieno); gx = nd.sobel(Hh, 1) / 8; gy = nd.sobel(Hh, 0) / 8; k = 1e-3 / mpp
     Tn, Bn = n_(tu - (tu * n).sum(1, keepdims=True) * n), n_(tv - (tv * n).sum(1, keepdims=True) * n); nt = np.stack([(ns * Tn).sum(1), (ns * Bn).sum(1), np.maximum((ns * n).sum(1), .2)], 1); nt = nt / nt[:, 2:]; nt[:, 0] -= gx[I] * k; nt[:, 1] -= gy[I] * k; nt = n_(np.c_[np.clip(nt[:, :2], -1.6, 1.6), nt[:, 2]])
-    rough = np.full(len(p), .82); rough = rough * (1 - na) + (.40 + .14 * cel) * na; rough = rough * (1 - la) + .42 * la; rough = np.where(ore, .82 - .22 * od, rough); rough = rough * (1 - bo) + .34 * bo; rough = np.where((r < 2.2) & (do < 26), .34, rough); rough = np.where(um > .3, .16, rough)
+    rough = np.full(len(p), .82); rough = rough * (1 - na) + (.40 + .14 * cel) * na; rough = rough * (1 - la) + .42 * la; rough = np.where(ore, .82 - .22 * od, rough); rough = rough * (1 - bo) + .34 * bo; rough = np.where((r < 2.2) & (do < 26), .34, rough); rough = np.where(um > .3, .50, rough)
     def img(a, d): o = np.zeros((H, W) + a.shape[1:], np.float32); o[I] = a; return allarga(o, pieno)
     salva(img(C, 3)[::-1], 'capra_colore.png'); salva(img(nt * .5 + .5, 3)[::-1], 'capra_normali.png'); R = img(rough[:, None], 1)[..., 0]; R = nd.zoom(R, .5, order=1); salva(np.dstack([np.ones_like(R), R, np.zeros_like(R)])[::-1], 'capra_orm.png'); print('corpo', round(time.time() - t0, 1))
 
@@ -91,25 +96,24 @@ def corno():
     salva(C[::-1], 'corno_colore.png'); salva((n * .5 + .5)[::-1], 'corno_normali.png'); salva(np.dstack([np.ones((h, w)), ro, np.zeros((h, w))])[::-1], 'corno_orm.png')
 
 def occhio(S=512):
-    v, u = np.mgrid[0:S, 0:S]; a, b = (u + .5) / S * 2 - 1, (v + .5) / S * 2 - 1; r = np.hypot(a, b); th = np.degrees(r * np.radians(104)); f = np.arctan2(b, a); rl = 45.; q = th / rl; P3 = np.stack([np.cos(f) * 3, np.sin(f) * 3, q * .8], -1); fib = nd.gaussian_filter(rng.random((S, S)), .5); raggi = rumore(np.stack([np.cos(f) * 14, np.sin(f) * 14, q * 1.2], -1), 1.) * .6 + rumore(np.stack([np.cos(f) * 30, np.sin(f) * 30, q * 1.5], -1), 1., 1) * .4
+    v, u = np.mgrid[0:S, 0:S]; a, b = (u + .5) / S * 2 - 1, (v + .5) / S * 2 - 1; r = np.hypot(a, b); th = np.degrees(r * np.radians(104)); f = np.arctan2(b, a); rl = 54.; q = th / rl; P3 = np.stack([np.cos(f) * 3, np.sin(f) * 3, q * .8], -1); fib = nd.gaussian_filter(rng.random((S, S)), .5); raggi = rumore(np.stack([np.cos(f) * 14, np.sin(f) * 14, q * 1.2], -1), 1.) * .6 + rumore(np.stack([np.cos(f) * 30, np.sin(f) * 30, q * 1.5], -1), 1., 1) * .4
     I = mix(np.tile(srgb((212, 158, 72)), (S, S, 1)), srgb((168, 104, 36)), ss(q, .42, .86)); I = I * (.66 + .62 * raggi)[..., None]; I = mix(I, srgb((58, 34, 16)), ss(q, .82, .99)); I = mix(I, srgb((224, 184, 104)), .35 * ss(q, .62, .40) * ss(raggi, .4, .7))
-    sc = mix(np.tile(srgb((150, 126, 104)), (S, S, 1)), srgb((52, 36, 29)), ss(th, 66, 47)); C = np.where((q < 1.)[..., None], I, sc); C = mix(C, srgb((30, 19, 13)), np.exp(-((q - 1.0) / .05) ** 2))
-    X, Y = np.sin(np.radians(th)) * np.cos(f), np.sin(np.radians(th)) * np.sin(f); mw, mh = .475, .150; ond = .016 * np.sin(X * 34) + .010 * np.sin(X * 61 + 1); d = np.hypot(np.maximum(np.abs(X) - (mw - .085), 0), np.maximum(np.abs(Y) - (mh - .085) - ond, 0)) - .085; C = mix(C, srgb((7, 7, 11)), ss(d, .012, -.012)); C = mix(C, srgb((92, 56, 22)), .55 * np.exp(-((d - .028) / .022) ** 2) * (q < 1))
+    sc = mix(np.tile(srgb((96, 74, 60)), (S, S, 1)), srgb((40, 27, 22)), ss(th, 74, 56)); C = np.where((q < 1.)[..., None], I, sc); C = mix(C, srgb((30, 19, 13)), np.exp(-((q - 1.0) / .05) ** 2))
+    X, Y = np.sin(np.radians(th)) * np.cos(f), np.sin(np.radians(th)) * np.sin(f); mw, mh = .545, .165; ond = .016 * np.sin(X * 34) + .010 * np.sin(X * 61 + 1); d = np.hypot(np.maximum(np.abs(X) - (mw - .085), 0), np.maximum(np.abs(Y) - (mh - .085) - ond, 0)) - .085; C = mix(C, srgb((7, 7, 11)), ss(d, .012, -.012)); C = mix(C, srgb((92, 56, 22)), .55 * np.exp(-((d - .028) / .022) ** 2) * (q < 1))
     # iride concava sotto la cornea: solo nella mappa delle normali
     inc = np.where(q < 1, -.42 * np.sin(np.radians(th)) / math_sin(rl), 0); n = n_(np.dstack([inc * np.cos(f) + .10 * (raggi - .5) * (q < 1) * -np.sin(f), inc * np.sin(f) + .10 * (raggi - .5) * (q < 1) * np.cos(f), np.ones((S, S))])); salva(C[::-1], 'occhio_colore.png'); salva((n * .5 + .5)[::-1], 'occhio_normali.png')
 def math_sin(g): return np.sin(np.radians(g))
 
 def ciocche(S=1024):
-    """4 ciocche affiancate: radice in alto, punta in basso; colore di base grigio chiaro (la tinta la da' il vertice)"""
+    """4 ciocche affiancate, dalla piu' piena alla piu' rada: radice in alto, punta in basso; chiare, la tinta la da' il vertice"""
     from PIL import ImageDraw
-    K = 2; A = Image.new('L', (S * K, S * K), 0); C = Image.new('L', (S * K, S * K), 200); da, dc = ImageDraw.Draw(A), ImageDraw.Draw(C); w = S * K / 4
+    K = 3; w = S * K / 8; A = Image.new('L', (S * K // 2, S * K), 0); C = Image.new('L', (S * K // 2, S * K), 225); da, dc = ImageDraw.Draw(A), ImageDraw.Draw(C)
     for c in range(4):
-        r = np.random.default_rng(100 + c); n = (150, 120, 95, 70)[c]; cx = (c + .5) * w; piu = (.36, .33, .30, .24)[c]
-        capelli = sorted([(r.random(), i) for i in range(n)])
-        for prof, i in capelli:
-            x0 = r.normal(0, .5); x0 = np.clip(x0, -1, 1) * w * piu; lung = r.uniform(.62, .985) * (1 - .22 * abs(x0) / (w * piu)); meta_ = x0 * r.uniform(.05, .35) + r.normal(0, w * .018); curva = r.normal(0, w * .06); t = np.linspace(0, 1, 40); xs = cx + x0 * (1 - t ** 1.4) + meta_ * t ** 1.4 + curva * np.sin(t * np.pi) + r.normal(0, w * .006) * np.sin(t * 9 + r.random() * 6); ys = t * lung * S * K; g = int(np.clip(118 + 118 * prof + r.normal(0, 14), 60, 255))
-            for j in range(39): L_ = max(1, int(round((5.4 if c < 2 else 4.4) * (1 - (j / 39) ** 1.6 * .82) * (.75 + .5 * prof)))); q = [(xs[j], ys[j]), (xs[j + 1], ys[j + 1])]; da.line(q, fill=255, width=L_); dc.line(q, fill=int(np.clip(g * (.72 + .36 * j / 39), 0, 255)), width=L_ + 2)
-    A = np.asarray(A.resize((S, S), Image.LANCZOS)) / 255.; C = np.asarray(C.resize((S, S), Image.LANCZOS)) / 255.; pieno = A > .25; C = allarga(C[..., None], pieno)[..., 0]; Image.fromarray((np.dstack([C, C, C, A]) * 255).astype(np.uint8)).resize((512, S), Image.LANCZOS).save(LAV + 'ciocche.png')
+        r = np.random.default_rng(200 + c); n = (64, 50, 38, 24)[c]; cx = (c + .5) * w; piu = (.40, .40, .36, .34)[c]; nc = (7, 6, 5, 4)[c]; cen = r.uniform(-1, 1, nc) * w * piu * .75; pun = cen * r.uniform(.25, .75, nc) + r.normal(0, w * .05, nc); lc = r.uniform(.66, 1., nc)
+        for prof in np.sort(r.random(n)):
+            k = r.integers(nc); x0 = np.clip(cen[k] + r.normal(0, w * .10), -w * .43, w * .43); x1 = pun[k] + r.normal(0, w * .022); lung = lc[k] * r.uniform(.72, .99); t = np.linspace(0, 1, 44); o = r.normal(0, w * .020); xs = cx + x0 + (x1 - x0) * t ** .85 + o * np.sin(t * np.pi * r.uniform(1, 2.2)) + r.normal(0, w * .03) * t ** 2.2; ys = (t * lung * .985) * S * K; g = 150 + 92 * prof + r.normal(0, 10); s0 = r.uniform(3.4, 6.2) * K / 2
+            for j in range(43): L_ = max(1, int(round(s0 * (1 - (j / 43) ** 1.8 * .85)))); q = [(xs[j], ys[j]), (xs[j + 1], ys[j + 1])]; da.line(q, fill=255, width=L_); dc.line(q, fill=int(np.clip(g * (.74 + .32 * j / 43), 0, 255)), width=L_ + 3)
+    A = np.asarray(A.resize((S // 2, S), Image.LANCZOS)) / 255.; C = np.asarray(C.resize((S // 2, S), Image.LANCZOS)) / 255.; pieno = A > .3; C = allarga(C[..., None], pieno)[..., 0]; Image.fromarray((np.dstack([C, C, C, A]) * 255).astype(np.uint8)).save(LAV + 'ciocche.png')
 if __name__ == '__main__':
     q = sys.argv[2:] or ['corpo', 'corno', 'occhio', 'ciocche']
     for k in q: globals()[k]()

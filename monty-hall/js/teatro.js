@@ -34,13 +34,14 @@ export async function creaTeatro(M) {
   /* luce della sala per gli oggetti ripetuti: niente fari, solo l'ambiente dosato */
   const luceSala = { value: 1 };
   const fioco = (m, k = 1, quanta = luceSala) => { m.onBeforeCompile = s => { s.uniforms.luceSala = quanta; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float luceSala;').replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\nreflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);').replace('#include <opaque_fragment>', `outgoingLight*=luceSala*${k.toFixed(2)};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'fioco' + k; return m; };
-  const poltrone = new T.Group();
+  const poltrone = new T.Group(), aFile = [];                   // aFile: copie ordinate per fila (vedi aggiorna)
   {
+    mis.poltrone.sort((a, b) => a[2] - b[2]);                    // dalla prima fila all'ultima
     const P = mis.poltrone.map(p => posto(p.slice(0, 3), p[3]));
     pezzo('poltrona').traverse(o => {
       if (!o.isMesh) return;
       const m = fioco(materiale(o.material.name).clone(), .9); m.envMap = envSala; m.sheen = 0;
-      const im = new T.InstancedMesh(o.geometry, m, P.length); P.forEach((p, i) => im.setMatrixAt(i, p.clone().multiply(o.matrixWorld))); im.frustumCulled = false; poltrone.add(im);
+      const im = new T.InstancedMesh(o.geometry, m, P.length); P.forEach((p, i) => im.setMatrixAt(i, p.clone().multiply(o.matrixWorld))); im.frustumCulled = false; im.userData.z = mis.poltrone.map(p => p[2]); aFile.push(im); poltrone.add(im);
     });
   }
   gSala.add(poltrone);
@@ -161,7 +162,7 @@ export async function creaTeatro(M) {
   const emi = new T.HemisphereLight(0x3a3f5c, 0x4a2a14, 0); S.add(emi);
   const faro = (p, g, c, a, om) => { const l = new T.SpotLight(new T.Color(...c), 0, 0, a, .7, 0); l.position.set(...p); l.target.position.set(...g); if (om) { l.castShadow = true; l.shadow.mapSize.set(M.livello.om || 512, M.livello.om || 512); l.shadow.bias = -.0004; l.shadow.normalBias = .02; l.shadow.radius = 4; l.shadow.camera.near = 4; l.shadow.camera.far = 26; } S.add(l, l.target); return l; };
   const F = {
-    chiave: faro([-3.6, 9.8, 10.4], [.35, 1.5, -2.2], [1, .80, .58], .60, true),
+    chiave: faro([-1.4, 9.8, 10.4], [1.1, 1.5, -2.2], [1, .80, .58], .60, true),
     segui: faro([3.4, 10.4, 13], [0, 1.2, 0], [1, .92, .80], .085, false),
     controA: faro([-6.4, 7.4, -2.2], [.6, 1, .8], [.42, .55, 1], .62, false), controB: faro([6.4, 7.4, -2.2], [-.6, 1, .8], [1, .56, .30], .62, false),
     nicchia: faro([0, 3.3, -4.6], [0, .3, 1.6], [1, 1, 1], .62, false)
@@ -209,8 +210,16 @@ export async function creaTeatro(M) {
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: icone }, a: { value: tAlone } }, vertexShader: 'attribute vec3 tinta;attribute float apre,quale;varying vec3 vT;varying float vA,vQ;varying vec2 v;void main(){v=uv;vT=tinta;vA=apre;vQ=quale;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D t,a;varying vec3 vT;varying float vA,vQ;varying vec2 v;void main(){' + fs + '}', ...extra });
     const o = new T.InstancedMesh(g, m, NP); base.forEach((b, i) => o.setMatrixAt(i, b)); o.frustumCulled = false; gCento.add(o); return o;
   };
-  pannello(larga, 1.5, 1.62, -1.2, 'vec2 d=(v-vec2(.5,.45))*vec2(1.,1.1);float k=exp(-dot(d,d)*7.);gl_FragColor=vec4(vT*k*2.6*smoothstep(0.,.4,vA),1.);', { blending: T.AdditiveBlending }).renderOrder = 1;
-  pannello(1.42, 1.42, 1.52, -.72, 'if(vA<.25||vQ<-.5)discard;vec4 c=texture2D(t,vec2((v.x+(vQ>.5?1.:0.))*.5,v.y));float k=smoothstep(.25,.7,vA);gl_FragColor=vec4(c.rgb*(.55+vT*1.1)*k,c.a*k);').renderOrder = 2;
+  const fondo = pannello(larga, 1.5, 1.62, -1.2, 'vec2 d=(v-vec2(.5,.45))*vec2(1.,1.1);float k=exp(-dot(d,d)*7.);gl_FragColor=vec4(min(vT,vec3(1.4,.8,.5))*k*(vQ>.5?1.1:.28)*smoothstep(0.,.4,vA),1.);', { blending: T.AdditiveBlending });
+  fondo.renderOrder = 1;
+  for (let i = 0; i < NP; i++) if (i % 20 === 0 || i % 20 === 19) fondo.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0));   // ai due estremi si vedrebbe da fuori
+  /* capra e auto sono figure piatte: si girano verso chi guarda dal palcoscenico */
+  const figure = pannello(1.24, 1.42, 1.33, 0, 'if(vA<.25||vQ<-.5)discard;vec4 c=texture2D(t,vQ>.5?vec2(.53,-.05)+v*vec2(.40,.90):vec2(.095,.139)+v*vec2(.345,.771));float k=smoothstep(.25,.7,vA);gl_FragColor=vec4(c.rgb*(.34+min(vT,vec3(1.))*.95)*k,c.a*k);');
+  figure.renderOrder = 2;
+  mis.palchi.forEach((b, i) => {
+    const vx = b.p[0], vz = b.p[2] + 5, l = Math.hypot(vx, vz), cos = (vx * b.n[0] + vz * b.n[2]) / l, k = .32 / Math.max(cos, .3) / l;      // un po' dentro il palco, lungo lo sguardo
+    figure.setMatrixAt(i, new T.Matrix4().makeRotationY(Math.atan2(-vx, -vz)).setPosition(vx * (1 + k), b.p[1], vz * (1 + k) - 5));
+  });
   /* targa ovale col numero, sul medaglione del parapetto */
   const tNum = (() => { const c = document.createElement('canvas'); c.width = 1280; c.height = 1280; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '84px Limelight,Georgia,serif'; for (let i = 0; i < 100; i++) g.fillText(i + 1, (i % 10 + .5) * 128, (Math.floor(i / 10) + .5) * 128 + 6); const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; return t; })();
   const luceT = new T.InstancedBufferAttribute(new Float32Array(NP * 3).fill(.5), 3), uTar = { t: { value: tNum }, k: { value: 0 } };
@@ -260,7 +269,12 @@ export async function creaTeatro(M) {
     numero(i, v, col = CAL) { const p = porte[i]; p.num = v; p.mn.color.setRGB(...col).multiplyScalar(.05 + v * 5); },
     /* luce dentro la nicchia: calda per l'auto, fredda per la capra */
     nicchia(i, v, col) { const p = porte[i]; p.amb.dosa(v); p.amb.tinta?.value.setRGB(...col); if (v > 0 || T_.accesa === i) { T_.accesa = i; F.nicchia.position.x = F.nicchia.target.position.x = p.x; F.nicchia.color.setRGB(...col); F.nicchia.intensity = v * 2.1; } },
-    aggiorna(t, dt, cam) { uSip.tempo.value = t; fasci.forEach(f => f()); pol.rotation.y = Math.sin(t * .05) * .1; pol.position.y = Math.sin(t * .13) * .25; }
+    aFile,
+    aggiorna(t, dt, cam) {
+      /* chi guarda il palco non vede le file alle sue spalle: non si disegnano */
+      const limite = cam.matrixWorld.elements[10] > 0 ? cam.position.z + .6 : 1e9;
+      aFile.forEach(im => { const z = im.userData.z; let n = 0; while (n < z.length && z[n] < limite) n++; im.count = n; im.visible = n > 0; });
+      uSip.tempo.value = t; fasci.forEach(f => f()); pol.rotation.y = Math.sin(t * .05) * .1; pol.position.y = Math.sin(t * .13) * .25; }
   };
   T_.luci(1, 0); [0, 1, 2].forEach(i => { T_.filo(i, 0); T_.numero(i, .25); });
   return T_;

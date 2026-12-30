@@ -23,6 +23,9 @@ class Attore:
         s.pie=dict(s=(np.array([.122,J['piede_s'][1],.050]),D2(22)),d=(np.array([-.104,J['piede_d'][1],-.040]),D2(-13)))   # piante a terra, posa d'attesa
         s.canna=np.array([.345,0,.215])                                    # dove poggia la punta del bastone
         s.palmo=(.060,.0345)                                                # centro del pomo rispetto al polso: lungo le dita e fuori dal palmo
+        # punti veri delle suole, rispetto alla caviglia: servono a tenere i piedi piantati
+        a=s.c.abito(COM+'/620/shoes_oxford_male.mhclo');W=pesi_nostri(s.c,a.W);R_,X_,_=riposo(s.S0);V=s.S0.pelle(a.V,W,R_,X_);s.suole={}
+        for q in'sd':w1,w2=W[:,IO['piede_'+q]],W[:,IO['punta_'+q]];k=np.nonzero((w1+w2>.9)&(V[:,1]<V[w1+w2>.9,1].min()+.011))[0];k=k[::max(1,len(k)//90)];t=(w2[k]/(w1+w2)[k])[:,None];s.suole[q]=(V[k]-J['piede_'+q],V[k]-J['punta_'+q],t);s.terra=float(V[:,1].min())
         s.pomo=np.array([.322,LCANNA+.0185,.190])                          # centro del pomo quando e' piantato
     def pos(s,R,p):return s.S.pos(R,p)
     def ik(s,R,X,q,arto,T,polo):
@@ -164,45 +167,48 @@ def inchino(A):
     def giu(t,x=0):return attesa(A,pel=(-.012,-.028*t,-.082*t),pr=(27*t,0,-1.5),bu=(27*t,4+x,1.),te=(13*t,2,-1),md=(np.array([.020,1.085-.045*t,.165+.150*t]),F_(.93,-.18,-.30),F_(-.25,-.30,-.92),F_(-.85,-.25,.45)),dd=mista('aperta','molle',.4))
     k5=attesa(A,pel=(-.022,-.0135,.004),pr=(1.,3,-2.2),bu=(-3.5,-5,2.4),te=(-.5,3,-1.5),md=(np.array([-.215,1.040,.200]),F_(.45,-.62,.62),F_(.75,.35,-.30),F_(-.8,-.55,-.2)),dd=mista('molle','aperta',.3))
     return tra(A,[(0,b0),(.42,k1),(1.18,giu(1.)),(1.42,giu(.985,1)),(1.78,giu(1.01)),(2.72,k5),(3.35,b0)],3.35,.8),None
+VEL=1.05                                                       # metri al secondo del passo (la pagina usa questo valore)
+RAPIDO=1.184                                                   # quanto e' piu' svelto del movimento di partenza
 SUOLA=dict(tacco=np.array([0,-.097,-.062]),pianta=np.array([.006,-.097,.142]))   # punti d'appoggio rispetto alla caviglia, posa di riposo
 def cammina(A):
     """passo elegante: gambe e busto da 'walk-formal'; il punto della suola che tocca terra scorre all'indietro a velocita' costante; bastone piantato a ogni passo destro"""
-    M=Riporto(A.S);C,fps=M.clip('walk-formal');n=len(C);J=A.J;T=n/fps;dt=1/fps;Rk=[{b:m.copy() for b,m in c[0].items()} for c in C];pk=np.array([c[1] for c in C]);pk[:,1]+=J['bacino'][1]-1.0545;pk[:,2]-=pk[:,2].mean()
+    M=Riporto(A.S);C,_=M.clip('walk-formal',fps=FPS/RAPIDO);n=len(C);J=A.J;T=n/FPS;dt=1/FPS;Rk=[{b:m.copy() for b,m in c[0].items()} for c in C];pk=np.array([c[1] for c in C]);pk[:,1]+=J['bacino'][1]-1.0545;pk[:,2]-=pk[:,2].mean()
     for i,R in enumerate(Rk):  # il busto piu' dritto, la testa ferma verso il pubblico
         B=R['bacino']
         for b,k in(('vita',.75),('schiena',.70),('petto',.62)):R[b]=misto(B,R[b],k)
         R['petto']=RX(D2(-2.5))@R['petto'];R['collo']=misto(np.eye(3),R['petto'],.45)@RX(D2(2));R['testa']=misto(np.eye(3),R['petto'],.16)@RX(D2(2.5))
-    X=[A.pos(R,p) for R,p in zip(Rk,pk)];cav={};R0={};v=None;CP=[]
+    X=[A.pos(R,p) for R,p in zip(Rk,pk)];cav={};R0={};CP={}
     for q in'sd':
-        P=np.array([x['piede_'+q] for x in X]);Rf=np.array([R['piede_'+q] for R in Rk]);Rp=np.array([R['punta_'+q] for R in Rk]);tip=J['dito_'+q]-J['punta_'+q]+[0,-J['dito_'+q][1]+.006,.028];pu=J['punta_'+q]-J['piede_'+q]
-        S_=np.stack([P+Rf@SUOLA['tacco'],P+Rf@SUOLA['pianta'],P+Rf@pu+Rp@tip],1);CP.append((P,Rf,Rp,S_,tip,pu))
-    su=min(c[3][:,:,1].min() for c in CP);ve=[]
-    for P,Rf,Rp,S_,tip,pu in CP:
-        S_[:,:,1]-=su;d=(np.roll(S_,-1,0)-np.roll(S_,1,0))[:,:,2]/(2*dt);k=(S_[:,0,1]<.030)&(S_[:,1,1]<.030);ve+=list(-d[k][:,:2].mean(1))
-    v=float(np.median(ve));A.v=round(v,3);v=A.v
-    for q,(P,Rf,Rp,S_,tip,pu) in zip('sd',CP):
-        P=P-[0,su,0];h=S_[:,:,1].min(1);c=h<.022
-        # un solo tratto d'appoggio per giro: il piu' lungo
-        best=(0,0)
+        P=np.array([x['piede_'+q] for x in X]);Rf=np.array([R['piede_'+q] for R in Rk]);Rp=np.array([R['punta_'+q] for R in Rk]);a_,b_,t_=A.suole[q];pu=J['punta_'+q]-J['piede_'+q]
+        # quando il piede e' quasi piatto lo diventa del tutto, poi si stacca dal tallone
         for i in range(n):
+            su=Rf[i][:,1];inc=math.degrees(math.acos(np.clip(su[1],-1,1)));k=1-float(ss(5,17,inc));pia=porta(su,[0,1,0])@Rf[i];Rf[i]=misto(Rf[i],pia,k);sp=Rp[i][:,1];inc=math.degrees(math.acos(np.clip(sp[1],-1,1)));Rp[i]=misto(Rp[i],porta(sp,[0,1,0])@Rp[i],1-float(ss(8,26,inc)))
+        for i,R in enumerate(Rk):R['piede_'+q]=Rf[i];R['punta_'+q]=Rp[i]
+        S_=np.array([(a_@Rf[i].T)*(1-t_)+(b_@Rp[i].T+Rf[i]@pu)*t_ for i in range(n)]);CP[q]=(P,Rf,Rp,S_)
+    ve=[]
+    for q in'sd':
+        P,Rf,Rp,S_=CP[q];h=(P[:,None]+S_)[:,:,1].min(1);k=h<np.sort(h)[n//4]+.012;d=(np.roll(P,-1,0)-np.roll(P,1,0))[:,2]/(2*dt);k&=np.array([r[1,1]>.995 for r in Rf]);ve+=list(-d[k])
+    v=float(np.median(ve));print('velocita misurata',round(v,4));A.v=VEL;v=A.v;be=A.terra
+    for q in'sd':
+        P,Rf,Rp,S_=CP[q];P=P.copy();h=(P[:,None]+S_)[:,:,1].min(1);h=h-np.sort(h)[n//5];c=h<.022;best=(0,0)
+        for i in range(n):  # un solo tratto d'appoggio per giro: il piu' lungo
             if c[i] and not c[i-1]:
                 l=0
                 while c[(i+l)%n] and l<n:l+=1
                 if l>best[1]:best=(i,l)
-        i0,l=best;mid=i0+l//2;N=P.copy();rel=lambda i:np.stack([Rf[i%n]@SUOLA['tacco'],Rf[i%n]@SUOLA['pianta'],Rf[i%n]@pu+Rp[i%n]@tip]);Y={}
-        a=P[mid%n].copy();a[1]=-rel(mid)[:,1].min();Y[mid]=a
+        i0,l=best;mid=i0+l//2;Y={};a=P[mid%n].copy();a[1]=be-S_[mid%n][:,1].min();Y[mid]=a
         for sg in(1,-1):
             a=Y[mid].copy();i=mid
             while (i-i0 if sg<0 else i0+l-1-i)>0:
-                r0,r1=rel(i),rel(i+sg);j=int(np.argmin(r0[:,1]+r1[:,1]));a=a+r0[j]-r1[j]+np.array([0,0,-v*dt*sg]);a[1]=-r1[:,1].min();i+=sg;Y[i]=a.copy()
+                r0,r1=S_[i%n],S_[(i+sg)%n];m_=np.maximum(r0[:,1]-r0[:,1].min(),r1[:,1]-r1[:,1].min());w=np.exp(-(m_/.0022));w/=w.sum();a=a+((r0-r1)*w[:,None]).sum(0)+np.array([0,0,-v*dt*sg]);a[1]=be-r1[:,1].min();i+=sg;Y[i]=a.copy()
         D=np.zeros((n,3));k0,k1=i0,i0+l-1
         for i in range(k0,k1+1):D[i%n]=Y[i]-P[i%n]
         m=n-l
         for g in range(1,m+1):t=g/(m+1);t=t*t*(3-2*t);D[(k1+g)%n]=D[k1%n]*(1-t)+D[k0%n]*t
         cav[q]=P+D;R0[q]=(i0,l)
-        # in volo la suola non buca il palco
-        for i in range(n):low=(cav[q][i]+rel(i))[:,1].min();cav[q][i][1]+=max(0,-low)
-        cav[q][:,0]+=(.006 if q=='s' else -.006)
+        for g in range(1,m+1):  # in volo la suola non tocca il palco
+            i=(k1+g)%n;al=.010*math.sin(math.pi*g/(m+1))**.5;low=(cav[q][i]+S_[i])[:,1].min()-be;cav[q][i][1]+=max(0,al-low)
+        cav[q][:,0]+=(.004 if q=='s' else -.004)
     A.appoggio=R0;O=[];ca=[];i0=R0['d'][0];LK=LCANNA+.0185
     for i in range(n):
         R,p=Rk[i],pk[i].copy();ph=((i-i0)/n)%1;w=2*math.pi*ph;x=A.pos(R,p)
