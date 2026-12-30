@@ -1,0 +1,8 @@
+{
+  "name": "monty-hall",
+  "private": true,
+  "description": "Il gioco di Monty Hall in un teatro 3D: sito che si scorre e programma in C",
+  "scripts": { "costruisci": "node lavori/costruisci.mjs", "chiavetta": "node lavori/costruisci.mjs --chiavetta" },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "0.21.5" }
+}

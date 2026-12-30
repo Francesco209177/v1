@@ -1,0 +1,6 @@
+TEATRO
+Sala, palco, sipario, porte, lampadario, poltrone e stucchi: modellati per questo sito (lavori/sala.py, palco.py, arredi.py, ornati.py), luce calcolata con Blender 4.5.
+Affresco della cupola: Giambattista Tiepolo, Allegoria dei pianeti e dei continenti, 1752. The Metropolitan Museum of Art, pubblico dominio (CC0). https://www.metmuseum.org/art/collection/search/437790
+Superfici fotografate, tutte CC0:
+Poly Haven (https://polyhaven.com): velour_velvet, rosewood_veneer1, plastered_wall_04.
+ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, WoodFloor043, Carpet016.

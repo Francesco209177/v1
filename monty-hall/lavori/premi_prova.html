@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(r.domElement); r.toneMapping = THREE.AgXToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), pmrem = new THREE.PMREMGenerator(r), cache = {}; let env;
+const hdr = await new RGBELoader().loadAsync('/prove/theater_01_1k.hdr').catch(() => null); if (hdr) { hdr.mapping = THREE.EquirectangularReflectionMapping; env = pmrem.fromEquirectangular(hdr).texture; }
+const carica = async f => cache[f] ||= await L.loadAsync('/dati/' + f);
+window.scatta = async v => {
+  const S = new THREE.Scene(); S.background = new THREE.Color(v.sfondo ?? 0x000000); if (env) { S.environment = env; S.environmentIntensity = v.amb ?? .35; } r.toneMappingExposure = v.esp ?? 1.1; r.setSize(innerWidth, innerHeight); r.setPixelRatio(1);
+  const g = await carica(v.file); S.add(g.scene); g.scene.rotation.y = v.gira || 0; let tri = 0, ombra = 0;
+  g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (o.material.transparent) o.castShadow = false; } });
+  if (v.pelo !== undefined && v.pelo > 0) { const P = await import('/js/pelo.js'); g.scene.traverse(o => { if (o.isMesh && o.geometry.attributes._pelo && !o.userData.pelo && !o.userData.guscio) (window.peli ||= []).push(P.faiPelo(o, { strati: v.pelo, ...(v.opz || {}) })); }); }
+  (window.peli || []).forEach(p => { p.visibile ? p.visibile(!!v.pelo) : 0; if (v.pelo && p.strati) p.strati(v.pelo); });
+  if (v.clip) { const m = new THREE.AnimationMixer(g.scene), c = g.animations.find(a => a.name === v.clip); m.clipAction(c).play(); m.setTime(v.t || 0); } g.scene.updateMatrixWorld(true);
+  const pav = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshStandardMaterial({ color: v.pavimento ?? 0x0b0806, roughness: .5, metalness: 0 })); pav.rotation.x = -Math.PI / 2; pav.receiveShadow = true; S.add(pav);
+  const luce = (col, i, p, a = .5, om = true) => { const l = new THREE.SpotLight(col, i, 0, a, .6, 2); l.position.set(...p); l.target.position.set(...(v.mira || [0, .6, 0])); l.castShadow = om; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0004; l.shadow.normalBias = .012; l.shadow.camera.near = 1; l.shadow.camera.far = 14; l.shadow.radius = 4; S.add(l, l.target); };
+  if (v.luci === 'nicchia') { luce(0xbcd4ff, 260, [.6, 5.2, 3.6], .5); luce(0xa9c6ff, 150, [-1.2, 4.6, -2.6], .6); luce(0xdfe9ff, 40, [-2.5, 2.2, 4.5], .5, false); }
+  else { luce(0xffd9ac, (v.chiave ?? 1) * 300, [2.6, 5.4, 4.6], .5); luce(0x9fc0ff, (v.contro ?? 1) * 260, [-2.8, 4.2, -4.6], .6); luce(0xffe7cf, (v.riemp ?? 1) * 60, [-3.5, 2.0, 5], .6, false); }
+  const c = new THREE.PerspectiveCamera(v.fov || 30, innerWidth / innerHeight, .05, 60); c.position.set(...v.cam); c.lookAt(...(v.mira || [0, .6, 0]));
+  r.info.reset(); r.render(S, c); await new Promise(z => requestAnimationFrame(z)); r.render(S, c); const i = r.info.render;
+  const nodi = []; g.scene.traverse(o => nodi.push(o.name)); return { tri: i.triangles, chiamate: i.calls, clip: g.animations.map(a => a.name + ' ' + a.duration.toFixed(2)), nodi: v.elenca ? nodi : undefined };
+};
+window.pronta = true;
+</script>

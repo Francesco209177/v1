@@ -1,0 +1,17 @@
+I PREMI DIETRO LE PORTE: FONTI
+
+auto.glb
+  Titolo: Car Concept
+  Autore: Eric Chadwick, Darmstadt Graphics Group GmbH (c) 2024, a partire da "Free Concept Car 004" di Unity Fan (pubblico dominio, CC0)
+  Indirizzo: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+  Licenza: Creative Commons Attribuzione 4.0 (CC BY 4.0) https://creativecommons.org/licenses/by/4.0/
+  Modifiche: tolti tutti i marchi e le scritte Khronos e 3D Commerce, vernice rosso scuro, geometria alleggerita, pezzi rinominati,
+  targhe "2 SU 3" e spalla delle gomme disegnate da zero (premi_auto.mjs).
+  Citazione breve per i titoli di coda: "Car Concept" (c) Darmstadt Graphics Group GmbH / Eric Chadwick, CC BY 4.0, modificato.
+
+capra.glb, icone.webp, js/pelo.js
+  Lavoro originale fatto per questo progetto (premi_forma.py, premi_maglia.py, premi_capra.py). Nessun modello altrui dentro.
+  Per le proporzioni del cranio (solo misure, nessuna geometria copiata) e' stata consultata la scansione
+  "Goat cranium", Edna W. Lawrence Nature Lab, Rhode Island School of Design, CC BY 4.0,
+  https://sketchfab.com/3d-models/eb092a19ff3143549f3ece887b9df76c
+  Fotografie di capre guardate come riferimento (non contenute nei file): iNaturalist, osservazioni di Capra hircus.

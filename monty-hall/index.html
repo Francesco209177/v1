@@ -4,115 +4,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Il gioco di Monty Hall</title>
-<meta name="claude:search" content="Presentazione interattiva in italiano sul problema di Monty Hall, ambientata in un teatro buio in 3D con porte laccate e un conduttore mascherato. Si gioca con tre o cento porte, si vota in classe, si simulano migliaia di partite con grafico, si fanno scorrere le palline nell'albero, si vede la probabilità condizionata come aree e si chiude con un quiz e con il programma in C eseguito riga per riga.">
+<meta name="claude:search" content="Pagina interattiva in italiano sul problema di Monty Hall, ambientata in un teatro all'italiana in 3D. Si scorre verso il basso: si apre il sipario, si gioca con tre porte, si simulano migliaia di partite, si vedono l'albero delle probabilità, il conduttore bendato, i cento palchi con l'auto nascosta e il programma in C eseguito riga per riga.">
 <link rel="stylesheet" href="stile.css">
 </head>
 <body>
 <canvas id="tela" aria-hidden="true"></canvas>
-<div id="velo"></div>
-<div id="piano"></div>
-
-<header>
-<nav aria-label="Capitoli"></nav>
-<div class="arnesi"><button id="bVoce" aria-pressed="true">Suoni sì</button><button id="bNote" aria-pressed="false">Prove</button><button id="bPieno">Schermo intero</button></div>
-</header>
+<div id="velo" aria-hidden="true"></div>
 
 <main>
-<section id="sigla" class="scena">
-<div class="titolone"><h1>Il gioco di Monty Hall</h1><p>Tre porte, un'auto, due capre. E una risposta che quasi nessuno indovina.</p><button class="btn" id="entra">Entra in studio</button></div>
-</section>
-
-<section id="gioco" class="scena" hidden><div class="regia" data-gioco="sa"></div></section>
-
-<section id="simulazione" hidden><div class="board simg">
-<div class="pila">
-<h2>Una partita non basta</h2>
-<p>Il computer gioca lo stesso numero di partite restando e cambiando.</p>
-<div class="riga"><button class="chip" data-pre="3,1">3 porte</button><button class="chip" data-pre="10,3">10, ne apre 3</button><button class="chip" data-pre="100,98">100, ne apre 98</button></div>
-<div class="riga"><label>Porte (N)<input id="simN" type="number" min="3" max="100" value="3"></label><label>Aperte (k)<input id="simK" type="number" min="1" max="1" value="1"></label></div>
-<label>Il conduttore<select id="simSa"><option value="1">sa dov'è l'auto</option><option value="0">apre a caso</option></select></label>
-<div class="riga"><button class="btn" id="sim1">Gioca 1000</button><button class="btn vuoto" id="sim2">100.000</button><button class="btn vuoto" id="sim0">Azzera</button></div>
-<p class="nota" id="simNota"></p>
-</div>
-<div class="pila"><div class="duo" id="simDuo"></div>
-<figure><figcaption>Percentuale di vittorie man mano che si gioca</figcaption><div class="graf"><svg id="simG" role="img" aria-label="Andamento delle percentuali di vittoria al crescere delle partite"></svg></div></figure></div>
+<section id="apertura" style="--h:2.9" data-battute="0,1.1,1.9"><div class="fermo">
+  <div class="titolo" data-b="0">
+    <h1>Il gioco di<br>Monty Hall</h1>
+    <p>Tre porte. Un'auto. Due capre.</p>
+    <p class="riga"><button class="btn" id="entra" disabled>Preparo il teatro…</button></p>
+  </div>
+  <p class="frase" data-b="1">Il conduttore sa dov'è l'auto.</p>
+  <p class="frase" data-b="2">Tu no.</p>
 </div></section>
 
-<section id="albero" hidden><div class="board">
-<div class="testa"><h2>L'albero: hai scelto la porta 1</h2><div class="riga"><div class="scelta" id="albModo"><button data-m="1" aria-pressed="true">Il conduttore sa</button><button data-m="0" aria-pressed="false">Apre a caso</button></div><button class="btn" id="albVia">Lancia 600 partite</button></div></div>
-<div class="albero"><svg id="albS" role="img" aria-label="Albero delle probabilità con la porta 1 scelta"></svg><canvas id="albC" aria-hidden="true"></canvas></div>
-<div class="piede"><p id="albConta"></p><p class="eq" data-s="4" id="albEq"></p></div>
+<section id="gioco" style="--h:1.9"><div class="fermo"><div class="scena" id="gA"></div></div></section>
+
+<section id="prove" style="--h:2"><div class="fermo due">
+  <div class="testo">
+    <h2>Una partita non basta</h2>
+    <p>Il computer gioca lo stesso numero di partite restando e cambiando.</p>
+    <div class="riga chips" id="simN"><button data-n="3" data-k="1" aria-pressed="true">3 porte</button><button data-n="10" data-k="3" aria-pressed="false">10 porte, ne apre 3</button><button data-n="100" data-k="98" aria-pressed="false">100 porte, ne apre 98</button></div>
+    <div class="riga"><button class="btn" id="sim1">Gioca 1000 volte</button><button class="btn vuoto" id="sim2">100.000 volte</button></div>
+  </div>
+  <div class="esito">
+    <div class="cifre" id="simC" aria-live="off"></div>
+    <div class="graf"><svg id="simG" role="img" aria-label="Percentuale di vittorie al crescere delle partite, restando e cambiando"></svg></div>
+  </div>
 </div></section>
 
-<section id="condizionata" hidden><div class="board due">
-<div class="pila">
-<h2>La probabilità condizionata è un'area</h2>
-<div class="scelta" id="conModo"><button data-m="1" aria-pressed="true">Il conduttore sa</button><button data-m="0" aria-pressed="false">Apre a caso</button></div>
-<p class="guida" id="conTxt"></p>
-<p class="eq" data-s="3" id="conEq"></p>
-</div>
-<div class="quadro" id="conQ" role="img" aria-label="Quadrato di area 1 diviso in tre colonne, una per ogni posizione dell'auto"></div>
+<section id="albero" style="--h:4.4" data-battute="0,.8,1.6,2.4,3.2"><div class="fermo">
+  <div class="pannello">
+    <h2>L'albero: hai scelto la porta 1</h2>
+    <div class="alb"><svg id="albS" role="img" aria-label="Albero delle probabilità: auto in 1, 2 o 3 con probabilità un terzo; poi la porta aperta dal conduttore. Restando vinci un terzo delle volte, cambiando due terzi."></svg></div>
+    <p class="passo" id="albT" aria-live="polite"></p>
+  </div>
 </div></section>
 
-<section id="errore" class="scena" hidden><div class="regia"><h2>"Restano due porte, quindi 50 e 50"</h2><p class="battuta" id="errTxt" aria-live="polite"></p></div></section>
-
-<section id="cento" class="scena" hidden><div class="regia" id="centoR"></div></section>
-
-<section id="laboratorio" hidden><div class="board due">
-<div class="pila">
-<h2>N porte, il conduttore ne apre k</h2>
-<div class="riga corsoi"><label>N = <b id="labNv">10</b><input id="labN" type="range" min="3" max="100" value="10"></label><label>k = <b id="labKv">3</b><input id="labK" type="range" min="1" max="8" value="3"></label></div>
-<div class="striscia" id="labP"></div>
-<p class="eq" data-s="1" id="lab1"></p>
-<p class="eq" data-s="2" id="lab2"></p>
-<p class="eq" data-s="3" id="lab3"></p>
-</div>
-<div class="pila" data-s="4">
-<div class="riga"><button class="chip" data-lab="3,1">N = 3, k = 1</button><button class="chip" data-lab="10,3">N = 10, k = 3</button><button class="chip" data-lab="100,1">N = 100, k = 1</button><button class="chip" data-lab="100,98">N = 100, k = 98</button></div>
-<figure><figcaption>Probabilità di vincere al variare di k</figcaption><div class="graf alto"><svg id="labG" role="img" aria-label="Probabilità di vincere restando e cambiando al variare di k"></svg></div></figure>
-</div>
+<section id="cinquanta" style="--h:3.5" data-battute="0,.8,1.6,2.4"><div class="fermo">
+  <div class="testata"><h2>Restano due porte: 50 e 50?</h2><p class="passo" id="cinT" aria-live="polite"></p></div>
+  <div class="etichette" id="cinE" aria-hidden="true"><b></b><b></b><b></b></div>
 </div></section>
 
-<section id="caso" class="scena" hidden>
-<div class="regia" data-gioco="caso"></div>
-<div class="lato" data-s="1"><h2>Se il conduttore non sa dov'è l'auto</h2>
-<table><thead><tr><th>Auto in</th><th>Apre</th><th>Esce</th><th>Vinci se</th></tr></thead><tbody id="sei"></tbody></table>
-<p class="eq" data-s="3" id="casoEq"></p>
-<div class="duo" data-s="4"><div class="cifra">Cambi e lui sa<b>66,7%</b></div><div class="cifra">Cambi e apre a caso<b>50%</b></div></div></div>
-</section>
-
-<section id="storia" hidden><div class="board">
-<h2>Un problema che ha fatto litigare i matematici</h2>
-<ol class="tempo">
-<li><b>1963</b>Negli Stati Uniti va in onda <i>Let's Make a Deal</i>, il gioco a premi condotto da Monty Hall. Il nome del problema viene da lui.</li>
-<li><b>1975</b>Lo statistico Steve Selvin manda il problema alla rivista <i>The American Statistician</i> e lo chiama "Monty Hall problem".</li>
-<li><b>1990</b>Marilyn vos Savant, nella sua rubrica su <i>Parade</i>, risponde che conviene cambiare. La maggior parte di chi le scrive sostiene che sbaglia.</li>
-<li><b>2008</b>Nel film <i>21</i> il professor Micky Rosa lo propone in classe a Ben, che sceglie di cambiare.</li>
-</ol>
-<figure><figcaption>Le lettere arrivate alla rivista: circa 10.000, quasi 1000 da persone con un dottorato. Ogni busta vale 100 lettere.</figcaption><div class="buste" id="buste"></div></figure>
-<p class="nota">Date e numeri: Wikipedia, voce "Monty Hall problem".</p>
+<section id="caso" style="--h:2.9" data-battute="0,1.1"><div class="fermo">
+  <div class="scena" id="gB" data-b="0"></div>
+  <div class="pannello stretto" data-b="1">
+    <h2>Se apre a caso, cambia tutto</h2>
+    <div class="sei" id="sei"></div>
+    <p class="passo">Sei casi uguali. In due esce l'auto e la partita non vale. Dei quattro rimasti, cambiando ne vinci due.</p>
+    <div class="cifre"><div>Il conduttore sa<b>66,7%</b></div><div>Apre a caso<b>50%</b></div></div>
+  </div>
 </div></section>
 
-<section id="quiz" hidden><div class="board stretto" id="quizB"></div></section>
+<section id="cento" style="--h:3" data-battute="0,1.2"><div class="fermo">
+  <div class="etichette piccole" id="cenE" data-b="0" aria-hidden="true"><b></b><b></b></div>
+  <div class="scena" id="gC" data-b="0"></div>
+  <div class="pannello stretto" data-b="1">
+    <h2>N porte, il conduttore ne apre k</h2>
+    <p class="formula">P(resta) = <span class="fr">1/N</span></p>
+    <p class="formula">P(cambia) = <span class="fr">N − 1/N</span> · <span class="fr">1/N − 1 − k</span></p>
+    <table><thead><tr><th>N</th><th>k</th><th>Resti</th><th>Cambi</th></tr></thead><tbody id="tabN"></tbody></table>
+  </div>
+</div></section>
 
-<section id="codice" class="scena" hidden>
-<div class="regia passo" id="codR"><p class="battuta" aria-live="polite"></p><div class="vars"></div>
-<div class="riga"><button class="btn" id="codUna">Riga dopo</button><button class="btn vuoto" id="codTutto">Esegui tutto</button><button class="btn vuoto" id="codNuova">Da capo</button></div>
-<div class="riga"><div class="scelta" id="codSa"><button data-m="1" aria-pressed="true">sa = 1</button><button data-m="0" aria-pressed="false">sa = 0</button></div><div class="scelta" id="codCambia"><button data-m="1" aria-pressed="true">cambia = 1</button><button data-m="0" aria-pressed="false">cambia = 0</button></div></div></div>
-<div class="lato codice"><div class="barra"><h2>monty.c</h2><select id="codVai" aria-label="Vai alla funzione"></select><div class="scelta" id="codCosa"><button data-m="1" aria-pressed="true">Codice</button><button data-m="0" aria-pressed="false">Risultato</button></div><button class="chip" id="codCopia">Copia</button></div>
-<div class="foglio" id="codF" tabindex="0" aria-label="Codice sorgente di monty.c"></div><pre class="foglio" id="codU" tabindex="0" hidden></pre></div>
-</section>
+<section id="codice" style="--h:2"><div class="fermo due cod">
+  <div class="scena" id="gD"></div>
+  <div class="foglio">
+    <div class="barra"><h2>monty.c</h2><div class="chips" id="codV"><button data-v="1" aria-pressed="true">Codice</button><button data-v="0" aria-pressed="false">Risultato</button></div></div>
+    <div class="righe" id="codF" tabindex="0" aria-label="Codice sorgente di monty.c"></div>
+    <pre class="righe" id="codU" tabindex="0" hidden></pre>
+  </div>
+</div></section>
+
+<section id="fine" style="--h:1.6"><div class="fermo">
+  <div class="titolo centro">
+    <h2>Cambiare conviene:<br>2 volte su 3</h2>
+    <p class="riga"><button class="btn vuoto" id="capo">Torna all'inizio</button></p>
+    <details><summary>Da dove viene il materiale</summary><div id="fonti"></div></details>
+  </div>
+</div></section>
 </main>
 
-<aside id="note" hidden><h3>Solo per le prove</h3><p class="orologio"><b id="orol">0:00</b><button class="chip" id="orolB">Avvia</button><button class="chip" id="orolZ">Azzera</button></p><p>Prima di andare avanti devi saper rispondere a:</p><ul id="noteL"></ul></aside>
+<div id="filo" aria-hidden="true"><i></i></div>
+<button id="voce" aria-pressed="false" aria-label="Suono">Suono spento</button>
+<p id="giu" aria-hidden="true">Scorri</p>
 
-<footer><button class="btn vuoto" id="prev">Indietro</button><div id="dove" aria-live="polite"></div><button class="btn" id="next">Avanti</button></footer>
-
-<script src="lib/three-studio.min.js"></script>
-<script src="lib/modelli.js"></script>
-<script src="lib/lettere.js"></script>
 <script src="lib/codice.js"></script>
-<script src="studio3d.js"></script>
-<script src="gioco.js"></script>
+<script src="teatro.js"></script>
 </body>
 </html>
