@@ -630,9 +630,25 @@ compra e vendi); a New York quasi niente. Nagel, «Evaporating Liquidity» (2012
 bun ricerca/crollo-conto.ts        # si prova a smontarla: conto da 10.000 $, 3 posti, costi fino a 0,50%, ritardi. Qualche minuto
 ```
 
-Dubbi che restano: i crolli arrivano tutti insieme nei giorni di panico, in quei minuti comprare costa molto di più, un prezzo sbagliato sembra un crollo che si riprende, e
-l'elenco è quello delle azioni di oggi: chi è fallito non c'è. I primi tre li guarda `crollo-conto.ts`; per il quarto servono i prezzi delle azioni uscite dalla borsa.
-Da leggere sul PC.
+**Il conto vero (30/12/2026): passa.** 10.000 $, 3 posti, costi 0,20%, crollo del 6% in un'ora, dal 2004 al 2023:
+- +1.069 $ l'anno in media, 64 operazioni l'anno, 58% vinte, **19 anni su 20 in guadagno**, forza 4,9; giornata peggiore −605 $, calo più lungo −2.167 $;
+- sopra zero in tutti e tre i periodi (2019–2023: +1.599 $), due minuti dopo e solo se è ancora giù (+755 $), cinque minuti dopo (+685 $), anche coi costi a 0,50% (+432 $), e senza
+  le 20 giornate migliori (+9.295 $ in 20 anni). Lo stop al 3% peggiora;
+- circa metà del guadagno viene dal 2008 e dal 2020: +4.614 e +5.375 $. Negli altri diciotto anni in media circa +630 $. Passa anche il 6% in due ore; il 4% no (nel 2019–2023 perde).
+
+Resta un dubbio: l'elenco è quello delle azioni di oggi, chi è uscito dall'indice non c'è. Lo guarda:
+
+```
+bun ricerca/crollo-usciti.ts       # l'elenco di ogni giorno, con le aziende uscite. Scarica fino a 15.000 richieste: meglio a borse chiuse
+```
+
+**Il conto finto dal vivo** (`src/crolli.ts`): 10.000 $, versione più severa (due minuti dopo, se è ancora giù), costi 0,20%. Legge i minuti che il desk Nasdaq raccoglie già: nessuna
+richiesta in più, nessun servizio. Non usa il filtro dei prezzi sospetti del desk, che scarterebbe i primi minuti di un crollo vero.
+
+```
+bun run crolli accendi       # parte dalla prossima seduta di New York
+bun run crolli               # com'è andata, che cosa è aperto adesso, e che cosa sarebbe successo nei giorni già raccolti
+```
 
 ## Ferme o mosse (28/12/2026)
 

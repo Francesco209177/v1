@@ -99,16 +99,17 @@ export function testo(nome: string, id: string, gg: Giornata[]): string {
   return out.join("\n");
 }
 /** I titoli di un desk: le barre salvate, più quelle di oggi se la giornata non è ancora chiusa. */
-function leggi(d: DeskPiattaforma): { titoli: Barra[][]; fuso: string } {
+export function leggi(d: DeskPiattaforma, giorni = 45): { titoli: Barra[][]; fuso: string; nomi: string[] } {
   const { titoli, orari } = caricaRegole(d.regole);
   const salvate = new FonteSalvata(d.barre);
   const oggi = giornoLocale(Date.now(), orari.fuso);
   const cartella = dirBarreOggi(ambienteDi("replay", "automatica", d.casa));
   return {
     fuso: orari.fuso,
+    nomi: titoli,
     titoli: titoli.map((t) => {
       // bastano le ultime settimane: il Nasdaq sul PC può averne molte di più
-      const vecchie = salvate.tutte(t).filter((b) => b.t > Date.now() - 45 * 86_400_000);
+      const vecchie = salvate.tutte(t).filter((b) => b.t > Date.now() - giorni * 86_400_000);
       const file = join(cartella, `${t}.json`);
       if (vecchie.some((b) => giornoLocale(b.t, orari.fuso) === oggi) || !existsSync(file)) return vecchie;
       const letto = JSON.parse(readFileSync(file, "utf8")) as { giorno?: string; barre?: unknown };

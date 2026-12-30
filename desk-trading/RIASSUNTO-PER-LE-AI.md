@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **866 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **873 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 866 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 873 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 
@@ -439,6 +439,7 @@ cd ~/v1/desk-trading && bun run prove riavvia && bun run sito riavvia   # dopo u
 cd ~/v1/desk-trading && bun run tutti                 # Milano, Nasdaq, Germania e «zona» in un colpo: accese? cosa hanno scritto
 cd ~/v1/desk-trading && bun run zona stato            # la simulazione a leva 3 sul Nasdaq: conto finto, operazioni, giornate
 cd ~/v1/desk-trading && bun run motori                # il conto finto «Tre motori»: che cosa fare alla prossima seduta e come va
+cd ~/v1/desk-trading && bun run crolli                # il conto finto «Crolli»: comprare dopo un crollo del 6% in un'ora
 cd ~/v1/desk-trading && bun run insieme stato         # il conto finto «Insieme»: Nasdaq col freno + «Fuori dalla zona»
 cd ~/v1/desk-trading && bun run prove stato           # le due prove sono accese? cosa hanno scritto e quando
 cd ~/v1/desk-trading && bun run regole                # la strategia di Milano; Nasdaq: bun run nasdaq regole
@@ -586,8 +587,10 @@ c'è anche la Germania).
    - **il verso sbagliato?** (29/12, ipotesi sua: si entra nel punto più alto; e «guarda il Nasdaq generale»): `bun ricerca/contro.ts`, `bun
      ricerca/contro-germania.ts`; la sinusoide sui giorni veri dei tre desk `bun ricerca/onda-giorni.ts`; la regola di uno studio del 2006 che descrive la sua
      sinusoide `bun ricerca/onda-studio.ts`. Girare il verso non basta (tutte sotto zero dopo i costi). **La regola dello studio invece passa, verifica 2019–2023
-     compresa**: comprare dopo un crollo del 6% in un'ora e tenere un'ora, +0,676% a operazione dopo i costi (900 casi). Il controllo severo col conto vero, `bun
-     ricerca/crollo-conto.ts`, è da leggere sul PC; poi servono le azioni fallite, che nell'elenco non ci sono. Nessun desk cambiato;
+     compresa**: comprare dopo un crollo del 6% in un'ora e tenere un'ora, +0,676% a operazione dopo i costi (900 casi). Il controllo severo col conto
+     vero (`bun ricerca/crollo-conto.ts`) **passa**: +1.069 $ l'anno su 10.000 $ coi costi a 0,20%, 19 anni su 20 in guadagno, forza 4,9; metà viene dal 2008 e dal 2020. Conto finto dal vivo
+     in `src/crolli.ts` (`bun run crolli accendi`, poi `bun run crolli`), sui minuti del desk Nasdaq. Ultimo dubbio, le aziende uscite dall'indice: `bun ricerca/crollo-usciti.ts`, da lanciare a
+     borse chiuse. Nessun desk cambiato;
    - **niente azioni ferme** (28/12, chiesto da lui per la strategia del Nasdaq): ingresso `segue-1.5-mosse` nel menu, almeno 0,5% di movimento negli
      ultimi 15 minuti. **Sul passato è il contrario** (`bun ricerca/mosse.ts`:
      mosse −0,066%, ferme −0,038%): sconsigliato, non acceso;
