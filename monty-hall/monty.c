@@ -132,8 +132,10 @@ void riga_confronto(int N, int k, int sa, long partite)
 void intestazione(void)
 {
     printf("\n                   |       RESTA        |       CAMBIA       |\n");
-    printf("   N    k  condut. | simulato calcolato | simulato calcolato | partite valide\n");
-    printf("-------------------+--------------------+--------------------+---------------\n");
+    printf("   N    k  condut. | simulato calcolato | simulato calcolato |");
+    printf(" partite valide\n");
+    printf("-------------------+--------------------+--------------------+");
+    printf("---------------\n");
 }
 
 /* ---------- INPUT DA TASTIERA ---------- */
@@ -190,8 +192,9 @@ void modalita_interattiva(void)
 {
     int aperta[MAX_PORTE] = {0};
     int N, k, sa, porta_auto, scelta, finale, ancora;
-    int giocate[2] = {0, 0}, vinte[2] = {0, 0};   /* [0] = resta, [1] = cambia */
     int i, cambiato;
+    /* [0] = resta, [1] = cambia */
+    int giocate[2] = {0, 0}, vinte[2] = {0, 0};
 
     leggi_regole(&N, &k, &sa);
 
@@ -207,12 +210,14 @@ void modalita_interattiva(void)
         apri_porte(aperta, N, k, porta_auto, scelta, sa);
 
         if (aperta[porta_auto]) {
-            printf("\nIl conduttore ha aperto la porta %d: c'era l'auto!\n", porta_auto + 1);
+            printf("\nIl conduttore ha aperto la porta %d: c'era l'auto!\n",
+                   porta_auto + 1);
             printf("Partita annullata.\n");
         } else {
             printf("\nPorte aperte dal conduttore: %d. Solo capre.\n", k);
             disegna(aperta, N, scelta);
-            printf("La tua porta e' la %d. Scrivi %d per restare,\n", scelta + 1, scelta + 1);
+            printf("La tua porta e' la %d. Scrivi %d per restare,\n",
+                   scelta + 1, scelta + 1);
             printf("oppure il numero di un'altra porta chiusa per cambiare.\n");
             finale = leggi_intero("Porta finale", 1, N) - 1;
             while (aperta[finale]) {
@@ -226,7 +231,8 @@ void modalita_interattiva(void)
                 vinte[cambiato]++;
                 printf("\nHAI VINTO L'AUTO!\n");
             } else {
-                printf("\nCapra... l'auto era dietro la porta %d.\n", porta_auto + 1);
+                printf("\nCapra... l'auto era dietro la porta %d.\n",
+                       porta_auto + 1);
             }
         }
 

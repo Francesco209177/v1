@@ -4,101 +4,191 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Il gioco di Monty Hall</title>
-<meta name="claude:search" content="Pagina interattiva in italiano sul problema di Monty Hall. Si scorre verso il basso: in un teatro in 3D si apre il sipario e si gioca una partita con tre porte, poi il sipario si chiude e su fondo scuro e semplice si vedono la simulazione di migliaia di partite, l'albero delle probabilità, il caso 50 e 50, il conduttore che apre a caso, le cento porte con la formula generale e il programma in C eseguito riga per riga.">
+<meta name="claude:search" content="Pagina in italiano sul problema di Monty Hall. In cima c'è un teatro in 3D: si apre il sipario e si gioca una partita con tre porte. Sotto, una pagina normale su fondo scuro con due parti: quella matematica (albero, probabilità condizionata, 50 e 50, conduttore che apre a caso, formula con N porte) e quella informatica (simulazione di migliaia di partite e programma in C).">
+<meta name="description" content="Tre porte, un'auto, due capre: conviene cambiare? Il gioco, le probabilità e il programma in C.">
 <link rel="stylesheet" href="stile.css">
 </head>
 <body>
-<canvas id="tela" aria-hidden="true"></canvas>
-<div id="velo" aria-hidden="true"></div>
 
-<main>
-<section id="apertura" style="--h:2.9" data-battute="0,1.1,1.9"><div class="fermo">
-  <div class="titolo" data-b="0">
-    <h1>Il gioco di<br>Monty Hall</h1>
-    <p>Tre porte. Un'auto. Due capre.</p>
-    <p class="riga"><button class="btn" id="entra" disabled>Preparo il teatro…</button></p>
+<!-- in cima: il teatro, con il titolo e la partita -->
+<div id="sala">
+  <div id="palco" aria-hidden="true"><canvas id="tela"></canvas></div>
+  <div id="sopra">
+    <section id="apertura" data-battute="0,1.1,1.9"><div class="fermo">
+      <div class="titolo" data-b="0">
+        <h1>Il gioco di<br>Monty Hall</h1>
+        <p>Tre porte. Un'auto. Due capre.</p>
+        <p class="riga"><button class="btn" id="entra" disabled>Preparo il teatro…</button></p>
+      </div>
+      <p class="frase" data-b="1">Il conduttore sa dov'è l'auto.</p>
+      <p class="frase" data-b="2">Tu no.</p>
+      <p id="giu" aria-hidden="true">Scorri</p>
+    </div></section>
+    <section id="gioco"><div class="scena" id="gA"></div></section>
   </div>
-  <p class="frase" data-b="1">Il conduttore sa dov'è l'auto.</p>
-  <p class="frase" data-b="2">Tu no.</p>
-</div></section>
+  <button id="voce" aria-pressed="false">Suono spento</button>
+</div>
 
-<section id="gioco" style="--h:1.9"><div class="fermo"><div class="scena" id="gA"></div></div></section>
+<!-- sotto: una pagina normale, per spiegare -->
+<main id="spiega">
+<nav id="parti" aria-label="Parti della pagina"><a href="#matematica" aria-current="true">Parte matematica</a><a href="#informatica">Parte informatica</a></nav>
 
-<section id="prove" style="--h:1.7"><div class="fermo due">
-  <div class="testo">
-    <h2>Una partita non basta</h2>
-    <p>Il computer gioca lo stesso numero di partite restando e cambiando.</p>
-    <div class="riga chips" id="simN"><button data-n="3" data-k="1" aria-pressed="true">3 porte</button><button data-n="10" data-k="3" aria-pressed="false">10 porte, ne apre 3</button><button data-n="100" data-k="98" aria-pressed="false">100 porte, ne apre 98</button></div>
-    <div class="riga"><button class="btn" id="sim1">1000 partite</button><button class="btn vuoto" id="sim2">100.000 partite</button></div>
+<section id="matematica">
+<h2>Parte matematica</h2>
+
+<article id="albero">
+  <h3>1. L'albero</h3>
+  <p>Hai scelto la porta 1. L'auto può essere dietro ognuna delle tre, con probabilità 1/3. Il conduttore sa dov'è e apre sempre una capra: se l'auto è dietro la tua apre a caso una delle altre due, altrimenti può aprirne una sola.</p>
+  <div class="alb"><svg id="albS" role="img" aria-label="Albero delle probabilità. Auto in 1, un terzo: apre 2 o 3 con un mezzo ciascuna, un sesto e un sesto, vinci se resti. Auto in 2, un terzo: apre 3, un terzo, vinci se cambi. Auto in 3, un terzo: apre 2, un terzo, vinci se cambi."></svg></div>
+  <p>Lungo un ramo le probabilità si moltiplicano, rami diversi si sommano.</p>
+  <p class="formula">P(vinci se resti) = <span class="fr">1/6</span> + <span class="fr">1/6</span> = <span class="fr">1/3</span></p>
+</article>
+
+<article id="modi">
+  <h3>2. E se cambi? Due modi</h3>
+  <div class="due">
+    <div>
+      <h4>Con l'albero</h4>
+      <p>Vinci negli altri due rami.</p>
+      <p class="formula">P(vinci se cambi) = <span class="fr">1/3</span> + <span class="fr">1/3</span> = <span class="fr">2/3</span></p>
+    </div>
+    <div>
+      <h4>Con la probabilità condizionata</h4>
+      <p>A: l'auto è dietro la 2.<br>B: il conduttore apre la 3.</p>
+      <p class="formula">P(A|B) = <span class="fr">P(A∩B)/P(B)</span> = <span class="fr">1∕3/1∕6 + 1∕3</span> = <span class="fr">2/3</span></p>
+      <p>Se apre la 2 il conto è uguale.</p>
+    </div>
   </div>
-  <div class="esito">
-    <div class="cifre" id="simC" aria-live="off"></div>
+</article>
+
+<article id="cinquanta">
+  <h3>3. Restano due porte: 50 e 50?</h3>
+  <div class="due">
+    <figure>
+      <div class="tre"><strong>1/3</strong><strong>1/3</strong><strong>1/3</strong><div class="porta mia"><b>1</b></div><div class="porta"><b>2</b></div><div class="porta"><b>3</b></div><span class="tua">la tua</span><span class="graffa">insieme 2/3</span></div>
+      <figcaption>Prima che si apra qualcosa.</figcaption>
+    </figure>
+    <figure>
+      <div class="tre"><strong>1/3</strong><strong>2/3</strong><strong>0</strong><div class="porta mia"><b>1</b></div><div class="porta altra"><b>2</b></div><div class="porta aperta"><i class="capra"></i></div><span class="tua">la tua</span><span class="graffa">insieme ancora 2/3</span></div>
+      <figcaption>Dopo che ha aperto la 3.</figcaption>
+    </figure>
+  </div>
+  <p class="chiave">Il conduttore poteva aprire la tua porta? E quella con l'auto?</p>
+</article>
+
+<article id="caso">
+  <h3>4. E se il conduttore aprisse a caso?</h3>
+  <p>Adesso non sa dov'è l'auto e apre a caso la 2 o la 3. Sono sei casi, ognuno con probabilità <span class="nb">1/3 · 1/2 = 1/6</span>.</p>
+  <div class="sei">
+    <div class="r"><span>auto in 1</span><span>apre 2</span><b>vinci se resti</b></div>
+    <div class="r"><span>auto in 1</span><span>apre 3</span><b>vinci se resti</b></div>
+    <div class="x"><span>auto in 2</span><span>apre 2</span><b>esce l'auto</b></div>
+    <div class="c"><span>auto in 2</span><span>apre 3</span><b>vinci se cambi</b></div>
+    <div class="c"><span>auto in 3</span><span>apre 2</span><b>vinci se cambi</b></div>
+    <div class="x"><span>auto in 3</span><span>apre 3</span><b>esce l'auto</b></div>
+  </div>
+  <p>Sappiamo che è uscita una capra: contano solo quattro casi su sei.</p>
+  <p class="formula">P(vinci se cambi | capra) = <span class="fr">2∕6/4∕6</span> = <span class="fr">1/2</span></p>
+  <div class="cifre"><div>Cambiando, se sa dov'è l'auto<b>2/3</b></div><div>Cambiando, se apre a caso<b>1/2</b></div></div>
+</article>
+
+<article id="generale">
+  <h3>5. N porte, il conduttore ne apre k</h3>
+  <div class="due">
+    <div>
+      <p class="formula">P(vinci se resti) = <span class="fr">1/N</span></p>
+      <p class="formula">P(vinci se cambi) = <span class="fr">N − 1/N</span> · <span class="fr">1/N − 1 − k</span></p>
+      <p>La prima frazione: l'auto non è dietro la tua. La seconda: tra le altre N − 1 − k porte ancora chiuse prendi quella giusta (k al massimo N − 2).</p>
+      <table><thead><tr><th>N</th><th>k</th><th>Se resti</th><th>Se cambi</th></tr></thead><tbody><tr><td>3</td><td>1</td><td><span class="fr">1/3</span></td><td><span class="fr">2/3</span> · <span class="fr">1/1</span> = <span class="fr">2/3</span></td></tr><tr><td>100</td><td>98</td><td><span class="fr">1/100</span></td><td><span class="fr">99/100</span> · <span class="fr">1/1</span> = <span class="fr">99/100</span></td></tr></tbody></table>
+    </div>
+    <figure>
+      <div class="cento" id="cenG" role="img" aria-label="Cento porte: 98 aperte con una capra, chiuse solo la 37, la tua, e la 62"></div>
+      <figcaption>N = 100, k = 98: la tua vale <span class="tua">1/100</span>, l'altra <span class="sua">99/100</span>.</figcaption>
+    </figure>
+  </div>
+</article>
+</section>
+
+<section id="informatica">
+<h2>Parte informatica</h2>
+
+<article id="simulazione">
+  <h3>La simulazione</h3>
+  <p>Il computer gioca lo stesso numero di partite restando e cambiando. Più ne gioca, più la frequenza si avvicina alla probabilità calcolata.</p>
+  <div class="riga">
+    <div class="chips" id="simN"><button data-n="3" data-k="1" aria-pressed="true">3 porte</button><button data-n="10" data-k="3" aria-pressed="false">10 porte, ne apre 3</button><button data-n="100" data-k="98" aria-pressed="false">100 porte, ne apre 98</button></div>
+    <button class="btn" id="sim1">1000 partite</button><button class="btn vuoto" id="sim2">100.000 partite</button>
+  </div>
+  <div class="due conti">
+    <div class="cifre" id="simC"></div>
     <div class="graf"><svg id="simG" role="img" aria-label="Percentuale di vittorie al crescere delle partite, restando e cambiando"></svg></div>
   </div>
-</div></section>
+</article>
 
-<section id="albero" style="--h:4.4" data-battute="0,.8,1.6,2.4,3.2"><div class="fermo">
-  <div class="pannello">
-    <h2>L'albero: hai scelto la porta 1</h2>
-    <div class="alb"><svg id="albS" role="img" aria-label="Albero delle probabilità: auto in 1, 2 o 3 con probabilità un terzo; poi la porta aperta dal conduttore. Restando vinci un terzo delle volte, cambiando due terzi."></svg></div>
-    <p class="passo" id="albT" aria-live="polite"></p>
-  </div>
-</div></section>
-
-<section id="cinquanta" style="--h:3.5" data-battute="0,.8,1.6,2.4"><div class="fermo">
-  <div class="pannello">
-    <h2>Restano due porte: 50 e 50?</h2>
-    <div class="tre" id="cinP" role="img" aria-label="Tre porte con la loro probabilità: la 1 è la tua, dietro la 3 c'è una capra"></div>
-    <p class="passo" id="cinT" aria-live="polite"></p>
-  </div>
-</div></section>
-
-<section id="caso" style="--h:2.7" data-battute="0,.8,1.6"><div class="fermo">
-  <div class="pannello" id="casF" data-n="0">
-    <h2>E se il conduttore aprisse a caso?</h2>
-    <div class="mezzo"><div class="sei" id="sei"></div><div class="cifre" id="casC"></div></div>
-    <p class="passo" id="casT" aria-live="polite"></p>
-  </div>
-</div></section>
-
-<section id="cento" style="--h:2.9" data-battute="0,.8,1.7"><div class="fermo due pari">
-  <div class="cento" id="cenG" role="img" aria-label="Cento porte: la 37 è la tua, il conduttore ne apre 98 e resta chiusa solo la 62"></div>
-  <div class="pila">
-    <div class="testo" data-b="0 1">
-      <h2>Cento porte, una sola auto</h2>
-      <p class="passo" id="cenT" aria-live="polite"></p>
-      <div class="cifre"><div><span class="q" style="--c:var(--resta)"></span>La 37, la tua<b>1/100</b></div><div><span class="q" style="--c:var(--cambia)"></span><span id="cenA">Tutte le altre</span><b>99/100</b></div></div>
-    </div>
-    <div class="testo" data-b="2">
-      <h2>In generale:<br>N porte, ne apre k</h2>
-      <p class="formula">P(resta) = <span class="fr">1/N</span></p>
-      <p class="formula">P(cambia) = <span class="fr">N − 1/N</span> · <span class="fr">1/N − 1 − k</span></p>
-      <table><thead><tr><th>N</th><th>k</th><th>Resti</th><th>Cambi</th></tr></thead><tbody id="tabN"></tbody></table>
+<article id="codice">
+  <h3>Il programma in C</h3>
+  <p>Ha due modalità: in una giochi tu, nell'altra gioca da solo e confronta le frequenze con i calcoli. Qui esegue una partita, riga per riga.</p>
+  <div class="due cod">
+    <div class="lato" id="gD"></div>
+    <div class="foglio">
+      <div class="barra"><strong>monty.c<small>clicca per scorrere</small></strong><div class="chips" id="codV"><button data-v="1" aria-pressed="true">Codice</button><button data-v="0" aria-pressed="false">Risultato</button></div></div>
+      <div class="righe" id="codF" tabindex="0" aria-label="Codice sorgente di monty.c"></div>
+      <pre class="righe" id="codU" tabindex="0" hidden></pre>
     </div>
   </div>
-</div></section>
+</article>
+</section>
 
-<section id="codice" style="--h:2"><div class="fermo due cod">
-  <div class="lato" id="gD"></div>
-  <div class="foglio">
-    <div class="barra"><h2>monty.c<small>clicca per scorrere</small></h2><div class="chips" id="codV"><button data-v="1" aria-pressed="true">Codice</button><button data-v="0" aria-pressed="false">Risultato</button></div></div>
-    <div class="righe" id="codF" tabindex="0" aria-label="Codice sorgente di monty.c"></div>
-    <pre class="righe" id="codU" tabindex="0" hidden></pre>
-  </div>
-</div></section>
-
-<section id="fine" style="--h:1.6"><div class="fermo">
-  <div class="titolo centro">
-    <h2>Cambiare conviene:<br>2 volte su 3</h2>
-    <p class="riga"><button class="btn vuoto" id="capo">Torna all'inizio</button></p>
-    <details><summary>Da dove viene il materiale</summary><div id="fonti"></div></details>
-  </div>
-</div></section>
+<footer id="fonti">
+  <h2>Fonti</h2>
+  <h3>Matematica</h3>
+  <ul>
+    <li><a href="https://it.wikipedia.org/wiki/Problema_di_Monty_Hall" target="_blank" rel="noopener">Problema di Monty Hall</a><span>Wikipedia</span></li>
+    <li><a href="https://mathworld.wolfram.com/MontyHallProblem.html" target="_blank" rel="noopener">Monty Hall Problem</a><span>Wolfram MathWorld, in inglese</span></li>
+    <li><a href="https://en.wikipedia.org/wiki/Monty_Hall_problem#N_doors" target="_blank" rel="noopener">Monty Hall problem: N doors</a><span>Wikipedia in inglese. La formula con N porte</span></li>
+  </ul>
+  <h3>Persone</h3>
+  <ul>
+    <li><a href="https://static.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman e MPFB 2</a><span>MakeHuman team, CC0. Corpi, volti e vestiti</span></li>
+    <li><a href="http://www.makehumancommunity.org/node/390" target="_blank" rel="noopener">M Suit 01</a><span>Mindfront, CC BY 4.0. Base del frac del conduttore</span></li>
+    <li><a href="http://www.makehumancommunity.org/node/620" target="_blank" rel="noopener">Shoes Oxford male</a><span>Mindfront, CC BY 4.0. Scarpe del conduttore</span></li>
+    <li><a href="http://www.makehumancommunity.org/node/806" target="_blank" rel="noopener">Evening gown</a><span>punkduck, CC BY 3.0. Abito lungo nel pubblico</span></li>
+    <li><a href="http://www.makehumancommunity.org/node/379" target="_blank" rel="noopener">Black cocktail dress</a><span>punkduck, CC BY 3.0. Abito corto nel pubblico</span></li>
+    <li><a href="http://www.makehumancommunity.org/node/2001" target="_blank" rel="noopener">Elvs 50s updo1</a><span>Elvaerwyn, CC BY. Acconciatura nel pubblico</span></li>
+    <li><a href="http://www.makehumancommunity.org/clothesgallery.html" target="_blank" rel="noopener">Hand Gloves e Messy Bun</a><span>MargaretToigo e Umongus, CC0. Guanti e acconciatura</span></li>
+    <li><a href="https://mesh2motion.org" target="_blank" rel="noopener">Mesh2Motion</a><span>CC0. La camminata del conduttore</span></li>
+  </ul>
+  <h3>Auto e capra</h3>
+  <ul>
+    <li><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener">Car Concept</a><span>© 2024 Darmstadt Graphics Group, Eric Chadwick, CC BY 4.0. Ricolorata e senza marchi</span></li>
+    <li><a href="https://sketchfab.com/3d-models/eb092a19ff3143549f3ece887b9df76c" target="_blank" rel="noopener">Goat cranium</a><span>Nature Lab, Rhode Island School of Design, CC BY 4.0. Solo le misure: la capra è modellata per questo sito</span></li>
+  </ul>
+  <h3>Teatro</h3>
+  <ul>
+    <li><a href="https://www.metmuseum.org/art/collection/search/437790" target="_blank" rel="noopener">Allegoria dei pianeti e dei continenti</a><span>Giambattista Tiepolo, 1752. The Met, CC0. L'affresco della cupola</span></li>
+    <li><a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a><span>CC0: <a href="https://polyhaven.com/a/velour_velvet" target="_blank" rel="noopener">velour velvet</a>, <a href="https://polyhaven.com/a/rosewood_veneer1" target="_blank" rel="noopener">rosewood veneer1</a>, <a href="https://polyhaven.com/a/plastered_wall_04" target="_blank" rel="noopener">plastered wall 04</a>, <a href="https://polyhaven.com/a/theater_01" target="_blank" rel="noopener">theater 01</a></span></li>
+    <li><a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a><span>CC0: <a href="https://ambientcg.com/a/Metal042B" target="_blank" rel="noopener">Metal042B</a>, <a href="https://ambientcg.com/a/Metal048C" target="_blank" rel="noopener">Metal048C</a>, <a href="https://ambientcg.com/a/Marble014" target="_blank" rel="noopener">Marble014</a>, <a href="https://ambientcg.com/a/Marble016" target="_blank" rel="noopener">Marble016</a>, <a href="https://ambientcg.com/a/WoodFloor043" target="_blank" rel="noopener">WoodFloor043</a>, <a href="https://ambientcg.com/a/Carpet016" target="_blank" rel="noopener">Carpet016</a></span></li>
+  </ul>
+  <h3>Suoni</h3>
+  <ul>
+    <li><a href="https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/b-format/" target="_blank" rel="noopener">Usina del Arte Symphony Hall</a><span>L. Rodiño, A. Bidondo, N. Cacavelos (UNTREF), raccolta OpenAIR, CC BY 4.0. L'eco della sala</span></li>
+    <li><a href="https://freesound.org/people/RHumphries/sounds/1921/" target="_blank" rel="noopener">Applause</a><span>RHumphries, CC BY 3.0</span></li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Sound_Effects_-_Applause_after_a_concert.ogg" target="_blank" rel="noopener">Applause after a concert</a><span>Amada44, CC0</span></li>
+    <li><a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2 Community Edition</a><span>Versilian Studios, CC0. Gli strumenti delle musiche</span></li>
+    <li><a href="https://zenodo.org/records/4060432" target="_blank" rel="noopener">FSD50K</a><span>Altri 47 suoni di freesound.org, tutti CC0</span></li>
+    <li class="tutti"><details><summary>I 47 suoni, uno per uno</summary><p><a href="https://freesound.org/s/25274/" target="_blank" rel="noopener">Any Word2 ses2</a> (freesound), <a href="https://freesound.org/s/50295/" target="_blank" rel="noopener">103 a t2</a> (freesound), <a href="https://freesound.org/s/64385/" target="_blank" rel="noopener">Orchester stimmen</a> (Ohrwurm), <a href="https://freesound.org/s/96137/" target="_blank" rel="noopener">Thud2</a> (BMacZero), <a href="https://freesound.org/s/103998/" target="_blank" rel="noopener">Wood Knocks</a> (RutgerMuller), <a href="https://freesound.org/s/119833/" target="_blank" rel="noopener">DoorKnock heavy</a> (kbnevel), <a href="https://freesound.org/s/162514/" target="_blank" rel="noopener">21 500 Distant</a> (Chippy569), <a href="https://freesound.org/s/162515/" target="_blank" rel="noopener">21 500 D6</a> (Chippy569), <a href="https://freesound.org/s/162524/" target="_blank" rel="noopener">23 StartBig Distant</a> (Chippy569), <a href="https://freesound.org/s/162525/" target="_blank" rel="noopener">23 StartBig D6</a> (Chippy569), <a href="https://freesound.org/s/162526/" target="_blank" rel="noopener">23 StartBig 4062</a> (Chippy569), <a href="https://freesound.org/s/162540/" target="_blank" rel="noopener">63HornNTG2</a> (Chippy569), <a href="https://freesound.org/s/162541/" target="_blank" rel="noopener">63HornNT1a</a> (Chippy569), <a href="https://freesound.org/s/164475/" target="_blank" rel="noopener">Birds flapping 3</a> (Adam_N), <a href="https://freesound.org/s/188182/" target="_blank" rel="noopener">Goat Sound 2</a> (Erokia), <a href="https://freesound.org/s/200333/" target="_blank" rel="noopener">Baby goat bleating</a> (jsbarrett), <a href="https://freesound.org/s/214232/" target="_blank" rel="noopener">Cell door 4</a> (kd_jack), <a href="https://freesound.org/s/244976/" target="_blank" rel="noopener">Wing Flap (Flag Flapping) 4a</a> (ani_music), <a href="https://freesound.org/s/244977/" target="_blank" rel="noopener">Wing Flap (Flag Flapping) 3a</a> (ani_music), <a href="https://freesound.org/s/244978/" target="_blank" rel="noopener">Wing Flap (Flag Flapping) 2a</a> (ani_music), <a href="https://freesound.org/s/262510/" target="_blank" rel="noopener">Gym Lights Powering Up</a> (OBXJohn), <a href="https://freesound.org/s/272438/" target="_blank" rel="noopener">Opening Old Elevator Door</a> (ryanharding95), <a href="https://freesound.org/s/273911/" target="_blank" rel="noopener">goat</a> (beskhu), <a href="https://freesound.org/s/277022/" target="_blank" rel="noopener">Applause 1</a> (Sandermotions), <a href="https://freesound.org/s/333396/" target="_blank" rel="noopener">Gasp 4</a> (jayfrosting), <a href="https://freesound.org/s/333402/" target="_blank" rel="noopener">Gasp 5</a> (jayfrosting), <a href="https://freesound.org/s/333412/" target="_blank" rel="noopener">Gasp 1 with surprise</a> (jayfrosting), <a href="https://freesound.org/s/338254/" target="_blank" rel="noopener">theater audience mincing</a> (leo153), <a href="https://freesound.org/s/340632/" target="_blank" rel="noopener">Factory Crane Bang</a> (mickyman5000), <a href="https://freesound.org/s/340634/" target="_blank" rel="noopener">Factory Crane Roll</a> (mickyman5000), <a href="https://freesound.org/s/345102/" target="_blank" rel="noopener">SHOWER CURTAIN SLIDING</a> (metrostock99), <a href="https://freesound.org/s/347790/" target="_blank" rel="noopener">open a sliding door</a> (ZoraGr), <a href="https://freesound.org/s/353924/" target="_blank" rel="noopener">gasp</a> (dr_skitz), <a href="https://freesound.org/s/360603/" target="_blank" rel="noopener">Typewriter snippet 01 mono [loop]</a> (cabled_mess), <a href="https://freesound.org/s/360702/" target="_blank" rel="noopener">Large crowd far away stereo</a> (eguobyte), <a href="https://freesound.org/s/386173/" target="_blank" rel="noopener">Chain pulley 750kg - Pulled down 1 short</a> (ldezem), <a href="https://freesound.org/s/386203/" target="_blank" rel="noopener">Ratchet - Vlc - Tighten 1</a> (ldezem), <a href="https://freesound.org/s/386204/" target="_blank" rel="noopener">Ratchet - Vlc - Tighten 1 short</a> (ldezem), <a href="https://freesound.org/s/386206/" target="_blank" rel="noopener">Ratchet - Stahlwille - Tighten 1</a> (ldezem), <a href="https://freesound.org/s/388552/" target="_blank" rel="noopener">bmb1</a> (suzenako), <a href="https://freesound.org/s/388553/" target="_blank" rel="noopener">bmb0</a> (suzenako), <a href="https://freesound.org/s/389170/" target="_blank" rel="noopener">Fabric Flap</a> (akennedybrewer), <a href="https://freesound.org/s/389999/" target="_blank" rel="noopener">thump- cloth</a> (morganveilleux), <a href="https://freesound.org/s/393571/" target="_blank" rel="noopener">20170516 Applause in a small classical music recital</a> (kijjaz), <a href="https://freesound.org/s/396467/" target="_blank" rel="noopener">Adding Machine Hand Crank</a> (weaveofkev), <a href="https://freesound.org/s/398608/" target="_blank" rel="noopener">Whoosh</a> (Locky_bee), <a href="https://freesound.org/s/400997/" target="_blank" rel="noopener">Deep Thumps</a> (eardeer)</p></details></li>
+  </ul>
+  <h3>Programmi e caratteri</h3>
+  <ul>
+    <li><a href="https://www.blender.org" target="_blank" rel="noopener">Blender</a><span>Il teatro e la sua luce</span></li>
+    <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a><span>MIT. Il 3D nella pagina</span></li>
+    <li><a href="https://meshoptimizer.org" target="_blank" rel="noopener">meshoptimizer</a><span>Arseny Kapoulkine, Jasper St. Pierre, MIT</span></li>
+    <li><a href="https://fonts.google.com/specimen/Limelight" target="_blank" rel="noopener">Limelight</a><span>Sorkin Type, OFL. Il carattere dei titoli</span></li>
+    <li><a href="https://fonts.google.com/specimen/Figtree" target="_blank" rel="noopener">Figtree</a><span>Erik Kennedy, OFL. Il carattere dei testi</span></li>
+  </ul>
+  <p>I lavori CC BY sono stati rielaborati. Licenze: <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener">CC BY 4.0</a>, <a href="https://creativecommons.org/licenses/by/3.0/deed.it" target="_blank" rel="noopener">CC BY 3.0</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.it" target="_blank" rel="noopener">CC0</a>.</p>
+</footer>
 </main>
-
-<div id="filo" aria-hidden="true"><i></i></div>
-<button id="voce" aria-pressed="false" aria-label="Suono">Suono spento</button>
-<p id="giu" aria-hidden="true">Scorri</p>
 
 <script src="lib/codice.js"></script>
 <script src="teatro.js"></script>

@@ -77,7 +77,7 @@ export function creaMotore(tela) {
   const cambia = new Set();
 
   function misura() {
-    L = innerWidth; H = innerHeight;
+    L = tela.clientWidth || innerWidth; H = tela.clientHeight || innerHeight;
     const V = LIV[liv], pr = Math.min(devicePixelRatio || 1, V.pr, 2560 / L);
     R.setPixelRatio(1);
     larg = Math.max(2, Math.round(L * pr)); alt = Math.max(2, Math.round(H * pr));

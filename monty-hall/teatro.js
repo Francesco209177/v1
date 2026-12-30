@@ -31646,8 +31646,8 @@ void main() {
     let liv = window.LIVELLO ?? (lenta ? 4 : 0), L = 1, H = 1, media = 14, conta = 0, bloccato = false;
     const cambia = /* @__PURE__ */ new Set();
     function misura() {
-      L = innerWidth;
-      H = innerHeight;
+      L = tela.clientWidth || innerWidth;
+      H = tela.clientHeight || innerHeight;
       const V2 = LIV[liv], pr = Math.min(devicePixelRatio || 1, V2.pr, 2560 / L);
       R.setPixelRatio(1);
       larg = Math.max(2, Math.round(L * pr));
@@ -35854,9 +35854,9 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
 
   // js/regia.js
   function creaRegia({ cam, M, T }) {
-    const sez = [...document.querySelectorAll("main > section")].map((el) => ({ id: el.id, el, top: 0, h: 1 }));
+    const sez = [...document.querySelectorAll("#sopra > section, #spiega")].map((el) => ({ id: el.id, el, top: 0, h: 1 }));
     const di = Object.fromEntries(sez.map((s) => [s.id, s]));
-    let H = innerHeight, sc = scrollY, chiavi = [], attiva = "", fuoco = { k: 0, resta: 1, p: [0, 0, 0], g: [0, 0, 0], f: 40 };
+    let H = innerHeight, sc = scrollY, chiavi = [], attiva = "", fuoco = { k: 0, p: [0, 0, 0], g: [0, 0, 0], f: 40 };
     const pose = [], ascolta2 = /* @__PURE__ */ new Set();
     function misura() {
       H = document.documentElement.clientHeight || innerHeight;
@@ -35871,7 +35871,6 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       misura();
     };
     const q = (id) => (sc - di[id].top) / H;
-    const alta = (id) => di[id].h;
     const batti = (id) => (di[id].el.dataset.battute || "0").split(",").map(Number);
     const battuta = (id) => {
       const v = q(id) + 0.42;
@@ -35881,36 +35880,20 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       });
       return n;
     };
-    const fermate = () => sez.flatMap((s) => batti(s.id).map((b) => s.top + b * H));
     let corsa = 0;
     function vai(y, durata) {
       cancelAnimationFrame(corsa);
       y = taglia(y, 0, document.documentElement.scrollHeight - H);
       const da = scrollY, d = y - da, dur = calmo ? 0 : durata || taglia(Math.abs(d) / H * 900, 700, 2200), t0 = performance.now();
       if (!dur) return scrollTo(0, y);
-      const passo2 = (ora) => {
+      const passo = (ora) => {
         const t = taglia((ora - t0) / dur), e = durata ? t * t * (3 - 2 * t) : t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
         scrollTo(0, da + d * e);
-        if (t < 1) corsa = requestAnimationFrame(passo2);
+        if (t < 1) corsa = requestAnimationFrame(passo);
       };
-      corsa = requestAnimationFrame(passo2);
+      corsa = requestAnimationFrame(passo);
     }
-    const passo = (v) => {
-      const f = fermate(), y = scrollY;
-      vai(v > 0 ? f.find((x) => x > y + 8) ?? f.at(-1) : f.findLast((x) => x < y - 8) ?? 0);
-    };
     const vaiA = (id, b = 0, durata) => vai(di[id].top + batti(id)[b] * H, durata);
-    addEventListener("keydown", (e) => {
-      if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.closest?.(".righe") || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (["ArrowRight", "PageDown", "ArrowDown"].includes(e.key)) {
-        e.preventDefault();
-        passo(1);
-      }
-      if (["ArrowLeft", "PageUp", "ArrowUp"].includes(e.key)) {
-        e.preventDefault();
-        passo(-1);
-      }
-    });
     addEventListener("wheel", () => cancelAnimationFrame(corsa), { passive: true });
     addEventListener("touchstart", () => cancelAnimationFrame(corsa), { passive: true });
     addEventListener("resize", misura);
@@ -35952,7 +35935,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           p.z = Math.min(p.z, 21.4);
         }
       }
-      const fk = fuoco.k * fuoco.resta;
+      const fk = fuoco.k;
       if (fk > 1e-3) {
         p.lerp(B.fromArray(fuoco.p), fk);
         g.lerp(B.fromArray(fuoco.g), fk);
@@ -35977,10 +35960,8 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       M.sfocato.apre = dof * (1 - fk);
       return a;
     }
-    return { posa, q, alta, battuta, aggiorna, misura, vaiA, vai, passo, fuoco, quando: (f) => ascolta2.add(f), get attiva() {
+    return { posa, q, battuta, aggiorna, misura, vaiA, fuoco, quando: (f) => ascolta2.add(f), get attiva() {
       return attiva;
-    }, get avanzato() {
-      return taglia(scrollY / Math.max(1, document.documentElement.scrollHeight - H));
     }, salta() {
       sc = scrollY;
     }, get H() {
@@ -36369,7 +36350,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           palco.apri(f, w ? "auto" : "capra", { esce: w });
           dopo(w ? 1700 : 1500, () => {
             G.fase = "finita";
-            tasti(el, [["Vediamo perché", () => RE.vaiA("prove", 0, 4200)]]);
+            tasti(el, [["Vediamo perché", () => $("#spiega").scrollIntoView({ behavior: calmo ? "auto" : "smooth" })]]);
             if (w) {
               SU.suona("vinto");
               SU.suona("applauso", { ritardo: 0.5 });
@@ -36415,12 +36396,9 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         scegli(i) {
           p.forEach((d, j) => d.classList.toggle("mia", j === i));
         },
-        segna(i, v) {
-          p[i].classList.toggle("altra", v);
-        },
-        apri(i, cosa, v = true) {
-          if (cosa) p[i].firstChild.className = cosa;
-          p[i].classList.toggle("aperta", v);
+        apri(i, cosa) {
+          p[i].firstChild.className = cosa;
+          p[i].classList.add("aperta");
         }
       };
     }
@@ -36445,7 +36423,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     function gioca(q) {
       cancelAnimationFrame(animS);
       const t0 = performance.now(), durata = calmo ? 1 : 2500;
-      let fatte2 = 0, scatto = 0;
+      let fatte2 = 0;
       const giro = () => {
         const meta = Math.min(q, Math.max(fatte2 + 1, Math.round(q * taglia((performance.now() - t0) / durata) ** 2.4)));
         while (fatte2 < meta) {
@@ -36457,7 +36435,6 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
             S.prox = Math.max(S.n + 1, Math.round(S.n * 1.05));
           }
         }
-        if (scatto++ % 7 === 0) SU.suona("lampada" + (1 + scatto % 5), { v: 0.35, pan: Math.random() - 0.5 });
         disegnaSim();
         if (fatte2 < q) animS = requestAnimationFrame(giro);
       };
@@ -36471,115 +36448,52 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         cancelAnimationFrame(animS);
         NK = [+b.dataset.n, +b.dataset.k];
         S = vuota();
-        SU.suona("leva", { v: 0.5 });
         gioca(1e3);
       };
     });
     const RAMI = [{ p: "1/3", t: "auto in 1", f: [{ a: 2, p: "1/2", r: "1/6", w: 0 }, { a: 3, p: "1/2", r: "1/6", w: 0 }] }, { p: "1/3", t: "auto in 2", f: [{ a: 3, p: "1", r: "1/3", w: 1 }] }, { p: "1/3", t: "auto in 3", f: [{ a: 2, p: "1", r: "1/3", w: 1 }] }];
-    const ALB = [
-      "L'auto può essere dietro ognuna delle tre porte.",
-      "Il conduttore apre una capra. Se l'auto è dietro la tua ha due scelte, altrimenti una sola.",
-      "Lungo un ramo le probabilità si moltiplicano.",
-      `Resti: ${F(1, 6)} + ${F(1, 6)} = ${F(1, 3)} &emsp; Cambi: ${F(1, 3)} + ${F(1, 3)} = ${F(2, 3)}`,
-      `Con la probabilità condizionata: ha aperto la 3, contano solo i rami "apre 3".<br>P(auto in 2 | apre 3) = ${F("1/3", "1/6 + 1/3")} = ${F(2, 3)}`
-    ];
-    let albB = -1;
     function disegnaAlbero() {
       const s = $("#albS"), W = s.clientWidth, H = s.clientHeight;
       if (!W || !H) return;
-      const st = W < 860, x = st ? [12, W * 0.26, W * 0.54, W * 0.69] : [W * 0.07, W * 0.33, W * 0.61, W * 0.77];
-      let j = 0, h = `<circle cx="${x[0]}" cy="${H / 2}" r="7" fill="#f4e9dc"/>`;
+      const st = W < 860, x = st ? [12, W * 0.2 + 12, W * 0.53 + 8, W * 0.69 + 8] : [W * 0.07, W * 0.33, W * 0.61, W * 0.77], wt = st ? 72 : Math.min(118, W * 0.1);
+      let j = 0, linee = "", testi = `<circle cx="${x[0]}" cy="${H / 2}" r="7" fill="#f4e9dc"/>`;
+      const ramo = (xa, ya, xb, yb, p) => {
+        const m = (xa + xb) / 2;
+        linee += `<path d="M${xa} ${ya}C${m} ${ya} ${m} ${yb} ${xb} ${yb}"/>`;
+        testi += `<text class="p" text-anchor="middle" x="${m}" y="${(ya + yb) / 2 + (ya === yb && xb - xa < 60 ? -12 : 6)}">${p}</text>`;
+      };
       RAMI.forEach((r) => {
         const ys = r.f.map(() => (j++ + 0.5) * H / 4), cy = ys.reduce((a, b) => a + b) / ys.length;
-        h += `<g class="r0"><path d="M${x[0]} ${H / 2}C${(x[0] + x[1]) / 2} ${H / 2} ${(x[0] + x[1]) / 2} ${cy} ${x[1] - (st ? 6 : 14)} ${cy}"/><text class="p" text-anchor="middle" x="${mischia(x[0], x[1], 0.56)}" y="${mischia(H / 2, cy, 0.62) - 14}">1/3</text><text x="${x[1]}" y="${cy + 6}">${r.t}</text></g>`;
-        const wt = st ? 74 : Math.min(118, W * 0.1);
+        ramo(x[0], H / 2, x[1] - (st ? 6 : 14), cy, r.p);
+        testi += `<text x="${x[1]}" y="${cy + 6}">${r.t}</text>`;
         r.f.forEach((f, k) => {
-          const y = ys[k], cl = f.a === 3 ? "t3" : "t2";
-          h += `<g class="r1 ${cl}"><path d="M${x[1] + wt} ${cy}C${x[1] + wt + 40} ${cy} ${x[2] - 60} ${y} ${x[2] - 12} ${y}"/><text class="p" text-anchor="middle" x="${mischia(x[1] + wt, x[2], 0.5)}" y="${mischia(cy, y, 0.5) - 14}">${f.p}</text><text x="${x[2]}" y="${y + 6}">apre ${f.a}</text></g><g class="r2 ${cl}"><text class="p" x="${x[3]}" y="${y + 6}">${f.r}</text></g><g class="r3 ${cl}"><circle cx="${x[3] + (st ? 38 : 66)}" cy="${y}" r="7" fill="var(--${f.w ? "cambia" : "resta"})"/><text x="${x[3] + (st ? 50 : 84)}" y="${y + 6}">${st ? "" : "vinci se "}${f.w ? "cambi" : "resti"}</text></g>`;
+          const y = ys[k];
+          ramo(x[1] + wt, cy, x[2] - (st ? 8 : 12), y, f.p);
+          testi += `<text x="${x[2]}" y="${y + 6}">apre ${f.a}</text><text class="p" x="${x[3]}" y="${y + 6}">${f.r}</text><circle cx="${x[3] + (st ? 38 : 66)}" cy="${y}" r="7" fill="var(--${f.w ? "cambia" : "resta"})"/><text x="${x[3] + (st ? 50 : 84)}" y="${y + 6}">${st ? "" : "vinci se "}${f.w ? "cambi" : "resti"}</text>`;
         });
       });
-      s.innerHTML = h;
-      albB = -1;
+      s.innerHTML = linee + testi;
     }
-    function passoAlbero(n) {
-      if (n === albB) return;
-      const su = n > albB && albB >= 0;
-      albB = n;
-      for (let r = 0; r < 4; r++) $$("#albS .r" + r).forEach((e) => e.classList.toggle("no", r > n));
-      $$("#albS .t2").forEach((e) => e.classList.toggle("via", n >= 4));
-      $("#albT").innerHTML = ALB[n];
-      if (su) SU.suona("lampada" + (1 + n), { v: 0.4 });
-    }
-    const CIN = [
-      { s: ["1/2", "1/2", ""], apre: true, g: "", t: "Molti rispondono di sì." },
-      { s: ["1/3", "1/3", "1/3"], apre: false, g: "insieme 2/3", t: "Prima che si apra qualcosa: la tua vale 1/3, le altre due insieme 2/3." },
-      { s: ["1/3", "2/3", "0"], apre: true, g: "insieme ancora 2/3", t: "Il conduttore apre la 3. La tua resta a 1/3." },
-      { s: ["1/3", "2/3", "0"], apre: true, g: "insieme ancora 2/3", t: "Il conduttore poteva aprire la tua porta? E quella con l'auto?" }
-    ];
-    const cinP = $("#cinP");
-    cinP.innerHTML = "<strong></strong><strong></strong><strong></strong>";
-    const cinD = trePorte(cinP);
-    cinP.insertAdjacentHTML("beforeend", '<p class="tua">la tua</p><p class="graffa"></p>');
-    cinD.scegli(0);
-    let cinB = -1;
-    function passoCinquanta(n) {
-      if (n === cinB) return;
-      const c = CIN[n], prima = cinB;
-      cinB = n;
-      $("#cinT").textContent = c.t;
-      $$("strong", cinP).forEach((e, i) => {
-        e.textContent = c.s[i];
-      });
-      cinD.apri(2, "capra", c.apre);
-      cinD.segna(1, c.apre);
-      const g = $(".graffa", cinP);
-      g.classList.toggle("no", !c.g);
-      if (c.g) g.textContent = c.g;
-      if (prima >= 0 && CIN[prima].apre !== c.apre) SU.suona("tendina" + (c.apre ? 1 : 4), { v: 0.6, pan: 0.4 });
-    }
-    const CAS = ["Hai scelto la 1. Lui non sa dov'è l'auto e apre a caso la 2 o la 3: sei casi, tutti uguali.", "In due casi esce l'auto: la partita non vale.", "Dei quattro rimasti ne vinci due restando e due cambiando."];
-    $("#sei").innerHTML = [[1, 2], [1, 3], [2, 2], [2, 3], [3, 2], [3, 3]].map(([a, b]) => {
-      const x = a === b, w = a === 1 ? "resta" : "cambia";
-      return `<div class="${x ? "x" : ""}" style="--c:var(--${x ? "spento" : w})"><span>auto in ${a}</span><span>apre ${b}</span><b>${x ? "non vale" : a === 1 ? "vinci se resti" : "vinci se cambi"}</b></div>`;
-    }).join("");
-    $("#casC").innerHTML = [["Cambiando, se sa dov'è l'auto", true], ["Cambiando, se apre a caso", false]].map(([t, sa]) => `<div>${t}<b>${pct(teoria(3, 1, sa)[1], sa ? 1 : 0)}</b></div>`).join("");
-    let casB = -1;
-    function passoCaso(n) {
-      if (n === casB) return;
-      const su = n > casB && casB >= 0;
-      casB = n;
-      $("#casF").dataset.n = n;
-      $("#casT").textContent = CAS[n];
-      if (su) SU.suona("lampada" + (1 + n), { v: 0.4 });
-    }
-    const MIA = 36, ALTRA = 61, cenG = $("#cenG");
-    cenG.innerHTML = Array.from({ length: 100 }, (_, i) => `<div class="${i === MIA ? "mia" : i === ALTRA ? "altra" : ""}" style="--r:${(i % 10 * 90 + Math.floor(i / 10) * 45) / 1e3}s">${i + 1}</div>`).join("");
-    const CEN = [
-      { t: `Scegli la ${MIA + 1}: hai 1 possibilità su 100. Le altre 99 stanno nelle altre porte.`, a: "Tutte le altre" },
-      { t: `Il conduttore ne apre 98, tutte capre. Le 99 possibilità finiscono in una porta sola.`, a: `La ${ALTRA + 1}, da sola` }
-    ];
-    let cenB = -1;
-    function passoCento(n) {
-      if (n === cenB) return;
-      const prima = cenB;
-      cenB = n;
-      cenG.classList.toggle("aperte", n > 0);
-      const c = CEN[Math.min(n, 1)];
-      $("#cenT").textContent = c.t;
-      $("#cenA").textContent = c.a;
-      if (prima === 0 && n === 1) {
-        for (let i = 0; i < 9; i++) SU.suona("tendina" + (1 + i % 8), { ritardo: i * 0.13, v: 0.35, pan: i / 5 - 0.8, passo: 0.95 + Math.random() * 0.15 });
-        SU.suona(["capra1", "capra3"], { ritardo: 0.7, v: 0.4 });
-      }
-    }
-    $$(".formula .fr").forEach((e) => {
-      const [a, b] = e.textContent.split("/");
+    $$("#spiega .fr").forEach((e) => {
+      const [a, b] = e.textContent.split("/").map((t) => t.replaceAll("∕", "/"));
       e.outerHTML = F(a, b);
     });
-    $("#tabN").innerHTML = [[3, 1], [10, 3], [100, 98]].map(([N, k]) => {
-      const t = teoria(N, k, true);
-      return `<tr><td>${N}</td><td>${k}</td><td>${pct(t[0])}</td><td>${pct(t[1])}</td></tr>`;
-    }).join("");
+    $("#cenG").innerHTML = Array.from({ length: 100 }, (_, i) => i === 36 ? '<div class="mia">37</div>' : i === 61 ? '<div class="altra">62</div>' : "<div></div>").join("");
+    const parti = $$("#parti a"), vaiA = (a) => $(a.hash).scrollIntoView({ behavior: calmo ? "auto" : "smooth" });
+    parti.forEach((a) => {
+      a.onclick = (e) => {
+        e.preventDefault();
+        vaiA(a);
+      };
+    });
+    const segna = () => {
+      const i = +($("#informatica").getBoundingClientRect().top < innerHeight * 0.4);
+      parti.forEach((a, j) => {
+        if (a.getAttribute("aria-current") === "true" !== (i === j)) a.setAttribute("aria-current", i === j);
+      });
+    };
+    addEventListener("scroll", segna, { passive: true });
+    segna();
     function codice() {
       const el = $("#gD"), fo = $("#codF"), righe = MONTY_C.replace(/\n$/, "").split("\n"), pul = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       el.innerHTML = '<div class="tre basse" aria-hidden="true"></div><div class="vars"></div><p class="dice" aria-live="polite"></p><div class="riga"></div><div class="chips"><button data-c="sa" aria-pressed="true">sa = 1</button><button data-c="cambia" aria-pressed="true">cambia = 1</button></div>';
@@ -36693,7 +36607,6 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         if (s) {
           fo.children[s.r].classList.add("qui");
           porta(s.r, true);
-          SU.suona("tasto" + (1 + n % 8), { v: 0.4 });
         }
         tasti(el, n >= passi.length ? [["Da capo", daCapo]] : [["Riga dopo", () => {
           fermo();
@@ -36750,181 +36663,39 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         };
       });
       daCapo();
-      return { entra() {
-        if (!n) porta(inizio.partita, false);
-      }, esci() {
-        fo.blur();
-        $("#codU").blur();
-        if (corsa) {
-          fermo();
-          mostra();
-        }
-      } };
     }
-    const A = { gioco: gioco($("#gA")), codice: codice() };
+    const A = { gioco: gioco($("#gA")) };
+    codice();
     new ResizeObserver(disegnaSim).observe($("#simG"));
-    new ResizeObserver(() => {
-      const n = Math.max(0, albB);
-      disegnaAlbero();
-      passoAlbero(n);
-    }).observe($("#albS"));
+    new ResizeObserver(disegnaAlbero).observe($("#albS"));
+    const occhio = new IntersectionObserver((l) => {
+      if (l.some((e) => e.isIntersecting)) {
+        occhio.disconnect();
+        if (!S.n) gioca(1e3);
+      }
+    }, { threshold: 0.4 });
+    occhio.observe($("#simC"));
     disegnaSim();
-    return { A, palco, passi: { albero: passoAlbero, cinquanta: passoCinquanta, caso: passoCaso, cento: passoCento }, gioca, sim: () => S };
+    return { A, palco, gioca, sim: () => S };
   }
-
-  // js/fonti.js
-  var fonti_default = false ? "" : `FONTI DELLE PERSONE (conduttore.glb, pubblico.glb)
-
-Corpo, volto, scheletro, pesi, occhi, pelle, capelli corti e a caschetto, completi e tailleur del pubblico
-  MakeHuman 1.2.0 e MPFB 2, raccolta di base. Autori: MakeHuman team e comunita'. Licenza: CC0 1.0
-  https://static.makehumancommunity.org   -   https://download.tuxfamily.org/makehuman/
-
-Capi della comunita' di MakeHuman, rielaborati (taglie, tagli, colori, parti nuove)
-  "M Suit 01", autore Mindfront, CC BY 4.0: cartamodello di frac e calzoni del conduttore
-    https://files.makehumancommunity.org/sites/default/files/clothes/1422/1205150525/m_suit_01.mhclo
-  "Shoes Oxford male", autore Mindfront, CC BY 4.0: scarpe del conduttore
-    https://files.makehumancommunity.org/sites/default/files/clothes/1422/1278566577/shoes_oxford_male.mhclo
-  "Hand Gloves", autore MargaretToigo, CC0: guanti del conduttore
-    https://files.makehumancommunity.org/sites/default/files/clothes/1968/1057981328/gloves_hand.mhclo
-  "Evening gown", autore punkduck, CC BY 3.0: abito lungo, pubblico
-    https://files.makehumancommunity.org/sites/default/files/clothes/1665/1109998105/eveninggown.mhclo
-  "black cocktail dress", autore punkduck, CC BY 3.0: abito corto, pubblico
-    https://files.makehumancommunity.org/sites/default/files/clothes/1665/1608942533/cocktaildress.mhclo
-  "Elvs 50s updo1", autore Elvaerwyn, CC BY: acconciatura, pubblico
-    https://files.makehumancommunity.org/sites/default/files/clothes/2512/945977553/elv_50supdo1.mhclo
-  "Messy Bun", autore Umongus, CC0: acconciatura, pubblico
-    https://files.makehumancommunity.org/sites/default/files/clothes/6969/1954641260/Messy_Bun.mhclo
-
-Movimenti
-  Passo: gambe e busto da "walk-formal" di Mesh2Motion, CC0, https://mesh2motion.org (piedi, braccia e bastone rifatti)
-  Attesa, gesti e inchino: fatti per questo sito (lavori/persone_moti.py)
-
-Fatti da zero per questo sito sulle misure del corpo (lavori/persone_*.py)
-  maschera con filetti d'oro e craquelure, cilindro, colletto, papillon, gilet, fazzoletto, revers, code del frac, bottoni, benda, bastone
-
-I PREMI DIETRO LE PORTE: FONTI
-
-auto.glb
-  Titolo: Car Concept
-  Autore: Eric Chadwick, Darmstadt Graphics Group GmbH (c) 2024, a partire da "Free Concept Car 004" di Unity Fan (pubblico dominio, CC0)
-  Indirizzo: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
-  Licenza: Creative Commons Attribuzione 4.0 (CC BY 4.0) https://creativecommons.org/licenses/by/4.0/
-  Modifiche: tolti tutti i marchi e le scritte Khronos e 3D Commerce, vernice rosso scuro, geometria alleggerita, pezzi rinominati,
-  targhe "2 SU 3" e spalla delle gomme disegnate da zero (premi_auto.mjs).
-  Citazione breve per i titoli di coda: "Car Concept" (c) Darmstadt Graphics Group GmbH / Eric Chadwick, CC BY 4.0, modificato.
-
-capra.glb, icone.webp, js/pelo.js
-  Lavoro originale fatto per questo progetto (premi_forma.py, premi_maglia.py, premi_pezzi.py,
-  premi_corpo.py, premi_pittura.py, premi_capra.py, premi_comprimi.mjs, premi_icone.py). Nessun modello altrui dentro.
-  Per le proporzioni del cranio (solo misure, nessuna geometria copiata) e' stata consultata la scansione
-  "Goat cranium", Edna W. Lawrence Nature Lab, Rhode Island School of Design, CC BY 4.0,
-  https://sketchfab.com/3d-models/eb092a19ff3143549f3ece887b9df76c
-  Fotografie di capre guardate come riferimento (non contenute nei file): iNaturalist, osservazioni di Capra hircus.
-
-Riflessi dell'auto in icone.webp e nelle foto di collaudo
-  "Theater 01", Oliksiy Yakovlyev, Poly Haven, CC0, https://polyhaven.com/a/theater_01
-
-Suoni del teatro di Monty Hall: da dove vengono
-
-Preparati con lavori/suoni.py: registrazioni vere tagliate, ripulite, livellate, sovrapposte e messe in sala. Nessun suono sintetizzato.
-
-DA CITARE
-  Risposta all'impulso della Usina del Arte Symphony Hall (Buenos Aires), di Leandro Rodiño, Alejandro Bidondo e Nahuel Cacavelos (UNTREF, www.untref.edu.ar),
-    raccolta OpenAIR, Audiolab, University of York, www.openairlib.net . Licenza CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
-    File: https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/b-format/ . Modificata: due microfoni virtuali ricavati dal Soundfield, tolto il suono diretto, coda accorciata.
-    E' il riverbero di quasi tutti i suoni e la risposta "ir_teatro".
-  "Applause", di RHumphries, http://www.freesound.org/people/RHumphries/sounds/1921/ , da https://commons.wikimedia.org/wiki/File:Applause-2.ogg
-    Licenza CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modificato: tagliato, allargato, mescolato con altri. Usato per: applauso, applauso_breve.
-
-SENZA OBBLIGHI (CC0 1.0, dedicati al pubblico dominio dai loro autori, https://creativecommons.org/publicdomain/zero/1.0/)
-  "Sound Effects - Applause after a concert", di Amada44, https://commons.wikimedia.org/wiki/File:Sound_Effects_-_Applause_after_a_concert.ogg  ->  applauso, applauso_breve
-  Versilian Studios Chamber Orchestra 2, Community Edition, di Versilian Studios (Sam Gossner e collaboratori; pianoforte verticale di Simon Dalzell, Ivy Audio), https://github.com/sgossner/VSCO-2-CE
-    Note singole registrate  ->  rullo, rullo_fine, scorre_fine, scelta, vinto, perso, tema, tensione
-    Le musiche (tema, tensione, vinto, perso, scelta) sono scritte per questa pagina ed eseguite con quei campioni.
-
-  Clip dalla raccolta FSD50K (https://zenodo.org/records/4060432), che riporta la licenza di ogni clip di freesound.org; qui ci sono solo clip CC0:
-    "Any_Word2_ses2.wav", di freesound, https://freesound.org/s/25274/  ->  sorpresa, delusione
-    "103_a_t2.wav", di freesound, https://freesound.org/s/50295/  ->  delusione
-    "Orchester stimmen.mp3", di Ohrwurm, https://freesound.org/s/64385/  ->  accordatura
-    "Thud2.wav", di BMacZero, https://freesound.org/s/96137/  ->  leva, lampada
-    "Wood_Knocks.aif", di RutgerMuller, https://freesound.org/s/103998/  ->  tre_colpi
-    "DoorKnock_heavy.aif", di kbnevel, https://freesound.org/s/119833/  ->  tre_colpi
-    "21_500_Distant.wav", di Chippy569, https://freesound.org/s/162514/  ->  minimo
-    "21_500_D6.wav", di Chippy569, https://freesound.org/s/162515/  ->  minimo
-    "23_StartBig_Distant.wav", di Chippy569, https://freesound.org/s/162524/  ->  avvio
-    "23_StartBig_D6.wav", di Chippy569, https://freesound.org/s/162525/  ->  avvio
-    "23_StartBig_4062.wav", di Chippy569, https://freesound.org/s/162526/  ->  avvio
-    "63HornNTG2.wav", di Chippy569, https://freesound.org/s/162540/  ->  clacson
-    "63HornNT1a.wav", di Chippy569, https://freesound.org/s/162541/  ->  clacson
-    "Birds_flapping 3.wav", di Adam_N, https://freesound.org/s/164475/  ->  sipario, sipario_chiude
-    "Goat Sound 2.wav", di Erokia, https://freesound.org/s/188182/  ->  capra
-    "Baby goat bleating", di jsbarrett, https://freesound.org/s/200333/  ->  capra
-    "Cell door 4.aiff", di kd_jack, https://freesound.org/s/214232/  ->  scorre_fine
-    "Wing Flap (Flag Flapping) 4a", di ani_music, https://freesound.org/s/244976/  ->  tendina
-    "Wing Flap (Flag Flapping) 3a", di ani_music, https://freesound.org/s/244977/  ->  tendina
-    "Wing Flap (Flag Flapping) 2a", di ani_music, https://freesound.org/s/244978/  ->  tendina
-    "Gym Lights Powering Up", di OBXJohn, https://freesound.org/s/262510/  ->  faro
-    "Opening Old Elevator Door.wav", di ryanharding95, https://freesound.org/s/272438/  ->  scorre
-    "goat.aif", di beskhu, https://freesound.org/s/273911/  ->  capra
-    "Applause 1.WAV", di Sandermotions, https://freesound.org/s/277022/  ->  applauso
-    "Gasp 4.wav", di jayfrosting, https://freesound.org/s/333396/  ->  sorpresa
-    "Gasp 5.wav", di jayfrosting, https://freesound.org/s/333402/  ->  sorpresa
-    "Gasp 1 with surprise.wav", di jayfrosting, https://freesound.org/s/333412/  ->  sorpresa
-    "theater_audience_mincing.wav", di leo153, https://freesound.org/s/338254/  ->  brusio
-    "Factory_Crane_Bang.wav", di mickyman5000, https://freesound.org/s/340632/  ->  scorre_fine
-    "Factory_Crane_Roll.wav", di mickyman5000, https://freesound.org/s/340634/  ->  scorre
-    "SHOWER CURTAIN SLIDING.wav", di metrostock99, https://freesound.org/s/345102/  ->  sipario, sipario_chiude, tendina
-    "open a sliding door.wav", di ZoraGr, https://freesound.org/s/347790/  ->  sipario, sipario_chiude, scorre
-    "gasp.wav", di dr_skitz, https://freesound.org/s/353924/  ->  sorpresa
-    "Typewriter snippet 01 mono [loop]", di cabled_mess, https://freesound.org/s/360603/  ->  tasto
-    "Large_crowd_far_away_stereo.wav", di eguobyte, https://freesound.org/s/360702/  ->  brusio
-    "Chain pulley 750kg - Pulled down 1 short", di ldezem, https://freesound.org/s/386173/  ->  tendina
-    "Ratchet - Vlc - Tighten 1", di ldezem, https://freesound.org/s/386203/  ->  lampada
-    "Ratchet - Vlc - Tighten 1 short", di ldezem, https://freesound.org/s/386204/  ->  lampada
-    "Ratchet - Stahlwille - Tighten 1", di ldezem, https://freesound.org/s/386206/  ->  lampada
-    "bmb1.wav", di suzenako, https://freesound.org/s/388552/  ->  faro
-    "bmb0.wav", di suzenako, https://freesound.org/s/388553/  ->  faro
-    "Fabric Flap.wav", di akennedybrewer, https://freesound.org/s/389170/  ->  tendina
-    "thump- cloth", di morganveilleux, https://freesound.org/s/389999/  ->  sipario, sipario_chiude
-    "20170516 Applause in a small classical music recital", di kijjaz, https://freesound.org/s/393571/  ->  applauso, applauso_breve
-    "Adding Machine Hand Crank", di weaveofkev, https://freesound.org/s/396467/  ->  leva
-    "Whoosh", di Locky_bee, https://freesound.org/s/398608/  ->  sipario, sipario_chiude, tendina
-    "Deep Thumps.wav", di eardeer, https://freesound.org/s/400997/  ->  tre_colpi
-
-TEATRO
-Sala, palco, sipario, porte, lampadario, poltrone e stucchi: modellati per questo sito (lavori/sala.py, palco.py, arredi.py, ornati.py), luce calcolata con Blender 4.5.
-Affresco della cupola: Giambattista Tiepolo, Allegoria dei pianeti e dei continenti, 1752. The Metropolitan Museum of Art, pubblico dominio (CC0). https://www.metmuseum.org/art/collection/search/437790
-Superfici fotografate, tutte CC0:
-Poly Haven (https://polyhaven.com): velour_velvet, rosewood_veneer1, plastered_wall_04.
-ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, WoodFloor043, Carpet016.`;
 
   // js/principale.js
   var $2 = (s, r = document) => r.querySelector(s);
   var $$2 = (s, r = document) => [...r.querySelectorAll(s)];
-  $2("#fonti").textContent = fonti_default;
   var SCENA = { p: [0, 2, 11.2], g: [0, 2.35, -3], f: 41, w: 6.8, sy: 0.13, m: { sy: 0.16, w: 6.2 } };
   var POSE = [
     { s: "apertura", q: 0, p: [0, 7.7, 22.4], g: [0, 6.6, 3], f: 60, m: { p: [0, 7, 22.4], g: [0, 6.4, 3], f: 62 } },
     { s: "apertura", q: 0.55, p: [0, 5.2, 19.6], g: [0, 4.6, 0], f: 50 },
     { s: "apertura", q: 1.1, p: [0, 2.1, 9], g: [0, 1.9, -1], f: 31, w: 2.3, sy: 0.14 },
     { s: "apertura", q: 1.9, p: [0, 1.9, 11.4], g: [0, 2.6, -3], f: 41, w: 5.6, sy: 0.12 },
-    { s: "gioco", q: 0, ...SCENA },
-    { s: "gioco", q: 0.35, ...SCENA },
-    { s: "gioco", q: 1.35, p: [0, 3.1, 15.6], g: [0, 4.3, 0], f: 47 },
-    { s: "fine", q: -0.5, p: [0, 5, 18.6], g: [0, 5.2, 1], f: 52 },
-    { s: "fine", q: 0.5, p: [0, 5.6, 20.4], g: [0, 5.6, 2], f: 56 }
+    { s: "gioco", q: 0, ...SCENA }
   ];
   var LUCI2 = [
-    ["apertura", 0, 0.8, 0.16, 1, 0],
-    ["apertura", 0.7, 0.42, 0.16, 1, 0],
-    ["apertura", 1.05, 0.08, 0.92, 0.6, 0],
-    ["apertura", 1.6, 0.04, 1, 0.45, 0],
-    ["gioco", 0, 0.035, 1, 0.35, 0],
-    ["gioco", 0.4, 0.035, 1, 0.35, 0],
-    ["gioco", 1.12, 0.16, 0.7, 0.7, 0],
-    ["gioco", 1.52, 0.16, 0.5, 0.5, 1],
-    ["fine", -0.4, 0.4, 0.16, 1, 1],
-    ["fine", 0.3, 0.62, 0.16, 1, 0.25]
+    ["apertura", 0, 0.8, 0.16, 1],
+    ["apertura", 0.7, 0.42, 0.16, 1],
+    ["apertura", 1.05, 0.08, 0.92, 0.6],
+    ["apertura", 1.6, 0.04, 1, 0.45],
+    ["gioco", 0, 0.035, 1, 0.35]
   ];
   async function riscalda(M, TE, cam) {
     const nascosti = [];
@@ -37008,10 +36779,9 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       });
       RE.vaiA("gioco", 0, 9500);
     };
-    $2("#capo").onclick = () => RE.vai(0, 2600);
     function suoniDi(a) {
-      SU.giro("brusio", { apertura: 0.9, gioco: 0.2, fine: 0.7 }[a] || 0, 2.5);
-      SU.giro("tema", { apertura: 1.3, fine: 1.3 }[a] || 0, 2, "musica");
+      SU.giro("brusio", { apertura: 0.9, gioco: 0.2 }[a] || 0, 1.5);
+      SU.giro("tema", a === "apertura" ? 1.3 : 0, 2, "musica");
     }
     RE.quando((a, prima2) => {
       ATTI.A[prima2]?.esci?.();
@@ -37025,52 +36795,32 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       }
       ATTI.A[a]?.entra?.();
       suoniDi(a);
-      if (a === "fine") SU.suona("applauso", { v: 0.8 });
-      if (a === "prove" && !ATTI.sim().n) ATTI.gioca(1e3);
     });
-    const battute = $$2("section[data-battute]").map((s) => ({ id: s.id, el: $$2("[data-b]", s), n: -1 }));
-    const parti = $$2("main > section").map((e, i, l) => ({ id: e.id, el: $2(".fermo", e), prima: !i, ultima: i === l.length - 1, via: e.id === "gioco" ? () => [0.45, 0.9] : (h) => [h - 0.94, h - 0.52], o: -1 }));
-    const velo = $2("#velo"), filo = $2("#filo i"), giu = $2("#giu");
-    let sipPrima = 0, yPrima = 0, luciY = [], coperto = false, vPrima = -1;
+    const battute = $$2("#apertura [data-b]"), testo = $2("#gioco"), giu = $2("#giu"), sala = $2("#sala");
+    let nBattuta = -1, sipPrima = 0, luciY = [], fuori = false;
     const calcolaLuci = () => {
       luciY = LUCI2.map(([s, q, ...v]) => ({ y: $2("#" + s).offsetTop + q * RE.H, v }));
     };
     calcolaLuci();
     addEventListener("resize", calcolaLuci);
     function stato(t2) {
-      battute.forEach((b2) => {
-        const n = RE.battuta(b2.id);
-        if (n !== b2.n) {
-          b2.n = n;
-          b2.el.forEach((e) => e.classList.toggle("ora", e.dataset.b.split(" ").includes(String(n))));
-        }
-      });
-      ATTI.passi[RE.attiva]?.(RE.battuta(RE.attiva));
-      filo.style.transform = `scaleY(${RE.avanzato})`;
-      giu.classList.toggle("via", RE.avanzato > 0.012 || !pronta);
-      parti.forEach((p) => {
-        const q = RE.q(p.id), [v0, v1] = p.via(RE.alta(p.id)), o = (p.prima ? 1 : rampa(-0.5, -0.06, q)) * (p.ultima ? 1 : 1 - rampa(v0, v1, q));
-        if (Math.abs(o - p.o) > 2e-3 || o !== p.o && (o === 0 || o === 1)) {
-          p.o = o;
-          p.el.style.opacity = o;
-          p.el.style.visibility = o ? "" : "hidden";
-        }
-      });
+      fuori = scrollY >= sala.offsetHeight - 1;
+      if (fuori) return;
+      const n = RE.battuta("apertura");
+      if (n !== nBattuta) {
+        nBattuta = n;
+        battute.forEach((e) => e.classList.toggle("ora", +e.dataset.b === n));
+      }
+      giu.classList.toggle("via", scrollY > 20 || !pronta);
+      testo.style.opacity = rampa(-0.5, -0.06, RE.q("gioco")).toFixed(3);
       let i = luciY.findLastIndex((l) => l.y <= scrollY);
       i = taglia(i, 0, luciY.length - 1);
       const a = luciY[i], b = luciY[Math.min(i + 1, luciY.length - 1)], k = b.y > a.y ? rampa(a.y, b.y, scrollY) : 0;
-      const [casa, scena, rib, fondo] = a.v.map((v, j) => mischia(v, b.v[j], k));
-      if (fondo !== vPrima) {
-        vPrima = fondo;
-        velo.style.opacity = fondo.toFixed(3);
-      }
-      coperto = fondo > 0.999;
-      RE.fuoco.resta = 1 - rampa(0.4, 0.95, RE.q("gioco"));
+      const [casa, scena, rib] = a.v.map((v, j) => mischia(v, b.v[j], k));
       if (!TE) return;
-      const sip = rampa(0.72, 1.62, RE.q("apertura")) * (1 - rampa(0.45, 1.3, RE.q("gioco"))), piano = Math.abs(scrollY - yPrima) < RE.H * 0.3;
-      yPrima = scrollY;
-      if (piano && sipPrima < 0.04 && sip >= 0.04) SU.suona("sipario");
-      if (piano && sipPrima > 0.9 && sip <= 0.9) SU.suona("sipario_chiude");
+      const sip = rampa(0.72, 1.62, RE.q("apertura"));
+      if (sipPrima < 0.04 && sip >= 0.04) SU.suona("sipario");
+      if (sipPrima > 0.9 && sip <= 0.9) SU.suona("sipario_chiude");
       if (sip !== sipPrima || TE.stato.sip !== sip) {
         TE.vento(taglia(Math.abs(sip - sipPrima) * 40));
         TE.sipario(sip);
@@ -37103,11 +36853,11 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
     });
     tela.addEventListener("click", (e) => {
       if (gi && Math.hypot(e.clientX - gi[0], e.clientY - gi[1]) > 12) return;
-      const i = sotto(e.clientX, e.clientY);
+      const i = sotto(e.offsetX, e.offsetY);
       if (i >= 0) ATTI.A.gioco.tocca(i);
     });
     tela.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "mouse") tela.style.cursor = sotto(e.clientX, e.clientY) >= 0 ? "pointer" : "";
+      if (e.pointerType === "mouse") tela.style.cursor = sotto(e.offsetX, e.offsetY) >= 0 ? "pointer" : "";
     });
     let prima = performance.now(), t = 0, pronta = false;
     window.teatro = { M, TE, AT, RE, SU, ATTI, cam };
@@ -37126,7 +36876,7 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       scorri(dt);
       RE.aggiorna(t, dt);
       stato(t);
-      if (!TE || coperto) return;
+      if (!TE || fuori) return;
       AT.aggiorna(dt);
       TE.aggiorna(t, dt, cam);
       M.U.tempo.value = t % 97;

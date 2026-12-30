@@ -1,13 +1,13 @@
 /*
- * La regia: tutto dipende da quanto si e' scesi nella pagina.
+ * La regia del teatro in cima alla pagina: telecamera e battute dipendono da quanto si e' scesi.
  * Ogni sezione dura "h" schermate; q dice a che punto siamo (0 = la sezione riempie lo schermo).
  */
 import { mischia, rampa, taglia, calmo } from './moto.js';
 
 export function creaRegia({ cam, M, T }) {
-  const sez = [...document.querySelectorAll('main > section')].map(el => ({ id: el.id, el, top: 0, h: 1 }));
+  const sez = [...document.querySelectorAll('#sopra > section, #spiega')].map(el => ({ id: el.id, el, top: 0, h: 1 }));
   const di = Object.fromEntries(sez.map(s => [s.id, s]));
-  let H = innerHeight, sc = scrollY, chiavi = [], attiva = '', fuoco = { k: 0, resta: 1, p: [0, 0, 0], g: [0, 0, 0], f: 40 };
+  let H = innerHeight, sc = scrollY, chiavi = [], attiva = '', fuoco = { k: 0, p: [0, 0, 0], g: [0, 0, 0], f: 40 };
   const pose = [], ascolta = new Set();
 
   function misura() {
@@ -18,12 +18,10 @@ export function creaRegia({ cam, M, T }) {
   /* posizioni della telecamera: s sezione, q punto, p da dove, g verso dove, f angolo, w mezza larghezza da tenere in quadro, sx/sy spostamento dell'immagine */
   const posa = (...l) => { pose.push(...l); misura(); };
   const q = id => (sc - di[id].top) / H;
-  const alta = id => di[id].h;
   const batti = id => (di[id].el.dataset.battute || '0').split(',').map(Number);
   const battuta = id => { const v = q(id) + .42; let n = 0; batti(id).forEach((b, i) => { if (v >= b) n = i; }); return n; };
 
-  /* passo avanti e indietro con frecce, PagSu/PagGiu e telecomando */
-  const fermate = () => sez.flatMap(s => batti(s.id).map(b => s.top + b * H));
+  /* scorrimento guidato: serve solo al pulsante che fa entrare in sala */
   let corsa = 0;
   function vai(y, durata) {
     cancelAnimationFrame(corsa);
@@ -33,13 +31,7 @@ export function creaRegia({ cam, M, T }) {
     const passo = ora => { const t = taglia((ora - t0) / dur), e = durata ? t * t * (3 - 2 * t) : t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; scrollTo(0, da + d * e); if (t < 1) corsa = requestAnimationFrame(passo); };
     corsa = requestAnimationFrame(passo);
   }
-  const passo = v => { const f = fermate(), y = scrollY; vai(v > 0 ? f.find(x => x > y + 8) ?? f.at(-1) : f.findLast(x => x < y - 8) ?? 0); };
   const vaiA = (id, b = 0, durata) => vai(di[id].top + batti(id)[b] * H, durata);
-  addEventListener('keydown', e => {
-    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.closest?.('.righe') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (['ArrowRight', 'PageDown', 'ArrowDown'].includes(e.key)) { e.preventDefault(); passo(1); }
-    if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(e.key)) { e.preventDefault(); passo(-1); }
-  });
   addEventListener('wheel', () => cancelAnimationFrame(corsa), { passive: true });
   addEventListener('touchstart', () => cancelAnimationFrame(corsa), { passive: true });
   addEventListener('resize', misura);
@@ -65,7 +57,7 @@ export function creaRegia({ cam, M, T }) {
     /* schermi stretti: allarga l'angolo e, se non basta, si allontana */
     if (w) { dir.copy(p).sub(g); const dist = dir.length(), utile = M.L / M.H * (1 - Math.abs(sx) * 2 * .8), serve = 2 * Math.atan(w / dist / utile) * 180 / Math.PI; if (serve > f) { f = Math.min(serve, 58); const dd = w / utile / Math.tan(f * Math.PI / 360); if (dd > dist) p.copy(g).addScaledVector(dir.normalize(), dd); p.z = Math.min(p.z, 21.4); } }          // mai oltre il muro in fondo alla sala
     /* la scena puo' chiedere uno sguardo ravvicinato (porta che si apre, auto che esce) */
-    const fk = fuoco.k * fuoco.resta;                    // resta: scende a zero andando via dal gioco
+    const fk = fuoco.k;
     if (fk > .001) { p.lerp(B.fromArray(fuoco.p), fk); g.lerp(B.fromArray(fuoco.g), fk); f = mischia(f, fuoco.f, fk); }
     mouse.x += (mouse.vx - mouse.x) * (1 - Math.exp(-dt * 2)); mouse.y += (mouse.vy - mouse.y) * (1 - Math.exp(-dt * 2));
     const r = p.distanceTo(g) * .012, am = calmo ? 0 : 1;
@@ -76,5 +68,5 @@ export function creaRegia({ cam, M, T }) {
     M.sfocato.fuoco = p.distanceTo(g); M.sfocato.apre = dof * (1 - fk);
     return a;
   }
-  return { posa, q, alta, battuta, aggiorna, misura, vaiA, vai, passo, fuoco, quando: f => ascolta.add(f), get attiva() { return attiva; }, get avanzato() { return taglia(scrollY / Math.max(1, document.documentElement.scrollHeight - H)); }, salta() { sc = scrollY; }, get H() { return H; } };
+  return { posa, q, battuta, aggiorna, misura, vaiA, fuoco, quando: f => ascolta.add(f), get attiva() { return attiva; }, salta() { sc = scrollY; }, get H() { return H; } };
 }

@@ -1,6 +1,6 @@
 /*
  * Gli atti: che cosa succede in ogni parte della pagina.
- * Nel teatro si gioca una partita sola. Sotto, su fondo semplice, ci sono le schermate per spiegarla.
+ * In cima, nel teatro, si gioca una partita sola. Sotto c'e' una pagina normale che la spiega.
  */
 import { rnd, apriPorte, partita, teoria } from './regole.js';
 import { anima, curve, ferma, mischia, taglia, calmo } from './moto.js';
@@ -105,7 +105,7 @@ export function creaAtti({ TE, AT, SU, RE }) {
       dopo(1500, () => {
         SU.giro('tensione', 0, .6); palco.apri(f, w ? 'auto' : 'capra', { esce: w });
         dopo(w ? 1700 : 1500, () => {
-          G.fase = 'finita'; tasti(el, [['Vediamo perché', () => RE.vaiA('prove', 0, 4200)]]);
+          G.fase = 'finita'; tasti(el, [['Vediamo perché', () => $('#spiega').scrollIntoView({ behavior: calmo ? 'auto' : 'smooth' })]]);
           if (w) { SU.suona('vinto'); SU.suona('applauso', { ritardo: .5 }); dico(cambiato ? "Hai cambiato e hai vinto l'auto!" : "Sei rimasto e hai vinto l'auto!"); AT?.host.gesto('inchino'); }
           else { SU.suona('perso'); SU.suona('delusione', { v: .7, ritardo: .2 }); dico(`Una capra. L'auto era dietro la ${G.auto + 1}.`); dopo(1700, () => palco.apri(G.auto, 'auto', { guarda: false })); }
         });
@@ -120,15 +120,14 @@ export function creaAtti({ TE, AT, SU, RE }) {
     };
   }
 
-  /* ================= porte disegnate, per le schermate su fondo semplice ================= */
+  /* ================= le tre porte disegnate accanto al codice ================= */
   function trePorte(el) {
     el.insertAdjacentHTML('beforeend', [1, 2, 3].map(n => `<div class="porta"><i></i><b>${n}</b></div>`).join(''));
     const p = $$('.porta', el);
     return {
       pulisci() { p.forEach(d => { d.className = 'porta'; }); },
       scegli(i) { p.forEach((d, j) => d.classList.toggle('mia', j === i)); },
-      segna(i, v) { p[i].classList.toggle('altra', v); },
-      apri(i, cosa, v = true) { if (cosa) p[i].firstChild.className = cosa; p[i].classList.toggle('aperta', v); }
+      apri(i, cosa) { p[i].firstChild.className = cosa; p[i].classList.add('aperta'); }
     };
   }
 
@@ -154,7 +153,7 @@ export function creaAtti({ TE, AT, SU, RE }) {
   function gioca(q) {
     cancelAnimationFrame(animS);
     const t0 = performance.now(), durata = calmo ? 1 : 2500;
-    let fatte = 0, scatto = 0;
+    let fatte = 0;
     const giro = () => {
       const meta = Math.min(q, Math.max(fatte + 1, Math.round(q * taglia((performance.now() - t0) / durata) ** 2.4)));
       while (fatte < meta) {
@@ -162,80 +161,44 @@ export function creaAtti({ TE, AT, SU, RE }) {
         for (const c of [0, 1]) S.v[c] += partita(...NK, true, c);
         if (S.n >= S.prox || fatte === q) { for (const c of [0, 1]) S.st[c].push([S.n, S.v[c] / S.n]); S.prox = Math.max(S.n + 1, Math.round(S.n * 1.05)); }
       }
-      if (scatto++ % 7 === 0) SU.suona('lampada' + (1 + scatto % 5), { v: .35, pan: Math.random() - .5 });
       disegnaSim(); if (fatte < q) animS = requestAnimationFrame(giro);
     };
     giro();
   }
   $('#sim1').onclick = () => gioca(1000); $('#sim2').onclick = () => gioca(100000);
-  $$('#simN button').forEach(b => { b.onclick = () => { $$('#simN button').forEach(x => x.setAttribute('aria-pressed', x === b)); cancelAnimationFrame(animS); NK = [+b.dataset.n, +b.dataset.k]; S = vuota(); SU.suona('leva', { v: .5 }); gioca(1000); }; });
+  $$('#simN button').forEach(b => { b.onclick = () => { $$('#simN button').forEach(x => x.setAttribute('aria-pressed', x === b)); cancelAnimationFrame(animS); NK = [+b.dataset.n, +b.dataset.k]; S = vuota(); gioca(1000); }; });
 
   /* ================= albero ================= */
   const RAMI = [{ p: '1/3', t: 'auto in 1', f: [{ a: 2, p: '1/2', r: '1/6', w: 0 }, { a: 3, p: '1/2', r: '1/6', w: 0 }] }, { p: '1/3', t: 'auto in 2', f: [{ a: 3, p: '1', r: '1/3', w: 1 }] }, { p: '1/3', t: 'auto in 3', f: [{ a: 2, p: '1', r: '1/3', w: 1 }] }];
-  const ALB = ["L'auto può essere dietro ognuna delle tre porte.", "Il conduttore apre una capra. Se l'auto è dietro la tua ha due scelte, altrimenti una sola.", 'Lungo un ramo le probabilità si moltiplicano.',
-    `Resti: ${F(1, 6)} + ${F(1, 6)} = ${F(1, 3)} &emsp; Cambi: ${F(1, 3)} + ${F(1, 3)} = ${F(2, 3)}`, `Con la probabilità condizionata: ha aperto la 3, contano solo i rami "apre 3".<br>P(auto in 2 | apre 3) = ${F('1/3', '1/6 + 1/3')} = ${F(2, 3)}`];
-  let albB = -1;
   function disegnaAlbero() {
     const s = $('#albS'), W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
-    const st = W < 860, x = st ? [12, W * .26, W * .54, W * .69] : [W * .07, W * .33, W * .61, W * .77]; let j = 0, h = `<circle cx="${x[0]}" cy="${H / 2}" r="7" fill="#f4e9dc"/>`;
+    const st = W < 860, x = st ? [12, W * .2 + 12, W * .53 + 8, W * .69 + 8] : [W * .07, W * .33, W * .61, W * .77], wt = st ? 72 : Math.min(118, W * .10);
+    let j = 0, linee = '', testi = `<circle cx="${x[0]}" cy="${H / 2}" r="7" fill="#f4e9dc"/>`;
+    /* un ramo con la sua probabilita' a meta' strada; se il ramo e' troppo corto la scrive sopra */
+    const ramo = (xa, ya, xb, yb, p) => {
+      const m = (xa + xb) / 2; linee += `<path d="M${xa} ${ya}C${m} ${ya} ${m} ${yb} ${xb} ${yb}"/>`;
+      testi += `<text class="p" text-anchor="middle" x="${m}" y="${(ya + yb) / 2 + (ya === yb && xb - xa < 60 ? -12 : 6)}">${p}</text>`;
+    };
     RAMI.forEach(r => {
       const ys = r.f.map(() => (j++ + .5) * H / 4), cy = ys.reduce((a, b) => a + b) / ys.length;
-      h += `<g class="r0"><path d="M${x[0]} ${H / 2}C${(x[0] + x[1]) / 2} ${H / 2} ${(x[0] + x[1]) / 2} ${cy} ${x[1] - (st ? 6 : 14)} ${cy}"/><text class="p" text-anchor="middle" x="${mischia(x[0], x[1], .56)}" y="${mischia(H / 2, cy, .62) - 14}">1/3</text><text x="${x[1]}" y="${cy + 6}">${r.t}</text></g>`;
-      const wt = st ? 74 : Math.min(118, W * .10);
-      r.f.forEach((f, k) => { const y = ys[k], cl = f.a === 3 ? 't3' : 't2';
-        h += `<g class="r1 ${cl}"><path d="M${x[1] + wt} ${cy}C${x[1] + wt + 40} ${cy} ${x[2] - 60} ${y} ${x[2] - 12} ${y}"/><text class="p" text-anchor="middle" x="${mischia(x[1] + wt, x[2], .5)}" y="${mischia(cy, y, .5) - 14}">${f.p}</text><text x="${x[2]}" y="${y + 6}">apre ${f.a}</text></g><g class="r2 ${cl}"><text class="p" x="${x[3]}" y="${y + 6}">${f.r}</text></g><g class="r3 ${cl}"><circle cx="${x[3] + (st ? 38 : 66)}" cy="${y}" r="7" fill="var(--${f.w ? 'cambia' : 'resta'})"/><text x="${x[3] + (st ? 50 : 84)}" y="${y + 6}">${st ? '' : 'vinci se '}${f.w ? 'cambi' : 'resti'}</text></g>`; });
+      ramo(x[0], H / 2, x[1] - (st ? 6 : 14), cy, r.p); testi += `<text x="${x[1]}" y="${cy + 6}">${r.t}</text>`;
+      r.f.forEach((f, k) => {
+        const y = ys[k]; ramo(x[1] + wt, cy, x[2] - (st ? 8 : 12), y, f.p);
+        testi += `<text x="${x[2]}" y="${y + 6}">apre ${f.a}</text><text class="p" x="${x[3]}" y="${y + 6}">${f.r}</text><circle cx="${x[3] + (st ? 38 : 66)}" cy="${y}" r="7" fill="var(--${f.w ? 'cambia' : 'resta'})"/><text x="${x[3] + (st ? 50 : 84)}" y="${y + 6}">${st ? '' : 'vinci se '}${f.w ? 'cambi' : 'resti'}</text>`;
+      });
     });
-    s.innerHTML = h; albB = -1;
-  }
-  function passoAlbero(n) {
-    if (n === albB) return; const su = n > albB && albB >= 0; albB = n;
-    for (let r = 0; r < 4; r++) $$('#albS .r' + r).forEach(e => e.classList.toggle('no', r > n)); $$('#albS .t2').forEach(e => e.classList.toggle('via', n >= 4));
-    $('#albT').innerHTML = ALB[n]; if (su) SU.suona('lampada' + (1 + n), { v: .4 });
+    s.innerHTML = linee + testi;
   }
 
-  /* ================= 50 e 50? ================= */
-  const CIN = [
-    { s: ['1/2', '1/2', ''], apre: true, g: '', t: 'Molti rispondono di sì.' },
-    { s: ['1/3', '1/3', '1/3'], apre: false, g: 'insieme 2/3', t: 'Prima che si apra qualcosa: la tua vale 1/3, le altre due insieme 2/3.' },
-    { s: ['1/3', '2/3', '0'], apre: true, g: 'insieme ancora 2/3', t: 'Il conduttore apre la 3. La tua resta a 1/3.' },
-    { s: ['1/3', '2/3', '0'], apre: true, g: 'insieme ancora 2/3', t: "Il conduttore poteva aprire la tua porta? E quella con l'auto?" }
-  ];
-  const cinP = $('#cinP'); cinP.innerHTML = '<strong></strong><strong></strong><strong></strong>';
-  const cinD = trePorte(cinP); cinP.insertAdjacentHTML('beforeend', '<p class="tua">la tua</p><p class="graffa"></p>');
-  cinD.scegli(0); let cinB = -1;
-  function passoCinquanta(n) {
-    if (n === cinB) return; const c = CIN[n], prima = cinB; cinB = n;
-    $('#cinT').textContent = c.t; $$('strong', cinP).forEach((e, i) => { e.textContent = c.s[i]; });
-    cinD.apri(2, 'capra', c.apre); cinD.segna(1, c.apre);
-    const g = $('.graffa', cinP); g.classList.toggle('no', !c.g); if (c.g) g.textContent = c.g;
-    if (prima >= 0 && CIN[prima].apre !== c.apre) SU.suona('tendina' + (c.apre ? 1 : 4), { v: .6, pan: .4 });
-  }
+  /* ================= la parte matematica e' scritta in index.html: qui si impaginano le frazioni e si disegnano le cento porte ================= */
+  $$('#spiega .fr').forEach(e => { const [a, b] = e.textContent.split('/').map(t => t.replaceAll('∕', '/')); e.outerHTML = F(a, b); });      // ∕ e' la barra dentro una frazione, / quella principale
+  $('#cenG').innerHTML = Array.from({ length: 100 }, (_, i) => i === 36 ? '<div class="mia">37</div>' : i === 61 ? '<div class="altra">62</div>' : '<div></div>').join('');
 
-  /* ================= il conduttore che apre a caso ================= */
-  const CAS = ["Hai scelto la 1. Lui non sa dov'è l'auto e apre a caso la 2 o la 3: sei casi, tutti uguali.", "In due casi esce l'auto: la partita non vale.", 'Dei quattro rimasti ne vinci due restando e due cambiando.'];
-  $('#sei').innerHTML = [[1, 2], [1, 3], [2, 2], [2, 3], [3, 2], [3, 3]].map(([a, b]) => { const x = a === b, w = a === 1 ? 'resta' : 'cambia'; return `<div class="${x ? 'x' : ''}" style="--c:var(--${x ? 'spento' : w})"><span>auto in ${a}</span><span>apre ${b}</span><b>${x ? 'non vale' : a === 1 ? 'vinci se resti' : 'vinci se cambi'}</b></div>`; }).join('');
-  $('#casC').innerHTML = [["Cambiando, se sa dov'è l'auto", true], ['Cambiando, se apre a caso', false]].map(([t, sa]) => `<div>${t}<b>${pct(teoria(3, 1, sa)[1], sa ? 1 : 0)}</b></div>`).join('');
-  let casB = -1;
-  function passoCaso(n) {
-    if (n === casB) return; const su = n > casB && casB >= 0; casB = n;
-    $('#casF').dataset.n = n; $('#casT').textContent = CAS[n]; if (su) SU.suona('lampada' + (1 + n), { v: .4 });
-  }
-
-  /* ================= cento porte ================= */
-  const MIA = 36, ALTRA = 61, cenG = $('#cenG');
-  cenG.innerHTML = Array.from({ length: 100 }, (_, i) => `<div class="${i === MIA ? 'mia' : i === ALTRA ? 'altra' : ''}" style="--r:${((i % 10) * 90 + Math.floor(i / 10) * 45) / 1000}s">${i + 1}</div>`).join('');
-  const CEN = [
-    { t: `Scegli la ${MIA + 1}: hai 1 possibilità su 100. Le altre 99 stanno nelle altre porte.`, a: 'Tutte le altre' },
-    { t: `Il conduttore ne apre 98, tutte capre. Le 99 possibilità finiscono in una porta sola.`, a: `La ${ALTRA + 1}, da sola` }
-  ];
-  let cenB = -1;
-  function passoCento(n) {
-    if (n === cenB) return; const prima = cenB; cenB = n; cenG.classList.toggle('aperte', n > 0);
-    const c = CEN[Math.min(n, 1)]; $('#cenT').textContent = c.t; $('#cenA').textContent = c.a;
-    if (prima === 0 && n === 1) { for (let i = 0; i < 9; i++) SU.suona('tendina' + (1 + i % 8), { ritardo: i * .13, v: .35, pan: i / 5 - .8, passo: .95 + Math.random() * .15 }); SU.suona(['capra1', 'capra3'], { ritardo: .7, v: .4 }); }
-  }
-  $$('.formula .fr').forEach(e => { const [a, b] = e.textContent.split('/'); e.outerHTML = F(a, b); });
-  $('#tabN').innerHTML = [[3, 1], [10, 3], [100, 98]].map(([N, k]) => { const t = teoria(N, k, true); return `<tr><td>${N}</td><td>${k}</td><td>${pct(t[0])}</td><td>${pct(t[1])}</td></tr>`; }).join('');
+  /* i due collegamenti in alto a destra */
+  const parti = $$('#parti a'), vaiA = a => $(a.hash).scrollIntoView({ behavior: calmo ? 'auto' : 'smooth' });
+  parti.forEach(a => { a.onclick = e => { e.preventDefault(); vaiA(a); }; });
+  const segna = () => { const i = +($('#informatica').getBoundingClientRect().top < innerHeight * .4); parti.forEach((a, j) => { if ((a.getAttribute('aria-current') === 'true') !== (i === j)) a.setAttribute('aria-current', i === j); }); };
+  addEventListener('scroll', segna, { passive: true }); segna();
 
   /* ================= il programma in C, riga per riga ================= */
   function codice() {
@@ -288,7 +251,7 @@ export function creaAtti({ TE, AT, SU, RE }) {
       const s = n ? passi[n - 1] : null; $$('.qui', fo).forEach(d => d.classList.remove('qui'));
       $('.dice', el).innerHTML = `<span>${s ? s.dico : 'Una partita del programma, una riga alla volta.'}</span>`;
       const v = s ? s.v : { N: 3, k: 1 }; $('.vars', el).innerHTML = Object.entries(v).map(([k, x]) => `<span class="${s && prima[k] !== x ? 'nuova' : ''}">${k} = ${x}</span>`).join(''); prima = v;
-      if (s) { fo.children[s.r].classList.add('qui'); porta(s.r, true); SU.suona('tasto' + (1 + n % 8), { v: .4 }); }
+      if (s) { fo.children[s.r].classList.add('qui'); porta(s.r, true); }
       tasti(el, n >= passi.length ? [['Da capo', daCapo]] : [['Riga dopo', () => { fermo(); una(); }], [corsa ? 'Ferma' : 'Esegui tutto', () => { if (corsa) { fermo(); mostra(); } else { corsa = true; tutto(); } }, 1]]);
     };
     const fermo = () => { corsa = false; clearTimeout(orologio); };
@@ -298,11 +261,13 @@ export function creaAtti({ TE, AT, SU, RE }) {
     $$('.chips button', el).forEach(b => { b.onclick = () => { const v = b.dataset.c === 'sa' ? (sa = +!sa) : (cambia = +!cambia); b.textContent = `${b.dataset.c} = ${v}`; b.setAttribute('aria-pressed', !!v); daCapo(); }; });
     $$('#codV button').forEach(b => { b.onclick = () => { const v = +b.dataset.v; $$('#codV button').forEach(x => x.setAttribute('aria-pressed', x === b)); fo.hidden = !v; $('#codU').hidden = !!v; }; });
     daCapo();
-    return { entra() { if (!n) porta(inizio.partita, false); }, esci() { fo.blur(); $('#codU').blur(); if (corsa) { fermo(); mostra(); } } };
   }
 
-  const A = { gioco: gioco($('#gA')), codice: codice() };
-  new ResizeObserver(disegnaSim).observe($('#simG')); new ResizeObserver(() => { const n = Math.max(0, albB); disegnaAlbero(); passoAlbero(n); }).observe($('#albS'));
+  const A = { gioco: gioco($('#gA')) };
+  codice();
+  new ResizeObserver(disegnaSim).observe($('#simG')); new ResizeObserver(disegnaAlbero).observe($('#albS'));
+  /* le prime mille partite partono quando i numeri arrivano sullo schermo */
+  const occhio = new IntersectionObserver(l => { if (l.some(e => e.isIntersecting)) { occhio.disconnect(); if (!S.n) gioca(1000); } }, { threshold: .4 }); occhio.observe($('#simC'));
   disegnaSim();
-  return { A, palco, passi: { albero: passoAlbero, cinquanta: passoCinquanta, caso: passoCaso, cento: passoCento }, gioca, sim: () => S };
+  return { A, palco, gioca, sim: () => S };
 }

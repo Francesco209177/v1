@@ -10,10 +10,8 @@ import { creaRegia } from './regia.js';
 import { creaSuono } from './suono.js';
 import { creaAtti } from './atti.js';
 import { scorri, mischia, rampa, taglia } from './moto.js';
-import FONTI from './fonti.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-$('#fonti').textContent = FONTI;
 
 /* inquadrature: s sezione, q punto della sezione, p occhio, g dove guarda, f angolo, w mezza larghezza da tenere in vista,
    sx/sy quanto spostare l'immagine per far posto ai testi, dof sfocato, m varianti per schermi stretti */
@@ -23,15 +21,11 @@ const POSE = [
   { s: 'apertura', q: .55, p: [0, 5.2, 19.6], g: [0, 4.6, 0], f: 50 },
   { s: 'apertura', q: 1.1, p: [0, 2.1, 9], g: [0, 1.9, -1], f: 31, w: 2.3, sy: .14 },
   { s: 'apertura', q: 1.9, p: [0, 1.9, 11.4], g: [0, 2.6, -3], f: 41, w: 5.6, sy: .12 },
-  { s: 'gioco', q: 0, ...SCENA }, { s: 'gioco', q: .35, ...SCENA },
-  { s: 'gioco', q: 1.35, p: [0, 3.1, 15.6], g: [0, 4.3, 0], f: 47 },
-  { s: 'fine', q: -.5, p: [0, 5, 18.6], g: [0, 5.2, 1], f: 52 }, { s: 'fine', q: .5, p: [0, 5.6, 20.4], g: [0, 5.6, 2], f: 56 }
+  { s: 'gioco', q: 0, ...SCENA }
 ];
-/* luci: sezione, punto, sala, palco, ribalta, fondo semplice davanti a tutto (1 = il teatro non si vede e non si disegna) */
+/* luci: sezione, punto, sala, palco, ribalta */
 const LUCI = [
-  ['apertura', 0, .80, .16, 1, 0], ['apertura', .7, .42, .16, 1, 0], ['apertura', 1.05, .08, .92, .6, 0], ['apertura', 1.6, .04, 1, .45, 0],
-  ['gioco', 0, .035, 1, .35, 0], ['gioco', .4, .035, 1, .35, 0], ['gioco', 1.12, .16, .7, .7, 0], ['gioco', 1.52, .16, .5, .5, 1],
-  ['fine', -.4, .4, .16, 1, 1], ['fine', .3, .62, .16, 1, .25]
+  ['apertura', 0, .80, .16, 1], ['apertura', .7, .42, .16, 1], ['apertura', 1.05, .08, .92, .6], ['apertura', 1.6, .04, 1, .45], ['gioco', 0, .035, 1, .35]
 ];
 
 /* prepara i materiali di tutto quello che si vedra', nascosto compreso: senza, il primo sguardo a ogni cosa farebbe uno scatto */
@@ -75,13 +69,12 @@ async function avvia() {
   voce.onclick = () => audio(SU.muto);
   bEntra.disabled = false; bEntra.textContent = 'Entra con il suono';
   bEntra.onclick = () => { audio(true); SU.accendi()?.then?.(() => { SU.suona('accordatura', { v: .5 }); }); RE.vaiA('gioco', 0, 9500); };
-  $('#capo').onclick = () => RE.vai(0, 2600);
 
   /* ---------- suoni di ogni parte ---------- */
-  /* mentre si spiega non c'e' musica: parla chi espone */
+  /* musica e brusio solo in teatro: nel resto della pagina parla chi espone */
   function suoniDi(a) {
-    SU.giro('brusio', { apertura: .9, gioco: .2, fine: .7 }[a] || 0, 2.5);
-    SU.giro('tema', { apertura: 1.3, fine: 1.3 }[a] || 0, 2, 'musica');
+    SU.giro('brusio', { apertura: .9, gioco: .2 }[a] || 0, 1.5);
+    SU.giro('tema', a === 'apertura' ? 1.3 : 0, 2, 'musica');
   }
   RE.quando((a, prima) => {
     ATTI.A[prima]?.esci?.();
@@ -90,37 +83,26 @@ async function avvia() {
       if (AT) { if (prima) AT.host.vai(0, -.2); else AT.host.metti(0, -.2, 0); }
     }
     ATTI.A[a]?.entra?.(); suoniDi(a);
-    if (a === 'fine') SU.suona('applauso', { v: .8 });
-    if (a === 'prove' && !ATTI.sim().n) ATTI.gioca(1000);
   });
 
   /* ---------- quello che dipende da quanto si e' scesi ---------- */
-  const battute = $$('section[data-battute]').map(s => ({ id: s.id, el: $$('[data-b]', s), n: -1 }));
-  /* via: da dove a dove una parte sparisce (il gioco prima, mentre si chiude il sipario) */
-  const parti = $$('main > section').map((e, i, l) => ({ id: e.id, el: $('.fermo', e), prima: !i, ultima: i === l.length - 1, via: e.id === 'gioco' ? () => [.45, .9] : h => [h - .94, h - .52], o: -1 }));
-  const velo = $('#velo'), filo = $('#filo i'), giu = $('#giu');
-  let sipPrima = 0, yPrima = 0, luciY = [], coperto = false, vPrima = -1;
+  const battute = $$('#apertura [data-b]'), testo = $('#gioco'), giu = $('#giu'), sala = $('#sala');
+  let nBattuta = -1, sipPrima = 0, luciY = [], fuori = false;
   const calcolaLuci = () => { luciY = LUCI.map(([s, q, ...v]) => ({ y: $('#' + s).offsetTop + q * RE.H, v })); };
   calcolaLuci(); addEventListener('resize', calcolaLuci);
   function stato(t) {
-    battute.forEach(b => { const n = RE.battuta(b.id); if (n !== b.n) { b.n = n; b.el.forEach(e => e.classList.toggle('ora', e.dataset.b.split(' ').includes(String(n)))); } });
-    ATTI.passi[RE.attiva]?.(RE.battuta(RE.attiva));
-    filo.style.transform = `scaleY(${RE.avanzato})`; giu.classList.toggle('via', RE.avanzato > .012 || !pronta);
-    /* ogni parte entra e se ne va in dissolvenza */
-    parti.forEach(p => {
-      const q = RE.q(p.id), [v0, v1] = p.via(RE.alta(p.id)), o = (p.prima ? 1 : rampa(-.5, -.06, q)) * (p.ultima ? 1 : 1 - rampa(v0, v1, q));
-      if (Math.abs(o - p.o) > .002 || (o !== p.o && (o === 0 || o === 1))) { p.o = o; p.el.style.opacity = o; p.el.style.visibility = o ? '' : 'hidden'; }
-    });
+    fuori = scrollY >= sala.offsetHeight - 1;                  // il teatro e' uscito dallo schermo
+    if (fuori) return;
+    const n = RE.battuta('apertura'); if (n !== nBattuta) { nBattuta = n; battute.forEach(e => e.classList.toggle('ora', +e.dataset.b === n)); }
+    giu.classList.toggle('via', scrollY > 20 || !pronta); testo.style.opacity = rampa(-.5, -.06, RE.q('gioco')).toFixed(3);
     let i = luciY.findLastIndex(l => l.y <= scrollY);
     i = taglia(i, 0, luciY.length - 1);
     const a = luciY[i], b = luciY[Math.min(i + 1, luciY.length - 1)], k = b.y > a.y ? rampa(a.y, b.y, scrollY) : 0;
-    const [casa, scena, rib, fondo] = a.v.map((v, j) => mischia(v, b.v[j], k));
-    if (fondo !== vPrima) { vPrima = fondo; velo.style.opacity = fondo.toFixed(3); }
-    coperto = fondo > .999; RE.fuoco.resta = 1 - rampa(.4, .95, RE.q('gioco'));
+    const [casa, scena, rib] = a.v.map((v, j) => mischia(v, b.v[j], k));
     if (!TE) return;
-    /* sipario: si apre scendendo dal titolo e si chiude dopo la partita */
-    const sip = rampa(.72, 1.62, RE.q('apertura')) * (1 - rampa(.45, 1.3, RE.q('gioco'))), piano = Math.abs(scrollY - yPrima) < RE.H * .3; yPrima = scrollY;
-    if (piano && sipPrima < .04 && sip >= .04) SU.suona('sipario'); if (piano && sipPrima > .9 && sip <= .9) SU.suona('sipario_chiude');
+    /* il sipario si apre scendendo dal titolo */
+    const sip = rampa(.72, 1.62, RE.q('apertura'));
+    if (sipPrima < .04 && sip >= .04) SU.suona('sipario'); if (sipPrima > .9 && sip <= .9) SU.suona('sipario_chiude');
     if (sip !== sipPrima || TE.stato.sip !== sip) { TE.vento(taglia(Math.abs(sip - sipPrima) * 40)); TE.sipario(sip); } else TE.vento(.06);
     sipPrima = sip;
     /* luci */
@@ -140,8 +122,8 @@ async function avvia() {
   }
   const tela = $('#tela'); let gi = null;
   tela.addEventListener('pointerdown', e => { gi = [e.clientX, e.clientY]; });
-  tela.addEventListener('click', e => { if (gi && Math.hypot(e.clientX - gi[0], e.clientY - gi[1]) > 12) return; const i = sotto(e.clientX, e.clientY); if (i >= 0) ATTI.A.gioco.tocca(i); });
-  tela.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tela.style.cursor = sotto(e.clientX, e.clientY) >= 0 ? 'pointer' : ''; });
+  tela.addEventListener('click', e => { if (gi && Math.hypot(e.clientX - gi[0], e.clientY - gi[1]) > 12) return; const i = sotto(e.offsetX, e.offsetY); if (i >= 0) ATTI.A.gioco.tocca(i); });
+  tela.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tela.style.cursor = sotto(e.offsetX, e.offsetY) >= 0 ? 'pointer' : ''; });
 
   /* ---------- ciclo ---------- */
   let prima = performance.now(), t = 0, pronta = false;
@@ -154,7 +136,7 @@ async function avvia() {
     const ms = ora - prima, dt = Math.min(.1, Math.max(0, ms / 1000)); prima = ora; t += dt;
     if (document.hidden) return;
     scorri(dt); RE.aggiorna(t, dt); stato(t);
-    if (!TE || coperto) return;          // sotto il fondo semplice il teatro non si disegna: il computer riposa
+    if (!TE || fuori) return;            // fuori dallo schermo il teatro non si disegna: il computer riposa
     AT.aggiorna(dt); TE.aggiorna(t, dt, cam); M.U.tempo.value = t % 97;
     TE.rifletti(cam); M.disegna(TE.S, cam); M.veglia(ms);
     if (++quadri === 3) document.documentElement.classList.add('viva');

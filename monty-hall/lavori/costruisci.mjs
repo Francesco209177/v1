@@ -15,10 +15,9 @@ const lista = d => readdirSync(join(QUI, 'dati', d), { withFileTypes: true }).fl
 const dati = existsSync(join(QUI, 'dati')) ? lista('.').map(f => f.replaceAll('\\', '/')) : [];
 const usati = dati.filter(f => !/FONTI|^fermo|^icone/.test(f));           // fermo e icone li carica stile.css
 const pesi = Object.fromEntries(usati.map(f => [f, statSync(join(QUI, 'dati', f)).size]));
-const fonti = dati.filter(f => /FONTI/.test(f)).map(f => readFileSync(join(QUI, 'dati', f), 'utf8').trim()).join('\n\n');
 
 const r = await (esbuild.default || esbuild).build({
-  entryPoints: [join(QUI, 'js/principale.js')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'inline', nodePaths: [MODULI], write: false, define: { __FONTI__: JSON.stringify(fonti) },
+  entryPoints: [join(QUI, 'js/principale.js')], bundle: true, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'inline', nodePaths: [MODULI], write: false,
   banner: { js: '/* Costruito da lavori/costruisci.mjs a partire da js/: modificare quelli, non questo file. */\nwindow.PESI = ' + JSON.stringify(pesi) + ';' },
   plugins: [{ name: 'finti', setup(b) { b.onResolve({ filter: /pelo\.js$/ }, a => existsSync(join(QUI, 'js/pelo.js')) ? null : { path: 'pelo', namespace: 'finto' }); b.onLoad({ filter: /.*/, namespace: 'finto' }, () => ({ contents: 'export const faiPelo=()=>null;' })); } }]
 });
