@@ -401,7 +401,7 @@ if (import.meta.main) {
       if (chiaveSegreta) console.log(`Uso la chiave di ${nota.nome} che hai già salvato per il desk di sempre (non la mostro).`);
       else {
         const incollata = await chiediNascosto(`Incolla qui la chiave di ${nota.nome} e premi Invio (mentre incolli non compare niente): `);
-        if (incollata === null) throw new Error("Questo terminale non mi lascia nascondere quello che scrivi: non chiedo la chiave.");
+        if (incollata === null) throw new Error(process.platform === "win32" ? "Su Windows la chiave si passa dagli appunti, così non compare: copiala dalla pagina di EODHD e scrivi «Get-Clipboard | desk chiave»." : "Questo terminale non mi lascia nascondere quello che scrivi: non chiedo la chiave.");
         chiaveSegreta = incollata.replace(/\x1b\[20[01]~/g, "").trim();
       }
       if (!chiaveCredibile(chiaveSegreta)) throw new Error("Non ho salvato niente: quello che hai incollato non ha la forma di una chiave (lettere e cifre tutte attaccate). Copiala di nuovo dalla tua pagina sul sito della fonte e rilancia.");

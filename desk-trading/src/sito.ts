@@ -16,7 +16,7 @@
 //
 // Il bot del sito, da solo, scrive solo tre cose: il report di fine giornata di ogni desk, l'avviso se una prova si
 // ferma a borsa aperta (e quando riparte), e se il sito non riesce più ad aggiornarsi.
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { titoloValido } from "./chiusura-a-mano.ts";
@@ -46,7 +46,7 @@ import { riavviaPerRegole } from "./prove.ts";
 import { giorniRegistrati } from "./registro.ts";
 import { leggiRegole } from "./regole.ts";
 import { type OpzioniReport, type ProvaDelGiorno, Reports, type SintesiReport } from "./report.ts";
-import { chiediNascosto } from "./segreti.ts";
+import { chiediNascosto, leggibileDaAltri } from "./segreti.ts";
 import { fileUnita, percorsoServizio, type Sistema, sc, sistemaVero, testoServizio, variabiliServizio } from "./servizio.ts";
 import { alLavoro, type Cambio, CambiRegole, type DeskRegole, etichettaStrategia, MENU, MODI, type Modo, NOME_COPIA, RegistroStrategie, type StrategiaSito } from "./strategia.ts";
 import { ErroreTelegram, type FileDaMandare, mandaFile, Telegram, TOKEN_RIFIUTATO, type Trasporto, trasportoVero } from "./telegram.ts";
@@ -144,7 +144,7 @@ function scriviPrivato(file: string, testo: string): void {
 
 function leggiFile(file: string): FileSegretiSito {
   if (!existsSync(file)) return {};
-  if (statSync(file).mode & 0o077) throw new Error(`${file} è leggibile da altri: sistemalo con «chmod 600 ${file}».`);
+  if (leggibileDaAltri(file)) throw new Error(`${file} è leggibile da altri: sistemalo con «chmod 600 ${file}».`);
   try {
     const x: unknown = JSON.parse(readFileSync(file, "utf8"));
     return x && typeof x === "object" ? (x as FileSegretiSito) : {};

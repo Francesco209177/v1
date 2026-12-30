@@ -30,9 +30,15 @@ export function preparaSegreti(file = fileSegreti()): "creato" | "esisteva" {
   return "creato";
 }
 
+/**
+ * Il file si legge anche da altri utenti? Su Windows i permessi di Linux non esistono (risulta sempre leggibile da tutti): lì a tenerlo privato è la cartella
+ * dell'utente, che gli altri utenti normali non aprono.
+ */
+export const leggibileDaAltri = (file: string, sistema = process.platform): boolean => sistema !== "win32" && Boolean(statSync(file).mode & 0o077);
+
 function leggi(file: string): FileSegreti {
   if (!existsSync(file)) throw new Error(`Manca ${file}: lo crea «${COMANDO_TOKEN}», che ci salva il token del bot.`);
-  if (statSync(file).mode & 0o077) throw new Error(`${file} è leggibile da altri: sistemalo con «chmod 600 ${file}».`);
+  if (leggibileDaAltri(file)) throw new Error(`${file} è leggibile da altri: sistemalo con «chmod 600 ${file}».`);
   try {
     return JSON.parse(readFileSync(file, "utf8")) as FileSegreti;
   } catch {
@@ -130,7 +136,8 @@ export function salvaChiaveFonte(chiave: string, file = fileSegreti()): void {
 export async function chiediNascosto(domanda: string): Promise<string | null> {
   const terminale = process.stdin.isTTY === true;
   const eco = (acceso: boolean) => Bun.spawnSync(["stty", acceso ? "echo" : "-echo"], { stdin: "inherit", stdout: "ignore", stderr: "ignore" }).exitCode === 0;
-  if (terminale && !eco(false)) return null;
+  // Windows non ha «stty»: il segreto si passa dagli appunti, così non compare comunque (vedi pacchetti/desk.ts)
+  if (terminale && (process.platform === "win32" || !eco(false))) return null;
   const interrotto = () => {
     if (terminale) eco(true);
     process.stdout.write("\n");

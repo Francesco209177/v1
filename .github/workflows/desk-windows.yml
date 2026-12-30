@@ -1,0 +1,63 @@
+# Il desk su un Windows vero: si installa come farebbe l'utente e si provano le analisi, con prezzi inventati. Nessuna chiave, nessun dato, nessuna pubblicazione.
+name: Desk su Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/new-session-iqz96h]
+    paths:
+      - .github/workflows/desk-windows.yml
+      - desk-trading/pacchetti/windows.ps1
+      - desk-trading/pacchetti/desk.ts
+      - desk-trading/src/segreti.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desk-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        # la PowerShell che c'è già in ogni Windows
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installazione, come la fa l'utente
+        run: |
+          Get-Content -Raw desk-trading\pacchetti\windows.ps1 | Invoke-Expression
+          desk
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Add-Content $env:GITHUB_PATH "$env:USERPROFILE\.bun\bin"
+      - name: La chiave dagli appunti arriva al programma
+        run: |
+          $ErrorActionPreference = 'Continue'
+          'chiavefinta12345' | desk chiave 2>&1 | Out-String | Tee-Object -Variable detto
+          if ($detto -notmatch 'non riconosce la chiave|EODHD') { Write-Output "::error::$($detto -replace '\s+', ' ')"; exit 1 }
+          if ($detto -match 'chiavefinta') { Write-Output '::error::la chiave si vede'; exit 1 }
+          exit 0
+      - name: Senza chiave lo dice bene
+        run: |
+          $ErrorActionPreference = 'Continue'
+          desk motori 2>&1 | Out-String | Tee-Object -Variable detto
+          if ($detto -notmatch 'manca la chiave') { Write-Output "::error::$($detto -replace '\s+', ' ')"; exit 1 }
+          exit 0
+      - name: Le analisi, con prezzi inventati
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Set-Location "$env:USERPROFILE\v1\desk-trading"
+          foreach ($t in 'desk-altro-pc','motori','crolli','crollo','crollo-germania','onda','contro','mappa','motori-conto') {
+            $detto = bun test "./test/$t.test.ts" 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0) { $male = $true; Write-Output $detto; Write-Output "::error title=$t::$((($detto -replace '\s+', ' ') -replace '%','%25').Substring(0, [Math]::Min(3000, ($detto -replace '\s+', ' ').Length)))" } else { Write-Output "$t ok" }
+          }
+          if ($male) { exit 1 } else { exit 0 }
+      - name: La piattaforma si apre
+        run: |
+          $p = Start-Process "$env:USERPROFILE\.bun\bin\desk.cmd" -ArgumentList 'piattaforma' -PassThru -RedirectStandardOutput fuori.txt -RedirectStandardError male.txt
+          Start-Sleep 8
+          try { $r = Invoke-WebRequest -UseBasicParsing http://localhost:4180; Write-Output "risponde: $($r.StatusCode)" } catch { Write-Output "::error::$_ $(Get-Content -Raw fuori.txt) $(Get-Content -Raw male.txt)"; exit 1 }
