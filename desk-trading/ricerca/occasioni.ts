@@ -663,7 +663,7 @@ export function testoOccasioni(parti: ParteDesk[], fino: string): string {
 // ───────────────────────────── i dati dal computer e dalla fonte
 
 /** La fonte EODHD con la chiave già salvata, oppure null (allora si fa senza prezzi di fine giornata e senza notizie). */
-function fonteEodhd(casa: string): FonteEodhd | null {
+export function fonteEodhd(casa: string): FonteEodhd | null {
   for (const dove of [casa, join(homedir(), ".desk-trading")]) {
     try {
       if (fonteIndicata(dove)?.chiave !== "eodhd") continue;

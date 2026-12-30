@@ -546,6 +546,51 @@ Costi da 0,05% a 0,20%, solo long e solo short, un minuto di ritardo, senza le 2
 +0,23 (forza 0,3; 2019–2023 −1,29), con un minuto di ritardo −0,76; 8 anni su 20 in guadagno; senza le 20 giornate migliori −5.824 $ in tutto. Onda 2%: a 0,10%
 −1,58 $ al giorno. Il long va meglio dello short, ma l'elenco delle azioni di oggi lo aiuta.
 
+## Tre motori: la proposta per il 2027 (30/12/2026)
+
+```
+bun ricerca/motori.ts        # circa 15 richieste la prima volta, poi pochi secondi; dice anche che cosa fanno i tre motori all'ultima chiusura
+```
+
+Mandato dell'utente: trovare da zero strumenti e strategia che battano il titolo di Stato, long e short, anche quando la borsa scende. Metro: BOT 12 mesi, asta del
+10/12/2026, 3,19% lordo e 2,82% netto. **La differenza dai desk: le posizioni si tengono per giorni o mesi, anche la notte.** Le regole scritte prima di guardare: dieci,
+pubblicate, coi numeri degli autori; 22 prove; scelta fino al 2023; il 2024–2026 aperto una volta sola. Passa chi, dopo i costi, batte il titolo a breve con forza almeno 2,
+in tutte e due le metà, con un calo massimo entro il 25% e in guadagno nella media dei trimestri peggiori della borsa.
+
+| Regola (fino al 2023) | All'anno | Oltre il titolo di Stato | Forza | Calo massimo | Passa |
+|---|---|---|---|---|---|
+| S&P 500 e fermi, dal 1993 | +10,0% | +7,6% | 2,7 | −55% | no: il calo |
+| Faber, 5 mercati, media a 10 mesi | +4,0% | +2,9% | 1,6 | −16% | no |
+| **Tendenza a 12 mesi, long e short, 15 mercati** | +6,3% | +4,4% | 2,2 | −21% | **sì** |
+| Tendenza a 1, 3 e 12 mesi, long e short | +3,3% | +1,4% | 0,9 | −27% | no |
+| S&P 500 sopra la media di 200 giorni, se no titolo di Stato | +8,2% | +5,9% | 2,8 | −24% | no: perde un poco nei trimestri brutti |
+| **Rimbalzo RSI(2), long e short, S&P 500** | +9,0% | +6,7% | 4,6 | −17% | **sì** |
+| **Rimbalzo RSI(2), long e short, Nasdaq 100** | +5,9% | +4,2% | 2,0 | −21% | **sì** |
+| Solo la notte, S&P 500 | senza costi +9,5% | +7,2% | 3,7 | −33% | no: coi costi −5,9% |
+| Solo il giorno, S&P 500 (come i desk) | senza costi +0,5% | **−1,8%** | −0,2 | −69% | no |
+| Fine mese, S&P 500 | +4,9% | +2,6% | 1,9 | −18% | no |
+| Antonacci, doppio momentum | +7,4% | +6,0% | 2,1 | −34% | no |
+
+**Di giorno la borsa americana, in 31 anni, non ha dato niente: il guadagno è arrivato quasi tutto tra una chiusura e l'apertura dopo.** Per questo i desk che chiudono la sera
+partono in salita.
+
+**La scelta: un terzo per motore** (azioni col freno, rimbalzo su S&P 500 e Nasdaq 100, tendenza), il resto in titoli a breve, niente leva. Rimbalzo eseguito all'apertura dopo:
+- 2000–2023: +5,7% l'anno, +4,0% oltre il titolo di Stato, forza 2,6, calo massimo −12%, 3 anni in perdita su 24 (il peggiore −4,6%). Nei sei anni in cui la borsa è scesa: +4, +7, +3, +10, −5, 0;
+- **verifica 2024–2026: +8,8% l'anno, +4,4% oltre il titolo di Stato, calo −9%: regge.** Sono solo tre anni (forza 0,9), e il 2026 chiude a −1,7%;
+- con un fondo vero di tendenza (DBMF) al posto del motore C, 2019–2026: +8,2% l'anno contro +8,0%.
+
+**Dubbi, da non nascondere.**
+- S&P 500 comprato e fermo ha reso di più (+8,0% contro +6,0% dal 2000, +17% contro +9% dal 2024), con cali di oltre la metà.
+- Il rimbalzo prima del 1993 perdeva, e dopo la pubblicazione rende circa la metà (+4% oltre il titolo di Stato invece di +6/+12%); nel 2024–2026 solo +0,7%. Regge però con 36 numeri spostati su 36 e su tutti gli indici azionari provati.
+- La tendenza rende meno di una volta: il fattore pubblicato da AQR, senza costi, +17% l'anno nel 1985–1994, +5% nel 2013–2023. Nei 20 trimestri peggiori della borsa dal 1985 ha fatto in media +6%, 15 volte su 20 in guadagno.
+- **Non esiste una quota che renda molto e non perda mai.** Coi motori al 20% e il resto in BOT i dodici mesi peggiori sono in pari, ma il guadagno in più è di circa 65 € l'anno su 10.000. Al 100%: +586 € in media, −1.031 € nei dodici mesi peggiori. A leva 2: +901 € e −2.258 €.
+- Tasse: con gli ETF le perdite non si scalano; sui motori A e B costano l'1,8% l'anno del capitale invece dell'1,0% con strumenti compensabili (ETP, certificati, futures).
+- Commissioni fisse: il rimbalzo fa circa 21 operazioni l'anno (42 ordini). A 3 € a ordine sono 126 € l'anno: su 10.000 € pesano.
+- Il cambio euro-dollaro non è contato: servono versioni coperte o strumenti a leva giornaliera.
+
+Conti fatti due volte, con due programmi scritti separatamente (Python e questo): stessi numeri. Fonti: EODHD per i fondi, AQR, Kenneth French e FRED per le serie lunghe.
+Da fare, se l'utente dice sì: un conto finto che la segue dal vivo. Nessun desk toccato.
+
 ## Il verso sbagliato? (29/12/2026)
 
 ```

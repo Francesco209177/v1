@@ -234,6 +234,16 @@ export class FonteEodhd implements FonteConStorico {
     return leggiGiornaliere(corpo, titolo).filter((g) => g.giorno >= da && g.giorno <= a);
   }
 
+  /** Come le giornate intere, ma con apertura e chiusura corrette per dividendi e frazionamenti: servono a misurare quanto rende tenere un fondo. */
+  async rettificate(titolo: string, da: string, a: string): Promise<{ giorno: string; o: number; c: number }[]> {
+    const { storico } = mercatoDi(titolo);
+    const corpo = await this.chiedi(`${GIORNALIERO}${encodeURIComponent(storico)}?from=${da}&to=${a}&period=d&fmt=json&api_token=${encodeURIComponent(this.chiave)}`, titolo, TEMPO_STORICO_MS);
+    const buono = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x > 0;
+    return (elenco(corpo, titolo) as Record<string, unknown>[])
+      .flatMap((r) => (typeof r?.date === "string" && buono(r.open) && buono(r.close) && buono(r.adjusted_close) ? [{ giorno: r.date, o: (r.open * r.adjusted_close) / r.close, c: r.adjusted_close }] : []))
+      .sort((x, y) => (x.giorno < y.giorno ? -1 : 1));
+  }
+
   /** Le notizie tra due giorni (compresi), pagina per pagina. */
   async notizie(titolo: string, da: string, a: string): Promise<Notizia[]> {
     const { storico } = mercatoDi(titolo);
