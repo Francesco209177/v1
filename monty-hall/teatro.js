@@ -1,5 +1,5 @@
 /* Costruito da lavori/costruisci.mjs a partire da js/: modificare quelli, non questo file. */
-window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"capra.glb":1061532,"conduttore.glb":1830400,"icone.webp":48872,"mat/affresco_c.webp":245864,"mat/cornicione_c.webp":10324,"mat/cornicione_n.webp":18064,"mat/cornicione_r.webp":15246,"mat/damasco_c.webp":5932,"mat/damasco_n.webp":13518,"mat/damasco_r.webp":9836,"mat/fregio_c.webp":19254,"mat/fregio_n.webp":33902,"mat/fregio_r.webp":30528,"mat/legno_palco_c.webp":54158,"mat/legno_palco_n.webp":13208,"mat/legno_palco_r.webp":14174,"mat/marmo_chiaro_c.webp":146140,"mat/marmo_chiaro_n.webp":1944,"mat/marmo_chiaro_r.webp":25486,"mat/marmo_nero_c.webp":193592,"mat/marmo_nero_n.webp":1944,"mat/marmo_nero_r.webp":8294,"mat/moquette_c.webp":4642,"mat/moquette_n.webp":107962,"mat/moquette_r.webp":5252,"mat/noce_c.webp":158324,"mat/noce_n.webp":3350,"mat/noce_r.webp":5554,"mat/oro_c.webp":76494,"mat/oro_n.webp":1120,"mat/oro_r.webp":6638,"mat/ottone_c.webp":31506,"mat/ottone_n.webp":4670,"mat/ottone_r.webp":45350,"mat/parapetto_c.webp":57322,"mat/parapetto_n.webp":111330,"mat/parapetto_r.webp":83464,"mat/stucco_c.webp":2394,"mat/stucco_n.webp":1608,"mat/stucco_r.webp":860,"mat/velluto_c.webp":9856,"mat/velluto_n.webp":19274,"mat/velluto_r.webp":38108,"palco.glb":621820,"palco_giro.webp":5050,"palco_nicchie.webp":94870,"palco_scena.webp":209580,"pubblico.glb":138496,"sala.glb":2098352,"sala.json":21901,"sala_casa.webp":437842,"sala_giro.webp":9394,"sala_scena.webp":251474,"scale.json":118,"suoni/gioco.mp3":1034383,"suoni/macchine.mp3":95537,"suoni/musica.mp3":1379807,"suoni/risposte.mp3":56132,"suoni/sala.mp3":782152,"suoni.json":5756};
+window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"capra.glb":1061532,"conduttore.glb":1830400,"icone.webp":48872,"mat/affresco_c.webp":245864,"mat/cornicione_c.webp":10324,"mat/cornicione_n.webp":18064,"mat/cornicione_r.webp":15246,"mat/damasco_c.webp":5932,"mat/damasco_n.webp":13518,"mat/damasco_r.webp":9836,"mat/fregio_c.webp":19254,"mat/fregio_n.webp":33902,"mat/fregio_r.webp":30528,"mat/legno_palco_c.webp":54158,"mat/legno_palco_n.webp":13208,"mat/legno_palco_r.webp":14174,"mat/marmo_chiaro_c.webp":146140,"mat/marmo_chiaro_n.webp":1944,"mat/marmo_chiaro_r.webp":25486,"mat/marmo_nero_c.webp":193592,"mat/marmo_nero_n.webp":1944,"mat/marmo_nero_r.webp":8294,"mat/moquette_c.webp":4642,"mat/moquette_n.webp":107962,"mat/moquette_r.webp":5252,"mat/noce_c.webp":158324,"mat/noce_n.webp":3350,"mat/noce_r.webp":5554,"mat/oro_c.webp":76494,"mat/oro_n.webp":1120,"mat/oro_r.webp":6638,"mat/ottone_c.webp":31506,"mat/ottone_n.webp":4670,"mat/ottone_r.webp":45350,"mat/parapetto_c.webp":57322,"mat/parapetto_n.webp":111330,"mat/parapetto_r.webp":83464,"mat/stucco_c.webp":2394,"mat/stucco_n.webp":1608,"mat/stucco_r.webp":860,"mat/velluto_c.webp":9856,"mat/velluto_n.webp":19274,"mat/velluto_r.webp":38108,"palco.glb":621820,"palco_giro.webp":5050,"palco_nicchie.webp":94870,"palco_scena.webp":209580,"pubblico.glb":138496,"sala.glb":2098352,"sala.json":21901,"sala_casa.webp":437842,"sala_giro.webp":9394,"sala_scena.webp":251474,"scale.json":118,"suoni/gioco.mp3":1034934,"suoni/macchine.mp3":94772,"suoni/musica.mp3":1379807,"suoni/risposte.mp3":56132,"suoni/sala.mp3":1020203,"suoni.json":5756};
 (() => {
   var __defProp = Object.defineProperty;
   var __export = (target, all) => {
@@ -35777,7 +35777,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     S.add(H);
     const benda = H.getObjectByName("benda");
     if (benda) benda.visible = false;
-    const velocita = gH.animations.find((a) => a.name === "cammina")?.userData?.velocita || 1.05;
+    const velocita = H.userData.velocita || 1.05;
     let ora = null;
     const passaA = (n, t = 0.35, una = false) => {
       const a = clipH[n];
@@ -35830,9 +35830,8 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           dopo?.();
           return 0;
         }
-        const ang = Math.atan2(x - x0, z - z0), g0 = host.giro, dur = d / (velocita * 1.5), v = clipH.cammina;
+        const ang = Math.atan2(x - x0, z - z0), g0 = host.giro, dur = d / (velocita * 1.32);
         passaA("cammina", 0.3);
-        if (v) v.timeScale = 1.5;
         anima(0.38, (t) => {
           host.giro = mischia(g0, ang * 0.92, t);
         }, { gruppo: "host" });
@@ -35948,7 +35947,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       }
     };
     auto.fari(0);
-    let liv = -1;
+    let liv = -1, prima = [0, 0];
     return {
       host,
       capre,
@@ -35976,6 +35975,8 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         auto.fari(0);
       },
       aggiorna(dt) {
+        if (ora === clipH.cammina && dt > 0) ora.timeScale = Math.min(1.8, Math.max(0.25, Math.hypot(host.x - prima[0], host.z - prima[1]) / dt / velocita));
+        prima = [host.x, host.z];
         if (M.liv !== liv) {
           liv = M.liv;
           capre.forEach((c) => c.gusci.forEach((g) => g.strati([16, 12, 8, 5, 0][liv] ?? 0)));

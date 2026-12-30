@@ -1,7 +1,7 @@
 #!/bin/bash
 # Rifa' da zero i premi: dati/auto.glb, dati/capra.glb, dati/icone.webp e le fotografie di collaudo.
 # Uso: LAVORO=cartella_di_prova BLENDER=... ATTREZZI=cartella_con_node_modules ./premi_tutto.sh   (circa 5 minuti con 2 processori; python3 con numpy, scipy, pillow)
-set -e; Q="$(cd "$(dirname "$0")" && pwd)"; S=/tmp/claude-0/s/348297197493/scratchpad; W="${LAVORO:-$S/lavoro/premi}"; B="${BLENDER:-$S/blender/blender/blender}"; export ATTREZZI="${ATTREZZI:-$S/attrezzi}" PROVE="$W/scaricati"
+set -e; Q="$(cd "$(dirname "$0")" && pwd)"; S=/tmp/monty; W="${LAVORO:-$S/lavoro/premi}"; B="${BLENDER:-$S/blender/blender/blender}"; export ATTREZZI="${ATTREZZI:-$S/attrezzi}" PROVE="$W/scaricati"
 mkdir -p "$W"/{auto,capra,scaricati,finale}; bl() { nice -n 10 "$B" -b --factory-startup -t 2 -P "$@" 2>&1 | grep -E "Error|Traceback|fatto|MB" || true; }
 [ -f "$PROVE/theater_01_1k.hdr" ] || curl -sSL -A "asset-fetch/1.0" -o "$PROVE/theater_01_1k.hdr" https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/theater_01_1k.hdr
 LAVORO="$W/auto" node "$Q/premi_auto.mjs"

@@ -2,7 +2,7 @@
 # Rifa' da zero dati/conduttore.glb e dati/pubblico.glb:   bash lavori/persone_fai.sh
 # Cartelle (si possono cambiare): PERSONE lavoro, ATTREZZI con node_modules (three, meshoptimizer, @gltf-transform/cli, esbuild), BLENDER eseguibile. Servono python3 con numpy, scipy e pillow, node, curl, 7z.
 set -e
-QUI=$(cd "$(dirname "$0")" && pwd);S=/tmp/claude-0/s/348297197493/scratchpad
+QUI=$(cd "$(dirname "$0")" && pwd);S=/tmp/monty
 export PERSONE=${PERSONE:-$S/lavoro/persone} ATTREZZI=${ATTREZZI:-$S/attrezzi} BLENDER=${BLENDER:-$S/blender/blender/blender} FILI=${FILI:-2}
 mkdir -p "$PERSONE"/{cache/trame,pylib};cd "$PERSONE"
 python3 "$QUI/persone_scarica.py" "$PERSONE" "$ATTREZZI"

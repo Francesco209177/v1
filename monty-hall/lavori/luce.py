@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-BL = os.environ.get('BLENDER', '/tmp/claude-0/s/348297197493/scratchpad/blender/blender/blender')
+BL = os.environ.get('BLENDER', '/tmp/monty/blender/blender/blender')
 QUI = os.path.dirname(os.path.abspath(__file__))
 out, js, chiave, f = sys.argv[1:5]
 q = int(sys.argv[5]) if len(sys.argv) > 5 else 88

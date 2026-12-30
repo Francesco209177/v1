@@ -16,7 +16,7 @@ export async function creaAttori(M, TE) {
   const H = gH.scene, mixH = new T.AnimationMixer(H), clipH = Object.fromEntries(gH.animations.map(a => [a.name, mixH.clipAction(a)]));
   inScena(H); S.add(H);
   const benda = H.getObjectByName('benda'); if (benda) benda.visible = false;
-  const velocita = gH.animations.find(a => a.name === 'cammina')?.userData?.velocita || 1.05;
+  const velocita = H.userData.velocita || 1.05;                   // metri al secondo della camminata, scritti nel modello
   let ora = null;
   const passaA = (n, t = .35, una = false) => {
     const a = clipH[n]; if (!a) return 0;
@@ -34,8 +34,8 @@ export async function creaAttori(M, TE) {
       ferma('host'); ferma('gesto');
       const x0 = host.x, z0 = host.z, d = Math.hypot(x - x0, z - z0);
       if (d < .12 || calmo) { host.x = x; host.z = z; host.giro = giro; dopo?.(); return 0; }
-      const ang = Math.atan2(x - x0, z - z0), g0 = host.giro, dur = d / (velocita * 1.5), v = clipH.cammina;
-      passaA('cammina', .3); if (v) v.timeScale = 1.5;
+      const ang = Math.atan2(x - x0, z - z0), g0 = host.giro, dur = d / (velocita * 1.32);
+      passaA('cammina', .3);
       anima(.38, t => { host.giro = mischia(g0, ang * .92, t); }, { gruppo: 'host' });
       anima(dur, t => { host.x = mischia(x0, x, t); host.z = mischia(z0, z, t); }, { gruppo: 'host', curva: t => t < .12 ? t * t / .24 / .88 : t > .88 ? 1 - (1 - t) ** 2 / .24 / .88 : (t - .06) / .88 });
       anima(.45, t => { host.giro = mischia(ang * .92, giro, t); }, { ritardo: dur - .28, gruppo: 'host', dopo: () => { passaA('fermo', .4); dopo?.(); } });
@@ -83,7 +83,7 @@ export async function creaAttori(M, TE) {
   };
   auto.fari(0);
 
-  let liv = -1;
+  let liv = -1, prima = [0, 0];
   return {
     host, capre, auto, pub,
     /* mette il premio nella nicchia della porta i */
@@ -94,6 +94,9 @@ export async function creaAttori(M, TE) {
     },
     via() { capre.forEach(c => { c.o.visible = false; }); A.visible = false; auto.fari(0); },
     aggiorna(dt) {
+      /* il passo va alla velocita' vera del corpo, anche quando parte e quando si ferma: cosi' i piedi non scivolano */
+      if (ora === clipH.cammina && dt > 0) ora.timeScale = Math.min(1.8, Math.max(.25, Math.hypot(host.x - prima[0], host.z - prima[1]) / dt / velocita));
+      prima = [host.x, host.z];
       if (M.liv !== liv) { liv = M.liv; capre.forEach(c => c.gusci.forEach(g => g.strati([16, 12, 8, 5, 0][liv] ?? 0))); }      // meno strati di pelo se il computer fatica
       H.position.set(host.x, 0, host.z); H.rotation.y = host.giro; mixH.update(calmo ? 0 : dt);
       capre.forEach(c => { if (c.o.visible) c.mix.update(calmo ? 0 : dt); });

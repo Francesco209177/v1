@@ -6,7 +6,7 @@ import sys
 
 from kit import *
 
-GT = os.environ.get('GLTF_TRANSFORM', '/tmp/claude-0/s/348297197493/scratchpad/attrezzi/node_modules/.bin/gltf-transform')
+GT = os.environ.get('GLTF_TRANSFORM', '/tmp/monty/attrezzi/node_modules/.bin/gltf-transform')
 
 
 def comprimi(grezzo, out):

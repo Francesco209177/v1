@@ -3,7 +3,7 @@ Uso: blender -b -P persone_ombra.py -- [materiale ...]   legge cache/finale.npz,
 import sys,os,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from persone_bl import *
-LAV=os.environ.get('PERSONE','/tmp/claude-0/s/348297197493/scratchpad/lavoro/persone');CA=LAV+'/cache'
+LAV=os.environ.get('PERSONE','/tmp/monty/lavoro/persone');CA=LAV+'/cache'
 LATI=dict(frac=1024,raso=512,camicia=1024,guanti=512,maschera=768,cilindro=512,pelle=512,capelli=256,benda=512,scarpe=512)
 solo=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [];z=np.load(CA+'/finale.npz',allow_pickle=False);nomi=[str(x) for x in z['nomi']];s=vuoto();O={}
 s.cycles.samples=48;s.cycles.use_denoising=False;w=bpy.data.worlds.new('w');s.world=w;w.light_settings.distance=.22

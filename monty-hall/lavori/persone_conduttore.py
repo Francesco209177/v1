@@ -7,7 +7,7 @@ from persone_cuoci import *
 from persone_glb import Glb,vertici,quattro
 from persone_frac import completo,scala_uv
 import persone_maschera as ma
-ATT=os.environ.get('ATTREZZI','/tmp/claude-0/s/348297197493/scratchpad/attrezzi');TX=CA+'/trame';os.makedirs(TX,exist_ok=True);NI={b:i for i,b in enumerate(NODI)}
+ATT=os.environ.get('ATTREZZI','/tmp/monty/attrezzi');TX=CA+'/trame';os.makedirs(TX,exist_ok=True);NI={b:i for i,b in enumerate(NODI)}
 def leggera(V,T,X,pesi,quanti,err=.02,blocca=None):
     """indici dei triangoli rimasti"""
     a,b=CA+f'/s{os.getpid()}.bin',CA+f'/t{os.getpid()}.bin';X=np.asarray(X,'f4').reshape(len(V),-1);L=np.zeros(len(V)) if blocca is None else blocca

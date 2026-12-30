@@ -4,7 +4,7 @@ In CARTELLA_GREZZI finiscono i file scaricati (solo quelli che servono): clip CC
 d'orchestra CC0 di VSCO 2 CE, la risposta all'impulso della sala Usina del Arte (OpenAIR, CC BY 4.0).
 Ogni mp3 e' una striscia: uno schiocco a 0,1 s per ritrovare lo sfasamento del decodificatore, poi i suoni separati da 90 ms di silenzio.
 I giri hanno prima e dopo la propria continuazione, cosi' la giunta non si sente. Nessun oscillatore: tutto quello che suona e' stato registrato."""
-import sys,json,subprocess,pathlib,struct,zlib,time,re,urllib.request,urllib.parse
+import sys,json,subprocess,pathlib,struct,zlib,zipfile,time,re,urllib.request,urllib.parse
 import numpy as np,scipy.signal as sg
 from scipy.ndimage import minimum_filter1d
 SR=44100;db=lambda v:10**(v/20)
@@ -87,7 +87,7 @@ def largo(x,seme=1,dur=.028,quanto=.8):
     """da un canale a due: code brevissime e diverse a destra e a sinistra (rumore di velluto), stesso colore, ampiezza naturale"""
     r=np.random.default_rng(seme);n=int(dur*SR);o=[]
     for c in range(2):
-        h=np.zeros(n);p=np.sort(r.integers(int(.0006*SR),n,26));h[p]=r.choice([-1,1],26)*np.exp(-p/n*3.2);h/=np.sqrt((h*h).sum());h*=quanto;h[0]=np.sqrt(1-quanto**2)
+        h=np.zeros(n);m=int(dur*2400);p=np.sort(r.integers(int(.0006*SR),n,m));h[p]=r.choice([-1,1],m)*np.exp(-p/n*3.2);h/=np.sqrt((h*h).sum());h*=quanto;h[0]=np.sqrt(1-quanto**2)
         o.append(sg.fftconvolve(x,h)[:len(x)])
     return np.stack(o,1)
 def giro(x,L,w=1.2,cerca=.25):
@@ -95,7 +95,7 @@ def giro(x,L,w=1.2,cerca=.25):
     y=due(x);w=int(w*SR);n=int(L*SR);c=int(cerca*SR);m=y.mean(1);r=m[:w];hi=min(len(m)-w,n+c);z=m[n-c:hi+w];k=sg.fftconvolve(z,r[::-1],'valid');s=np.cumsum(np.concatenate([[0],z*z]));k=k/(np.sqrt((s[w:]-s[:-w])[:len(k)]*(r*r).sum())+1e-9);j=int(k.argmax());n=n-c+j;q=max(0,min(.98,float(k[j])))
     f=np.linspace(0,1,w);a=np.sin(f*np.pi/2)**2;g=np.sqrt(a*a+(1-a)**2+2*q*a*(1-a));o=y[:n].copy();o[:w]=(y[:w]*a[:,None]+y[n:n+w]*(1-a)[:,None])/g[:,None];return (o if x.ndim==2 else o[:,0]),q
 # ───────── registrazioni ─────────
-GR=pathlib.Path(sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('-') else '/tmp/claude-0/s/348297197493/scratchpad/lavoro/suoni').resolve();MEM={};USATI=set()
+GR=pathlib.Path(sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('-') else '/tmp/monty/lavoro/suoni').resolve();MEM={};USATI=set()
 UA={'User-Agent':'audio-fetch/1.0 (generic client)'}
 def rete(u,a=None,b=None):
     for k in range(6):
@@ -255,7 +255,7 @@ def F(x,liv=1,m='',giro=False,pre=0,l=None,t=.84,**k):
     """impacchetta un suono: l = sonorita' voluta (LUFS, momento piu' forte), t = picco massimo; toglie il vuoto prima dell'attacco"""
     if not giro:
         a=np.abs(due(x)).max(1);i=int(np.argmax(a>a.max()*.006))-int(.004*SR)
-        if i>int(.006*SR):x=sfuma(x[i:],.003,0)
+        x=sfuma(x[i:],.003,0) if i>int(.006*SR) else sfuma(x,.0008,0)
     if l is not None:x=x*db(l-(media(x) if giro else forte(x)))
     return dict(x=limita(x,t),giro=giro,pre=pre,liv=liv,m=m,**k)
 def ritaglio(i,a,b,fi=.003,fo=.05,hp=50,lp=0,r=1,pul=0,quiete=None):
@@ -269,10 +269,22 @@ def curva(x,*p):
     y=sg.resample_poly(x,4,1);n=int(p[-1][0]*SR);v=np.interp(np.arange(n)/SR,[q[0] for q in p],[q[1] for q in p]);t=np.concatenate([[0],np.cumsum(v)[:-1]])*4;i=np.minimum(t.astype(int),len(y)-2);return y[i]*(1-(t-i))+y[i+1]*(t-i)
 def accordatura():
     x=banda(fsd('64385'),55)[int(.5*SR):int(16.6*SR)];x=largo(x,5,.035,.75);x=sala(x,-13,.01);return F(sfuma(x[:int(15.6*SR)],.5,3.2),.5,'orchestra che si accorda',l=-19)
+def mosaico(a,giri,w=1.4):
+    """giro lungo fatto con lo stesso giro ripreso ogni volta da un punto diverso, cosi' l'orecchio non lo riconosce"""
+    n=len(a);w=int(w*SR);f=np.linspace(0,1,w);u,d=np.sin(f*np.pi/2),np.cos(f*np.pi/2);o=np.zeros(n*len(giri))
+    for k,g in enumerate(giri):
+        y=np.roll(a,-int(g*n));y=np.concatenate([y,y[:w]]);y[:w]*=u;y[-w:]*=d;i=k*n;m=min(len(y),len(o)-i);o[i:i+m]+=y[:m];o[:len(y)-m]+=y[m:]
+    return o
+def ammorbidisci(x,f=1800,k=1.9):
+    """abbassa solo gli scatti acuti isolati (una sedia, un accendino) che in un giro si riconoscerebbero"""
+    h=sg.sosfiltfilt(sg.butter(2,f,'hp',fs=SR,output='sos'),x);n=int(.012*SR);e=np.sqrt(np.convolve(h*h,np.hanning(n)/np.hanning(n).sum(),'same'));return x-h+h*np.minimum(1,k*np.median(e)/np.maximum(e,1e-9))
 def brusio():
-    L=13.2;a,_=giro(filtra(banda(fsd('338254'),190,6500),('campana',350,-2,.7),('campana',2200,2,.8)),L,1.6);n=len(a);b,_=giro(banda(fsd('360702'),300,4500),9.6,1.6);b,_=giro(np.concatenate([b]*2),L,1.6);b=np.resize(b,n)
-    # due ascolti dello stesso pubblico in punti diversi della sala, e molto piu' piano la massa lontana
-    x=somma((norma(a,-20),0,.8,-.7),(norma(np.roll(a,n*9//20),-20),0,.7,.75),(norma(b,-20),0,.22,-.9),(norma(np.roll(b,n//2),-20),0,.22,.9));x=salatonda(x[:n],-13,250,5000);return F(x,.3,'pubblico in attesa; tenerlo appena percepibile',giro=True,l=-21)
+    a,_=giro(filtra(banda(ammorbidisci(fsd('338254')),190,6500),('campana',350,-2,.7),('campana',2200,2,.8)),13.2,1.6);b,_=giro(banda(fsd('360702'),300,4500),9.6,1.6);a=norma(a,-20);b=norma(b,-20)
+    # lo stesso pubblico ascoltato da due punti della sala in momenti diversi, e molto piu' piano la massa lontana
+    s,d=mosaico(a,(0,.62)),mosaico(a,(.45,.17));n=len(s);l=lambda q:np.resize(mosaico(b,(0,.4,.7,.2)),n) if q else np.resize(mosaico(b,(.5,.1,.3,.8)),n)
+    t=int(1.5*SR);k=np.linspace(0,1,t);b1,b2=l(1),l(0)
+    for y in(b1,b2):y[-t:]=y[-t:]*np.cos(k*np.pi/2)+y[:t][::-1]*np.sin(k*np.pi/2)
+    x=somma((s,0,.8,-.7),(d,0,.72,.75),(b1,0,.22,-.9),(b2,0,.22,.9));x=salatonda(x[:n],-13,250,5000);return F(x,.3,'pubblico in attesa; tenerlo appena percepibile',giro=True,l=-21)
 def stoffa(durata,verso,seme,lento=(.4,.6),hp=150,carrelli=-27,pieghe=-27,anelli=-25,passo=(.25,.4)):
     """velluto pesante che corre sul binario: la tela struscia, i carrelli rotolano, gli anelli tintinnano, ogni tanto una piega sbatte; verso 1 = dal centro ai lati, -1 = dai lati al centro"""
     r=np.random.default_rng(seme);q=[];pan=lambda t,lato,lo=.08,hi=.92:lato*(lo+(hi-lo)*(min(1,max(0,t/durata)) if verso>0 else 1-min(1,max(0,t/durata))))
@@ -292,7 +304,7 @@ def stoffa(durata,verso,seme,lento=(.4,.6),hp=150,carrelli=-27,pieghe=-27,anelli
             g=velocita(sfuma(an[int(.8*SR):int(1.62*SR)],.1,.2),r.uniform(.75,1));t=.1+j*durata/5.6+r.uniform(0,.15);q.append((norma(g,anelli),t,1,pan(t,lato,.2)))
     return banda(somma(*q,st=True),hp)
 def sipario():
-    D=3.6;x=stoffa(D,1,4);k=pulisci(banda(fsd('347790'),90,3000),(.1,.8),k=1.4)[int(.99*SR):int(1.17*SR)];x=somma((x,.1,1),(norma(sfuma(velocita(k,.6),.002,.12),-25),0,1,-.05),(norma(sfuma(velocita(k,.52),.002,.12),-26),.06,1,.08));x=inviluppo(x,(0,.7),(.5,1),(2.4,1),(D,.6),(D+1,.2));x=sala(x,-12,.01,110,6000);return F(sfuma(x[:int(4.9*SR)],.002,1.2),.9,'si apre dal centro ai lati in 3,6 s',l=-18)
+    D=3.6;x=stoffa(D,1,12);k=pulisci(banda(fsd('347790'),90,3000),(.1,.8),k=1.4)[int(.99*SR):int(1.17*SR)];x=somma((x,.1,1),(norma(sfuma(velocita(k,.6),.002,.12),-25),0,1,-.05),(norma(sfuma(velocita(k,.52),.002,.12),-26),.06,1,.08));x=inviluppo(x,(0,.7),(.5,1),(2.4,1),(D,.6),(D+1,.2));x=sala(x,-12,.01,110,6000);return F(sfuma(x[:int(4.9*SR)],.002,1.2),.9,'si apre dal centro ai lati in 3,6 s',l=-18)
 def sipario_chiude():
     D=2.9;x=stoffa(D,-1,9);t=banda(fsd('389999'),50,3200)[int(.8*SR):int(1.6*SR)];x=inviluppo(x,(0,.5),(.4,1),(D,1),(D+.3,.6),(D+1.2,.2));x=somma((x,0,1),(norma(sfuma(velocita(t,.62),.01,.5),-20),D-.2,1,-.12),(norma(sfuma(velocita(t,.55),.01,.5),-21),D-.08,1,.14));x=sala(x,-12,.01,90,6000);return F(sfuma(x[:int(4.4*SR)],.03,1.1),.9,'i due teli si incontrano verso 2,8 s',l=-18)
 def ronzio(dur):
@@ -415,8 +427,8 @@ def lampada(j):
 def tendina(j):
     """tendina di un palco tirata di scatto: anelli sul bastone, un fruscio di tela, l'ultimo anello che batte"""
     r=np.random.default_rng(40+j);v=(.92,1.04,1.16,.98,1.1,.88,1.22,1.0)[j];an=banda(fsd('345102'),900,9500);a=(.93,1.0,1.17,1.28,.86,1.24,1.07,.97)[j];d=.27+.05*r.random();st=banda(fsd('398608'),160,9000);c,e=((0,.53),(1.41,1.9),(2.9,3.36))[j%3]
-    s=velocita(an[int(a*SR):int((a+d*v)*SR)],v);s=inviluppo(sfuma(s,.012,.06),(0,.55),(d*.35,1),(d,.8));f=velocita(sfuma(st[int(c*SR):int(e*SR)],.02,.1),1.25*v);k=ritaglio('386173',(.04,.14,.24,.34,.45)[j%5],(.13,.23,.33,.43,.6)[j%5],.001,.05,700,7000,.9*v);w=banda(fsd(('244976','244977','244978','389170')[j%4]),90,1800)
-    x=somma((norma(s,-21),.01,1),(norma(f,-23),0,1),(norma(k,-29),d-.01,1),(norma(sfuma(velocita(w,.95*v)[:int(.35*SR)],.01,.2),-30),.02,1));return F(sfuma(sala(x,-16,.004,160,6500)[:int(.66*SR)],.001,.34),.5,l=-20)
+    s=velocita(an[int(a*SR):int((a+d*v)*SR)],v);s=inviluppo(sfuma(s,.012,.06),(0,.55),(d*.35,1),(d,.8));f=velocita(sfuma(st[int(c*SR):int(e*SR)],.02,.1),.95*v);k=ritaglio('386173',(.04,.14,.24,.34,.45)[j%5],(.13,.23,.33,.43,.6)[j%5],.001,.05,700,7000,.9*v);w=banda(fsd(('244976','244977','244978','389170')[j%4]),90,1800)
+    x=somma((norma(s,-25),.01,1),(norma(f,-19),0,1),(norma(k,-32),d-.01,1),(norma(sfuma(velocita(w,.95*v)[:int(.35*SR)],.01,.2),-33),.02,1));return F(sfuma(sala(x,-16,.004,160,6500)[:int(.66*SR)],.001,.34),.5,l=-20)
 def tasto(j):
     a=(2.405,5.627,18.174,10.187,10.681,11.653,16.557,19.965)[j];x=banda(fsd('360603'),90,9500)[int(a*SR):int((a+.26)*SR)];i=int(np.argmax(np.abs(x)>np.abs(x).max()*.06));x=x[max(0,i-60):][:int(.23*SR)];return F(sfuma(sala(sfuma(x,.0008,.09),-19,.002,200,5500)[:int(.34*SR)],0,.18),.7,l=-24.5,t=.8)
 # -- risposte --
@@ -503,8 +515,16 @@ def striscia(g,out):
     print(g,'%.1f s'%(len(x)/SR),out.stat().st_size//1024,'KB',flush=True);return tab
 # ───────── programma ─────────
 QUI=pathlib.Path(__file__).resolve().parent.parent;DATI=QUI/'dati'
+def schede(ids):
+    """titolo e autore delle clip dai metadati di FSD50K; si ferma se una non e' CC0"""
+    f=GR/'FSD50K.metadata.zip'
+    if not f.exists():f.write_bytes(rete('https://zenodo.org/api/records/4060432/files/FSD50K.metadata.zip/content'))
+    z=zipfile.ZipFile(f);d={}
+    for p in('dev','eval'):d.update(json.loads(z.read('FSD50K.metadata/%s_clips_info_FSD50K.json'%p)))
+    for i in ids:assert 'publicdomain/zero' in d[i]['license'],(i,d[i]['license'])
+    return {i:d[i] for i in ids}
 def scrivi_fonti(tab):
-    S=json.loads((GR/'schede.json').read_text()) if (GR/'schede.json').exists() else {};usa=lambda t,n='':[k for k,q in tab.items() if any(f[0]==t and (not n or f[1]==n) for f in q['_fonti'])]
+    S=schede({f[1] for q in tab.values() for f in q['_fonti'] if f[0]=='fsd'});usa=lambda t,n='':[k for k,q in tab.items() if any(f[0]==t and (not n or f[1]==n) for f in q['_fonti'])]
     L=['Suoni del teatro di Monty Hall: da dove vengono','','Preparati con lavori/suoni.py: registrazioni vere tagliate, ripulite, livellate, sovrapposte e messe in sala. Nessun suono sintetizzato.','',
      'DA CITARE','  Risposta all\'impulso della Usina del Arte Symphony Hall (Buenos Aires), di Leandro Rodi\u00f1o, Alejandro Bidondo e Nahuel Cacavelos (UNTREF, www.untref.edu.ar),','    raccolta OpenAIR, Audiolab, University of York, www.openairlib.net . Licenza CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).','    File: https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/b-format/ . Modificata: due microfoni virtuali ricavati dal Soundfield, tolto il suono diretto, coda accorciata.','    E\' il riverbero di quasi tutti i suoni e la risposta "ir_teatro".',
      '  "Applause", di RHumphries, http://www.freesound.org/people/RHumphries/sounds/1921/ , da https://commons.wikimedia.org/wiki/File:Applause-2.ogg','    Licenza CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modificato: tagliato, allargato, mescolato con altri. Usato per: '+', '.join(usa('altro','Applause-2.ogg'))+'.','',
@@ -516,7 +536,7 @@ def scrivi_fonti(tab):
         for f,i in q['_fonti']:
             if f=='fsd':chi.setdefault(i,[]).append(re.sub(r'\d+$','',k))
     for i in sorted(chi,key=int):
-        c=S.get(i,{});L.append('    "%s", di %s, https://freesound.org/s/%s/  ->  %s'%(re.sub(r'\s+',' ',c.get('t','')).strip(),c.get('u','?'),i,', '.join(dict.fromkeys(chi[i]))))
+        c=S[i];L.append('    "%s", di %s, https://freesound.org/s/%s/  ->  %s'%(re.sub(r'\s+',' ',c['title']).strip(),c['uploader'],i,', '.join(dict.fromkeys(chi[i]))))
     (DATI/'FONTI-suoni.txt').write_text('\n'.join(L)+'\n')
 def main():
     chiesti=[a for a in sys.argv[2:] if not a.startswith('-')] or list(GRUPPI);T=GR/'tabella.json';tab=json.loads(T.read_text()) if T.exists() else {}

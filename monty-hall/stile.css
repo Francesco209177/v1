@@ -93,5 +93,6 @@ details{color:var(--soft);font-size:15px;max-width:64ch;pointer-events:auto}summ
 #velo{background:linear-gradient(rgb(5 3 4/var(--v)) 0 0),linear-gradient(#0000 14%,rgb(5 3 4/calc(var(--d)*.92)) 44%)}
 .pannello{padding:28px 16px 84px}.sei{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+@media(max-width:780px){.scena{padding-bottom:78px}}
 @media(max-width:600px){body{font-size:17px}.btn{padding:9px 20px}.scena{padding-inline:16px;padding-bottom:78px}.titolo{bottom:96px}.righe{font-size:12.5px}.graf{height:32vh}#voce{right:12px;bottom:14px}th,td{padding:7px 8px 7px 0}.chips button{padding:7px 14px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

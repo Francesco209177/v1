@@ -2,7 +2,7 @@
 // Comando: ATTREZZI=<cartella con node_modules> LAVORO=<cartella di prova> node premi_auto.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { execFileSync } from 'node:child_process';
 const QUI = path.dirname(fileURLToPath(import.meta.url)), DATI = path.join(QUI, '../dati');
-const ATT = process.env.ATTREZZI || '/tmp/claude-0/s/348297197493/scratchpad/attrezzi', LAV = process.env.LAVORO || '/tmp/claude-0/s/348297197493/scratchpad/lavoro/premi/auto';
+const ATT = process.env.ATTREZZI || '/tmp/monty/attrezzi', LAV = process.env.LAVORO || '/tmp/monty/lavoro/premi/auto';
 const req = createRequire(path.join(ATT, 'package.json')), mod = n => import(pathToFileURL(req.resolve(n)));
 const { NodeIO, Document, Accessor } = await mod('@gltf-transform/core'); const { ALL_EXTENSIONS, KHRMaterialsClearcoat, KHRMaterialsEmissiveStrength, KHRTextureTransform, EXTTextureWebP } = await mod('@gltf-transform/extensions');
 const { meshopt, prune, dedup } = await mod('@gltf-transform/functions'); const { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } = await mod('meshoptimizer'); const sharp = (await mod('sharp')).default;

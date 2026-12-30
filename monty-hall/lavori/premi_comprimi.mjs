@@ -1,7 +1,7 @@
 // Capra, ultima parte: texture in WebP, chiavi ridotte, geometria quantizzata e compressa con meshopt.
 // Comando: node premi_comprimi.mjs CARTELLA_DI_LAVORO/capra_grezza.glb ../dati/capra.glb
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url';
-const ATT = process.env.ATTREZZI || '/tmp/claude-0/s/348297197493/scratchpad/attrezzi', req = createRequire(path.join(ATT, 'package.json')), mod = n => import(pathToFileURL(req.resolve(n)));
+const ATT = process.env.ATTREZZI || '/tmp/monty/attrezzi', req = createRequire(path.join(ATT, 'package.json')), mod = n => import(pathToFileURL(req.resolve(n)));
 const { NodeIO } = await mod('@gltf-transform/core'), { ALL_EXTENSIONS, EXTTextureWebP } = await mod('@gltf-transform/extensions'), { resample, prune, dedup, meshopt, weld } = await mod('@gltf-transform/functions'), { MeshoptEncoder, MeshoptDecoder } = await mod('meshoptimizer'), sharp = (await mod('sharp')).default;
 await MeshoptEncoder.ready; const [ing, usc] = process.argv.slice(2), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(ing), R = doc.getRoot(); doc.createExtension(EXTTextureWebP).setRequired(true); R.getAsset().copyright = 'Capra originale, fatta per il teatro di Monty Hall'; R.getAsset().generator = 'premi_capra.py';

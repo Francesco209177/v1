@@ -2,7 +2,7 @@
    node persone_prova.mjs file.glb cartella_foto 'clip@secondi:vista,clip@secondi:vista,...' [LxA] [benda]
    viste: fronte trequarti spalle lato busto viso nuca mani lontano */
 import http from 'http';import fs from 'fs';import path from 'path';import {createRequire} from 'module';
-const ATT=process.env.ATTREZZI||'/tmp/claude-0/s/348297197493/scratchpad/attrezzi';const rq=createRequire(import.meta.url);let pw;for(const p of['playwright','/opt/node22/lib/node_modules/playwright','/opt/node-tools/node_modules/playwright'])try{pw=rq(p);break}catch(e){}
+const ATT=process.env.ATTREZZI||'/tmp/monty/attrezzi';const rq=createRequire(import.meta.url);let pw;for(const p of['playwright','/opt/node22/lib/node_modules/playwright','/opt/node-tools/node_modules/playwright'])try{pw=rq(p);break}catch(e){}
 const esb=rq(ATT+'/node_modules/esbuild');const [,,F,OUT,LISTA='fermo@0:fronte',DIM='540x960',EX='']=process.argv;fs.mkdirSync(OUT,{recursive:true});const [W,H]=DIM.split('x').map(Number);
 const src=`import * as T from 'three';import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(${W},${H});document.body.append(R.domElement);R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;

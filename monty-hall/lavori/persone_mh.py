@@ -3,7 +3,7 @@ Solo numpy. Uscita in metri, assi glTF: x a destra vista dal pubblico, y in alto
 Si usa dagli altri programmi 'persone_*'. Cartella dei grezzi: variabile PERSONE (vedi persone_fai.sh)."""
 import os,re,gzip,json,glob
 import numpy as np
-LAV=os.environ.get('PERSONE','/tmp/claude-0/s/348297197493/scratchpad/lavoro/persone')
+LAV=os.environ.get('PERSONE','/tmp/monty/lavoro/persone')
 MP=LAV+'/mh/mpfb/mpfb/data'
 MH=LAV+'/mh/mh120/x/makehuman/data'
 COM=LAV+'/comunita'
