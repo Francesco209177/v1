@@ -35,6 +35,26 @@ bun test                                           # deve finire tutto verde
 Serve anche **Claude Code** installato e con l'accesso fatto col tuo abbonamento: nel terminale `claude --version` deve
 rispondere. Il desk lo chiama da solo (`claude -p`) per l'analista e per il gestore.
 
+## Su un altro PC, Windows compreso
+
+Per fare le analisi da un'altra postazione. **I mercati si accendono su un PC solo**: il bot di Telegram ha un solo ascoltatore, le richieste alla fonte sono contate (due PC le
+finiscono), e i conti finti diventerebbero due. Su Windows il progetto gira dentro Ubuntu (WSL 2): i file dei segreti e i servizi hanno bisogno di Linux.
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+Poi, dentro Ubuntu, i passi di «Preparare il PC (Linux)» qui sopra, e la chiave dei prezzi con `bun run fonte eodhd --ho-letto`.
+
+I dati si portano con una chiavetta. Chiavi, token e link non si copiano mai:
+
+```sh
+bash pacchetti/copia.sh fai /media/$USER/CHIAVETTA     # sul PC dei desk
+bash pacchetti/copia.sh rimetti CARTELLA               # sull'altro PC; sul PC dei desk si rifiuta
+```
+
+Windows chiude Ubuntu quando non c'è nessuna finestra aperta, anche coi servizi accesi: non è il posto giusto per far girare i mercati.
+
 ## Cosa manca perché parta
 
 Il desk non inventa niente al posto tuo. Finché queste tre cose non ci sono, `bun run desk` si ferma e dice cosa manca.
