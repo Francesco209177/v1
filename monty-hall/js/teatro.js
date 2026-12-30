@@ -86,7 +86,8 @@ export async function creaTeatro(M) {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i) + .5, y = da + (a - da) * (.5 - p.getY(i)); p.setXYZ(i, x, y, 0); u.setXY(i, x * 7.95 * 1.75, y * 8.95); }
     for (const lato of [-1, 1]) {
       const m = mat.clone(); m.side = T.DoubleSide;
-      m.onBeforeCompile = s => { Object.assign(s.uniforms, uSip); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + SIP).replace('#include <beginnormal_vertex>', `vec2 q0=position.xy;float e=.0009;vec3 p0=telo(q0);vec3 tx=telo(q0+vec2(e,0.))-p0,ty=telo(q0+vec2(0.,.01))-p0;vec3 objectNormal=normalize(cross(ty,tx));objectNormal.x*=${lato}.;p0.x*=${lato}.;p0.z+=${dz.toFixed(3)};if(objectNormal.z<0.)objectNormal=-objectNormal;/* il telo destro e' specchiato: la scheda gira le normali, qui si compensa */objectNormal*=${-lato}.;`).replace('#include <begin_vertex>', 'vec3 transformed=p0;'); };
+      m.onBeforeCompile = s => { Object.assign(s.uniforms, uSip); if (mat.name === 'velluto_rosso') s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight*=vec3(1.,.6,.46);\n#include <opaque_fragment>');      // rosso anche sotto il controluce blu
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + SIP).replace('#include <beginnormal_vertex>', `vec2 q0=position.xy;float e=.0009;vec3 p0=telo(q0);vec3 tx=telo(q0+vec2(e,0.))-p0,ty=telo(q0+vec2(0.,.01))-p0;vec3 objectNormal=normalize(cross(ty,tx));objectNormal.x*=${lato}.;p0.x*=${lato}.;p0.z+=${dz.toFixed(3)};if(objectNormal.z<0.)objectNormal=-objectNormal;/* il telo destro e' specchiato: la scheda gira le normali, qui si compensa */objectNormal*=${-lato}.;`).replace('#include <begin_vertex>', 'vec3 transformed=p0;'); };
       m.customProgramCacheKey = () => 'sip' + lato + dz + mat.name;
       const o = new T.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; o.layers.enable(PALCO); gSip.add(o);
     }
@@ -103,7 +104,7 @@ export async function creaTeatro(M) {
   const prendiN = n => { const o = N(n); gPalco.add(o); return o; };
   for (const n of ['portale', 'quinte']) vesti(prendiN(n), aPalco);
   /* la mantovana sta davanti ai fari: velluto piu' cupo, senno' ruba la scena */
-  const cupo = materiale('velluto_rosso', aPalco, { envMapIntensity: .4 }); cupo.color.multiplyScalar(.40);
+  const cupo = materiale('velluto_rosso', aPalco, { envMapIntensity: .4 }); cupo.color.multiplyScalar(.13);
   gPalco.traverse(o => { if (o.isMesh && o.material.name === 'velluto_rosso') o.material = cupo; });
   [1, 2, 3].forEach(i => vesti(prendiN('nicchia' + i), nicchie[i - 1]));
   const porte = [1, 2, 3].map(i => {

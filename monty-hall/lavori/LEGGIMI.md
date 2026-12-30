@@ -25,3 +25,7 @@ I dati in `dati/` nascono dai programmi di questa cartella (Python 3 con numpy, 
     python3 lavori/chiudi.py $T/sala.npz dati/sala.glb luce boccascena                        # modello compresso
 
 Se si cambia `monty.c`: `python3 lavori/codice.py`, poi `npm run costruisci`.
+
+Personaggi, premi e suoni hanno i loro programmi: `persone_*` (conduttore e pubblico), `premi_*` (capra e auto, tutto con `premi_tutto.sh`), `suoni.py` (le strisce in `dati/suoni/` e i tempi in `dati/suoni.json`). Da dove viene il materiale di partenza e' scritto nei file `dati/FONTI-*.txt`.
+
+I tempi di `dati/suoni.json` cambiano a ogni rifacimento dei suoni: il sito li legge da li', non vanno copiati altrove.

@@ -23,7 +23,7 @@ const DOPPIO = { p: [0, 2.5, 13.2], g: [0, 2.7, -3], f: 40, dof: 7 };
 const POSE = [
   { s: 'apertura', q: 0, p: [0, 7.7, 22.4], g: [0, 6.6, 3], f: 60, m: { p: [0, 7, 22.4], g: [0, 6.4, 3], f: 62 } },
   { s: 'apertura', q: .55, p: [0, 5.2, 19.6], g: [0, 4.6, 0], f: 50 },
-  { s: 'apertura', q: 1.25, p: [0, 2.3, 13.4], g: [0, 3.2, -2], f: 43, w: 5.5, sy: .10 },
+  { s: 'apertura', q: 1.1, p: [0, 2.1, 9], g: [0, 1.9, -1], f: 31, w: 2.3, sy: .14 },
   { s: 'apertura', q: 1.9, p: [0, 1.9, 11.4], g: [0, 2.6, -3], f: 41, w: 5.6, sy: .12 },
   { s: 'gioco', q: 0, ...SCENA },
   { s: 'gioco', q: .9, ...SCENA },
@@ -34,12 +34,12 @@ const POSE = [
   { s: 'caso', q: 1.1, p: [0, 2.2, 12], g: [0, 2.5, -3], f: 40, sx: .2, dof: 3, m: { sx: 0, sy: .22 } }, { s: 'caso', q: 1.45, p: [0, 2.2, 12], g: [0, 2.5, -3], f: 40, sx: .2, dof: 3, m: { sx: 0, sy: .22 } },
   { s: 'cento', q: -.449, p: [0, 5.4, -3], g: [0, 5.8, 14], f: 66, ...LARGO }, { s: 'cento', q: 0, p: [0, 6.4, -5], g: [0, 6.45, 14], f: 64, ...LARGO }, { s: 'cento', q: .55, p: [0, 6.4, -5], g: [0, 6.45, 14], f: 64, ...LARGO },
   { s: 'cento', q: 1.1, p: [0, 6.6, -2.4], g: [0, 7, 14], f: 62, sx: .17, m: { sx: 0, sy: .2, f: 58 } }, { s: 'cento', q: 2.45, p: [0, 6.6, -2.4], g: [0, 7, 14], f: 62, sx: .17, m: { sx: 0, sy: .2, f: 58 } },
-  { s: 'codice', q: -.449, p: [0, 2.2, 13], g: [0, 2.6, -3], f: 40, sx: .27, w: 6.4 }, { s: 'codice', q: 0, p: [0, 2.0, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: .265, sy: .10, m: { sx: 0, sy: .28 } }, { s: 'codice', q: 1, p: [0, 2.0, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: .265, sy: .10, m: { sx: 0, sy: .28 } },
+  { s: 'codice', q: -.449, p: [0, 2.2, 13], g: [0, 2.6, -3], f: 40, sx: .27, w: 6.4 }, { s: 'codice', q: 0, p: [0, 2.0, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: .265, sy: .10, m: { sx: 0, sy: .27, w: 5.4 } }, { s: 'codice', q: 1, p: [0, 2.0, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: .265, sy: .10, m: { sx: 0, sy: .27, w: 5.4 } },
   { s: 'fine', q: -.3, p: [0, 2.2, 13], g: [0, 3, -2], f: 42 }, { s: 'fine', q: .6, p: [0, 5.6, 20.4], g: [0, 5.6, 2], f: 56 }
 ];
 /* luci: sezione, punto, sala, palco, ribalta, velo scuro su tutto lo schermo, velo dal lato del testo */
 const LUCI = [
-  ['apertura', 0, .80, .16, 1, 0, 0], ['apertura', .7, .42, .16, 1, 0, 0], ['apertura', 1.5, .05, .95, .5, 0, 0],
+  ['apertura', 0, .80, .16, 1, 0, 0], ['apertura', .7, .42, .16, 1, 0, 0], ['apertura', 1.05, .08, .92, .6, 0, 0], ['apertura', 1.6, .04, 1, .45, 0, 0],
   ['gioco', 0, .035, 1, .35, 0, 0], ['gioco', .9, .035, 1, .35, 0, 0],
   ['prove', 0, .02, .34, .15, .66, 0], ['prove', 1, .02, .34, .15, .66, 0],
   ['albero', 0, .015, .26, .1, .76, 0], ['albero', 3.4, .015, .26, .1, .76, 0],
@@ -78,7 +78,7 @@ async function avvia() {
   const RE = creaRegia({ cam, M: M || finto, T });
   try { await document.fonts.load('60px Limelight'); } catch { /* resta il carattere di riserva */ }
   if (M) {
-    Object.keys(window.PESI || {}).filter(f => !/suoni/.test(f)).forEach(f => prendi(f).catch(() => {}));      // partono tutti insieme
+    Object.keys(window.PESI || {}).filter(f => !/suoni/.test(f)).forEach(f => prendi(f.replace('.glb.json', '.glb')).catch(() => {}));      // partono tutti insieme
     try { TE = await creaTeatro(M); AT = await creaAttori(M, TE); await pronte(); if (!M.lenta || window.LIVELLO != null) await riscalda(M, TE, cam); }
     catch (e) { console.warn('teatro non disponibile:', e); M = TE = AT = null; }
   }
@@ -130,9 +130,9 @@ async function avvia() {
     sipPrima = sip;
     /* luci */
     TE.stato.ribalta = rib; TE.luci(casa, scena); const s = scena, F = TE.F, chiuso = 1 - sip;
-    F.chiave.intensity = 3.1 * s + chiuso * 2.2; F.controA.intensity = 3.2 * s * sip; F.controB.intensity = 2.2 * s * sip;
+    F.chiave.intensity = 3.1 * s + chiuso * 2.2; const acceso = s * taglia(sip * 3.2); F.controA.intensity = 3.2 * acceso; F.controB.intensity = 2.2 * acceso;
     /* l'occhio di bue segue il conduttore */
-    const g = F.segui.target.position; g.x += (AT.host.x - g.x) * .07; g.z += (AT.host.z - g.z) * .07; F.segui.intensity = 2.5 * s * sip;
+    const g = F.segui.target.position; g.x += (AT.host.x - g.x) * .07; g.z += (AT.host.z - g.z) * .07; F.segui.intensity = 1.7 * acceso;
     if (RE.q('cento') > -.45 && RE.q('codice') < -.45) F.controA.intensity = F.controB.intensity = F.chiave.intensity = F.segui.intensity = 0;
     /* i cento palchi si vedono dal palcoscenico: via il palco, che sta alle spalle */
     const qc = RE.q('cento'), qd = RE.q('codice'), dentro = qc > -.45 && qd < -.45;

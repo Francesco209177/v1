@@ -1,5 +1,5 @@
 /* Costruito da lavori/costruisci.mjs a partire da js/: modificare quelli, non questo file. */
-window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"capra.glb":1061532,"conduttore.glb":1527588,"icone.webp":43582,"mat/affresco_c.webp":245864,"mat/cornicione_c.webp":10324,"mat/cornicione_n.webp":18064,"mat/cornicione_r.webp":15246,"mat/damasco_c.webp":5932,"mat/damasco_n.webp":13518,"mat/damasco_r.webp":9836,"mat/fregio_c.webp":19254,"mat/fregio_n.webp":33902,"mat/fregio_r.webp":30528,"mat/legno_palco_c.webp":54158,"mat/legno_palco_n.webp":13208,"mat/legno_palco_r.webp":14174,"mat/marmo_chiaro_c.webp":146140,"mat/marmo_chiaro_n.webp":1944,"mat/marmo_chiaro_r.webp":25486,"mat/marmo_nero_c.webp":193592,"mat/marmo_nero_n.webp":1944,"mat/marmo_nero_r.webp":8294,"mat/moquette_c.webp":4642,"mat/moquette_n.webp":107962,"mat/moquette_r.webp":5252,"mat/noce_c.webp":158324,"mat/noce_n.webp":3350,"mat/noce_r.webp":5554,"mat/oro_c.webp":76494,"mat/oro_n.webp":1120,"mat/oro_r.webp":6638,"mat/ottone_c.webp":31506,"mat/ottone_n.webp":4670,"mat/ottone_r.webp":45350,"mat/parapetto_c.webp":57322,"mat/parapetto_n.webp":111330,"mat/parapetto_r.webp":83464,"mat/stucco_c.webp":2394,"mat/stucco_n.webp":1608,"mat/stucco_r.webp":860,"mat/velluto_c.webp":9856,"mat/velluto_n.webp":19274,"mat/velluto_r.webp":38108,"palco.glb":621820,"palco_giro.webp":5050,"palco_nicchie.webp":94870,"palco_scena.webp":209580,"pubblico.glb":138108,"sala.glb":2098352,"sala.json":21901,"sala_casa.webp":437842,"sala_giro.webp":9394,"sala_scena.webp":251474,"scale.json":118,"suoni/gioco.mp3":1050656,"suoni/macchine.mp3":95621,"suoni/musica.mp3":1367869,"suoni/risposte.mp3":56132,"suoni/sala.mp3":782152,"suoni.json":5700};
+window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"capra.glb":1061532,"conduttore.glb":1830400,"icone.webp":48872,"mat/affresco_c.webp":245864,"mat/cornicione_c.webp":10324,"mat/cornicione_n.webp":18064,"mat/cornicione_r.webp":15246,"mat/damasco_c.webp":5932,"mat/damasco_n.webp":13518,"mat/damasco_r.webp":9836,"mat/fregio_c.webp":19254,"mat/fregio_n.webp":33902,"mat/fregio_r.webp":30528,"mat/legno_palco_c.webp":54158,"mat/legno_palco_n.webp":13208,"mat/legno_palco_r.webp":14174,"mat/marmo_chiaro_c.webp":146140,"mat/marmo_chiaro_n.webp":1944,"mat/marmo_chiaro_r.webp":25486,"mat/marmo_nero_c.webp":193592,"mat/marmo_nero_n.webp":1944,"mat/marmo_nero_r.webp":8294,"mat/moquette_c.webp":4642,"mat/moquette_n.webp":107962,"mat/moquette_r.webp":5252,"mat/noce_c.webp":158324,"mat/noce_n.webp":3350,"mat/noce_r.webp":5554,"mat/oro_c.webp":76494,"mat/oro_n.webp":1120,"mat/oro_r.webp":6638,"mat/ottone_c.webp":31506,"mat/ottone_n.webp":4670,"mat/ottone_r.webp":45350,"mat/parapetto_c.webp":57322,"mat/parapetto_n.webp":111330,"mat/parapetto_r.webp":83464,"mat/stucco_c.webp":2394,"mat/stucco_n.webp":1608,"mat/stucco_r.webp":860,"mat/velluto_c.webp":9856,"mat/velluto_n.webp":19274,"mat/velluto_r.webp":38108,"palco.glb":621820,"palco_giro.webp":5050,"palco_nicchie.webp":94870,"palco_scena.webp":209580,"pubblico.glb":138496,"sala.glb":2098352,"sala.json":21901,"sala_casa.webp":437842,"sala_giro.webp":9394,"sala_scena.webp":251474,"scale.json":118,"suoni/gioco.mp3":1034383,"suoni/macchine.mp3":95537,"suoni/musica.mp3":1379807,"suoni/risposte.mp3":56132,"suoni/sala.mp3":782152,"suoni.json":5756};
 (() => {
   var __defProp = Object.defineProperty;
   var __export = (target, all) => {
@@ -7,7 +7,7 @@ window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"capra.glb":1061532,"condu
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
-  // ../../../../tmp/claude-0/s/348297197493/scratchpad/attrezzi/node_modules/three/build/three.module.js
+  // node_modules/three/build/three.module.js
   var three_module_exports = {};
   __export(three_module_exports, {
     ACESFilmicToneMapping: () => ACESFilmicToneMapping,
@@ -31541,7 +31541,7 @@ void main() {
     }
   }
 
-  // ../../../../tmp/claude-0/s/348297197493/scratchpad/attrezzi/node_modules/three/examples/jsm/postprocessing/Pass.js
+  // node_modules/three/examples/jsm/postprocessing/Pass.js
   var _camera2 = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   var FullscreenTriangleGeometry = class extends BufferGeometry {
     constructor() {
@@ -31779,7 +31779,7 @@ void main() {
   }
   var HF_ = HalfFloatType;
 
-  // ../../../../tmp/claude-0/s/348297197493/scratchpad/attrezzi/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
+  // node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
   function toTrianglesDrawMode(geometry, drawMode) {
     if (drawMode === TrianglesDrawMode) {
       console.warn("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles.");
@@ -31835,7 +31835,7 @@ void main() {
     }
   }
 
-  // ../../../../tmp/claude-0/s/348297197493/scratchpad/attrezzi/node_modules/three/examples/jsm/loaders/GLTFLoader.js
+  // node_modules/three/examples/jsm/loaders/GLTFLoader.js
   var GLTFLoader = class extends Loader {
     constructor(manager) {
       super(manager);
@@ -34319,7 +34319,7 @@ void main() {
     });
   }
 
-  // ../../../../tmp/claude-0/s/348297197493/scratchpad/attrezzi/node_modules/three/examples/jsm/libs/meshopt_decoder.module.js
+  // node_modules/three/examples/jsm/libs/meshopt_decoder.module.js
   var MeshoptDecoder = function() {
     "use strict";
     var wasm_base = "b9H79Tebbbe8Fv9Gbb9Gvuuuuueu9Giuuub9Geueu9Giuuueuikqbeeedddillviebeoweuec:q;iekr;leDo9TW9T9VV95dbH9F9F939H79T9F9J9H229F9Jt9VV7bb8A9TW79O9V9Wt9F9KW9J9V9KW9wWVtW949c919M9MWVbeY9TW79O9V9Wt9F9KW9J9V9KW69U9KW949c919M9MWVbdE9TW79O9V9Wt9F9KW9J9V9KW69U9KW949tWG91W9U9JWbiL9TW79O9V9Wt9F9KW9J9V9KWS9P2tWV9p9JtblK9TW79O9V9Wt9F9KW9J9V9KWS9P2tWV9r919HtbvL9TW79O9V9Wt9F9KW9J9V9KWS9P2tWVT949Wbol79IV9Rbrq:P8Yqdbk;3sezu8Jjjjjbcj;eb9Rgv8Kjjjjbc9:hodnadcefal0mbcuhoaiRbbc:Ge9hmbavaialfgrad9Radz1jjjbhwcj;abad9UhoaicefhldnadTmbaoc;WFbGgocjdaocjd6EhDcbhqinaqae9pmeaDaeaq9RaqaDfae6Egkcsfgocl4cifcd4hxdndndndnaoc9WGgmTmbcbhPcehsawcjdfhzalhHinaraH9Rax6midnaraHaxfgl9RcK6mbczhoinawcj;cbfaogifgoc9WfhOdndndndndnaHaic9WfgAco4fRbbaAci4coG4ciGPlbedibkaO9cb83ibaOcwf9cb83ibxikaOalRblalRbbgAco4gCaCciSgCE86bbaocGfalclfaCfgORbbaAcl4ciGgCaCciSgCE86bbaocVfaOaCfgORbbaAcd4ciGgCaCciSgCE86bbaoc7faOaCfgORbbaAciGgAaAciSgAE86bbaoctfaOaAfgARbbalRbegOco4gCaCciSgCE86bbaoc91faAaCfgARbbaOcl4ciGgCaCciSgCE86bbaoc4faAaCfgARbbaOcd4ciGgCaCciSgCE86bbaoc93faAaCfgARbbaOciGgOaOciSgOE86bbaoc94faAaOfgARbbalRbdgOco4gCaCciSgCE86bbaoc95faAaCfgARbbaOcl4ciGgCaCciSgCE86bbaoc96faAaCfgARbbaOcd4ciGgCaCciSgCE86bbaoc97faAaCfgARbbaOciGgOaOciSgOE86bbaoc98faAaOfgORbbalRbiglco4gAaAciSgAE86bbaoc99faOaAfgORbbalcl4ciGgAaAciSgAE86bbaoc9:faOaAfgORbbalcd4ciGgAaAciSgAE86bbaocufaOaAfgoRbbalciGglalciSglE86bbaoalfhlxdkaOalRbwalRbbgAcl4gCaCcsSgCE86bbaocGfalcwfaCfgORbbaAcsGgAaAcsSgAE86bbaocVfaOaAfgORbbalRbegAcl4gCaCcsSgCE86bbaoc7faOaCfgORbbaAcsGgAaAcsSgAE86bbaoctfaOaAfgORbbalRbdgAcl4gCaCcsSgCE86bbaoc91faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc4faOaAfgORbbalRbigAcl4gCaCcsSgCE86bbaoc93faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc94faOaAfgORbbalRblgAcl4gCaCcsSgCE86bbaoc95faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc96faOaAfgORbbalRbvgAcl4gCaCcsSgCE86bbaoc97faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc98faOaAfgORbbalRbogAcl4gCaCcsSgCE86bbaoc99faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc9:faOaAfgORbbalRbrglcl4gAaAcsSgAE86bbaocufaOaAfgoRbbalcsGglalcsSglE86bbaoalfhlxekaOal8Pbb83bbaOcwfalcwf8Pbb83bbalczfhlkdnaiam9pmbaiczfhoaral9RcL0mekkaiam6mialTmidnakTmbawaPfRbbhOcbhoazhiinaiawcj;cbfaofRbbgAce4cbaAceG9R7aOfgO86bbaiadfhiaocefgoak9hmbkkazcefhzaPcefgPad6hsalhHaPad9hmexvkkcbhlasceGmdxikalaxad2fhCdnakTmbcbhHcehsawcjdfhminaral9Rax6mialTmdalaxfhlawaHfRbbhOcbhoamhiinaiawcj;cbfaofRbbgAce4cbaAceG9R7aOfgO86bbaiadfhiaocefgoak9hmbkamcefhmaHcefgHad6hsaHad9hmbkaChlxikcbhocehsinaral9Rax6mdalTmealaxfhlaocefgoad6hsadao9hmbkaChlxdkcbhlasceGTmekc9:hoxikabaqad2fawcjdfakad2z1jjjb8Aawawcjdfakcufad2fadz1jjjb8Aakaqfhqalmbkc9:hoxekcbc99aral9Radcaadca0ESEhokavcj;ebf8Kjjjjbaok;yzeHu8Jjjjjbc;ae9Rgv8Kjjjjbc9:hodnaeci9UgrcHfal0mbcuhoaiRbbgwc;WeGc;Ge9hmbawcsGgDce0mbavc;abfcFecjez:jjjjb8AavcUf9cu83ibavc8Wf9cu83ibavcyf9cu83ibavcaf9cu83ibavcKf9cu83ibavczf9cu83ibav9cu83iwav9cu83ibaialfc9WfhqaicefgwarfhodnaeTmbcmcsaDceSEhkcbhxcbhmcbhDcbhicbhlindnaoaq9nmbc9:hoxikdndnawRbbgrc;Ve0mbavc;abfalarcl4cu7fcsGcitfgPydlhsaPydbhzdnarcsGgPak9pmbavaiarcu7fcsGcdtfydbaxaPEhraPThPdndnadcd9hmbabaDcetfgHaz87ebaHcdfas87ebaHclfar87ebxekabaDcdtfgHazBdbaHclfasBdbaHcwfarBdbkaxaPfhxavc;abfalcitfgHarBdbaHasBdlavaicdtfarBdbavc;abfalcefcsGglcitfgHazBdbaHarBdlaiaPfhialcefhlxdkdndnaPcsSmbamaPfaPc987fcefhmxekaocefhrao8SbbgPcFeGhHdndnaPcu9mmbarhoxekaocvfhoaHcFbGhHcrhPdninar8SbbgOcFbGaPtaHVhHaOcu9kmearcefhraPcrfgPc8J9hmbxdkkarcefhokaHce4cbaHceG9R7amfhmkdndnadcd9hmbabaDcetfgraz87ebarcdfas87ebarclfam87ebxekabaDcdtfgrazBdbarclfasBdbarcwfamBdbkavc;abfalcitfgramBdbarasBdlavaicdtfamBdbavc;abfalcefcsGglcitfgrazBdbaramBdlaicefhialcefhlxekdnarcpe0mbaxcefgOavaiaqarcsGfRbbgPcl49RcsGcdtfydbaPcz6gHEhravaiaP9RcsGcdtfydbaOaHfgsaPcsGgOEhPaOThOdndnadcd9hmbabaDcetfgzax87ebazcdfar87ebazclfaP87ebxekabaDcdtfgzaxBdbazclfarBdbazcwfaPBdbkavaicdtfaxBdbavc;abfalcitfgzarBdbazaxBdlavaicefgicsGcdtfarBdbavc;abfalcefcsGcitfgzaPBdbazarBdlavaiaHfcsGgicdtfaPBdbavc;abfalcdfcsGglcitfgraxBdbaraPBdlalcefhlaiaOfhiasaOfhxxekaxcbaoRbbgzEgAarc;:eSgrfhsazcsGhCazcl4hXdndnazcs0mbascefhOxekashOavaiaX9RcsGcdtfydbhskdndnaCmbaOcefhxxekaOhxavaiaz9RcsGcdtfydbhOkdndnarTmbaocefhrxekaocdfhrao8SbegHcFeGhPdnaHcu9kmbaocofhAaPcFbGhPcrhodninar8SbbgHcFbGaotaPVhPaHcu9kmearcefhraocrfgoc8J9hmbkaAhrxekarcefhrkaPce4cbaPceG9R7amfgmhAkdndnaXcsSmbarhPxekarcefhPar8SbbgocFeGhHdnaocu9kmbarcvfhsaHcFbGhHcrhodninaP8SbbgrcFbGaotaHVhHarcu9kmeaPcefhPaocrfgoc8J9hmbkashPxekaPcefhPkaHce4cbaHceG9R7amfgmhskdndnaCcsSmbaPhoxekaPcefhoaP8SbbgrcFeGhHdnarcu9kmbaPcvfhOaHcFbGhHcrhrdninao8SbbgPcFbGartaHVhHaPcu9kmeaocefhoarcrfgrc8J9hmbkaOhoxekaocefhokaHce4cbaHceG9R7amfgmhOkdndnadcd9hmbabaDcetfgraA87ebarcdfas87ebarclfaO87ebxekabaDcdtfgraABdbarclfasBdbarcwfaOBdbkavc;abfalcitfgrasBdbaraABdlavaicdtfaABdbavc;abfalcefcsGcitfgraOBdbarasBdlavaicefgicsGcdtfasBdbavc;abfalcdfcsGcitfgraABdbaraOBdlavaiazcz6aXcsSVfgicsGcdtfaOBdbaiaCTaCcsSVfhialcifhlkawcefhwalcsGhlaicsGhiaDcifgDae6mbkkcbc99aoaqSEhokavc;aef8Kjjjjbaok:llevu8Jjjjjbcz9Rhvc9:hodnaecvfal0mbcuhoaiRbbc;:eGc;qe9hmbav9cb83iwaicefhraialfc98fhwdnaeTmbdnadcdSmbcbhDindnaraw6mbc9:skarcefhoar8SbbglcFeGhidndnalcu9mmbaohrxekarcvfhraicFbGhicrhldninao8SbbgdcFbGaltaiVhiadcu9kmeaocefhoalcrfglc8J9hmbxdkkaocefhrkabaDcdtfaicd4cbaice4ceG9R7avcwfaiceGcdtVgoydbfglBdbaoalBdbaDcefgDae9hmbxdkkcbhDindnaraw6mbc9:skarcefhoar8SbbglcFeGhidndnalcu9mmbaohrxekarcvfhraicFbGhicrhldninao8SbbgdcFbGaltaiVhiadcu9kmeaocefhoalcrfglc8J9hmbxdkkaocefhrkabaDcetfaicd4cbaice4ceG9R7avcwfaiceGcdtVgoydbfgl87ebaoalBdbaDcefgDae9hmbkkcbc99arawSEhokaok:Lvoeue99dud99eud99dndnadcl9hmbaeTmeindndnabcdfgd8Sbb:Yab8Sbbgi:Ygl:l:tabcefgv8Sbbgo:Ygr:l:tgwJbb;:9cawawNJbbbbawawJbbbb9GgDEgq:mgkaqaicb9iEalMgwawNakaqaocb9iEarMgqaqNMM:r:vglNJbbbZJbbb:;aDEMgr:lJbbb9p9DTmbar:Ohixekcjjjj94hikadai86bbdndnaqalNJbbbZJbbb:;aqJbbbb9GEMgq:lJbbb9p9DTmbaq:Ohdxekcjjjj94hdkavad86bbdndnawalNJbbbZJbbb:;awJbbbb9GEMgw:lJbbb9p9DTmbaw:Ohdxekcjjjj94hdkabad86bbabclfhbaecufgembxdkkaeTmbindndnabclfgd8Ueb:Yab8Uebgi:Ygl:l:tabcdfgv8Uebgo:Ygr:l:tgwJb;:FSawawNJbbbbawawJbbbb9GgDEgq:mgkaqaicb9iEalMgwawNakaqaocb9iEarMgqaqNMM:r:vglNJbbbZJbbb:;aDEMgr:lJbbb9p9DTmbar:Ohixekcjjjj94hikadai87ebdndnaqalNJbbbZJbbb:;aqJbbbb9GEMgq:lJbbb9p9DTmbaq:Ohdxekcjjjj94hdkavad87ebdndnawalNJbbbZJbbb:;awJbbbb9GEMgw:lJbbb9p9DTmbaw:Ohdxekcjjjj94hdkabad87ebabcwfhbaecufgembkkk;siliui99iue99dnaeTmbcbhiabhlindndnJ;Zl81Zalcof8UebgvciV:Y:vgoal8Ueb:YNgrJb;:FSNJbbbZJbbb:;arJbbbb9GEMgw:lJbbb9p9DTmbaw:OhDxekcjjjj94hDkalclf8Uebhqalcdf8UebhkabavcefciGaiVcetfaD87ebdndnaoak:YNgwJb;:FSNJbbbZJbbb:;awJbbbb9GEMgx:lJbbb9p9DTmbax:Ohkxekcjjjj94hkkabavcdfciGaiVcetfak87ebdndnaoaq:YNgoJb;:FSNJbbbZJbbb:;aoJbbbb9GEMgx:lJbbb9p9DTmbax:Ohqxekcjjjj94hqkabavcufciGaiVcetfaq87ebdndnJbbjZararN:tawawN:taoaoN:tgrJbbbbarJbbbb9GE:rJb;:FSNJbbbZMgr:lJbbb9p9DTmbar:Ohqxekcjjjj94hqkabavciGaiVcetfaq87ebalcwfhlaiclfhiaecufgembkkk9mbdnadcd4ae2geTmbinababydbgdcwtcw91:Yadce91cjjj;8ifcjjj98G::NUdbabclfhbaecufgembkkk9teiucbcbydj1jjbgeabcifc98GfgbBdj1jjbdndnabZbcztgd9nmbcuhiabad9RcFFifcz4nbcuSmekaehikaik;LeeeudndnaeabVciGTmbabhixekdndnadcz9pmbabhixekabhiinaiaeydbBdbaiclfaeclfydbBdbaicwfaecwfydbBdbaicxfaecxfydbBdbaiczfhiaeczfheadc9Wfgdcs0mbkkadcl6mbinaiaeydbBdbaeclfheaiclfhiadc98fgdci0mbkkdnadTmbinaiaeRbb86bbaicefhiaecefheadcufgdmbkkabk;aeedudndnabciGTmbabhixekaecFeGc:b:c:ew2hldndnadcz9pmbabhixekabhiinaialBdbaicxfalBdbaicwfalBdbaiclfalBdbaiczfhiadc9Wfgdcs0mbkkadcl6mbinaialBdbaiclfhiadc98fgdci0mbkkdnadTmbinaiae86bbaicefhiadcufgdmbkkabkkkebcjwklz9Kbb";
@@ -34460,6 +34460,252 @@ void main() {
     };
   }();
 
+  // js/meshopt_di_riserva.js
+  var MeshoptDecoder2 = {};
+  MeshoptDecoder2.supported = true;
+  MeshoptDecoder2.ready = Promise.resolve();
+  function assert(cond) {
+    if (!cond) {
+      throw new Error("Assertion failed");
+    }
+  }
+  function dezig(v) {
+    return (v & 1) !== 0 ? ~(v >>> 1) : v >>> 1;
+  }
+  MeshoptDecoder2.decodeVertexBuffer = (target, elementCount, byteStride, source, filter) => {
+    assert(source[0] === 160);
+    const maxBlockElements = Math.min(8192 / byteStride & ~15, 256);
+    const deltas = new Uint8Array(16);
+    const tailDataOffs = source.length - byteStride;
+    const tempData = source.slice(tailDataOffs, tailDataOffs + byteStride);
+    let srcOffs = 1;
+    for (let dstElemBase = 0; dstElemBase < elementCount; dstElemBase += maxBlockElements) {
+      const attrBlockElementCount = Math.min(elementCount - dstElemBase, maxBlockElements);
+      const groupCount = (attrBlockElementCount + 15 & ~15) >>> 4;
+      const headerByteCount = (groupCount + 3 & ~3) >>> 2;
+      for (let byte = 0; byte < byteStride; byte++) {
+        let headerBitsOffs = srcOffs;
+        srcOffs += headerByteCount;
+        for (let group = 0; group < groupCount; group++) {
+          const mode = source[headerBitsOffs] >>> ((group & 3) << 1) & 3;
+          if ((group & 3) === 3) headerBitsOffs++;
+          const dstElemGroup = dstElemBase + (group << 4);
+          if (mode === 0) {
+            deltas.fill(0);
+          } else if (mode === 1) {
+            const srcBase = srcOffs;
+            srcOffs += 4;
+            for (let m = 0; m < 16; m++) {
+              const shift = 6 - ((m & 3) << 1);
+              let delta = source[srcBase + (m >>> 2)] >>> shift & 3;
+              if (delta === 3) delta = source[srcOffs++];
+              deltas[m] = delta;
+            }
+          } else if (mode === 2) {
+            const srcBase = srcOffs;
+            srcOffs += 8;
+            for (let m = 0; m < 16; m++) {
+              const shift = m & 1 ? 0 : 4;
+              let delta = source[srcBase + (m >>> 1)] >>> shift & 15;
+              if (delta === 15) delta = source[srcOffs++];
+              deltas[m] = delta;
+            }
+          } else {
+            deltas.set(source.subarray(srcOffs, srcOffs + 16));
+            srcOffs += 16;
+          }
+          for (let m = 0; m < 16; m++) {
+            const dstElem = dstElemGroup + m;
+            if (dstElem >= elementCount) break;
+            const delta = dezig(deltas[m]);
+            const dstOffs = dstElem * byteStride + byte;
+            target[dstOffs] = tempData[byte] += delta;
+          }
+        }
+      }
+    }
+    if (filter === "OCTAHEDRAL") {
+      assert(byteStride === 4 || byteStride === 8);
+      let dst, maxInt;
+      if (byteStride === 4) {
+        dst = new Int8Array(target.buffer);
+        maxInt = 127;
+      } else {
+        dst = new Int16Array(target.buffer);
+        maxInt = 32767;
+      }
+      for (let i = 0; i < 4 * elementCount; i += 4) {
+        let x = dst[i + 0], y = dst[i + 1], one = dst[i + 2];
+        x /= one;
+        y /= one;
+        const z = 1 - Math.abs(x) - Math.abs(y);
+        const t = Math.max(-z, 0);
+        x -= x >= 0 ? t : -t;
+        y -= y >= 0 ? t : -t;
+        const h = maxInt / Math.hypot(x, y, z);
+        dst[i + 0] = Math.round(x * h);
+        dst[i + 1] = Math.round(y * h);
+        dst[i + 2] = Math.round(z * h);
+      }
+    } else if (filter === "QUATERNION") {
+      assert(byteStride === 8);
+      const dst = new Int16Array(target.buffer);
+      for (let i = 0; i < 4 * elementCount; i += 4) {
+        const inputW = dst[i + 3];
+        const maxComponent = inputW & 3;
+        const s = Math.SQRT1_2 / (inputW | 3);
+        let x = dst[i + 0] * s;
+        let y = dst[i + 1] * s;
+        let z = dst[i + 2] * s;
+        let w = Math.sqrt(Math.max(0, 1 - x ** 2 - y ** 2 - z ** 2));
+        dst[i + (maxComponent + 1) % 4] = Math.round(x * 32767);
+        dst[i + (maxComponent + 2) % 4] = Math.round(y * 32767);
+        dst[i + (maxComponent + 3) % 4] = Math.round(z * 32767);
+        dst[i + (maxComponent + 0) % 4] = Math.round(w * 32767);
+      }
+    } else if (filter === "EXPONENTIAL") {
+      assert((byteStride & 3) === 0);
+      const src = new Int32Array(target.buffer);
+      const dst = new Float32Array(target.buffer);
+      for (let i = 0; i < byteStride * elementCount / 4; i++) {
+        const v = src[i], exp = v >> 24, mantissa = v << 8 >> 8;
+        dst[i] = 2 ** exp * mantissa;
+      }
+    }
+  };
+  function pushfifo(fifo, n) {
+    for (let i = fifo.length - 1; i > 0; i--) fifo[i] = fifo[i - 1];
+    fifo[0] = n;
+  }
+  MeshoptDecoder2.decodeIndexBuffer = (target, count, byteStride, source) => {
+    assert(source[0] === 225);
+    assert(count % 3 === 0);
+    assert(byteStride === 2 || byteStride === 4);
+    let dst;
+    if (byteStride === 2) dst = new Uint16Array(target.buffer);
+    else dst = new Uint32Array(target.buffer);
+    const triCount = count / 3;
+    let codeOffs = 1;
+    let dataOffs = codeOffs + triCount;
+    let codeauxOffs = source.length - 16;
+    function readLEB128() {
+      let n = 0;
+      for (let i = 0; ; i += 7) {
+        const b = source[dataOffs++];
+        n |= (b & 127) << i;
+        if (b < 128) return n;
+      }
+    }
+    let next = 0, last = 0;
+    const edgefifo = new Uint32Array(32);
+    const vertexfifo = new Uint32Array(16);
+    function decodeIndex(v) {
+      return last += dezig(v);
+    }
+    let dstOffs = 0;
+    for (let i = 0; i < triCount; i++) {
+      const code = source[codeOffs++];
+      const b0 = code >>> 4, b1 = code & 15;
+      if (b0 < 15) {
+        const a = edgefifo[(b0 << 1) + 0], b = edgefifo[(b0 << 1) + 1];
+        let c = -1;
+        if (b1 === 0) {
+          c = next++;
+          pushfifo(vertexfifo, c);
+        } else if (b1 < 13) {
+          c = vertexfifo[b1];
+        } else if (b1 === 13) {
+          c = --last;
+          pushfifo(vertexfifo, c);
+        } else if (b1 === 14) {
+          c = ++last;
+          pushfifo(vertexfifo, c);
+        } else if (b1 === 15) {
+          const v = readLEB128();
+          c = decodeIndex(v);
+          pushfifo(vertexfifo, c);
+        }
+        pushfifo(edgefifo, b);
+        pushfifo(edgefifo, c);
+        pushfifo(edgefifo, c);
+        pushfifo(edgefifo, a);
+        dst[dstOffs++] = a;
+        dst[dstOffs++] = b;
+        dst[dstOffs++] = c;
+      } else {
+        let a = -1, b = -1, c = -1;
+        if (b1 < 14) {
+          const e = source[codeauxOffs + b1];
+          const z = e >>> 4, w = e & 15;
+          a = next++;
+          if (z === 0) b = next++;
+          else b = vertexfifo[z - 1];
+          if (w === 0) c = next++;
+          else c = vertexfifo[w - 1];
+          pushfifo(vertexfifo, a);
+          if (z === 0) pushfifo(vertexfifo, b);
+          if (w === 0) pushfifo(vertexfifo, c);
+        } else {
+          const e = source[dataOffs++];
+          if (e === 0) next = 0;
+          const z = e >>> 4, w = e & 15;
+          if (b1 === 14) a = next++;
+          else a = decodeIndex(readLEB128());
+          if (z === 0) b = next++;
+          else if (z === 15) b = decodeIndex(readLEB128());
+          else b = vertexfifo[z - 1];
+          if (w === 0) c = next++;
+          else if (w === 15) c = decodeIndex(readLEB128());
+          else c = vertexfifo[w - 1];
+          pushfifo(vertexfifo, a);
+          if (z === 0 || z === 15) pushfifo(vertexfifo, b);
+          if (w === 0 || w === 15) pushfifo(vertexfifo, c);
+        }
+        pushfifo(edgefifo, a);
+        pushfifo(edgefifo, b);
+        pushfifo(edgefifo, b);
+        pushfifo(edgefifo, c);
+        pushfifo(edgefifo, c);
+        pushfifo(edgefifo, a);
+        dst[dstOffs++] = a;
+        dst[dstOffs++] = b;
+        dst[dstOffs++] = c;
+      }
+    }
+  };
+  MeshoptDecoder2.decodeIndexSequence = (target, count, byteStride, source) => {
+    assert(source[0] === 209);
+    assert(byteStride === 2 || byteStride === 4);
+    let dst;
+    if (byteStride === 2) dst = new Uint16Array(target.buffer);
+    else dst = new Uint32Array(target.buffer);
+    let dataOffs = 1;
+    function readLEB128() {
+      let n = 0;
+      for (let i = 0; ; i += 7) {
+        const b = source[dataOffs++];
+        n |= (b & 127) << i;
+        if (b < 128) return n;
+      }
+    }
+    const last = new Uint32Array(2);
+    for (let i = 0; i < count; i++) {
+      const v = readLEB128();
+      const b = v & 1;
+      const delta = dezig(v >>> 1);
+      dst[i] = last[b] += delta;
+    }
+  };
+  MeshoptDecoder2.decodeGltfBuffer = (target, count, size, source, mode, filter) => {
+    var table = {
+      ATTRIBUTES: MeshoptDecoder2.decodeVertexBuffer,
+      TRIANGLES: MeshoptDecoder2.decodeIndexBuffer,
+      INDICES: MeshoptDecoder2.decodeIndexSequence
+    };
+    assert(table[mode] !== void 0);
+    table[mode](target, count, size, source, filter);
+  };
+
   // js/dati.js
   var CHIUSI = window.DATI_CHIUSI;
   var PESI = window.PESI || {};
@@ -34512,8 +34758,13 @@ void main() {
       }
     }
   }
+  function sciogli(b) {
+    const s = atob(JSON.parse(new TextDecoder().decode(b))), u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u.buffer;
+  }
   function prendi(nome) {
-    if (!attesi.has(nome)) attesi.set(nome, scarica(nome));
+    if (!attesi.has(nome)) attesi.set(nome, PESI[nome + ".json"] ? scarica(nome + ".json").then(sciogli) : scarica(nome));
     return attesi.get(nome);
   }
   var json = async (nome) => JSON.parse(new TextDecoder().decode(await prendi(nome)));
@@ -34548,10 +34799,15 @@ void main() {
   }
   var pronte = () => Promise.allSettled([...fatte.values()].map((v) => v.userData.pronta));
   var lettore = new GLTFLoader();
-  lettore.setMeshoptDecoder(MeshoptDecoder);
+  lettore.register((p) => {
+    p.textureLoader = new TextureLoader(p.options.manager);
+    return { name: "immagini" };
+  });
+  var scelto = null;
+  var decodificatore = () => scelto ||= (MeshoptDecoder.ready || Promise.reject()).then(() => MeshoptDecoder, () => MeshoptDecoder2);
   async function modello(nome) {
     const b = await prendi(nome);
-    await MeshoptDecoder.ready;
+    lettore.setMeshoptDecoder(await decodificatore());
     return new Promise((si, no) => lettore.parse(b, "", si, no));
   }
 
@@ -34882,6 +35138,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         m.side = DoubleSide;
         m.onBeforeCompile = (s) => {
           Object.assign(s.uniforms, uSip);
+          if (mat.name === "velluto_rosso") s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight*=vec3(1.,.6,.46);\n#include <opaque_fragment>");
           s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + SIP).replace("#include <beginnormal_vertex>", `vec2 q0=position.xy;float e=.0009;vec3 p0=telo(q0);vec3 tx=telo(q0+vec2(e,0.))-p0,ty=telo(q0+vec2(0.,.01))-p0;vec3 objectNormal=normalize(cross(ty,tx));objectNormal.x*=${lato}.;p0.x*=${lato}.;p0.z+=${dz.toFixed(3)};if(objectNormal.z<0.)objectNormal=-objectNormal;/* il telo destro e' specchiato: la scheda gira le normali, qui si compensa */objectNormal*=${-lato}.;`).replace("#include <begin_vertex>", "vec3 transformed=p0;");
         };
         m.customProgramCacheKey = () => "sip" + lato + dz + mat.name;
@@ -34914,7 +35171,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     };
     for (const n of ["portale", "quinte"]) vesti(prendiN(n), aPalco);
     const cupo = materiale("velluto_rosso", aPalco, { envMapIntensity: 0.4 });
-    cupo.color.multiplyScalar(0.4);
+    cupo.color.multiplyScalar(0.13);
     gPalco.traverse((o) => {
       if (o.isMesh && o.material.name === "velluto_rosso") o.material = cupo;
     });
@@ -35304,7 +35561,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     return T_;
   }
 
-  // ../../../../tmp/claude-0/s/348297197493/scratchpad/attrezzi/node_modules/three/examples/jsm/utils/SkeletonUtils.js
+  // node_modules/three/examples/jsm/utils/SkeletonUtils.js
   function clone(source) {
     const sourceLookup = /* @__PURE__ */ new Map();
     const cloneLookup = /* @__PURE__ */ new Map();
@@ -35686,11 +35943,12 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         auto.z = z;
         A.position.z = z;
         ruote.forEach((r) => {
-          r.rotation.x += d / 0.34;
+          r.rotation.x += d / 0.384;
         });
       }
     };
     auto.fari(0);
+    let liv = -1;
     return {
       host,
       capre,
@@ -35718,6 +35976,10 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         auto.fari(0);
       },
       aggiorna(dt) {
+        if (M.liv !== liv) {
+          liv = M.liv;
+          capre.forEach((c) => c.gusci.forEach((g) => g.strati([16, 12, 8, 5, 0][liv] ?? 0)));
+        }
         H.position.set(host.x, 0, host.z);
         H.rotation.y = host.giro;
         mixH.update(calmo ? 0 : dt);
@@ -35825,6 +36087,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           f = Math.min(serve, 58);
           const dd = w / utile / Math.tan(f * Math.PI / 360);
           if (dd > dist) p.copy(g).addScaledVector(dir.normalize(), dd);
+          p.z = Math.min(p.z, 21.4);
         }
       }
       if (fuoco.k > 1e-3) {
@@ -36691,25 +36954,32 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
   // js/fonti.js
   var fonti_default = false ? "" : `FONTI DELLE PERSONE (conduttore.glb, pubblico.glb)
 
-Corpo, volto, scheletro, pesi, occhi, pelle, capelli corti, completo dell'uomo e tailleur del pubblico
+Corpo, volto, scheletro, pesi, occhi, pelle, capelli corti e a caschetto, completi e tailleur del pubblico
   MakeHuman 1.2.0 e MPFB 2, raccolta di base. Autori: MakeHuman team e comunita'. Licenza: CC0 1.0
-  https://static.makehumancommunity.org  -  https://download.tuxfamily.org/makehuman/
+  https://static.makehumancommunity.org   -   https://download.tuxfamily.org/makehuman/
 
-Capi della comunita' di MakeHuman (https://www.makehumancommunity.org), rielaborati: taglie, tagli, colori, parti nuove
-  "M Suit 01" di Mindfront, CC BY 4.0 (cartamodello di frac e calzoni del conduttore)   http://www.makehumancommunity.org/node/390
-  "Shoes Oxford male" di Mindfront, CC BY 4.0 (scarpe del conduttore)                   http://www.makehumancommunity.org/node/620
-  "Hand Gloves" di MargaretToigo (MRT), CC0 (guanti)                                     http://www.makehumancommunity.org/node/1852
-  "Evening gown" di punkduck, CC BY 3.0 (abito lungo, pubblico)                          http://www.makehumancommunity.org/node/806
-  "black cocktail dress" di punkduck, CC BY 3.0 (abito corto, pubblico)                  http://www.makehumancommunity.org/node/379
-  "Elvs 50s updo1" di Elvaerwyn, CC BY (acconciatura, pubblico)                          http://www.makehumancommunity.org/node/2001
-  "Messy Bun" di Umongus, CC0 (acconciatura, pubblico)                                   http://www.makehumancommunity.org/node/3542
+Capi della comunita' di MakeHuman, rielaborati (taglie, tagli, colori, parti nuove)
+  "M Suit 01", autore Mindfront, CC BY 4.0: cartamodello di frac e calzoni del conduttore
+    https://files.makehumancommunity.org/sites/default/files/clothes/1422/1205150525/m_suit_01.mhclo
+  "Shoes Oxford male", autore Mindfront, CC BY 4.0: scarpe del conduttore
+    https://files.makehumancommunity.org/sites/default/files/clothes/1422/1278566577/shoes_oxford_male.mhclo
+  "Hand Gloves", autore MargaretToigo, CC0: guanti del conduttore
+    https://files.makehumancommunity.org/sites/default/files/clothes/1968/1057981328/gloves_hand.mhclo
+  "Evening gown", autore punkduck, CC BY 3.0: abito lungo, pubblico
+    https://files.makehumancommunity.org/sites/default/files/clothes/1665/1109998105/eveninggown.mhclo
+  "black cocktail dress", autore punkduck, CC BY 3.0: abito corto, pubblico
+    https://files.makehumancommunity.org/sites/default/files/clothes/1665/1608942533/cocktaildress.mhclo
+  "Elvs 50s updo1", autore Elvaerwyn, CC BY: acconciatura, pubblico
+    https://files.makehumancommunity.org/sites/default/files/clothes/2512/945977553/elv_50supdo1.mhclo
+  "Messy Bun", autore Umongus, CC0: acconciatura, pubblico
+    https://files.makehumancommunity.org/sites/default/files/clothes/6969/1954641260/Messy_Bun.mhclo
 
 Movimenti
-  Passo "walk-formal" di Mesh2Motion, CC0   https://mesh2motion.org   (gambe e busto; piedi, braccia e bastone rifatti)
-  Tutti gli altri gesti: fatti per questo sito (lavori/persone_moti.py)
+  Passo: gambe e busto da "walk-formal" di Mesh2Motion, CC0, https://mesh2motion.org (piedi, braccia e bastone rifatti)
+  Attesa, gesti e inchino: fatti per questo sito (lavori/persone_moti.py)
 
-Fatti da zero per questo sito, partendo dalle misure del corpo
-  maschera, filetti d'oro e craquelure, cilindro, colletto, papillon, gilet, revers, code del frac, benda, bastone (lavori/persone_*.py)
+Fatti da zero per questo sito sulle misure del corpo (lavori/persone_*.py)
+  maschera con filetti d'oro e craquelure, cilindro, colletto, papillon, gilet, fazzoletto, revers, code del frac, bottoni, benda, bastone
 
 I PREMI DIETRO LE PORTE: FONTI
 
@@ -36723,81 +36993,82 @@ auto.glb
   Citazione breve per i titoli di coda: "Car Concept" (c) Darmstadt Graphics Group GmbH / Eric Chadwick, CC BY 4.0, modificato.
 
 capra.glb, icone.webp, js/pelo.js
-  Lavoro originale fatto per questo progetto (premi_forma.py, premi_maglia.py, premi_capra.py). Nessun modello altrui dentro.
+  Lavoro originale fatto per questo progetto (premi_forma.py, premi_maglia.py, premi_pezzi.py,
+  premi_corpo.py, premi_pittura.py, premi_capra.py, premi_comprimi.mjs, premi_icone.py). Nessun modello altrui dentro.
   Per le proporzioni del cranio (solo misure, nessuna geometria copiata) e' stata consultata la scansione
   "Goat cranium", Edna W. Lawrence Nature Lab, Rhode Island School of Design, CC BY 4.0,
   https://sketchfab.com/3d-models/eb092a19ff3143549f3ece887b9df76c
   Fotografie di capre guardate come riferimento (non contenute nei file): iNaturalist, osservazioni di Capra hircus.
 
+Riflessi dell'auto in icone.webp e nelle foto di collaudo
+  "Theater 01", Oliksiy Yakovlyev, Poly Haven, CC0, https://polyhaven.com/a/theater_01
+
 Suoni del teatro di Monty Hall: da dove vengono
 
-Preparati con lavori/suoni.py (tagliati, ripuliti, livellati, sovrapposti, messi in sala). Nessun suono e' sintetizzato.
+Preparati con lavori/suoni.py: registrazioni vere tagliate, ripulite, livellate, sovrapposte e messe in sala. Nessun suono sintetizzato.
 
-Quasi tutte le registrazioni sono CC0 1.0 (dedicate al pubblico dominio dai loro autori, https://creativecommons.org/publicdomain/zero/1.0/).
-Le clip numerate vengono dalla raccolta FSD50K (https://zenodo.org/records/4060432), che riporta la licenza di ogni clip di freesound.org: qui ci sono solo clip CC0.
+DA CITARE
+  Risposta all'impulso della Usina del Arte Symphony Hall (Buenos Aires), di Leandro Rodiño, Alejandro Bidondo e Nahuel Cacavelos (UNTREF, www.untref.edu.ar),
+    raccolta OpenAIR, Audiolab, University of York, www.openairlib.net . Licenza CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+    File: https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/b-format/ . Modificata: due microfoni virtuali ricavati dal Soundfield, tolto il suono diretto, coda accorciata.
+    E' il riverbero di quasi tutti i suoni e la risposta "ir_teatro".
+  "Applause", di RHumphries, http://www.freesound.org/people/RHumphries/sounds/1921/ , da https://commons.wikimedia.org/wiki/File:Applause-2.ogg
+    Licenza CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modificato: tagliato, allargato, mescolato con altri. Usato per: applauso, applauso_breve.
 
-DA CITARE (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)
-  Risposta all'impulso della Usina del Arte Symphony Hall, Buenos Aires, di Leandro Rodino, Alejandro Bidondo e Nahuel Cacavelos (UNTREF), dalla raccolta OpenAIR, Audiolab, University of York,
-  www.openairlib.net, https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/ . Modificata: due microfoni virtuali ricavati dal Soundfield, tolto il suono diretto, coda accorciata.
-  Si sente come riverbero in quasi tutti i suoni ed e' la risposta "ir_teatro".
+SENZA OBBLIGHI (CC0 1.0, dedicati al pubblico dominio dai loro autori, https://creativecommons.org/publicdomain/zero/1.0/)
+  "Sound Effects - Applause after a concert", di Amada44, https://commons.wikimedia.org/wiki/File:Sound_Effects_-_Applause_after_a_concert.ogg  ->  applauso, applauso_breve
+  Versilian Studios Chamber Orchestra 2, Community Edition, di Versilian Studios (Sam Gossner e collaboratori; pianoforte verticale di Simon Dalzell, Ivy Audio), https://github.com/sgossner/VSCO-2-CE
+    Note singole registrate  ->  rullo, rullo_fine, scorre_fine, scelta, vinto, perso, tema, tensione
+    Le musiche (tema, tensione, vinto, perso, scelta) sono scritte per questa pagina ed eseguite con quei campioni.
 
-ORCHESTRA (CC0 1.0)
-  Versilian Studios Chamber Orchestra 2, Community Edition, di Versilian Studios / Sam Gossner e collaboratori, https://github.com/sgossner/VSCO-2-CE
-  Note singole registrate, usate per: rullo, rullo_fine, scorre_fine, scelta, vinto, perso, tema, tensione.
-  Musiche ("tema", "tensione", "vinto", "perso", "scelta") scritte per questa pagina.
-
-CLIP CC0 1.0
-  "Any_Word2_ses2.wav", di freesound, https://freesound.org/s/25274/  ->  sorpresa, delusione
-  "103_a_t2.wav", di freesound, https://freesound.org/s/50295/  ->  delusione
-  "Orchester stimmen.mp3", di Ohrwurm, https://freesound.org/s/64385/  ->  accordatura
-  "Thud2.wav", di BMacZero, https://freesound.org/s/96137/  ->  leva, lampada
-  "Wood_Knocks.aif", di RutgerMuller, https://freesound.org/s/103998/  ->  tre_colpi
-  "DoorKnock_heavy.aif", di kbnevel, https://freesound.org/s/119833/  ->  tre_colpi
-  "21_500_Distant.wav", di Chippy569, https://freesound.org/s/162514/  ->  minimo
-  "21_500_D6.wav", di Chippy569, https://freesound.org/s/162515/  ->  minimo
-  "23_StartBig_Distant.wav", di Chippy569, https://freesound.org/s/162524/  ->  avvio
-  "23_StartBig_D6.wav", di Chippy569, https://freesound.org/s/162525/  ->  avvio
-  "23_StartBig_4062.wav", di Chippy569, https://freesound.org/s/162526/  ->  avvio
-  "63HornNTG2.wav", di Chippy569, https://freesound.org/s/162540/  ->  clacson
-  "63HornNT1a.wav", di Chippy569, https://freesound.org/s/162541/  ->  clacson
-  "Birds_flapping 3.wav", di Adam_N, https://freesound.org/s/164475/  ->  sipario, sipario_chiude
-  "Goat Sound 2.wav", di Erokia, https://freesound.org/s/188182/  ->  capra
-  "Applause, enthusiastic, short", di peridactyloptrix, https://freesound.org/s/196091/  ->  applauso, applauso_breve
-  "Baby goat bleating", di jsbarrett, https://freesound.org/s/200333/  ->  capra
-  "Cell door 4.aiff", di kd_jack, https://freesound.org/s/214232/  ->  scorre_fine
-  "Wing Flap (Flag Flapping) 4a", di ani_music, https://freesound.org/s/244976/  ->  tendina
-  "Wing Flap (Flag Flapping) 3a", di ani_music, https://freesound.org/s/244977/  ->  tendina
-  "Wing Flap (Flag Flapping) 2a", di ani_music, https://freesound.org/s/244978/  ->  tendina
-  "Gym Lights Powering Up", di OBXJohn, https://freesound.org/s/262510/  ->  faro
-  "Opening Old Elevator Door.wav", di ryanharding95, https://freesound.org/s/272438/  ->  scorre
-  "goat.aif", di beskhu, https://freesound.org/s/273911/  ->  capra
-  "Applause 4.WAV", di Sandermotions, https://freesound.org/s/277019/  ->  applauso_breve
-  "Applause 2.WAV", di Sandermotions, https://freesound.org/s/277021/  ->  applauso
-  "Applause 1.WAV", di Sandermotions, https://freesound.org/s/277022/  ->  applauso, applauso_breve
-  "Gasp 4.wav", di jayfrosting, https://freesound.org/s/333396/  ->  sorpresa
-  "Gasp 5.wav", di jayfrosting, https://freesound.org/s/333402/  ->  sorpresa
-  "Gasp 1 with surprise.wav", di jayfrosting, https://freesound.org/s/333412/  ->  sorpresa
-  "theater_audience_mincing.wav", di leo153, https://freesound.org/s/338254/  ->  brusio
-  "Factory_Crane_Bang.wav", di mickyman5000, https://freesound.org/s/340632/  ->  scorre_fine
-  "Factory_Crane_Roll.wav", di mickyman5000, https://freesound.org/s/340634/  ->  scorre
-  "SHOWER CURTAIN SLIDING.wav", di metrostock99, https://freesound.org/s/345102/  ->  sipario, sipario_chiude, tendina
-  "open a sliding door.wav", di ZoraGr, https://freesound.org/s/347790/  ->  sipario, sipario_chiude, scorre
-  "gasp.wav", di dr_skitz, https://freesound.org/s/353924/  ->  sorpresa
-  "Typewriter snippet 01 mono [loop]", di cabled_mess, https://freesound.org/s/360603/  ->  tasto
-  "Large_crowd_far_away_stereo.wav", di eguobyte, https://freesound.org/s/360702/  ->  brusio
-  "Chain pulley 750kg - Pulled down 1 short", di ldezem, https://freesound.org/s/386173/  ->  tendina
-  "Ratchet - Vlc - Tighten 1", di ldezem, https://freesound.org/s/386203/  ->  lampada
-  "Ratchet - Vlc - Tighten 1 short", di ldezem, https://freesound.org/s/386204/  ->  leva, lampada
-  "Ratchet - Stahlwille - Tighten 1", di ldezem, https://freesound.org/s/386206/  ->  lampada
-  "Tool-case - Close short", di ldezem, https://freesound.org/s/386403/  ->  leva
-  "bmb1.wav", di suzenako, https://freesound.org/s/388552/  ->  faro
-  "bmb0.wav", di suzenako, https://freesound.org/s/388553/  ->  faro
-  "Fabric Flap.wav", di akennedybrewer, https://freesound.org/s/389170/  ->  tendina
-  "thump- cloth", di morganveilleux, https://freesound.org/s/389999/  ->  sipario, sipario_chiude
-  "20170516 Applause in a small classical music recital", di kijjaz, https://freesound.org/s/393571/  ->  applauso, applauso_breve
-  "Whoosh", di Locky_bee, https://freesound.org/s/398608/  ->  sipario, sipario_chiude, tendina
-  "Deep Thumps.wav", di eardeer, https://freesound.org/s/400997/  ->  tre_colpi
-  "Medium Crowd Clapping 6", di jentlemen, https://freesound.org/s/432333/  ->  applauso
+  Clip dalla raccolta FSD50K (https://zenodo.org/records/4060432), che riporta la licenza di ogni clip di freesound.org; qui ci sono solo clip CC0:
+    "Any_Word2_ses2.wav", di freesound, https://freesound.org/s/25274/  ->  sorpresa, delusione
+    "103_a_t2.wav", di freesound, https://freesound.org/s/50295/  ->  delusione
+    "Orchester stimmen.mp3", di Ohrwurm, https://freesound.org/s/64385/  ->  accordatura
+    "Thud2.wav", di BMacZero, https://freesound.org/s/96137/  ->  leva, lampada
+    "Wood_Knocks.aif", di RutgerMuller, https://freesound.org/s/103998/  ->  tre_colpi
+    "DoorKnock_heavy.aif", di kbnevel, https://freesound.org/s/119833/  ->  tre_colpi
+    "21_500_Distant.wav", di Chippy569, https://freesound.org/s/162514/  ->  minimo
+    "21_500_D6.wav", di Chippy569, https://freesound.org/s/162515/  ->  minimo
+    "23_StartBig_Distant.wav", di Chippy569, https://freesound.org/s/162524/  ->  avvio
+    "23_StartBig_D6.wav", di Chippy569, https://freesound.org/s/162525/  ->  avvio
+    "23_StartBig_4062.wav", di Chippy569, https://freesound.org/s/162526/  ->  avvio
+    "63HornNTG2.wav", di Chippy569, https://freesound.org/s/162540/  ->  clacson
+    "63HornNT1a.wav", di Chippy569, https://freesound.org/s/162541/  ->  clacson
+    "Birds_flapping 3.wav", di Adam_N, https://freesound.org/s/164475/  ->  sipario, sipario_chiude
+    "Goat Sound 2.wav", di Erokia, https://freesound.org/s/188182/  ->  capra
+    "Baby goat bleating", di jsbarrett, https://freesound.org/s/200333/  ->  capra
+    "Cell door 4.aiff", di kd_jack, https://freesound.org/s/214232/  ->  scorre_fine
+    "Wing Flap (Flag Flapping) 4a", di ani_music, https://freesound.org/s/244976/  ->  tendina
+    "Wing Flap (Flag Flapping) 3a", di ani_music, https://freesound.org/s/244977/  ->  tendina
+    "Wing Flap (Flag Flapping) 2a", di ani_music, https://freesound.org/s/244978/  ->  tendina
+    "Gym Lights Powering Up", di OBXJohn, https://freesound.org/s/262510/  ->  faro
+    "Opening Old Elevator Door.wav", di ryanharding95, https://freesound.org/s/272438/  ->  scorre
+    "goat.aif", di beskhu, https://freesound.org/s/273911/  ->  capra
+    "Applause 1.WAV", di Sandermotions, https://freesound.org/s/277022/  ->  applauso
+    "Gasp 4.wav", di jayfrosting, https://freesound.org/s/333396/  ->  sorpresa
+    "Gasp 5.wav", di jayfrosting, https://freesound.org/s/333402/  ->  sorpresa
+    "Gasp 1 with surprise.wav", di jayfrosting, https://freesound.org/s/333412/  ->  sorpresa
+    "theater_audience_mincing.wav", di leo153, https://freesound.org/s/338254/  ->  brusio
+    "Factory_Crane_Bang.wav", di mickyman5000, https://freesound.org/s/340632/  ->  scorre_fine
+    "Factory_Crane_Roll.wav", di mickyman5000, https://freesound.org/s/340634/  ->  scorre
+    "SHOWER CURTAIN SLIDING.wav", di metrostock99, https://freesound.org/s/345102/  ->  sipario, sipario_chiude, tendina
+    "open a sliding door.wav", di ZoraGr, https://freesound.org/s/347790/  ->  sipario, sipario_chiude, scorre
+    "gasp.wav", di dr_skitz, https://freesound.org/s/353924/  ->  sorpresa
+    "Typewriter snippet 01 mono [loop]", di cabled_mess, https://freesound.org/s/360603/  ->  tasto
+    "Large_crowd_far_away_stereo.wav", di eguobyte, https://freesound.org/s/360702/  ->  brusio
+    "Chain pulley 750kg - Pulled down 1 short", di ldezem, https://freesound.org/s/386173/  ->  tendina
+    "Ratchet - Vlc - Tighten 1", di ldezem, https://freesound.org/s/386203/  ->  lampada
+    "Ratchet - Vlc - Tighten 1 short", di ldezem, https://freesound.org/s/386204/  ->  lampada
+    "Ratchet - Stahlwille - Tighten 1", di ldezem, https://freesound.org/s/386206/  ->  lampada
+    "bmb1.wav", di suzenako, https://freesound.org/s/388552/  ->  faro
+    "bmb0.wav", di suzenako, https://freesound.org/s/388553/  ->  faro
+    "Fabric Flap.wav", di akennedybrewer, https://freesound.org/s/389170/  ->  tendina
+    "thump- cloth", di morganveilleux, https://freesound.org/s/389999/  ->  sipario, sipario_chiude
+    "20170516 Applause in a small classical music recital", di kijjaz, https://freesound.org/s/393571/  ->  applauso, applauso_breve
+    "Adding Machine Hand Crank", di weaveofkev, https://freesound.org/s/396467/  ->  leva
+    "Whoosh", di Locky_bee, https://freesound.org/s/398608/  ->  sipario, sipario_chiude, tendina
+    "Deep Thumps.wav", di eardeer, https://freesound.org/s/400997/  ->  tre_colpi
 
 TEATRO
 Sala, palco, sipario, porte, lampadario, poltrone e stucchi: modellati per questo sito (lavori/sala.py, palco.py, arredi.py, ornati.py), luce calcolata con Blender 4.5.
@@ -36816,7 +37087,7 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
   var POSE = [
     { s: "apertura", q: 0, p: [0, 7.7, 22.4], g: [0, 6.6, 3], f: 60, m: { p: [0, 7, 22.4], g: [0, 6.4, 3], f: 62 } },
     { s: "apertura", q: 0.55, p: [0, 5.2, 19.6], g: [0, 4.6, 0], f: 50 },
-    { s: "apertura", q: 1.25, p: [0, 2.3, 13.4], g: [0, 3.2, -2], f: 43, w: 5.5, sy: 0.1 },
+    { s: "apertura", q: 1.1, p: [0, 2.1, 9], g: [0, 1.9, -1], f: 31, w: 2.3, sy: 0.14 },
     { s: "apertura", q: 1.9, p: [0, 1.9, 11.4], g: [0, 2.6, -3], f: 41, w: 5.6, sy: 0.12 },
     { s: "gioco", q: 0, ...SCENA },
     { s: "gioco", q: 0.9, ...SCENA },
@@ -36836,15 +37107,16 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
     { s: "cento", q: 1.1, p: [0, 6.6, -2.4], g: [0, 7, 14], f: 62, sx: 0.17, m: { sx: 0, sy: 0.2, f: 58 } },
     { s: "cento", q: 2.45, p: [0, 6.6, -2.4], g: [0, 7, 14], f: 62, sx: 0.17, m: { sx: 0, sy: 0.2, f: 58 } },
     { s: "codice", q: -0.449, p: [0, 2.2, 13], g: [0, 2.6, -3], f: 40, sx: 0.27, w: 6.4 },
-    { s: "codice", q: 0, p: [0, 2, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: 0.265, sy: 0.1, m: { sx: 0, sy: 0.28 } },
-    { s: "codice", q: 1, p: [0, 2, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: 0.265, sy: 0.1, m: { sx: 0, sy: 0.28 } },
+    { s: "codice", q: 0, p: [0, 2, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: 0.265, sy: 0.1, m: { sx: 0, sy: 0.27, w: 5.4 } },
+    { s: "codice", q: 1, p: [0, 2, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: 0.265, sy: 0.1, m: { sx: 0, sy: 0.27, w: 5.4 } },
     { s: "fine", q: -0.3, p: [0, 2.2, 13], g: [0, 3, -2], f: 42 },
     { s: "fine", q: 0.6, p: [0, 5.6, 20.4], g: [0, 5.6, 2], f: 56 }
   ];
   var LUCI2 = [
     ["apertura", 0, 0.8, 0.16, 1, 0, 0],
     ["apertura", 0.7, 0.42, 0.16, 1, 0, 0],
-    ["apertura", 1.5, 0.05, 0.95, 0.5, 0, 0],
+    ["apertura", 1.05, 0.08, 0.92, 0.6, 0, 0],
+    ["apertura", 1.6, 0.04, 1, 0.45, 0, 0],
     ["gioco", 0, 0.035, 1, 0.35, 0, 0],
     ["gioco", 0.9, 0.035, 1, 0.35, 0, 0],
     ["prove", 0, 0.02, 0.34, 0.15, 0.66, 0],
@@ -36919,7 +37191,7 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
     } catch {
     }
     if (M) {
-      Object.keys(window.PESI || {}).filter((f) => !/suoni/.test(f)).forEach((f) => prendi(f).catch(() => {
+      Object.keys(window.PESI || {}).filter((f) => !/suoni/.test(f)).forEach((f) => prendi(f.replace(".glb.json", ".glb")).catch(() => {
       }));
       try {
         TE = await creaTeatro(M);
@@ -37019,12 +37291,13 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       TE.luci(casa, scena);
       const s = scena, F2 = TE.F, chiuso = 1 - sip;
       F2.chiave.intensity = 3.1 * s + chiuso * 2.2;
-      F2.controA.intensity = 3.2 * s * sip;
-      F2.controB.intensity = 2.2 * s * sip;
+      const acceso = s * taglia(sip * 3.2);
+      F2.controA.intensity = 3.2 * acceso;
+      F2.controB.intensity = 2.2 * acceso;
       const g = F2.segui.target.position;
       g.x += (AT.host.x - g.x) * 0.07;
       g.z += (AT.host.z - g.z) * 0.07;
-      F2.segui.intensity = 2.5 * s * sip;
+      F2.segui.intensity = 1.7 * acceso;
       if (RE.q("cento") > -0.45 && RE.q("codice") < -0.45) F2.controA.intensity = F2.controB.intensity = F2.chiave.intensity = F2.segui.intensity = 0;
       const qc = RE.q("cento"), qd = RE.q("codice"), dentro = qc > -0.45 && qd < -0.45;
       TE.gPalco.visible = !dentro;

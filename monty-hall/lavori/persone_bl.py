@@ -64,15 +64,13 @@ def neutra(k=1.):
 def camera(pos,mira,mm=70):
     s=bpy.context.scene;c=bpy.data.objects.get('camera')
     if not c:c=bpy.data.objects.new('camera',bpy.data.cameras.new('camera'));s.collection.objects.link(c);s.camera=c
-    c.data.lens=mm;c.data.sensor_width=36;c.data.sensor_fit='VERTICAL' if False else 'AUTO';c.location=pos;bpy.context.view_layer.update();guarda(c,mira);return c
+    c.data.lens=mm;c.data.sensor_width=36;c.data.sensor_fit='AUTO';c.location=pos;bpy.context.view_layer.update();guarda(c,mira);return c
 def foto(f,w=640,h=960,camp=32,esp=0.,filtro='AgX'):
     s=bpy.context.scene;s.render.resolution_x=w;s.render.resolution_y=h;s.render.resolution_percentage=100;s.cycles.samples=camp;s.cycles.use_denoising=True;s.cycles.denoiser='OPENIMAGEDENOISE';s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.03;s.cycles.max_bounces=4;s.cycles.diffuse_bounces=2;s.cycles.glossy_bounces=2;s.cycles.transparent_max_bounces=12
     s.view_settings.view_transform=filtro;s.view_settings.exposure=esp;s.render.image_settings.file_format='PNG';s.render.filepath=f;bpy.ops.render.render(write_still=True)
 VISTE={ # nome: posizione camera (Blender), mira, mm, larghezza, altezza
  'fronte':((0,-6.2,1.25),(0,0,.99),95,540,960),'trequarti':((-3.4,-5.1,1.45),(0,0,.99),95,540,960),'spalle':((1.6,5.9,1.5),(0,0,.99),95,540,960),'lato':((6.2,-.3,1.25),(0,0,.99),95,540,960),
  'busto':((-.75,-3.1,1.6),(0,0,1.42),85,720,900),'viso':((-.42,-1.6,1.76),(0,-.02,1.73),85,720,900),'nuca':((.75,1.7,1.78),(0,0,1.66),75,720,900)}
-def viste(nomi,cart,pre='',camp=32,scala=1.,**k):
-    from PIL import Image
 def scatta(nomi,cart,pre='',camp=32,scala=1.,esp=0.):
     for n in nomi:
         p,m,mm,w,h=VISTE[n];camera(p,m,mm);foto(f'{cart}/{pre}{n}.png',int(w*scala),int(h*scala),camp,esp)

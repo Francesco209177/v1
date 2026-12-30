@@ -224,7 +224,7 @@ def cammina(A):
             t=(ph-cz)/(1-cz);ya=math.sqrt(LK**2-(.140+.080*math.cos(2*math.pi*cz-.25)-(z0-v*T*cz))**2-.016**2);yb=math.sqrt(LK**2-(.140+.080*math.cos(.25)-z0)**2-.016**2);yk=ya+(yb-ya)*t*t*(3-2*t)+.012*math.sin(math.pi*t)
         K=np.array([xk,yk,zk]);f=F_(-.16,-.42-.10*math.cos(w),.88);nn=F_(-.05,-.88,-.42);W,f,nn=A.polso_su_pomo(f,nn,K);R['clavicola_s']=G@RY(D2(2.0*math.cos(w)));X_=A.pos(R,p);A.ik(R,X_,'s','b',W,F_(.75,-.30,-.60));A.mano(R,'s',f,nn);A.dita(R,'s',*DITA['pomo'])
         X_=A.pos(R,p)
-        for q in'sd':A.ik(R,X_,q,'g',cav[q][i],R['coscia_'+q]@np.array([0,0,1.])+[.0,0,.4]) if False else A.ik(R,X_,q,'g',cav[q][i],nor(X_['gamba_'+q]-(X_['coscia_'+q]+cav[q][i])/2)+np.array([(.06 if q=='s' else -.06),0,.35]))
+        for q in'sd':A.ik(R,X_,q,'g',cav[q][i],nor(X_['gamba_'+q]-(X_['coscia_'+q]+cav[q][i])/2)+np.array([(.06 if q=='s' else -.06),0,.35]))
         O.append((R,p));ca.append((tip,K))
     return O,ca,v
 def finisci(A,nome,O,canna,giro,v=None):
@@ -245,7 +245,7 @@ def finisci(A,nome,O,canna,giro,v=None):
     else:
         tk=np.array([c[0] for c in canna]);
         for i in range(n):
-            t=i/FPS;j=int(np.clip(np.searchsorted(tk,t,side='right')-1,0,len(tk)-2));a=[nor(A.canna-K[i]) if canna[m][1] is None else canna[m][1] for m in(j,j+1)];dirz[i]=nor(misto_dir(a[0],a[1],float(ss(tk[j],tk[j+1],t)) if False else (t-tk[j])/(tk[j+1]-tk[j])))
+            t=i/FPS;j=int(np.clip(np.searchsorted(tk,t,side='right')-1,0,len(tk)-2));a=[nor(A.canna-K[i]) if canna[m][1] is None else canna[m][1] for m in(j,j+1)];dirz[i]=nor(misto_dir(a[0],a[1],(t-tk[j])/(tk[j+1]-tk[j])))
         # inerzia: la punta segue in ritardo e si smorza
         d=dirz[0].copy();ve=np.zeros(3);o=[]
         for i in range(n):

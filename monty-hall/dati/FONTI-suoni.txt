@@ -1,69 +1,66 @@
 Suoni del teatro di Monty Hall: da dove vengono
 
-Preparati con lavori/suoni.py (tagliati, ripuliti, livellati, sovrapposti, messi in sala). Nessun suono e' sintetizzato.
+Preparati con lavori/suoni.py: registrazioni vere tagliate, ripulite, livellate, sovrapposte e messe in sala. Nessun suono sintetizzato.
 
-Quasi tutte le registrazioni sono CC0 1.0 (dedicate al pubblico dominio dai loro autori, https://creativecommons.org/publicdomain/zero/1.0/).
-Le clip numerate vengono dalla raccolta FSD50K (https://zenodo.org/records/4060432), che riporta la licenza di ogni clip di freesound.org: qui ci sono solo clip CC0.
+DA CITARE
+  Risposta all'impulso della Usina del Arte Symphony Hall (Buenos Aires), di Leandro Rodiño, Alejandro Bidondo e Nahuel Cacavelos (UNTREF, www.untref.edu.ar),
+    raccolta OpenAIR, Audiolab, University of York, www.openairlib.net . Licenza CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+    File: https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/b-format/ . Modificata: due microfoni virtuali ricavati dal Soundfield, tolto il suono diretto, coda accorciata.
+    E' il riverbero di quasi tutti i suoni e la risposta "ir_teatro".
+  "Applause", di RHumphries, http://www.freesound.org/people/RHumphries/sounds/1921/ , da https://commons.wikimedia.org/wiki/File:Applause-2.ogg
+    Licenza CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modificato: tagliato, allargato, mescolato con altri. Usato per: applauso, applauso_breve.
 
-DA CITARE (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)
-  Risposta all'impulso della Usina del Arte Symphony Hall, Buenos Aires, di Leandro Rodino, Alejandro Bidondo e Nahuel Cacavelos (UNTREF), dalla raccolta OpenAIR, Audiolab, University of York,
-  www.openairlib.net, https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/ . Modificata: due microfoni virtuali ricavati dal Soundfield, tolto il suono diretto, coda accorciata.
-  Si sente come riverbero in quasi tutti i suoni ed e' la risposta "ir_teatro".
+SENZA OBBLIGHI (CC0 1.0, dedicati al pubblico dominio dai loro autori, https://creativecommons.org/publicdomain/zero/1.0/)
+  "Sound Effects - Applause after a concert", di Amada44, https://commons.wikimedia.org/wiki/File:Sound_Effects_-_Applause_after_a_concert.ogg  ->  applauso, applauso_breve
+  Versilian Studios Chamber Orchestra 2, Community Edition, di Versilian Studios (Sam Gossner e collaboratori; pianoforte verticale di Simon Dalzell, Ivy Audio), https://github.com/sgossner/VSCO-2-CE
+    Note singole registrate  ->  rullo, rullo_fine, scorre_fine, scelta, vinto, perso, tema, tensione
+    Le musiche (tema, tensione, vinto, perso, scelta) sono scritte per questa pagina ed eseguite con quei campioni.
 
-ORCHESTRA (CC0 1.0)
-  Versilian Studios Chamber Orchestra 2, Community Edition, di Versilian Studios / Sam Gossner e collaboratori, https://github.com/sgossner/VSCO-2-CE
-  Note singole registrate, usate per: rullo, rullo_fine, scorre_fine, scelta, vinto, perso, tema, tensione.
-  Musiche ("tema", "tensione", "vinto", "perso", "scelta") scritte per questa pagina.
-
-CLIP CC0 1.0
-  "Any_Word2_ses2.wav", di freesound, https://freesound.org/s/25274/  ->  sorpresa, delusione
-  "103_a_t2.wav", di freesound, https://freesound.org/s/50295/  ->  delusione
-  "Orchester stimmen.mp3", di Ohrwurm, https://freesound.org/s/64385/  ->  accordatura
-  "Thud2.wav", di BMacZero, https://freesound.org/s/96137/  ->  leva, lampada
-  "Wood_Knocks.aif", di RutgerMuller, https://freesound.org/s/103998/  ->  tre_colpi
-  "DoorKnock_heavy.aif", di kbnevel, https://freesound.org/s/119833/  ->  tre_colpi
-  "21_500_Distant.wav", di Chippy569, https://freesound.org/s/162514/  ->  minimo
-  "21_500_D6.wav", di Chippy569, https://freesound.org/s/162515/  ->  minimo
-  "23_StartBig_Distant.wav", di Chippy569, https://freesound.org/s/162524/  ->  avvio
-  "23_StartBig_D6.wav", di Chippy569, https://freesound.org/s/162525/  ->  avvio
-  "23_StartBig_4062.wav", di Chippy569, https://freesound.org/s/162526/  ->  avvio
-  "63HornNTG2.wav", di Chippy569, https://freesound.org/s/162540/  ->  clacson
-  "63HornNT1a.wav", di Chippy569, https://freesound.org/s/162541/  ->  clacson
-  "Birds_flapping 3.wav", di Adam_N, https://freesound.org/s/164475/  ->  sipario, sipario_chiude
-  "Goat Sound 2.wav", di Erokia, https://freesound.org/s/188182/  ->  capra
-  "Applause, enthusiastic, short", di peridactyloptrix, https://freesound.org/s/196091/  ->  applauso, applauso_breve
-  "Baby goat bleating", di jsbarrett, https://freesound.org/s/200333/  ->  capra
-  "Cell door 4.aiff", di kd_jack, https://freesound.org/s/214232/  ->  scorre_fine
-  "Wing Flap (Flag Flapping) 4a", di ani_music, https://freesound.org/s/244976/  ->  tendina
-  "Wing Flap (Flag Flapping) 3a", di ani_music, https://freesound.org/s/244977/  ->  tendina
-  "Wing Flap (Flag Flapping) 2a", di ani_music, https://freesound.org/s/244978/  ->  tendina
-  "Gym Lights Powering Up", di OBXJohn, https://freesound.org/s/262510/  ->  faro
-  "Opening Old Elevator Door.wav", di ryanharding95, https://freesound.org/s/272438/  ->  scorre
-  "goat.aif", di beskhu, https://freesound.org/s/273911/  ->  capra
-  "Applause 4.WAV", di Sandermotions, https://freesound.org/s/277019/  ->  applauso_breve
-  "Applause 2.WAV", di Sandermotions, https://freesound.org/s/277021/  ->  applauso
-  "Applause 1.WAV", di Sandermotions, https://freesound.org/s/277022/  ->  applauso, applauso_breve
-  "Gasp 4.wav", di jayfrosting, https://freesound.org/s/333396/  ->  sorpresa
-  "Gasp 5.wav", di jayfrosting, https://freesound.org/s/333402/  ->  sorpresa
-  "Gasp 1 with surprise.wav", di jayfrosting, https://freesound.org/s/333412/  ->  sorpresa
-  "theater_audience_mincing.wav", di leo153, https://freesound.org/s/338254/  ->  brusio
-  "Factory_Crane_Bang.wav", di mickyman5000, https://freesound.org/s/340632/  ->  scorre_fine
-  "Factory_Crane_Roll.wav", di mickyman5000, https://freesound.org/s/340634/  ->  scorre
-  "SHOWER CURTAIN SLIDING.wav", di metrostock99, https://freesound.org/s/345102/  ->  sipario, sipario_chiude, tendina
-  "open a sliding door.wav", di ZoraGr, https://freesound.org/s/347790/  ->  sipario, sipario_chiude, scorre
-  "gasp.wav", di dr_skitz, https://freesound.org/s/353924/  ->  sorpresa
-  "Typewriter snippet 01 mono [loop]", di cabled_mess, https://freesound.org/s/360603/  ->  tasto
-  "Large_crowd_far_away_stereo.wav", di eguobyte, https://freesound.org/s/360702/  ->  brusio
-  "Chain pulley 750kg - Pulled down 1 short", di ldezem, https://freesound.org/s/386173/  ->  tendina
-  "Ratchet - Vlc - Tighten 1", di ldezem, https://freesound.org/s/386203/  ->  lampada
-  "Ratchet - Vlc - Tighten 1 short", di ldezem, https://freesound.org/s/386204/  ->  leva, lampada
-  "Ratchet - Stahlwille - Tighten 1", di ldezem, https://freesound.org/s/386206/  ->  lampada
-  "Tool-case - Close short", di ldezem, https://freesound.org/s/386403/  ->  leva
-  "bmb1.wav", di suzenako, https://freesound.org/s/388552/  ->  faro
-  "bmb0.wav", di suzenako, https://freesound.org/s/388553/  ->  faro
-  "Fabric Flap.wav", di akennedybrewer, https://freesound.org/s/389170/  ->  tendina
-  "thump- cloth", di morganveilleux, https://freesound.org/s/389999/  ->  sipario, sipario_chiude
-  "20170516 Applause in a small classical music recital", di kijjaz, https://freesound.org/s/393571/  ->  applauso, applauso_breve
-  "Whoosh", di Locky_bee, https://freesound.org/s/398608/  ->  sipario, sipario_chiude, tendina
-  "Deep Thumps.wav", di eardeer, https://freesound.org/s/400997/  ->  tre_colpi
-  "Medium Crowd Clapping 6", di jentlemen, https://freesound.org/s/432333/  ->  applauso
+  Clip dalla raccolta FSD50K (https://zenodo.org/records/4060432), che riporta la licenza di ogni clip di freesound.org; qui ci sono solo clip CC0:
+    "Any_Word2_ses2.wav", di freesound, https://freesound.org/s/25274/  ->  sorpresa, delusione
+    "103_a_t2.wav", di freesound, https://freesound.org/s/50295/  ->  delusione
+    "Orchester stimmen.mp3", di Ohrwurm, https://freesound.org/s/64385/  ->  accordatura
+    "Thud2.wav", di BMacZero, https://freesound.org/s/96137/  ->  leva, lampada
+    "Wood_Knocks.aif", di RutgerMuller, https://freesound.org/s/103998/  ->  tre_colpi
+    "DoorKnock_heavy.aif", di kbnevel, https://freesound.org/s/119833/  ->  tre_colpi
+    "21_500_Distant.wav", di Chippy569, https://freesound.org/s/162514/  ->  minimo
+    "21_500_D6.wav", di Chippy569, https://freesound.org/s/162515/  ->  minimo
+    "23_StartBig_Distant.wav", di Chippy569, https://freesound.org/s/162524/  ->  avvio
+    "23_StartBig_D6.wav", di Chippy569, https://freesound.org/s/162525/  ->  avvio
+    "23_StartBig_4062.wav", di Chippy569, https://freesound.org/s/162526/  ->  avvio
+    "63HornNTG2.wav", di Chippy569, https://freesound.org/s/162540/  ->  clacson
+    "63HornNT1a.wav", di Chippy569, https://freesound.org/s/162541/  ->  clacson
+    "Birds_flapping 3.wav", di Adam_N, https://freesound.org/s/164475/  ->  sipario, sipario_chiude
+    "Goat Sound 2.wav", di Erokia, https://freesound.org/s/188182/  ->  capra
+    "Baby goat bleating", di jsbarrett, https://freesound.org/s/200333/  ->  capra
+    "Cell door 4.aiff", di kd_jack, https://freesound.org/s/214232/  ->  scorre_fine
+    "Wing Flap (Flag Flapping) 4a", di ani_music, https://freesound.org/s/244976/  ->  tendina
+    "Wing Flap (Flag Flapping) 3a", di ani_music, https://freesound.org/s/244977/  ->  tendina
+    "Wing Flap (Flag Flapping) 2a", di ani_music, https://freesound.org/s/244978/  ->  tendina
+    "Gym Lights Powering Up", di OBXJohn, https://freesound.org/s/262510/  ->  faro
+    "Opening Old Elevator Door.wav", di ryanharding95, https://freesound.org/s/272438/  ->  scorre
+    "goat.aif", di beskhu, https://freesound.org/s/273911/  ->  capra
+    "Applause 1.WAV", di Sandermotions, https://freesound.org/s/277022/  ->  applauso
+    "Gasp 4.wav", di jayfrosting, https://freesound.org/s/333396/  ->  sorpresa
+    "Gasp 5.wav", di jayfrosting, https://freesound.org/s/333402/  ->  sorpresa
+    "Gasp 1 with surprise.wav", di jayfrosting, https://freesound.org/s/333412/  ->  sorpresa
+    "theater_audience_mincing.wav", di leo153, https://freesound.org/s/338254/  ->  brusio
+    "Factory_Crane_Bang.wav", di mickyman5000, https://freesound.org/s/340632/  ->  scorre_fine
+    "Factory_Crane_Roll.wav", di mickyman5000, https://freesound.org/s/340634/  ->  scorre
+    "SHOWER CURTAIN SLIDING.wav", di metrostock99, https://freesound.org/s/345102/  ->  sipario, sipario_chiude, tendina
+    "open a sliding door.wav", di ZoraGr, https://freesound.org/s/347790/  ->  sipario, sipario_chiude, scorre
+    "gasp.wav", di dr_skitz, https://freesound.org/s/353924/  ->  sorpresa
+    "Typewriter snippet 01 mono [loop]", di cabled_mess, https://freesound.org/s/360603/  ->  tasto
+    "Large_crowd_far_away_stereo.wav", di eguobyte, https://freesound.org/s/360702/  ->  brusio
+    "Chain pulley 750kg - Pulled down 1 short", di ldezem, https://freesound.org/s/386173/  ->  tendina
+    "Ratchet - Vlc - Tighten 1", di ldezem, https://freesound.org/s/386203/  ->  lampada
+    "Ratchet - Vlc - Tighten 1 short", di ldezem, https://freesound.org/s/386204/  ->  lampada
+    "Ratchet - Stahlwille - Tighten 1", di ldezem, https://freesound.org/s/386206/  ->  lampada
+    "bmb1.wav", di suzenako, https://freesound.org/s/388552/  ->  faro
+    "bmb0.wav", di suzenako, https://freesound.org/s/388553/  ->  faro
+    "Fabric Flap.wav", di akennedybrewer, https://freesound.org/s/389170/  ->  tendina
+    "thump- cloth", di morganveilleux, https://freesound.org/s/389999/  ->  sipario, sipario_chiude
+    "20170516 Applause in a small classical music recital", di kijjaz, https://freesound.org/s/393571/  ->  applauso, applauso_breve
+    "Adding Machine Hand Crank", di weaveofkev, https://freesound.org/s/396467/  ->  leva
+    "Whoosh", di Locky_bee, https://freesound.org/s/398608/  ->  sipario, sipario_chiude, tendina
+    "Deep Thumps.wav", di eardeer, https://freesound.org/s/400997/  ->  tre_colpi

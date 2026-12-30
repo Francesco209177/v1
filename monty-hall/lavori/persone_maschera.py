@@ -19,8 +19,6 @@ def scolpisci(c):
     R=gf(R,px(.0006))
     # occhi chiusi: la zona delle palpebre si ricuce con una superficie tesa e un poco gonfia
     a=math.radians(7)
-    def occhio(kx,ky,cx=OC[0],cy=OC[1]):
-        x=np.abs(AX)-cx/ .118*.118*1.0;u=(x*math.cos(a)+(YY-cy)*math.sin(a))/kx;v=(-x*math.sin(a)+(YY-cy)*math.cos(a))/ky;return u,v
     # l'angolo dell'occhio visto dall'asse: ascissa sul cilindro
     xe=math.atan2(OC[0],.1455-Z0)*.118
     u=((np.abs(AX)-xe)*math.cos(a)+(YY-OC[1])*math.sin(a));v=(-(np.abs(AX)-xe)*math.sin(a)+(YY-OC[1])*math.cos(a));rho=np.hypot(u/.0255,v/.0150);buco=rho<1
@@ -31,7 +29,6 @@ def scolpisci(c):
     # sformabile come la cartapesta vera: niente sottosquadri (narici, angoli della bocca, sotto il naso)
     for it in range(2):
         s=1.9*dy
-        for i in range(GH-2,-1,-1):pass
         for i in range(1,GH):R[i]=np.maximum(R[i],R[i-1]-s)          # scendendo
         for i in range(GH-2,-1,-1):R[i]=np.maximum(R[i],R[i+1]-1.5*dy)
         s=2.6*dt*.118
@@ -44,7 +41,6 @@ def scolpisci(c):
     # zigomi alti, guance appena incavate, mento netto: il volto ideale del teatro
     zig=np.exp(-(((an-.054)/.017)**2+((YY-1.7230)/.011)**2));inc=np.exp(-(((an-.052)/.018)**2+((YY-1.6880)/.018)**2));men=np.exp(-((AX/.016)**2+((YY-1.6480)/.010)**2));S=S+.0020*zig-.0026*inc+.0010*men
     # orlo rilevato attorno agli occhi e piega della palpebra
-    fo=np.hypot(np.abs(u/.0178)**1.0,v/(.0072*np.sqrt(np.clip(1-(np.abs(u)/.0178)**2.0,.02,1))*1.0+1e-6)) if False else None
     d=forma_occhio(u,v);S=S+.0011*np.exp(-((d-.0016)/.0013)**2)-.0007*np.exp(-((d-.0052)/.0012)**2)*ss(-.002,.003,v)
     # labbra: si trova il solco del viso, si richiude e se ne incide uno solo, netto, con gli angoli appena all'insu'
     D3=R-gf(R,px(.0035));kk=(YY[:,0]>1.6735)&(YY[:,0]<1.6835);xs=[];ys=[]

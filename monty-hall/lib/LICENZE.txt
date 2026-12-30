@@ -1,6 +1,7 @@
 Librerie e caratteri di altri autori usati dal sito (copiati qui: funziona senza internet).
 
 teatro.js            contiene three.js 0.170.0, licenza MIT, https://threejs.org
+                     e meshoptimizer (Arseny Kapoulkine, Jasper St. Pierre), licenza MIT, https://github.com/zeux/meshoptimizer
 limelight-400        carattere Limelight, SIL Open Font License 1.1, Sorkin Type Co
 figtree-500, -800    carattere Figtree, SIL Open Font License 1.1, https://github.com/erikdkennedy/figtree
 codice.js            copia di monty.c e del suo risultato, fatta da lavori/codice.py

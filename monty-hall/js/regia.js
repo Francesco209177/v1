@@ -63,7 +63,7 @@ export function creaRegia({ cam, M, T }) {
     A.fromArray(c1.g).lerp(B.fromArray(d1.g), k); const g = A.clone(), p = new T.Vector3(px, py, pz);
     let f = mischia(c1.f, d1.f, k); const w = mischia(c1.w || 0, d1.w || 0, k), sx = mischia(c1.sx || 0, d1.sx || 0, k), sy = mischia(c1.sy || 0, d1.sy || 0, k), dof = mischia(c1.dof || 0, d1.dof || 0, k);
     /* schermi stretti: allarga l'angolo e, se non basta, si allontana */
-    if (w) { dir.copy(p).sub(g); const dist = dir.length(), utile = M.L / M.H * (1 - Math.abs(sx) * 2 * .8), serve = 2 * Math.atan(w / dist / utile) * 180 / Math.PI; if (serve > f) { f = Math.min(serve, 58); const dd = w / utile / Math.tan(f * Math.PI / 360); if (dd > dist) p.copy(g).addScaledVector(dir.normalize(), dd); } }
+    if (w) { dir.copy(p).sub(g); const dist = dir.length(), utile = M.L / M.H * (1 - Math.abs(sx) * 2 * .8), serve = 2 * Math.atan(w / dist / utile) * 180 / Math.PI; if (serve > f) { f = Math.min(serve, 58); const dd = w / utile / Math.tan(f * Math.PI / 360); if (dd > dist) p.copy(g).addScaledVector(dir.normalize(), dd); p.z = Math.min(p.z, 21.4); } }          // mai oltre il muro in fondo alla sala
     /* la scena puo' chiedere uno sguardo ravvicinato (porta che si apre, auto che esce) */
     if (fuoco.k > .001) { p.lerp(B.fromArray(fuoco.p), fuoco.k); g.lerp(B.fromArray(fuoco.g), fuoco.k); f = mischia(f, fuoco.f, fuoco.k); }
     mouse.x += (mouse.vx - mouse.x) * (1 - Math.exp(-dt * 2)); mouse.y += (mouse.vy - mouse.y) * (1 - Math.exp(-dt * 2));

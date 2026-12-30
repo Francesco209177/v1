@@ -103,7 +103,8 @@ def rete(u,a=None,b=None):
             h=dict(UA);
             if a is not None:h['Range']='bytes=%d-%d'%(a,b-1)
             return urllib.request.urlopen(urllib.request.Request(u,headers=h),timeout=120).read()
-        except Exception as e:print('  riprovo',u[-60:],e,flush=True);time.sleep(5+10*k)
+        except Exception as e:
+            a_=getattr(e,'headers',None) and e.headers.get('Retry-After');a_=int(a_) if a_ and a_.isdigit() else 0;print('  riprovo',u[-60:],e,'fra',max(a_+5,5+10*k),'s',flush=True);time.sleep(max(a_+5,5+10*k))
     raise RuntimeError('non arriva '+u)
 ZE='https://zenodo.org/api/records/4060432/files/FSD50K.%s/content';PARTI={'eval':(3221225472,1,3037675767),'dev':(3221225472,5,2306663327)}
 def pezzi(p,d,a,n):
@@ -149,7 +150,7 @@ def vsco(p):
         x=leggi(f);MEM[p]=due(x-x.mean(0))
     return MEM[p].copy()
 def altro(nome,u):
-    """un file libero preso da un indirizzo qualsiasi"""
+    """un file libero preso da un indirizzo qualsiasi (Wikimedia a volte fa aspettare dieci minuti)"""
     USATI.add(('altro',nome))
     if nome not in MEM:
         f=GR/'grezzi'/nome
@@ -215,6 +216,10 @@ STR={
 'fagottost':('Woodwinds/Bassoon/stac/PSBassoon_%s_v2_rr1.wav',1,'A#0 A1 A2 C2 C3 C4 D#2 D1 E2 E3 F1 G2 G3',.01),
 'clarinettost':('Woodwinds/Clarinet/stac/DCClar_stac_%s_v2_rr1_sum.wav',1,'A#2 A#3 A#4 D2 D3 D4 D5 F2 F3 F4 F5',.01),
 'fagotto':('Woodwinds/Bassoon/vib/PSBassoon_%s_v2_1.wav',1,'A1 A2 A3 C2 C3 C4 E3 G1 G2 G3',.03),
+'flauto':('Woodwinds/Flute/expvib/LDFlute_expvib_%s_v1_1.wav',1,'A3 A4 A5 C3 C4 C5 E3 E4 E5',.05),
+'oboe':('Woodwinds/Oboe/Vib/Oboe_Vib_%s_v1_Main.wav',1,'A#2 A#3 A#4 D3 D4 D5 F3 F4 F5',.04),
+'piano':('Keys/Upright Piano/Player_dyn1_rr1_%s.wav',0,{21+k:'%03d'%k for k in range(0,44,2)},0),
+'pianof':('Keys/Upright Piano/Player_dyn2_rr1_%s.wav',0,{21+k:'%03d'%k for k in range(0,44,2)},0),
 'clarinetto':('Woodwinds/Clarinet/susLong/DCClar_susLong_%s_v1_rr1_sum.wav',1,'A#2 A#3 A#4 D2 D3 D4 D5 F2',.04),
 }
 def stona(x,m,solo1=False):
@@ -228,13 +233,14 @@ def stona(x,m,solo1=False):
             q,w,e=np.log(S[i-1:i+2]+1e-12);i=i+.5*(q-e)/(q-2*w+e);o.append((1200*np.log2(i*SR/N/(F*h)),S[int(i)]))
     if not o:return 0
     c,w=np.array(o).T;return float((c*w).sum()/w.sum())
-def nota(st,n,dur,lib=0,rel=.25,lp=0,corpo=0):
+def nota(st,n,dur,lib=0,rel=.25,lp=0,arco=None):
     """una nota: il campione vero piu' vicino portato all'altezza giusta (e intonato), livello uguale per tutte, poi lib dB"""
-    f,ot,di,ant=STR[st];n=M(n);v=min(di.split(),key=lambda q:(abs(M(q)+12*ot-n),M(q)));x=vsco(f%v);k=('nota',f%v)
+    f,ot,di,ant=STR[st];n=M(n);di=di if isinstance(di,dict) else {M(q)+12*ot:q for q in di.split()};b=min(di,key=lambda q:(abs(q-n),q));x=vsco(f%di[b]);k=('nota',f%di[b])
     if k not in MEM:
-        a=np.abs(x).max(1);i=int(np.argmax(a>a.max()*.02));MEM[k]=(max(0,i-int(.004*SR)),forte(x[i:i+int(1.2*SR)]),stona(x[i:],M(v)+12*ot,st=='celesta'))
-    i,l,c=MEM[k];x=x[i:];r=2**((n-M(v)-12*ot-c/100)/12);m=int((dur+rel)*SR*r)+64;x=velocita(x[:m],r);m=min(len(x),int((dur+rel)*SR));x=sfuma(x[:m],.002,min(rel,m/SR*.9))
+        a=np.abs(x).max(1);i=int(np.argmax(a>a.max()*.02));MEM[k]=(max(0,i-int(.004*SR)),forte(x[i:i+int(1.2*SR)]),stona(x[i:],b,st=='celesta'))
+    i,l,c=MEM[k];x=x[i:];r=2**((n-b-c/100)/12);m=int((dur+rel)*SR*r)+64;x=velocita(x[:m],r);m=min(len(x),int((dur+rel)*SR));x=sfuma(x[:m],.002,min(rel,m/SR*.9))
     if lp:x=banda(x,0,lp)
+    if arco:x=x*np.interp(np.arange(len(x))/SR,[0,dur*.45,dur],arco)[:,None]      # l'arcata: come nasce, come si gonfia, come si spegne
     return x*db(-20-l+lib)
 def esegui(parte,L=None,seme=3):
     """parte = [(secondo, strumento, nota, durata, dB, pan[, opzioni])]; L = lunghezza del giro: quello che avanza rientra dall'inizio"""
@@ -313,12 +319,12 @@ def rullo_fine():
     c=banda(vsco(RU%5),70)[int(.6*SR):int(.98*SR)];c=inviluppo(c*db(-19-media(c)),(0,.7),(.36,1.35));t=.36
     q=[(sfuma(c,.004,.03),0,1),(norma(vsco('Percussion/Snare2-HitSN_v9_rr1_Sum.wav')[:int(.6*SR)],-14),t,1),(norma(banda(vsco('Percussion/BDrumNewhit_v5_rr1_Sum.wav'),32)[:int(1.6*SR)],-17),t,1),(norma(sfuma(vsco('Percussion/cymbal-crash1_ff_rr1.wav')[:int(3.6*SR)],.001,2.2),-16),t+.004,1)]
     return F(sfuma(sala(somma(*q,st=True),-13)[:int(4.1*SR)],.002,1.6),.9,'il colpo col piatto cade a 0,36 s',l=-14)
-def scorre(pA=-19,pC=-18,pG=-24):
+def scorre():
     # la porta di un ascensore vecchio, un'anta scorrevole e il carroponte di una fabbrica: prende velocita' e rallenta
-    D=1.6;a=pulisci(banda(fsd('347790'),75,9000),(.1,.8),k=1.4);c=pulisci(banda(fsd('272438'),70,9000),(0,.35),k=1.3,giu=.1);g=banda(fsd('340634'),32,330)
-    A=curva(a[int(1.19*SR):],(0,.75),(.35,1.22),(1.1,1.12),(1.45,.8),(D,.62));C=allunga(c[int(.56*SR):int(3.32*SR)],.6,-1.5)[:int(D*SR)];G=curva(g[int(1.15*SR):],(0,.6),(.35,.95),(1.1,.9),(D,.5))
-    v=lambda x:inviluppo(x,(0,.4),(.14,.9),(.4,1),(1.1,.95),(1.45,.6),(D,.0));k=a[int(1.012*SR):int(1.16*SR)]
-    x=somma((v(norma(A,pA)),0,1,-.06),(v(norma(C,pC)),0,1,.1),(v(norma(G,pG)),0,1,0),(norma(sfuma(velocita(k,.8),.0015,.07),-23),0,1,.03),st=True);x=sala(x,-17,.004,120,6000);return F(sfuma(x[:int(1.72*SR)],.0015,.16),1,'porta pesante su rotaia, 1,6 s',l=-16)
+    D=1.36;a=pulisci(banda(fsd('347790'),75,9000),(.1,.8),k=1.4);c=pulisci(banda(fsd('272438'),70,9000),(0,.35),k=1.3,giu=.1);g=banda(fsd('340634'),32,330)
+    A=curva(a[int(1.19*SR):],(0,.75),(.32,1.22),(.95,1.12),(1.24,.8),(D,.62));C=velocita(c[int(.56*SR):int(1.85*SR)],.88)[:int(D*SR)];G=curva(g[int(1.15*SR):],(0,.6),(.32,.95),(.95,.9),(D,.5))
+    v=lambda x:inviluppo(x,(0,.4),(.13,.9),(.36,1),(.95,.95),(1.24,.6),(D,.0));k=a[int(1.012*SR):int(1.16*SR)]
+    x=somma((v(norma(A,-23)),0,1,-.06),(v(norma(C,-17)),0,1,.1),(v(norma(G,-24)),0,1,0),(norma(sfuma(velocita(k,.8),.0015,.07),-23),0,1,.03),st=True);x=sala(x,-17,.004,120,6000);return F(sfuma(x[:int((D+.14)*SR)],.0015,.16),1,'porta pesante su rotaia: corre per 1,3 s, la battuta va a 1,25',l=-16)
 def scorre_fine():
     b=banda(fsd('340632'),40,4200)[int(.243*SR):int(1.65*SR)];k=banda(fsd('214232'),110,6500)[int(3.556*SR):int(4.7*SR)];r=pulisci(banda(fsd('214232'),200,6000),(.8,1.2),k=1.4)[int(1.275*SR):int(1.4*SR)];t=banda(vsco('Percussion/BDrumNewhit_v4_rr1_Sum.wav'),30,170)[:int(.7*SR)]
     x=somma((norma(inviluppo(sfuma(velocita(b,.9),.001,.9),(0,1),(.25,.6),(1.4,.25)),-18),0,1,0),(norma(inviluppo(sfuma(k,.0008,.8),(0,1),(.12,.45),(1.1,.12)),-19),0,1,.06),(norma(sfuma(velocita(r,.85),.002,.05),-27),.135,1,-.12),(norma(sfuma(t,.002,.45),-23),0,1,0),st=True);return F(sfuma(sala(x,-15,.004,90,5500)[:int(1.9*SR)],0,1),1,'battuta in fondo alla corsa',l=-14.5)
@@ -343,15 +349,18 @@ def clacson():
     b=x[int(.04*SR):int(.42*SR)];i=int(np.argmax(np.abs(b)>np.abs(b).max()*.1));b=b[max(0,i-60):];x=somma((sfuma(b,.001,.15),0,.9),(sfuma(y,.001,.25),.29,1));return F(sfuma(sala(x,-13,.01,220,5000)[:int((.29+len(y)/SR+.7)*SR)],0,.8),.6,'due colpi, il secondo tenuto',l=-16)
 def battimani(q,dur,env):
     """mani di piu' sale vere: a sinistra e a destra registrazioni diverse"""
-    x=somma(*[(norma(banda(y[int(a*SR):int(b*SR)],150),-20),t,db(g),p) for y,a,b,t,g,p in q],st=True)[:int(dur*SR)];return inviluppo(x,*env)
+    x=somma(*[(norma(sfuma(banda(y[int(a*SR):int(b*SR)],150),fi,.05),-20),t,db(g),p) for y,a,b,t,g,p,fi in q],st=True)[:int(dur*SR)];return inviluppo(x,*env)
+def concerto():
+    """applauso dopo un concerto, vicino e nitido (Amada44, CC0)"""
+    x=altro('Applause_after_a_concert.ogg','https://upload.wikimedia.org/wikipedia/commons/3/32/Sound_Effects_-_Applause_after_a_concert.ogg');return x if x.ndim==1 else x.mean(1)
 def platea():
     """applauso di un teatro medio-grande preso con due microfoni distanti (RHumphries, CC BY 3.0), allargato"""
     x=altro('Applause-2.ogg','https://upload.wikimedia.org/wikipedia/commons/5/5b/Applause-2.ogg');m=x.mean(1);s=(x[:,0]-x[:,1])/2*1.7;return np.stack([m+s,m-s],1)
 def applauso():
-    p=platea();n=int(1.6*SR);f=np.sin(np.linspace(0,np.pi/2,n))**2;i,j=int(.02*SR),int(18.9*SR);k=int(4.2*SR);t=np.concatenate([p[i:i+k],p[i+k:i+k+n]*(1-f)[:,None]**.5+p[j:j+n]*f[:,None]**.5,p[j+n:]])
-    x=battimani([(t,0,12,0,0,0),(fsd('277022'),.62,6.7,.12,-6,-.8),(fsd('277021'),.5,6.3,.1,-6,.8),(fsd('196091'),.42,7.5,.04,-9,-.45),(fsd('432333'),.25,6.6,.15,-9,.5),(fsd('393571'),18.4,26.3,1.5,-5,.25)],9.4,[(0,1),(5.2,1),(7.6,.75),(9.4,.5)]);x=sala(x,-12,.012,180,6500);return F(sfuma(x[:int(9.4*SR)],.004,1.8),.9,'teatro pieno: parte subito, cala da 6 s',l=-15)
+    p=platea();c=concerto();n=int(1.6*SR);f=np.sin(np.linspace(0,np.pi/2,n))**2;i,j=int(.02*SR),int(18.9*SR);k=int(4.2*SR);t=np.concatenate([p[i:i+k],p[i+k:i+k+n]*(1-f)[:,None]**.5+p[j:j+n]*f[:,None]**.5,p[j+n:]])
+    x=battimani([(t,0,12,0,0,0,0),(c,3,9.6,.18,-6,-.85,.4),(c,30.2,36.8,.22,-6,.85,.4),(fsd('277022'),.8,6.7,.2,-14,.2,.3),(fsd('393571'),18.4,26.3,1.5,-6,.25,.4)],9.4,[(0,1),(5.2,1),(7.6,.75),(9.4,.5)]);x=sala(x,-16,.012,180,6500);return F(sfuma(x[:int(9.4*SR)],.004,1.8),.9,'teatro pieno: parte subito, cala da 6 s',l=-15)
 def applauso_breve():
-    p=platea();x=battimani([(p,21.3,25.1,.0,0,0),(p,.02,3.4,0,1,0),(fsd('277019'),.6,5,.06,-5,-.8),(fsd('277022'),1.6,6,.1,-5,.8),(fsd('196091'),.42,4,.03,-8,.4),(fsd('393571'),21.4,26.3,.2,-3,-.2)],4.6,[(0,1),(1.7,1),(2.9,.45),(4,.16),(4.6,.05)]);x=sala(x,-12,.012,180,6500);return F(sfuma(x[:int(4.4*SR)],.004,1),.85,l=-16)
+    p=platea();c=concerto();x=battimani([(p,21.3,25.1,.0,0,0,.02),(p,.02,3.4,0,1,0,0),(c,12,15.6,.12,-7,.8,.25),(c,44,47.6,.15,-7,-.8,.25),(fsd('393571'),21.4,26.3,.2,-4,-.2,.3)],4.6,[(0,1),(1.7,1),(2.9,.45),(4,.16),(4.6,.05)]);x=sala(x,-16,.012,180,6500);return F(sfuma(x[:int(4.4*SR)],.004,1),.85,l=-16)
 def voce(i,a,b,hp,lp,g,*giri):
     """un pubblico vero registrato in coro; la curva dei giri fa salire o cadere l'intonazione di tutta la platea"""
     x=banda(fsd(i),hp,lp)[int(a*SR):int(b*SR)];return norma(sfuma(curva(np.concatenate([x,np.zeros(SR//4)]),*giri),.01,.3),g)
@@ -363,9 +372,10 @@ def delusione():
     a=voce('25274',.12,2.35,140,6000,-20,(0,1),(.4,1),(1,.9),(1.7,.76),(2.3,.7));b=voce('50295',.18,1.75,140,6000,-26,(0,1),(.5,.97),(1.7,.78))
     x=inviluppo(somma((largo(a,3,.02,.6),0,1),(b,.05,1,-.5),st=True),(0,1),(1.2,.9),(2.3,.35));return F(sfuma(sala(x,-13,.01,160,5500)[:int(3.3*SR)],.004,1),.8,'aaah che cade',l=-17)
 def scelta():
-    x=esegui([(0,'arpa','D2',2.6,-3,-.2),(.012,'arpa','A2',2.4,-7,-.1),(.03,'arpa','D3',2.2,-9,.1),(0,'cbp','D2',1.6,-2,.15)]);g=banda(vsco('Percussion/gongHit_p.wav'),35,900)[:int(3.6*SR)];x=somma((x,0,1),(norma(sfuma(g,.004,2),-27),0,1,0),st=True);return F(sfuma(sala(x,-9,.01,80,4500)[:int(3.4*SR)],0,1.8),.8,'arpa e contrabbasso in re, un velo di gong',l=-17)
+    x=esegui([(0,'pianof','D1',2.4,-4,-.12,dict(lp=1800)),(.004,'pianof','D2',2.4,-3,-.05,dict(lp=2600)),(.012,'piano','A2',2,-11,.05,dict(lp=2600)),(0,'cbp','D2',1.4,-5,.15)]);g=sfuma(banda(vsco('Percussion/gongHit_p.wav'),35,1100)[:int(3*SR)],.004,2);x=somma((inviluppo(x,(0,1),(.5,.8),(2.4,.3)),0,1),(norma(g,-28),0,1,0),st=True);return F(sfuma(sala(x,-9,.01,80,4500)[:int(3.1*SR)],0,1.7),.8,'re grave di pianoforte e contrabbasso, un velo di gong',l=-17)
 def leva():
-    a=banda(fsd('386204'),180,8000)[int(.0*SR):int(.3*SR)];b=velocita(banda(fsd('386403'),90,2600)[int(.595*SR):int(.8*SR)],.8);c=velocita(banda(fsd('96137'),90,3000)[int(.028*SR):int(.3*SR)],.9);x=somma((norma(velocita(a,.72),-20),0,1),(norma(sfuma(b,.002,.1),-19),.135,1),(norma(sfuma(c,.001,.15),-24),.14,1));return F(sfuma(sala(x,-16,.003,150,5500)[:int(.75*SR)],0,.4),.55,'scatto e fine corsa',l=-18)
+    # la manovella di una calcolatrice degli anni venti: scatto, corsa breve, fine corsa
+    a=velocita(banda(fsd('396467'),110,8500)[int(.362*SR):int(.98*SR)],.94);c=velocita(banda(fsd('96137'),90,2500)[int(.028*SR):int(.3*SR)],.85);x=somma((norma(sfuma(a,.002,.2),-19),0,1),(norma(sfuma(c,.001,.15),-27),.187,1));return F(sfuma(sala(x,-17,.003,150,6000)[:int(.85*SR)],0,.4),.55,'scatto e fine corsa a 0,19 s',l=-18)
 TI='Percussion/Timpani/Timpani%d_Hit_v3_rr1_Sum.wav'
 def timpano(n,dur=1.6):
     k=min(((1,41),(2,46),(3,49),(4,52),(5,53)),key=lambda q:abs(q[1]-M(n)));return sfuma(velocita(vsco(TI%k[0]),2**((M(n)-k[1])/12))[:int(dur*SR)],.001,dur*.6)
@@ -386,8 +396,10 @@ def vinto():
     x=esegui(q,seme=5);z=lambda f,d,h=30:sfuma(banda(vsco(f),h)[:int(d*SR)],.001,d*.6)
     # l'ultimo accordo respira: forte, un passo indietro e poi cresce fino allo stacco
     x=inviluppo(x,(0,1),(T+.12,1),(T+.5,.74),(T+D-.05,1.12),(T+D+.2,1.12));tr=banda(vsco('Percussion/Timpani/Rolls/Timpani3_Roll_v5_rr1_Sum.wav'),30)[int(1*SR):int(4*SR)];tr=velocita(tr,2**(1/12))[:int(D*SR)]
-    x=somma((x,0,1),(norma(timpano('A2',.5),-22),0,1,.15),(norma(timpano('D3'),-20),2*u,1,.15),(norma(timpano('A2'),-20),6*u,1,.15),(norma(timpano('D3',1.4),-17),T,1,.15),(norma(inviluppo(sfuma(tr,.05,.12),(0,.3),(D,1)),-22),T,1,.15),(norma(z('Percussion/cymbal-crash1_ff_rr1.wav',3,200),-19),T,1,-.15),(norma(z('Percussion/BDrumNewhit_v5_rr1_Sum.wav',1.2),-21),T,1,0),st=True)
-    return F(sfuma(sala(x,-12,.012,130,7000)[:int(4.9*SR)],0,1.4),.9,"accordo pieno a 1,72 s, stacco a 3,5 s",l=-14)
+    ru=banda(vsco(RU%5),90)[int(.7*SR):int((.7+T-3*u)*SR)];cr=banda(vsco('Percussion/susCymb1-cresc-Short_v1.wav'),300);m=int(np.argmax(np.convolve(np.abs(cr).max(1),np.ones(2000)/2000,'same')));cr=cr[max(0,m-int(1.1*SR)):m]
+    x=somma((x,0,1),(norma(timpano('A2',.5),-22),0,1,.15),(norma(timpano('D3'),-20),2*u,1,.15),(norma(timpano('A2'),-20),6*u,1,.15),(norma(timpano('D3',1.4),-17),T,1,.15),(norma(inviluppo(sfuma(tr,.05,.12),(0,.3),(D,1)),-22),T,1,.15),
+     (norma(inviluppo(sfuma(ru,.02,.02),(0,.06),(T-3*u,1)),-27),3*u,1,-.1),(norma(inviluppo(sfuma(cr,.3,.02),(0,.2),(len(cr)/SR,1)),-25),T-len(cr)/SR,1,-.2),(norma(z('Percussion/cymbal-crash1_ff_rr1.wav',3.2,200),-18.5),T,1,-.15),(norma(z('Percussion/BDrumNewhit_v5_rr1_Sum.wav',1.2),-21),T,1,0),st=True)
+    x=filtra(x,('basso',140,-2.5,.7),('alto',3500,2.5,.7));return F(sfuma(sala(x,-12,.012,150,7500)[:int(4.9*SR)],0,1.4),.9,"accordo pieno a 1,72 s, stacco a 3,5 s",l=-14)
 def perso():
     """il basso del tema che scende le scale zoppicando, un accordo da film noir in sordina e, in ritardo, l'ultima nota"""
     q=[];o=.155
@@ -406,11 +418,14 @@ def tendina(j):
     s=velocita(an[int(a*SR):int((a+d*v)*SR)],v);s=inviluppo(sfuma(s,.012,.06),(0,.55),(d*.35,1),(d,.8));f=velocita(sfuma(st[int(c*SR):int(e*SR)],.02,.1),1.25*v);k=ritaglio('386173',(.04,.14,.24,.34,.45)[j%5],(.13,.23,.33,.43,.6)[j%5],.001,.05,700,7000,.9*v);w=banda(fsd(('244976','244977','244978','389170')[j%4]),90,1800)
     x=somma((norma(s,-21),.01,1),(norma(f,-23),0,1),(norma(k,-29),d-.01,1),(norma(sfuma(velocita(w,.95*v)[:int(.35*SR)],.01,.2),-30),.02,1));return F(sfuma(sala(x,-16,.004,160,6500)[:int(.66*SR)],.001,.34),.5,l=-20)
 def tasto(j):
-    a=(2.35,8.27,10.6,11.58,5.58,6.37,.95,9.72)[j];x=banda(fsd('360603'),90,9000)[int(a*SR):int((a+.3)*SR)];i=int(np.argmax(np.abs(x)>np.abs(x).max()*.06));x=x[max(0,i-60):][:int(.21*SR)];return F(sfuma(sala(sfuma(x,.0008,.07),-19,.002,200,5000)[:int(.32*SR)],0,.18),.5,l=-20)
+    a=(2.405,5.627,18.174,10.187,10.681,11.653,16.557,19.965)[j];x=banda(fsd('360603'),90,9500)[int(a*SR):int((a+.26)*SR)];i=int(np.argmax(np.abs(x)>np.abs(x).max()*.06));x=x[max(0,i-60):][:int(.23*SR)];return F(sfuma(sala(sfuma(x,.0008,.09),-19,.002,200,5500)[:int(.34*SR)],0,.18),.7,l=-24.5,t=.8)
 # -- risposte --
 def ir_teatro():
     h=risposta();return F(h/np.abs(h).max()*.8,1,"solo i muri, senza suono diretto: va in parallelo al suono asciutto, guadagno 0,15-0,35; riverbero 2,0 s a 1 kHz")
 # -- musica --
+def vela(x,y,t,l,p,fi,fo,lp,r=1):
+    """posa su un giro un suono lungo e lontano; quello che avanza rientra dall'inizio"""
+    n=len(x);y=somma((norma(sfuma(banda(velocita(y,r),110,lp),fi,fo),l),0,1,p),st=True);i=int(t*SR);o=np.zeros((-(-(i+len(y))//n)*n,2));o[i:i+len(y)]=y;return x+o.reshape(-1,n,2).sum(0)
 def tema():
     """valzer lento in re minore, scritto per questa pagina: il basso scende per semitoni (re, do#, do, si, sib) sotto una melodia che torna sempre sullo stesso la"""
     T=.78;B=3*T;q=[];Z=28
@@ -426,36 +441,41 @@ def tema():
     A=[(0,0,'A4',2),(0,2,'F5',1),(1,0,'E5',3),(2,0,'A4',2),(2,2,'E5',1),(3,0,'D5',3),(4,0,'A4',2),(4,2,'D5',1),(5,0,'Eb5',1.5),(5,1.5,'D5',.5),(5,2,'Bb4',1),(6,0,'A4',2),(6,2,'C#5',1),(7,0,'E5',2.6)]
     C=[(8,0,'D5',2),(8,2,'Bb5',1),(9,0,'A5',3),(10,0,'D5',2),(10,2,'A5',1),(11,0,'G5',3),(12,0,'D5',2),(12,2,'G5',1),(13,0,'F5',1.5),(13,1.5,'E5',.5),(13,2,'D5',1),(14,0,'E5',2),(14,2,'D5',1),(15,0,'C#5',2.5)]
     E=[(16,0,'A4',1),(16,1,'D5',1),(16,2,'F5',1),(17,0,'E5',3),(18,0,'A4',1),(18,1,'C5',1),(18,2,'E5',1),(19,0,'D5',3),(20,0,'A4',2),(20,2,'D5',1),(21,0,'Eb5',1.5),(21,1.5,'D5',.5),(21,2,'Bb4',1),(22,0,'A4',2),(22,2,'G4',1),(23,0,'E4',2),(23,2,'C#4',1),(24,0,'D4',3)]
-    # respiro: i tempi si allargano appena alla fine delle frasi
-    al=[1]*Z
-    for b,v in((6,1.02),(7,1.07),(14,1.02),(15,1.08),(22,1.03),(23,1.08),(27,1.05)):al[b]=v
+    # respiro: i tempi si allargano appena alla fine delle frasi e non sono mai due uguali
+    al=[1+.012*np.sin(b*1.7)+.008*np.sin(b*.61+1) for b in range(Z)]
+    for b,v in((6,.02),(7,.08),(14,.02),(15,.09),(22,.03),(23,.09),(24,.03),(27,.06)):al[b]+=v
     ini=np.concatenate([[0],np.cumsum([B*v for v in al])]);L=ini[-1];at=lambda b,k:ini[b]+k*T*al[b]
-    din=lambda b:np.interp(b,[0,5,8,12,14,16,22,25,28],[-1,0,1,3,2,0,0,-2,-1])
+    din=lambda b:np.interp(b,[0,3,7,8,12,14,15.5,16,19,22,25,28],[-1.5,-.5,-1,0,1.6,1.2,-.5,-1,0,-1,-2.5,-1.5])
     for b,(cb,vc,vl,ar) in enumerate(ACC):
-        g=din(b);d=B*al[b]
-        q.append((at(b,0),'cbp',cb,1.5,-9+g,.12));q.append((at(b,0),'vc',vc,d*.98,-14+g,.35,dict(rel=.7,lp=2600)))
-        for j,n in enumerate(vl):q.append((at(b,0),'vle',n,d*.98,-17+g-j,(.18,-.1)[j],dict(rel=.7,lp=3200)))
-        for j,n in enumerate(ar):
-            if b>=24 and b!=27 and j>3:pass
-            q.append((at(b,.5+j*.5),'arpa',n,1.6,-17+g-(j%2)*1.6+(1.5 if j==2 else 0),-.38+j*.03,dict(rel=.5,lp=5000)))
-        if b%8==0:q.append((at(b,0),'arpa',cb,2.8,-12+g,-.3,dict(lp=2500)))
-    for v,s,l,o,p in((A,'violino',-10.5,0,-.18),(C,'violino',-9.5,0,-.18),(E,'violino',-12.5,0,-.18)):
-        for b,k,n,d in v:q.append((at(b,k),s,n,d*T*al[b]*1.02,l+din(b),p,dict(rel=.4,lp=5200)))
-    for v,l in((A,-19),(E,-15.5)):
-        for b,k,n,d in v:q.append((at(b,k),'celesta',M(n)+12,1.8,l+din(b),.28,dict(lp=4200)))
-    for b,k,n,l in((25,0,'G5',-18),(25,1,'Eb6',-19),(25,2,'D6',-20),(26,1,'A5',-19),(26,2,'D6',-20),(27,0,'C#6',-19),(27,1.5,'Bb5',-20)):q.append((at(b,k),'celesta',n,2,l,.28,dict(lp=4200)))
-    for a,z,n in((16,20,'A5'),(20,23.7,'A5')):q.append((at(a,0),'vni',n,at(int(z),0)-at(a,0) if z==int(z) else at(23,2)-at(a,0),-25,-.45,dict(rel=1.4,lp=4500)))
-    x=esegui(q,L,11);x=salatonda(x,-7,130,4800);x=filtra(x,('basso',120,-1.5,.7),('alto',5000,-2,.7));return F(x,.35,'giro di %.1f s in re minore, tenerlo basso sotto la voce'%L,giro=True,l=-21,t=.8)
+        g=din(b);d=B*al[b];fr=b%8;zampe=16<=b<24
+        q.append((at(b,0),'cbp',cb,1.4,-10.5+g,.12))
+        # archi: ogni accordo nasce piano e si gonfia, le arcate non cambiano mai tutte insieme; all'inizio solo la linea dei violoncelli
+        for st,n,l,p,e in[('vc',vc,-13.5,.35,0)]+[('vle',n,-17.5-j,(.18,-.1)[j],.05+.06*j) for j,n in enumerate(vl) if 5<=b<16 or b>=24]:q.append((at(b,0)+e,st,n,d*(1.02+e),l+g,p,dict(rel=.7,lp=6500,arco=(.62,1,.78) if fr!=7 else (.7,.9,.45))))
+        if zampe:      # il ritorno: valzer in punta di dita, pizzicati sul secondo e sul terzo quarto e un tremolo lontano
+            for k in(1,2):
+                for j,n in enumerate(vl+(ar[2],)):q.append((at(b,k)+.006*j,('vcp','vlep','vnip')[j],n,.6,(-15,-14.5,-16)[j]+g-(k==2)*1.8,(.3,.1,-.35)[j],dict(rel=.25)))
+            if b%2==0:q.append((at(b,0),'vnitr',('D5','C5','D5','E5')[(b-16)//2],B*2*.98,-24+g,-.45,dict(rel=1.2,lp=5200,arco=(.35,1,.5))))
+        else:
+            for j,n in enumerate(ar):
+                if (fr==7 and b!=27 and j>2) or (fr in(3,5) and j==4) or (b in(9,11) and j==0):continue      # l'arpa non riempie tutto
+                q.append((at(b,.5+j*.5)+(0,.012,.018,.006,0)[j],'arpa',n,1.7,-16.5+g+(0,-1.8,1.5,-1.4,-.6)[j],-.38+j*.03,dict(rel=.6,lp=6500)))
+        if fr in(0,4):q+=[(at(b,0)-.01,'piano',M(cb)-(12 if M(cb)>=36 else 0),2.6,-14.5+g,-.2,dict(lp=1600)),(at(b,0),'arpa',cb,2.8,-14+g,-.3,dict(lp=2500))]
+    # il violino solo comincia sulla quarta corda, scuro come un violoncello; sale nella parte centrale; al ritorno il clarinetto lo segue un'ottava sotto
+    for v,s,o_,l,p,k in((A,'violino',-12,-10,-.2,dict(rel=.45,lp=5500,arco=(.7,1,.75))),(C,'violino',0,-11.5,-.2,dict(rel=.45,lp=6500,arco=(.75,1,.8))),(E,'violino',0,-13.5,-.25,dict(rel=.45,lp=6000,arco=(.7,1,.7))),(E,'clarinetto',-12,-16,.12,dict(rel=.3,lp=4000,arco=(.8,1,.7)))):
+        for b,o,n,d in v:q.append((at(b,o),s,M(n)+o_,d*T*al[b]*1.03,l+din(b)-(1.5 if d<1 else 0),p,k))
+    for b,o,n,l in((25,0,'G5',-17),(25,1,'Eb5',-18.5),(25,2,'D5',-20),(26,1,'A5',-18),(26,2,'D5',-19.5),(27,0,'C#5',-18.5),(27,1.5,'Bb4',-20)):q.append((at(b,o),'vnip',n,.8,l,.05,dict(rel=.4)))
+    for a,z,n in((12,14,'D5'),(14,15.9,'E5')):q.append((at(a,0),'vni',n,at(int(z),(z-int(z))*3)-at(a,0),-25,-.45,dict(rel=1.4,lp=6000,arco=(.5,1,.5))))
+    x=esegui(q,L,11);x=vela(x,vsco('Percussion/susCymb1-bow-1.wav')[:int(6*SR)],at(23,0),-41,-.5,1.8,2.5,5200,.75);x=vela(x,vsco('Percussion/gongHit_p.wav')[:int(6*SR)],at(24,0),-38,.1,.02,4,900,.8);x=vela(x,vsco('Percussion/susCymb1-bow-3.wav')[:int(5*SR)],at(7,0),-43,.5,1.5,2.2,5000,.7);x=salatonda(x,-8,130,5200);x=filtra(x,('basso',130,-2.5,.7),('campana',420,-1.5,.8),('alto',6000,-1.5,.7))
+    # appena un filo di compressione lenta: deve restare sotto a chi parla
+    m=np.repeat(np.sqrt((x**2).mean(1)[:len(x)//441*441].reshape(-1,441).mean(1)),441);m=np.pad(m,(0,len(x)-len(m)),'edge');w=np.hanning(int(2.2*SR));N=len(x);m=np.real(np.fft.ifft(np.fft.fft(m)*np.fft.fft(np.roll(np.pad(w/w.sum(),(0,N-len(w))),-len(w)//2))));x=x*((m/m.mean())**-.38)[:,None]
+    return F(x,.35,'giro di %.1f s in re minore, tenerlo basso sotto la voce'%L,giro=True,l=-21,t=.8)
 def tensione():
     L=24;q=[]
     for j,(n,l) in enumerate((('D2',-9),('D2',-9),('Eb2',-11),('D2',-9))):q.append((j*6-.2,'cb',n,6.1,l,.15,dict(rel=1.3,lp=900)))
     for t,n,d,l,p in((0,'A2',7,-15,.35),(6.5,'Bb2',6,-15,.35),(12,'A2',7,-14,.35),(18.3,'G#2',5.8,-16,.35),(3,'D3',8,-19,.2),(14,'Eb3',7,-18,.2)):q.append((t,'vctr',n,min(d,6.2),l,p,dict(rel=1.6,lp=2200)))
     for t,n,l in((1,'A4',-25),(7.5,'Bb4',-26),(13,'A4',-25),(18.8,'G#4',-27)):q.append((t,'vnitr',n,5.6,l,-.4,dict(rel=2.2,lp=3400)))
-    x=esegui(q,L,4);n=len(x);C='Percussion/susCymb1-bow-%d.wav'
-    def agg(y,t,l,p,fi,fo,lp,r=1):
-        nonlocal x
-        y=sfuma(banda(velocita(y,r),120,lp),fi,fo);y=somma((norma(y,l),0,1,p),st=True);i=int(t*SR);o=np.zeros((-(-(i+len(y))//n)*n,2));o[i:i+len(y)]=y;x=x+o.reshape(-1,n,2).sum(0)
-    agg(vsco(C%1)[:int(9*SR)],2,-38,-.5,2,3,5200,.8);agg(vsco(C%3)[:int(9*SR)],13.5,-39,.5,2.5,3,5000,.72);agg(vsco('Percussion/gongscrape_pp.wav')[:int(6*SR)],8.5,-37,0,1.5,2.5,2600,.7);agg(vsco('Percussion/bassdrum_rub2_v1.wav'),19.2,-37,.1,.3,.8,900,.7)
+    x=esegui(q,L,4);C='Percussion/susCymb1-bow-%d.wav'
+    x=vela(x,vsco(C%1)[:int(9*SR)],2,-38,-.5,2,3,5200,.8);x=vela(x,vsco(C%3)[:int(9*SR)],13.5,-39,.5,2.5,3,5000,.72);x=vela(x,vsco('Percussion/gongscrape_pp.wav')[:int(6*SR)],8.5,-37,0,1.5,2.5,2600,.7);x=vela(x,vsco('Percussion/bassdrum_rub2_v1.wav'),19.2,-37,.1,.3,.8,900,.7)
     return F(salatonda(x,-6,90,4500),.4,'sospensione bassa, giro di 24 s',giro=True,l=-21)
 # ───────── strisce ─────────
 FA=lambda f,n:{'%s%d'%(f.__name__,j+1):(lambda j=j:f(j)) for j in range(n)}
@@ -484,17 +504,19 @@ def striscia(g,out):
 # ───────── programma ─────────
 QUI=pathlib.Path(__file__).resolve().parent.parent;DATI=QUI/'dati'
 def scrivi_fonti(tab):
-    S=json.loads((GR/'schede.json').read_text()) if (GR/'schede.json').exists() else {}
-    L=['Suoni del teatro di Monty Hall: da dove vengono','','Preparati con lavori/suoni.py (tagliati, ripuliti, livellati, sovrapposti, messi in sala). Nessun suono e\' sintetizzato.','',
-     'Quasi tutte le registrazioni sono CC0 1.0 (dedicate al pubblico dominio dai loro autori, https://creativecommons.org/publicdomain/zero/1.0/).','Le clip numerate vengono dalla raccolta FSD50K (https://zenodo.org/records/4060432), che riporta la licenza di ogni clip di freesound.org: qui ci sono solo clip CC0.','',
-     'DA CITARE (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)','  Risposta all\'impulso della Usina del Arte Symphony Hall, Buenos Aires, di Leandro Rodino, Alejandro Bidondo e Nahuel Cacavelos (UNTREF), dalla raccolta OpenAIR, Audiolab, University of York,','  www.openairlib.net, https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/ . Modificata: due microfoni virtuali ricavati dal Soundfield, tolto il suono diretto, coda accorciata.',
-     '  Si sente come riverbero in quasi tutti i suoni ed e\' la risposta "ir_teatro".','','ORCHESTRA (CC0 1.0)','  Versilian Studios Chamber Orchestra 2, Community Edition, di Versilian Studios / Sam Gossner e collaboratori, https://github.com/sgossner/VSCO-2-CE','  Note singole registrate, usate per: '+', '.join(k for k,q in tab.items() if any(f[0]=='vsco' for f in q['_fonti']))+'.','  Musiche ("tema", "tensione", "vinto", "perso", "scelta") scritte per questa pagina.','','CLIP CC0 1.0']
+    S=json.loads((GR/'schede.json').read_text()) if (GR/'schede.json').exists() else {};usa=lambda t,n='':[k for k,q in tab.items() if any(f[0]==t and (not n or f[1]==n) for f in q['_fonti'])]
+    L=['Suoni del teatro di Monty Hall: da dove vengono','','Preparati con lavori/suoni.py: registrazioni vere tagliate, ripulite, livellate, sovrapposte e messe in sala. Nessun suono sintetizzato.','',
+     'DA CITARE','  Risposta all\'impulso della Usina del Arte Symphony Hall (Buenos Aires), di Leandro Rodi\u00f1o, Alejandro Bidondo e Nahuel Cacavelos (UNTREF, www.untref.edu.ar),','    raccolta OpenAIR, Audiolab, University of York, www.openairlib.net . Licenza CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).','    File: https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/b-format/ . Modificata: due microfoni virtuali ricavati dal Soundfield, tolto il suono diretto, coda accorciata.','    E\' il riverbero di quasi tutti i suoni e la risposta "ir_teatro".',
+     '  "Applause", di RHumphries, http://www.freesound.org/people/RHumphries/sounds/1921/ , da https://commons.wikimedia.org/wiki/File:Applause-2.ogg','    Licenza CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modificato: tagliato, allargato, mescolato con altri. Usato per: '+', '.join(usa('altro','Applause-2.ogg'))+'.','',
+     'SENZA OBBLIGHI (CC0 1.0, dedicati al pubblico dominio dai loro autori, https://creativecommons.org/publicdomain/zero/1.0/)','  "Sound Effects - Applause after a concert", di Amada44, https://commons.wikimedia.org/wiki/File:Sound_Effects_-_Applause_after_a_concert.ogg  ->  '+', '.join(usa('altro','Applause_after_a_concert.ogg')),
+     '  Versilian Studios Chamber Orchestra 2, Community Edition, di Versilian Studios (Sam Gossner e collaboratori; pianoforte verticale di Simon Dalzell, Ivy Audio), https://github.com/sgossner/VSCO-2-CE','    Note singole registrate  ->  '+', '.join(usa('vsco')),'    Le musiche (tema, tensione, vinto, perso, scelta) sono scritte per questa pagina ed eseguite con quei campioni.','',
+     '  Clip dalla raccolta FSD50K (https://zenodo.org/records/4060432), che riporta la licenza di ogni clip di freesound.org; qui ci sono solo clip CC0:']
     chi={}
     for k,q in tab.items():
         for f,i in q['_fonti']:
             if f=='fsd':chi.setdefault(i,[]).append(re.sub(r'\d+$','',k))
     for i in sorted(chi,key=int):
-        c=S.get(i,{});L.append('  "%s", di %s, https://freesound.org/s/%s/  ->  %s'%(re.sub(r'\s+',' ',c.get('t','')).strip(),c.get('u','?'),i,', '.join(dict.fromkeys(chi[i]))))
+        c=S.get(i,{});L.append('    "%s", di %s, https://freesound.org/s/%s/  ->  %s'%(re.sub(r'\s+',' ',c.get('t','')).strip(),c.get('u','?'),i,', '.join(dict.fromkeys(chi[i]))))
     (DATI/'FONTI-suoni.txt').write_text('\n'.join(L)+'\n')
 def main():
     chiesti=[a for a in sys.argv[2:] if not a.startswith('-')] or list(GRUPPI);T=GR/'tabella.json';tab=json.loads(T.read_text()) if T.exists() else {}

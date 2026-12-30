@@ -5,6 +5,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder as RISERVA } from './meshopt_di_riserva.js';
 
 const CHIUSI = window.DATI_CHIUSI, PESI = window.PESI || {};
 const attesi = new Map();          // nome -> promessa: ogni file si scarica una volta sola
@@ -48,8 +49,14 @@ async function scarica(nome) {
     }
   }
 }
+/* nella versione online i modelli .glb stanno in un .json, in base64: sui link pubblici un .glb non verrebbe servito */
+function sciogli(b) {
+  const s = atob(JSON.parse(new TextDecoder().decode(b))), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u.buffer;
+}
 export function prendi(nome) {
-  if (!attesi.has(nome)) attesi.set(nome, scarica(nome));
+  if (!attesi.has(nome)) attesi.set(nome, PESI[nome + '.json'] ? scarica(nome + '.json').then(sciogli) : scarica(nome));
   return attesi.get(nome);
 }
 export const json = async nome => JSON.parse(new TextDecoder().decode(await prendi(nome)));
@@ -82,9 +89,13 @@ export const pronte = () => Promise.allSettled([...fatte.values()].map(v => v.us
 
 /* ---------- modelli ---------- */
 const lettore = new GLTFLoader();
-lettore.setMeshoptDecoder(MeshoptDecoder);
+/* le immagini dentro i modelli si leggono con <img>: chiederle con fetch a un indirizzo blob: puo' essere vietato dalla pagina che ospita il sito */
+lettore.register(p => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'immagini' }; });
+/* il decodificatore veloce usa WebAssembly; dove e' vietato c'e' quello di riserva, solo JavaScript */
+let scelto = null;
+const decodificatore = () => scelto ||= (MeshoptDecoder.ready || Promise.reject()).then(() => MeshoptDecoder, () => RISERVA);
 export async function modello(nome) {
   const b = await prendi(nome);
-  await MeshoptDecoder.ready;
+  lettore.setMeshoptDecoder(await decodificatore());
   return new Promise((si, no) => lettore.parse(b, '', si, no));
 }

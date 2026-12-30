@@ -79,10 +79,11 @@ export async function creaAttori(M, TE) {
     o: A, z: 0,
     fari(v) { luciA.forEach(([m, c, n]) => { m.emissive.copy(c).multiplyScalar(1); m.emissiveIntensity = v * (/fari/.test(n) ? 9 : 4); }); },
     metti(x, z) { A.visible = true; auto.z = z; A.position.set(x, 0, z); },
-    muovi(z) { const d = z - auto.z; auto.z = z; A.position.z = z; ruote.forEach(r => { r.rotation.x += d / .34; }); }
+    muovi(z) { const d = z - auto.z; auto.z = z; A.position.z = z; ruote.forEach(r => { r.rotation.x += d / .384; }); }
   };
   auto.fari(0);
 
+  let liv = -1;
   return {
     host, capre, auto, pub,
     /* mette il premio nella nicchia della porta i */
@@ -93,6 +94,7 @@ export async function creaAttori(M, TE) {
     },
     via() { capre.forEach(c => { c.o.visible = false; }); A.visible = false; auto.fari(0); },
     aggiorna(dt) {
+      if (M.liv !== liv) { liv = M.liv; capre.forEach(c => c.gusci.forEach(g => g.strati([16, 12, 8, 5, 0][liv] ?? 0))); }      // meno strati di pelo se il computer fatica
       H.position.set(host.x, 0, host.z); H.rotation.y = host.giro; mixH.update(calmo ? 0 : dt);
       capre.forEach(c => { if (c.o.visible) c.mix.update(calmo ? 0 : dt); });
     }

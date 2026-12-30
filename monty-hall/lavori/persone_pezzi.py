@@ -61,10 +61,10 @@ def camicia_gilet(c):
 def collo_colletto(c,p0=None):
     """colletto diplomatico rigido con le due alette, e papillon"""
     W=pesi_nostri(c,c.W)[:c.nc];k=(W[c.F][:,:,[IO['collo'],IO['petto'],IO['testa']]].sum(2)>.6).all(1)&(c.V[c.F][:,:,1].max(1)<1.665)&(c.V[c.F][:,:,1].min(1)>1.545);z0=.020;N=Cilindrata(c.V,c.F[k],z0,math.pi,1.55,1.66,360,110);N.R=gf(N.R,(6,10),mode=('nearest','wrap'))
-    n=52;a=np.linspace(-math.pi,math.pi,n+1)[:-1];av=.5+.5*np.cos(a);su=1.6400-.0185*av**1.5;giu=1.596-.022*av;o={};R=[]
+    n=52;a=np.linspace(-math.pi,math.pi,n+1)[:-1];av=.5+.5*np.cos(a);su=1.6555-.0340*av**1.4;giu=1.596-.022*av;o={};R=[]
     base=np.minimum(N.r(a,1.605),.090)+.0040-.0030*(1-av)
     if p0 is not None:
-        k=p0.I==PZ['collo'];q=Panno(p0.V,p0.F[k]);q.pulisci();dy_=p0.V[:,1].max()-1.619;q.V[:,1]-=dy_;G_=Cilindrata(q.V,q.F,z0,math.pi,1.55,1.66,360,110);bav=np.array([np.where(G_.M[:,int((x+math.pi)/(2*math.pi)*360)%360],G_.R[:,int((x+math.pi)/(2*math.pi)*360)%360],9).min() for x in a]);bav=gf(np.minimum(bav,.2),1.5,mode='wrap');base=np.minimum(base,bav-.0045)
+        k=p0.I==PZ['collo'];q=Panno(p0.V,p0.F[k]);q.pulisci();dy_=p0.V[:,1].max()-1.619;q.V[:,1]-=dy_;G_=Cilindrata(q.V,q.F,z0,math.pi,1.55,1.66,360,110);bav=np.array([np.where(G_.M[:,int((x+math.pi)/(2*math.pi)*360)%360],G_.R[:,int((x+math.pi)/(2*math.pi)*360)%360],9).min() for x in a]);bav=gf(np.minimum(bav,.2),1.5,mode='wrap');die=ss(.35,.75,1-av);nuca=np.maximum(N.r(a,1.612),N.r(a,1.632))+.0034;base=base*(1-die)+np.clip(nuca,0,bav+.0055)*die
     def riga(t,d):y=giu+(su-giu)*t;r=base+d+.0012*t;return np.stack([np.sin(a)*r,y,z0+np.cos(a)*r],-1)
     R=np.array([riga(0,0),riga(.5,.0004),riga(1,.0),riga(1.,-.0022),riga(.35,-.0024)]);F,_=griglia(n,5,True);U=np.stack([np.broadcast_to(a*.075,(5,n)),np.array([0,.022,.044,.047,.075])[:,None]*np.ones((5,n))],-1).reshape(-1,2);UC=U[F];w=np.ptp(UC[...,0],1)>.2;UC[w,:,0]=np.where(UC[w,:,0]<0,UC[w,:,0]+2*math.pi*.075,UC[w,:,0]);p=Panno(R.reshape(-1,3),F,UC)
     for e in(1,-1):  # alette: triangoli ripiegati in avanti
@@ -93,23 +93,6 @@ def collo_colletto(c,p0=None):
         for j in range(5):v=j/4*2-1;V.append([math.cos(t)*(.0092+.0008*v*v),yc+v*.0125,zf+.0120+math.sin(t)*(.0075-.0012*v*v)])
     F,_=griglia(5,m+1);U=np.array([[.14+i/m*.05,(j/4-.5)*.025] for i in range(m+1) for j in range(5)]);k_=Panno(V,F,U[F]);k_.F=k_.F if ((k_.normali()*(k_.V-[0,yc,zf+.012])).sum()>0) else k_.F[:,::-1];pz.unisci(k_);pz.W=np.zeros((len(pz.V),len(OSSA)));pz.W[:,IO['petto']]=.5;pz.W[:,IO['collo']]=.5;o['papillon']=pz;return o
 LANCIA=[(.1400,1.5480),(.1345,1.5270),(.1320,1.4900),(.1290,1.4300),(.1230,1.3650),(.1155,1.2980),(.1080,1.2300),(.1015,1.1650),(.0980,1.1230)]   # orlo esterno del revers, dalla punta della lancia
-def revers(p0,ns=30):
-    """revers a lancia di raso, posati sul davanti del frac (p0 = frac nella posa iniziale)"""
-    k=np.isin(p0.I,[PZ['davS'],PZ['davD'],PZ['collo']]);q=p0.copia();q.pulisci(k);T,_,_=q.triangoli();w,h=420,620;x0,x1,y0,y1=-.21,.21,1.04,1.66;P=np.stack([(q.V[:,0]-x0)/(x1-x0)*w,(y1-q.V[:,1])/(y1-y0)*h],1)[T];O_,Q=raster(P,q.V[:,2][T][...,None],w,h,prof=0);M=Q>=0;Zc=gf(riempi(O_[...,0].astype(float),M),3);z=lambda X,Y:campiona(Zc,(X-x0)/(x1-x0),(y1-Y)/(y1-y0),False);dy=p0.V[:,1].max()-1.619
-    I=curva(PIEGA,ns*3);O=curva(LANCIA,ns*3);s=np.linspace(0,1,ns);ar=lambda C:np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]
-    def lungo(C,t):l=ar(C);return np.stack([np.interp(t*l[-1],l,C[:,i]) for i in range(2)],1)
-    A,B_=lungo(I,s),lungo(O,s);A[:,1]+=dy;B_[:,1]+=dy;T_=np.array([0,.045,.12,.26,.45,.66,.86,1.,1.004]);al=np.array([.0008,.0062,.0078,.0066,.0050,.0042,.0038,.0036,.0002]);V=[];U=[]
-    for i in range(ns):
-        d=B_[i]-A[i];lar=np.linalg.norm(d);sc=np.clip(lar/.07,.12,1)
-        for t,h_ in zip(T_,al):x,y=A[i]+d*t;y=y-.0060*math.sin(math.pi*min(t,1))*math.exp(-i/1.6);V.append([x,y,float(z(np.array(x),np.array(y)))+h_*(.55+.45*sc)*(1+.35*math.exp(-((s[i]-.72)/.22)**2)*(t<.5)*(h_>.001))]);U.append([t*lar,s[i]*.52])
-    F,_=griglia(len(T_),ns);out=None
-    for e in(1,-1):
-        G=np.array(V)*[e,1,1];r=Panno(G,F,np.array(U)[F]+[0 if e>0 else .12,0]);r.F=r.F if (r.normali()[:,2]).sum()>0 else r.F[:,::-1];r.UC=r.UC if r.F is not None else r.UC
-        if (Panno(G,F).normali()[:,2]).sum()<=0:r.UC=(np.array(U)[F]+[0 if e>0 else .12,0])[:,::-1]
-        if out is None:out=r
-        else:out.unisci(r)
-    from scipy.spatial import cKDTree
-    d,i=cKDTree(q.V).query(out.V,k=4);w_=1/(d+.002);w_/=w_.sum(1,keepdims=True);out.W=(q.W[i]*w_[...,None]).sum(1);return out
 def cilindro():
     """cappello a cilindro: cupola ovale appena a campana, tesa arricciata, nastro"""
     n=52;a=np.linspace(0,2*math.pi,n+1)[:-1];cz,ax,az=.0565,.0870,.1085;cx=np.cos(a);sz=np.sin(a);lat=np.abs(cx)**1.6;H=.138;y0=1.7900;prof=[]
@@ -119,7 +102,7 @@ def cilindro():
     righe=[('s',-.004,-.0012,0,0),('s',.016,-.0022,.10,0),('s',.034,-.0010,.50,0),('s',.0465,.0018,1.,0),('s',.0490,.0040,1.10,0),('s',.0485,.0062,1.10,0),('s',.0440,.0060,.92,0),('s',.028,.0022,.38,0),('s',.013,.0008,.08,0),('s',.0014,.0022,0,0)]
     R=[anello(r,y0+y,c_) for _,r,y,c_,_ in righe];U=[];acc=0;T_=[None]*len(R)
     for t in(.02,.20,.42,.64,.84,.945):R.append(anello(camp(t),y0+.003+H*t))
-    R.append(anello(camp(1.)-.0008,y0+.003+H*.985));R.append(anello(camp(1.)-.0038,y0+.003+H*1.0));R.append(anello(-.020,y0+.003+H*.9985));R.append(anello(-.058,y0+.003+H*.990));R.append(anello(-.0855,y0+.003+H*.988))
+    R.append(anello(camp(1.)-.0008,y0+.003+H*.985));R.append(anello(camp(1.)-.0038,y0+.003+H*1.0));cima=anello(camp(1.)-.0038,0.);ce=np.array([0,0,cz]);R+=[(cima-ce)*[k,0,k]+ce+[0,y0+.003+H*h_,0] for k,h_ in((.78,.9985),(.40,.991),(.001,.988))]
     R=np.array(R);m=len(R);F,_=griglia(n,m,True);l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(R[:,0],axis=0),axis=1))];U=np.stack([np.broadcast_to(a*.1,(m,n)),np.broadcast_to(l[:,None],(m,n))],-1).reshape(-1,2);UC=U[F];w=np.ptp(UC[...,0],1)>.3;UC[w,:,0]=np.where(UC[w,:,0]<.1,UC[w,:,0]+2*math.pi*.1,UC[w,:,0]);p=Panno(R.reshape(-1,3),F,UC);k=(p.normali()*(p.V-[0,y0+.07,cz])).sum()
     if k<0:p.F=p.F[:,::-1];p.UC=p.UC[:,::-1]
     # nastro di gros-grain
@@ -177,3 +160,10 @@ def testa(c):
     # capelli: la calotta sollevata, dall'attaccatura della nuca alle basette
     h=p.copia();s=c.V[:c.nc];nuca=lambda a_:np.interp(a_,[60,72,84,92,100,112,126,150,180],[1.83,1.800,1.760,1.735,1.765,1.728,1.690,1.6725,1.6700]);h.pulisci(te&(m[:,1]>1.62)&(m[:,1]<1.845)&(np.abs(m[:,0])<.0885));h.suddividi(1);av=np.abs(np.degrees(np.arctan2(h.V[:,0],h.V[:,2]-.045)));ph=h.V[:,1]-nuca(av);ph=np.where((h.V[:,2]>.072),-.01,ph);ore=np.hypot((h.V[:,2]-.026)/.021,(h.V[:,1]-1.735)/.036)-1;ph=np.minimum(ph,np.where(np.abs(h.V[:,0])>.062,ore*.03,1));N=h.normali();h.A['phi']=ph;h.V=h.V+N*(.0062*ss(-.001,.018,ph)+.0004)[:,None];h.taglia(h.A['phi']);an=np.arctan2(h.V[:,0],h.V[:,2]-.045);U=np.c_[an*.085,h.V[:,1]];h.UC=U[h.F];w=np.ptp(h.UC[...,0],1)>.2;h.UC[w,:,0]=np.where(h.UC[w,:,0]<0,h.UC[w,:,0]+2*math.pi*.085,h.UC[w,:,0]);h.W=rigido(len(h.V),'testa');h.W[:]=0;h.W[:,IO['testa']]=1
     e=c.abito(MH+'/eyes/low-poly/low-poly');o=Panno(e.V,e.F,e.U[e.FU],rigido(len(e.V),'testa'));return q,h,o
+def tutti():
+    c=corpo();p0=Panno.carica(CA+'/frac0.npz');mas=Panno.carica(CA+'/maschera_prova.npz');P,_=camicia_gilet(c);P.update(collo_colletto(c,p0));P['cilindro'],P['nastro']=cilindro();P['pelle'],P['capelli'],P['occhi']=testa(c);P['benda']=benda(c,mas,P['capelli']);P['canna'],P['argento']=bastone()
+    for k,p in P.items():
+        if not p.W.shape[1]:p.W=rigido(len(p.V),'testa')
+        p.salva(CA+f'/pz_{k}.npz')
+    print('pezzi',{k:len(p.V) for k,p in P.items()})
+if __name__=='__main__':tutti()

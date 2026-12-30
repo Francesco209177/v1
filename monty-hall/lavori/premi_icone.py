@@ -5,7 +5,7 @@ from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]; LC, LA, OUT = a[0].rstrip('/') + '/', a[1].rstrip('/') + '/', a[2]; cosa = a[3] if len(a) > 3 else 'tutto'; CAMP = int(a[4]) if len(a) > 4 else 64; LATO = int(a[5]) if len(a) > 5 else 512
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def scena(S):
-    S.render.engine = 'CYCLES'; S.cycles.samples = CAMP; S.cycles.use_denoising = True; S.cycles.use_adaptive_sampling = True; S.render.film_transparent = True; S.render.threads_mode = 'FIXED'; S.render.threads = 2; S.render.resolution_x = S.render.resolution_y = LATO; S.render.resolution_percentage = 100; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.cycles.max_bounces = 6; S.cycles.transparent_max_bounces = 24
+    S.render.engine = 'CYCLES'; S.cycles.samples = CAMP; S.cycles.use_denoising = True; S.cycles.use_adaptive_sampling = True; S.render.film_transparent = True; S.render.threads_mode = 'FIXED'; S.render.threads = 2; S.render.resolution_x = S.render.resolution_y = LATO; S.render.resolution_percentage = 100; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.cycles.max_bounces = 6; S.cycles.transparent_max_bounces = 128
     w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; return w.node_tree.nodes['Background']
 def luce(S, pos, mira, w, col, lato=1.):
     l = bpy.data.lights.new('l', 'AREA'); l.energy = w; l.color = col; l.size = lato; o = bpy.data.objects.new('l', l); o.location = pos; o.rotation_euler = (Vector(mira) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(o)
@@ -27,8 +27,11 @@ def pelliccia(S, ob, n, semi=3):
     tr = nt.nodes.new('ShaderNodeBsdfTranslucent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .30; nt.links.new(ga.outputs[0], tr.inputs[0]); nt.links.new(pr.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes['Material Output'].inputs[0]); hc.materials.append(m); e.to_mesh_clear(); return o
 def capra(uscita, vista=None, n=260000, t=1.6, traccia='fermo'):
     bpy.ops.wm.open_mainfile(filepath=LC + 'capra.blend'); S = bpy.context.scene; arm = bpy.data.objects['capra']
-    for k in arm.animation_data.nla_tracks: k.mute = k.name != traccia
-    S.frame_set(int(t * 30)); bpy.context.view_layer.update(); pelliccia(S, bpy.data.objects['capra_pelle'], n)
+    ad = arm.animation_data
+    for k in ad.nla_tracks: k.mute = True
+    ad.action = bpy.data.actions[traccia]                      # l'azione diretta aggiorna la posa anche senza interfaccia
+    if ad.action_slot is None: ad.action_slot = ad.action.slots[0]
+    arm.update_tag(); S.frame_set(0); S.frame_set(int(t * 30)); bpy.context.view_layer.update(); bpy.context.evaluated_depsgraph_get().update(); pelliccia(S, bpy.data.objects['capra_pelle'], n)
     for nome in ('capra_pelo', 'capra_ciocche', 'capra_bocca'):
         m = bpy.data.materials[nome]; nt = m.node_tree; b = nt.nodes['Principled BSDF']; v = nt.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'Col'
         if nome == 'capra_bocca': nt.links.new(v.outputs[0], b.inputs['Base Color'])
@@ -36,13 +39,13 @@ def capra(uscita, vista=None, n=260000, t=1.6, traccia='fermo'):
     bg = scena(S); bg.inputs[0].default_value = (.10, .16, .28, 1); bg.inputs[1].default_value = .35
     if vista is None: vista = ((1.02, -2.02, 1.10), (.015, -.43, .895), 112)
     luce(S, (-.9, -2.6, 2.5), (0, -.5, .85), 62, (.78, .88, 1.), .7); luce(S, (1.9, .9, 2.0), (0, -.3, .85), 95, (.55, .74, 1.), .6); luce(S, (-1.8, .8, 1.5), (0, -.3, .8), 50, (.60, .76, 1.), .6); luce(S, (2.4, -2.4, .7), (0, -.4, .8), 11, (1, .93, .84), 1.2)
-    camera(S, *vista); S.render.filepath = uscita; bpy.ops.render.render(write_still=True)
+    camera(S, *vista); S.view_settings.exposure = .4; S.render.filepath = uscita; bpy.ops.render.render(write_still=True)
 def auto(uscita, vista=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=LA + 'auto_grezza.glb'); S = bpy.context.scene; bg = scena(S); nt = S.world.node_tree
     hdr = LA + '../scaricati/theater_01_1k.hdr'
     if os.path.exists(hdr): e = nt.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(hdr); nt.links.new(e.outputs[0], bg.inputs[0])
     bg.inputs[1].default_value = .55; luce(S, (3.2, -4.6, 3.6), (0, -.6, .5), 620, (1, .82, .60), 1.6); luce(S, (-4.2, -2.4, 2.4), (0, -.8, .5), 260, (1, .88, .72), 2.2); luce(S, (-1.5, 4.5, 3.4), (0, 0, .7), 520, (1, .72, .46), 1.5); luce(S, (0, -.5, 5.0), (0, -.3, .6), 260, (1, .9, .76), 3.)
-    camera(S, *(vista or ((4.6, -7.0, 1.75), (.10, -.05, .52), 74))); S.render.filepath = uscita; bpy.ops.render.render(write_still=True)
+    camera(S, *(vista or ((4.6, -7.0, 1.75), (-.07, -.16, .50), 70))); S.render.filepath = uscita; bpy.ops.render.render(write_still=True)
 if __name__ == '__main__':
     if cosa in ('capra', 'tutto'): capra(LC + 'icona_capra.png')
     if cosa in ('auto', 'tutto'): auto(LA + 'icona_auto.png')

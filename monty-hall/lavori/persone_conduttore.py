@@ -36,9 +36,23 @@ class Montaggio:
             if f.startswith('pz_'):s.P[f[3:-4]]=Panno.carica(CA+'/'+f)
     def a_riposo(s,p):q=p.copia();q.V=s.A.S0.pelle(p.V,p.W[:,:len(OSSA)],s.R,s.X);return q
     def abito(s,f):a=s.c.abito(f);p=Panno(a.V,a.F,a.U[a.FU],pesi_nostri(s.c,a.W));return s.a_riposo(p),a
+def carica_frac():
+    """il frac posato dalla simulazione; il bavero dietro si allarga di mezzo centimetro per lasciar vedere il colletto"""
+    f=Panno.carica(CA+'/frac1.npz');dy=f.V[:,1].max()-1.619;y=f.V[:,1]-dy;d=f.V[:,[0,2]]-[0,.020];r=np.linalg.norm(d,axis=1,keepdims=True);k=ss(1.578,1.606,y)*ss(.125,.095,r[:,0]);f.V[:,[0,2]]+=d/np.maximum(r,1e-6)*(.0062*k)[:,None];return f
+def pochette(f):
+    """fazzoletto bianco nel taschino sinistro: due punte morbide"""
+    z=f.copia();z.pulisci(np.isin(z.I,[PZ['davS']]));from scipy.spatial import cKDTree
+    t=cKDTree(z.V[:,:2]);N=z.normali();dy=f.V[:,1].max()-1.619;V=[];U=[];nx,ny=9,5;W=[]
+    for j in range(ny):
+        v=j/(ny-1)
+        for i in range(nx):
+            u=i/(nx-1);cima=.0135+.0125*math.exp(-((u-.30)/.17)**2)+.0085*math.exp(-((u-.74)/.15)**2);x=.1395+(u-.5)*(.036-.006*v);y=1.4330+dy+v*cima+.004*(u-.5);_,q=t.query([x,y],k=4);p=z.V[q].mean(0);n=nor(N[q].mean(0));P=np.array([x,y,p[2]]);V.append(P+n*(.0016+.0042*math.sin(math.pi*min(1,v*.86+.10))+.0022*math.sin(u*9+v*2)*v));U.append([u*.036,v*.03]);W.append(z.W[q].mean(0))
+    F,_=griglia(nx,ny);p=Panno(V,F,np.array(U)[F],W)
+    if p.normali()[:,2].sum()<0:p.F=p.F[:,::-1];p.UC=p.UC[:,::-1]
+    return p
 def frac(m):
     """frac e calzoni: un foglio solo. Il modello fine e' la simulazione; le cuciture vengono dalla mappa del cartamodello"""
-    f=Panno.carica(CA+'/frac1.npz');b0=Panno.carica(CA+'/frac0.npz');n0=len(b0.V);low=Panno(f.V[:n0],b0.F,b0.UC,f.W[:n0],b0.I,{k:v[:n0] for k,v in f.A.items()});cal=m.a_riposo(Panno.carica(CA+'/calzoni0.npz'));cal0=cal.copia()
+    f=carica_frac();b0=Panno.carica(CA+'/frac0.npz');n0=len(b0.V);low=Panno(f.V[:n0],b0.F,b0.UC,f.W[:n0],b0.I,{k:v[:n0] for k,v in f.A.items()});cal=m.a_riposo(Panno.carica(CA+'/calzoni0.npz'));cal0=cal.copia()
     # orlo dei calzoni un poco piu' lungo, posato sulla scarpa
     y=cal.V[:,1];cal.V[:,1]=y-.030*ss(.30,.095,y);cal.V[:,2]+=.006*ss(.16,.09,y);U0=low.UC.copy();n=len(low.F);tut=low.copia();sc=tut.unisci(cal);vecchie=tut.UC.copy();M=foglio(tut);low.UC=tut.UC[:n];cal.UC=tut.UC[n:];W_=H_=2048
     # la maglia fine: stesse facce suddivise, quindi stesse trame spostate
@@ -152,7 +166,7 @@ def alleggerita(p,n,pesi=(.5,.5,.5,.3,.3),err=.02):
 FOGLI=dict(frac=(1024,True),raso=(512,False),camicia=(1024,False),guanti=(512,False),maschera=(512,True),cilindro=(512,False),pelle=(512,True),capelli=(256,False),benda=(512,False),scarpe=(512,True))
 def pezzi_finali():
     """tutte le maglie del conduttore in posa di riposo, una per materiale, con le trame impacchettate -> cache/finale.npz"""
-    m=Montaggio();P=m.P;A=m.A;low,cal=frac(m);fr=Panno.carica(CA+'/frac1.npz');Q={}
+    m=Montaggio();P=m.P;A=m.A;low,cal=frac(m);fr=carica_frac();Q={}
     def metti(mat,p,rip=True):
         q=m.a_riposo(p) if rip else p.copia()
         if q.W.shape[1]!=len(NODI):q.W=ossa_nuove(q.W)
@@ -164,7 +178,7 @@ def pezzi_finali():
     for p in(revers_posati(fr),banda(cal,m),bf):metti('raso',p,False)
     metti('raso',P['nastro'])
     for n in('camicia','gilet','reversg','bottoni','colletto','papillon'):metti('camicia',P[n] if n!='papillon' else alleggerita(P[n],1100))
-    metti('camicia',polsini(low,A),False);gu,_=m.abito(COM+'/1852/gloves_hand.mhclo');metti('guanti',gu,False);sc,_=m.abito(COM+'/620/shoes_oxford_male.mhclo');metti('scarpe',alleggerita(sc,2600),False);metti('maschera',maschera(m),False);metti('cilindro',P['cilindro']);metti('pelle',alleggerita(m.a_riposo(P['pelle']),1700),False);metti('capelli',alleggerita(P['capelli'],1100));metti('occhi',P['occhi']);metti('benda',P['benda'])
+    metti('camicia',polsini(low,A),False);metti('camicia',pochette(fr),False);gu,_=m.abito(COM+'/1852/gloves_hand.mhclo');metti('guanti',gu,False);sc,_=m.abito(COM+'/620/shoes_oxford_male.mhclo');metti('scarpe',alleggerita(sc,2600),False);metti('maschera',maschera(m),False);metti('cilindro',P['cilindro']);metti('pelle',alleggerita(m.a_riposo(P['pelle']),1700),False);metti('capelli',alleggerita(P['capelli'],1100));metti('occhi',P['occhi']);metti('benda',P['benda'])
     for n,(l,pronte) in FOGLI.items():
         if not pronte:foglio(Q[n],marg=3/l,gruppi=isole_uv(Q[n]))
     np.savez(CA+'/finale.npz',nomi=list(Q),**{f'{n}_{k}':v for n,q in Q.items() for k,v in(('V',q.V),('F',q.F),('UC',q.UC),('W',q.W))});print({n:len(q.triangoli()[0]) for n,q in Q.items()},sum(len(q.triangoli()[0]) for q in Q.values()));return m,Q

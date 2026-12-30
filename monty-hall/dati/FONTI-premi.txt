@@ -10,8 +10,12 @@ auto.glb
   Citazione breve per i titoli di coda: "Car Concept" (c) Darmstadt Graphics Group GmbH / Eric Chadwick, CC BY 4.0, modificato.
 
 capra.glb, icone.webp, js/pelo.js
-  Lavoro originale fatto per questo progetto (premi_forma.py, premi_maglia.py, premi_capra.py). Nessun modello altrui dentro.
+  Lavoro originale fatto per questo progetto (premi_forma.py, premi_maglia.py, premi_pezzi.py,
+  premi_corpo.py, premi_pittura.py, premi_capra.py, premi_comprimi.mjs, premi_icone.py). Nessun modello altrui dentro.
   Per le proporzioni del cranio (solo misure, nessuna geometria copiata) e' stata consultata la scansione
   "Goat cranium", Edna W. Lawrence Nature Lab, Rhode Island School of Design, CC BY 4.0,
   https://sketchfab.com/3d-models/eb092a19ff3143549f3ece887b9df76c
   Fotografie di capre guardate come riferimento (non contenute nei file): iNaturalist, osservazioni di Capra hircus.
+
+Riflessi dell'auto in icone.webp e nelle foto di collaudo
+  "Theater 01", Oliksiy Yakovlyev, Poly Haven, CC0, https://polyhaven.com/a/theater_01

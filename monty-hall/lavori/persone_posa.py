@@ -85,7 +85,7 @@ def riposo(S,t=1.):
         F=telaio(av,n1)@telaio(d0,n0).T
         # mano: dita in giu', palmo verso la coscia
         f0=J['medio1_'+q]-J['mano_'+q];l0=J['indice1_'+q]-J['mignolo1_'+q];M=telaio(nor([e*.03,-1.,.16]),nor([e*.05,.10,1.]))@telaio(f0,l0).T
-        R['clavicola_'+q]=RZ(-e*math.radians(3.5));R['braccio_'+q]=A;R['avambraccio_'+q]=misto(F,M,.30) if False else F;R['mano_'+q]=M
+        R['clavicola_'+q]=RZ(-e*math.radians(3.5));R['braccio_'+q]=A;R['avambraccio_'+q]=F;R['mano_'+q]=M
         for b in figli('mano_'+q)[1:]:R[b]=M
         H,P=J['coscia_'+q],J['piede_'+q];C=porta(P-H,np.array([e*.118,P[1],J['piede_'+q][2]-.012])-H);G=C
         R['coscia_'+q]=C;R['gamba_'+q]=G;R['piede_'+q]=RY(e*math.radians(4));R['punta_'+q]=R['piede_'+q]
