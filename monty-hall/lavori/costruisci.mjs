@@ -13,7 +13,7 @@ const MODULI = process.env.MODULI || join(QUI, 'node_modules');
 const esbuild = await import(pathToFileURL(join(MODULI, 'esbuild/lib/main.js')));
 const lista = d => readdirSync(join(QUI, 'dati', d), { withFileTypes: true }).flatMap(f => f.isDirectory() ? lista(join(d, f.name)) : [join(d, f.name)]);
 const dati = existsSync(join(QUI, 'dati')) ? lista('.').map(f => f.replaceAll('\\', '/')) : [];
-const usati = dati.filter(f => !/FONTI|^fermo/.test(f));
+const usati = dati.filter(f => !/FONTI|^fermo|^icone/.test(f));           // fermo e icone li carica stile.css
 const pesi = Object.fromEntries(usati.map(f => [f, statSync(join(QUI, 'dati', f)).size]));
 const fonti = dati.filter(f => /FONTI/.test(f)).map(f => readFileSync(join(QUI, 'dati', f), 'utf8').trim()).join('\n\n');
 

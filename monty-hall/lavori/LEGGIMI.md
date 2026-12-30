@@ -9,7 +9,7 @@ Il sito e' `index.html` + `stile.css` + `teatro.js`. `teatro.js` si costruisce d
 | File in js/ | Cosa fa |
 |---|---|
 | `regole.js` | le regole del gioco e le probabilita', le stesse di `monty.c` |
-| `atti.js` | cosa succede in ogni parte: gioco, simulazione, albero, 50 e 50, conduttore a caso, cento palchi, codice |
+| `atti.js` | cosa succede in ogni parte: la partita nel teatro, poi su fondo semplice simulazione, albero, 50 e 50, conduttore a caso, cento porte, codice |
 | `regia.js` | lega la telecamera allo scorrimento della pagina |
 | `principale.js` | avvio, inquadrature, luci e suoni di ogni parte |
 | `teatro.js`, `attori.js` | la scena in 3D |

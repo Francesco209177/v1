@@ -27,7 +27,6 @@ export async function creaAttori(M, TE) {
   const host = {
     o: H, x: 0, z: -.4, giro: 0,
     metti(x, z, giro = 0) { ferma('host'); host.x = x; host.z = z; host.giro = giro; passaA('fermo', .2); },
-    benda(v) { if (benda) benda.visible = v; },
     /* un gesto che torna da solo in posa */
     gesto(n, tieni = 0) { const d = passaA(n, .3, true); anima(.01, () => {}, { ritardo: Math.max(.2, d - .35 + tieni), gruppo: 'gesto', dopo: () => { if (ora === clipH[n]) passaA('fermo', .45); } }); return d; },
     vai(x, z, dopo, giro = 0) {

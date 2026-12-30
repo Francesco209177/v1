@@ -1,11 +1,10 @@
 /*
- * Il teatro: sala cotta in Blender, sipario, cento palchi con le tendine, portale con le porte scorrevoli, luci e pavimento lucido.
+ * Il teatro: sala cotta in Blender, sipario, portale con le porte scorrevoli, luci e pavimento lucido.
  */
 import * as T from 'three';
 import { modello, texture, json } from './dati.js';
 import { ambiente, materiale, vesti } from './materiali.js';
 import { faiAmbiente } from './motore.js';
-import { anima, curve, ferma, mischia, taglia, calmo } from './moto.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const PALCO = 1;                                   // strato degli oggetti che si specchiano nel pavimento
@@ -114,7 +113,7 @@ export async function creaTeatro(M) {
     filo.traverse(o => { if (o.isMesh) o.material = mf; });
     const x = (i - 2) * 4.1;
     [s, d].forEach(a => a.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }));
-    return { i: i - 1, x, xs: s.position.x, xd: d.position.x, s, d, cifra: num, mn, mf, ap: 0, filo: 0, num: .25, amb: nicchie[i - 1] };
+    return { i: i - 1, x, xs: s.position.x, xd: d.position.x, s, d, mn, mf, ap: 0, filo: 0, num: .25, amb: nicchie[i - 1] };
   });
   gPalco.traverse(o => { o.layers.enable(PALCO); });
 
@@ -182,77 +181,11 @@ export async function creaTeatro(M) {
   /* pulviscolo */
   const pol = aloni(Array.from({ length: 420 }, () => [(alea() - .5) * 15, .3 + alea() * 7.5, -3 + alea() * 10]), .030, [1, .82, .60]); S.add(pol);
 
-  /* ================= CENTO PALCHI: tendine, targhe, luci ================= */
-  const NP = mis.palchi.length, gCento = new T.Group(); S.add(gCento);
-  const base = mis.palchi.map(b => { const n = V(...b.n), t = V(-n.z, 0, n.x); return new T.Matrix4().makeBasis(t, V(0, 1, 0), n.clone().negate()).setPosition(V(...b.p)); });
-  const uPal = { value: 0 };
-  const luceP = new T.InstancedBufferAttribute(new Float32Array(NP * 3), 3), apP = new T.InstancedBufferAttribute(new Float32Array(NP), 1);
-  const larga = mis.passo - .16, alta = 1.36;
-  {
-    const nx = 22, ny = 5;
-    for (const lato of [-1, 1]) {
-      const g = new T.PlaneGeometry(1, 1, nx, ny), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + .5, p.getY(i) + .5, 0);
-      g.setAttribute('apre', apP); g.setAttribute('tinta', luceP);
-      const m = materiale('velluto_rosso').clone(); m.side = T.DoubleSide; m.envMap = envSala; m.sheen = 0;
-      m.onBeforeCompile = s => {
-        s.uniforms.luceSala = luceSala; s.uniforms.uPal = uPal;
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float apre;attribute vec3 tinta;varying vec3 vT;varying float vF,vAp;').replace('#include <beginnormal_vertex>', `vec2 q0=position.xy;float w=mix(1.03,.16,apre)*${(larga / 2).toFixed(3)};float fa=q0.x*44.+1.3*sin(q0.x*9.);float am=mix(.030,.055,apre);vec3 p0=vec3(${lato}.*(${(larga / 2).toFixed(3)}-q0.x*w),.90+q0.y*${alta.toFixed(2)},-.16+am*sin(fa));vec3 objectNormal=normalize(vec3(${lato}.*am*44.*cos(fa)/max(w,.05),0.,1.))*${-lato}.;vT=tinta;vAp=apre;vF=.5+.5*sin(fa);`).replace('#include <begin_vertex>', 'vec3 transformed=p0;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float luceSala,uPal;varying vec3 vT;varying float vF,vAp;').replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\nreflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);').replace('#include <opaque_fragment>', 'outgoingLight=(outgoingLight*(luceSala*.8+.05+uPal*.25)+diffuseColor.rgb*vec3(1.,.72,.55)*uPal*.85)*(.22+.78*vF)+diffuseColor.rgb*vT*(.25+.75*vF)*1.4+vT*uPal*(1.-vAp)*(.05+.17*vF);\n#include <opaque_fragment>');
-      };
-      m.customProgramCacheKey = () => 'tendina' + lato;
-      const o = new T.InstancedMesh(g, m, NP); base.forEach((b, i) => o.setMatrixAt(i, b)); o.frustumCulled = false; gCento.add(o);
-    }
-  }
-  /* bagliore in fondo al palco e, davanti, capra o auto */
-  const icone = texture('icone.webp', { ripeti: false, colore: true });
-  const quale = new T.InstancedBufferAttribute(new Float32Array(NP), 1);
-  const pannello = (w, h, y, z, fs, extra = {}) => {
-    const g = new T.PlaneGeometry(w, h); g.translate(0, y, z); g.setAttribute('tinta', luceP); g.setAttribute('apre', apP); g.setAttribute('quale', quale);
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: icone }, a: { value: tAlone } }, vertexShader: 'attribute vec3 tinta;attribute float apre,quale;varying vec3 vT;varying float vA,vQ;varying vec2 v;void main(){v=uv;vT=tinta;vA=apre;vQ=quale;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D t,a;varying vec3 vT;varying float vA,vQ;varying vec2 v;void main(){' + fs + '}', ...extra });
-    const o = new T.InstancedMesh(g, m, NP); base.forEach((b, i) => o.setMatrixAt(i, b)); o.frustumCulled = false; gCento.add(o); return o;
-  };
-  const fondo = pannello(larga, 1.5, 1.62, -1.2, 'vec2 d=(v-vec2(.5,.45))*vec2(1.,1.1);float k=exp(-dot(d,d)*7.);gl_FragColor=vec4(min(vT,vec3(1.4,.8,.5))*k*(vQ>.5?1.1:.28)*smoothstep(0.,.4,vA),1.);', { blending: T.AdditiveBlending });
-  fondo.renderOrder = 1;
-  for (let i = 0; i < NP; i++) if (i % 20 === 0 || i % 20 === 19) fondo.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0));   // ai due estremi si vedrebbe da fuori
-  /* capra e auto sono figure piatte: si girano verso chi guarda dal palcoscenico */
-  const figure = pannello(1.24, 1.42, 1.33, 0, 'if(vA<.25||vQ<-.5)discard;vec4 c=texture2D(t,vQ>.5?vec2(.53,-.05)+v*vec2(.40,.90):vec2(.095,.139)+v*vec2(.345,.771));float k=smoothstep(.25,.7,vA);gl_FragColor=vec4(c.rgb*(.34+min(vT,vec3(1.))*.95)*k,c.a*k);');
-  figure.renderOrder = 2;
-  mis.palchi.forEach((b, i) => {
-    const vx = b.p[0], vz = b.p[2] + 5, l = Math.hypot(vx, vz), cos = (vx * b.n[0] + vz * b.n[2]) / l, k = .32 / Math.max(cos, .3) / l;      // un po' dentro il palco, lungo lo sguardo
-    figure.setMatrixAt(i, new T.Matrix4().makeRotationY(Math.atan2(-vx, -vz)).setPosition(vx * (1 + k), b.p[1], vz * (1 + k) - 5));
-  });
-  /* targa ovale col numero, sul medaglione del parapetto */
-  const tNum = (() => { const c = document.createElement('canvas'); c.width = 1280; c.height = 1280; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '84px Limelight,Georgia,serif'; for (let i = 0; i < 100; i++) g.fillText(i + 1, (i % 10 + .5) * 128, (Math.floor(i / 10) + .5) * 128 + 6); const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; return t; })();
-  const luceT = new T.InstancedBufferAttribute(new Float32Array(NP * 3).fill(.5), 3), uTar = { t: { value: tNum }, k: { value: 0 } };
-  {
-    const g = new T.PlaneGeometry(.50, .42); g.rotateX(-.10); g.translate(0, .245, .262); g.setAttribute('tinta', luceT); g.setAttribute('num', new T.InstancedBufferAttribute(Float32Array.from({ length: NP }, (_, i) => i), 1));
-    const m = new T.ShaderMaterial({ transparent: true, uniforms: uTar, vertexShader: 'attribute vec3 tinta;attribute float num;varying vec3 vT;varying vec2 v,q;void main(){v=uv;vT=tinta;q=(vec2(mod(num,10.),9.-floor(num/10.))+uv*vec2(.96,.82)+vec2(.02,.09))/10.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D t;uniform float k;varying vec3 vT;varying vec2 v,q;void main(){vec2 d=(v-.5)*2.;float r=length(d);float e=fwidth(r)*1.5;float a=1.-smoothstep(1.-e,1.,r);float n=texture2D(t,q).r;vec3 c=mix(vec3(.006,.004,.005),vT,n)+vT*.12*smoothstep(.80,.9,r);gl_FragColor=vec4(c,a*k);}' });
-    const o = new T.InstancedMesh(g, m, NP); base.forEach((b, i) => o.setMatrixAt(i, b)); o.frustumCulled = false; o.renderOrder = 2; gCento.add(o);
-  }
-  gCento.visible = false;
-  const TINTE = { spento: [0, 0, 0], chiuso: [.5, .30, .12], scelto: [.16, .55, 2.6], altro: [2.6, .95, .08], capra: [.16, .26, .46], auto: [3.4, 1.7, .45] };
-  const cento = {
-    gruppo: gCento, NP,
-    mostra(k) { gCento.visible = k > .01; uTar.k.value = uPal.value = k; },
-    metti(i, { ap, tinta, targa, icona } = {}) {
-      if (ap != null) { apP.array[i] = ap; apP.needsUpdate = true; }
-      if (tinta) { luceP.array.set(tinta, i * 3); luceP.needsUpdate = true; }
-      if (targa) { luceT.array.set(targa, i * 3); luceT.needsUpdate = true; }
-      if (icona != null) { quale.array[i] = icona; quale.needsUpdate = true; }
-    },
-    reset() { ferma('cento'); for (let i = 0; i < NP; i++) cento.metti(i, { ap: 0, tinta: TINTE.spento, targa: TINTE.chiuso, icona: -1 }); },
-    /* apre un palco: la tendina scorre, dentro si accende la luce */
-    apri(i, cosa, ritardo = 0, durata = .55) { const c = TINTE[cosa]; cento.metti(i, { icona: cosa === 'auto' ? 1 : 0 }); anima(durata, t => cento.metti(i, { ap: t, tinta: c.map(v => v * t), targa: TINTE.chiuso.map((v, q) => mischia(v, c[q] * .35, t)) }), { ritardo, gruppo: 'cento', curva: curve.esce }); },
-    segna(i, cosa) { const c = TINTE[cosa]; anima(.5, t => cento.metti(i, { tinta: c.map(v => v * t * .8), targa: c.map((v, q) => mischia(TINTE.chiuso[q], v * 1.4 + .04, t)) }), { gruppo: 'cento' }); },
-    TINTE
-  };
-  cento.reset();
-
   /* ================= COMANDI ================= */
   const CAL = [1, .50, .19];
   const st = { casa: 1, scena: 0, sip: 0, ribalta: 0, ambiente: 1 };
   const T_ = {
-    S, F, porte, cento, mis, gSala, gPalco, gSip, boccascena, PALCO, aSala, aPalco, envPalco, envSala, spec, rifletti, pav, stato: st, polvere: pol,
+    S, F, porte, mis, gSala, gPalco, gSip, boccascena, PALCO, aSala, aPalco, envPalco, envSala, spec, rifletti, pav, stato: st, polvere: pol,
     /* luci della sala (0-1) e del palco (0-1) */
     luci(casa, scena) {
       st.casa = casa; st.scena = scena;
@@ -266,7 +199,6 @@ export async function creaTeatro(M) {
     vento(v) { uSip.vento.value = v; },
     porta(i, a) { const p = porte[i], w = a * 1.165; p.ap = a; p.s.position.x = p.xs - w; p.d.position.x = p.xd + w; },
     filo(i, v, col = CAL) { const p = porte[i]; p.filo = v; p.mf.color.setRGB(...col).multiplyScalar(.03 + v * 7); },
-    cifre(v) { porte.forEach(p => { p.cifra.visible = v; }); },
     numero(i, v, col = CAL) { const p = porte[i]; p.num = v; p.mn.color.setRGB(...col).multiplyScalar(.05 + v * 5); },
     /* luce dentro la nicchia: calda per l'auto, fredda per la capra */
     nicchia(i, v, col) { const p = porte[i]; p.amb.dosa(v); p.amb.tinta?.value.setRGB(...col); if (v > 0 || T_.accesa === i) { T_.accesa = i; F.nicchia.position.x = F.nicchia.target.position.x = p.x; F.nicchia.color.setRGB(...col); F.nicchia.intensity = v * 2.1; } },

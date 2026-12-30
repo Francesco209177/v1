@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Il gioco di Monty Hall</title>
-<meta name="claude:search" content="Pagina interattiva in italiano sul problema di Monty Hall, ambientata in un teatro all'italiana in 3D. Si scorre verso il basso: si apre il sipario, si gioca con tre porte, si simulano migliaia di partite, si vedono l'albero delle probabilità, il conduttore bendato, i cento palchi con l'auto nascosta e il programma in C eseguito riga per riga.">
+<meta name="claude:search" content="Pagina interattiva in italiano sul problema di Monty Hall. Si scorre verso il basso: in un teatro in 3D si apre il sipario e si gioca una partita con tre porte, poi il sipario si chiude e su fondo scuro e semplice si vedono la simulazione di migliaia di partite, l'albero delle probabilità, il caso 50 e 50, il conduttore che apre a caso, le cento porte con la formula generale e il programma in C eseguito riga per riga.">
 <link rel="stylesheet" href="stile.css">
 </head>
 <body>
@@ -24,12 +24,12 @@
 
 <section id="gioco" style="--h:1.9"><div class="fermo"><div class="scena" id="gA"></div></div></section>
 
-<section id="prove" style="--h:2"><div class="fermo due">
+<section id="prove" style="--h:1.7"><div class="fermo due">
   <div class="testo">
     <h2>Una partita non basta</h2>
     <p>Il computer gioca lo stesso numero di partite restando e cambiando.</p>
     <div class="riga chips" id="simN"><button data-n="3" data-k="1" aria-pressed="true">3 porte</button><button data-n="10" data-k="3" aria-pressed="false">10 porte, ne apre 3</button><button data-n="100" data-k="98" aria-pressed="false">100 porte, ne apre 98</button></div>
-    <div class="riga"><button class="btn" id="sim1">Gioca 1000 volte</button><button class="btn vuoto" id="sim2">100.000 volte</button></div>
+    <div class="riga"><button class="btn" id="sim1">1000 partite</button><button class="btn vuoto" id="sim2">100.000 partite</button></div>
   </div>
   <div class="esito">
     <div class="cifre" id="simC" aria-live="off"></div>
@@ -46,35 +46,42 @@
 </div></section>
 
 <section id="cinquanta" style="--h:3.5" data-battute="0,.8,1.6,2.4"><div class="fermo">
-  <div class="testata"><h2>Restano due porte: 50 e 50?</h2><p class="passo" id="cinT" aria-live="polite"></p></div>
-  <div class="etichette" id="cinE" aria-hidden="true"><b></b><b></b><b></b></div>
-</div></section>
-
-<section id="caso" style="--h:2.9" data-battute="0,1.1"><div class="fermo">
-  <div class="scena" id="gB" data-b="0"></div>
-  <div class="pannello stretto" data-b="1">
-    <h2>Se apre a caso, cambia tutto</h2>
-    <div class="sei" id="sei"></div>
-    <p class="passo">Sei casi uguali. In due esce l'auto e la partita non vale. Dei quattro rimasti, cambiando ne vinci due.</p>
-    <div class="cifre"><div>Il conduttore sa<b>66,7%</b></div><div>Apre a caso<b>50%</b></div></div>
+  <div class="pannello">
+    <h2>Restano due porte: 50 e 50?</h2>
+    <div class="tre" id="cinP" role="img" aria-label="Tre porte con la loro probabilità: la 1 è la tua, dietro la 3 c'è una capra"></div>
+    <p class="passo" id="cinT" aria-live="polite"></p>
   </div>
 </div></section>
 
-<section id="cento" style="--h:3" data-battute="0,1.2"><div class="fermo">
-  <div class="etichette piccole" id="cenE" data-b="0" aria-hidden="true"><b></b><b></b></div>
-  <div class="scena" id="gC" data-b="0"></div>
-  <div class="pannello stretto" data-b="1">
-    <h2>N porte, il conduttore ne apre k</h2>
-    <p class="formula">P(resta) = <span class="fr">1/N</span></p>
-    <p class="formula">P(cambia) = <span class="fr">N − 1/N</span> · <span class="fr">1/N − 1 − k</span></p>
-    <table><thead><tr><th>N</th><th>k</th><th>Resti</th><th>Cambi</th></tr></thead><tbody id="tabN"></tbody></table>
+<section id="caso" style="--h:2.7" data-battute="0,.8,1.6"><div class="fermo">
+  <div class="pannello" id="casF" data-n="0">
+    <h2>E se il conduttore aprisse a caso?</h2>
+    <div class="mezzo"><div class="sei" id="sei"></div><div class="cifre" id="casC"></div></div>
+    <p class="passo" id="casT" aria-live="polite"></p>
+  </div>
+</div></section>
+
+<section id="cento" style="--h:2.9" data-battute="0,.8,1.7"><div class="fermo due pari">
+  <div class="cento" id="cenG" role="img" aria-label="Cento porte: la 37 è la tua, il conduttore ne apre 98 e resta chiusa solo la 62"></div>
+  <div class="pila">
+    <div class="testo" data-b="0 1">
+      <h2>Cento porte, una sola auto</h2>
+      <p class="passo" id="cenT" aria-live="polite"></p>
+      <div class="cifre"><div><span class="q" style="--c:var(--resta)"></span>La 37, la tua<b>1/100</b></div><div><span class="q" style="--c:var(--cambia)"></span><span id="cenA">Tutte le altre</span><b>99/100</b></div></div>
+    </div>
+    <div class="testo" data-b="2">
+      <h2>In generale:<br>N porte, ne apre k</h2>
+      <p class="formula">P(resta) = <span class="fr">1/N</span></p>
+      <p class="formula">P(cambia) = <span class="fr">N − 1/N</span> · <span class="fr">1/N − 1 − k</span></p>
+      <table><thead><tr><th>N</th><th>k</th><th>Resti</th><th>Cambi</th></tr></thead><tbody id="tabN"></tbody></table>
+    </div>
   </div>
 </div></section>
 
 <section id="codice" style="--h:2"><div class="fermo due cod">
-  <div class="scena" id="gD"></div>
+  <div class="lato" id="gD"></div>
   <div class="foglio">
-    <div class="barra"><h2>monty.c</h2><div class="chips" id="codV"><button data-v="1" aria-pressed="true">Codice</button><button data-v="0" aria-pressed="false">Risultato</button></div></div>
+    <div class="barra"><h2>monty.c<small>clicca per scorrere</small></h2><div class="chips" id="codV"><button data-v="1" aria-pressed="true">Codice</button><button data-v="0" aria-pressed="false">Risultato</button></div></div>
     <div class="righe" id="codF" tabindex="0" aria-label="Codice sorgente di monty.c"></div>
     <pre class="righe" id="codU" tabindex="0" hidden></pre>
   </div>

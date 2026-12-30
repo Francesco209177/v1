@@ -1,5 +1,5 @@
 /* Costruito da lavori/costruisci.mjs a partire da js/: modificare quelli, non questo file. */
-window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"capra.glb":1061532,"conduttore.glb":1830400,"icone.webp":48872,"mat/affresco_c.webp":245864,"mat/cornicione_c.webp":10324,"mat/cornicione_n.webp":18064,"mat/cornicione_r.webp":15246,"mat/damasco_c.webp":5932,"mat/damasco_n.webp":13518,"mat/damasco_r.webp":9836,"mat/fregio_c.webp":19254,"mat/fregio_n.webp":33902,"mat/fregio_r.webp":30528,"mat/legno_palco_c.webp":54158,"mat/legno_palco_n.webp":13208,"mat/legno_palco_r.webp":14174,"mat/marmo_chiaro_c.webp":146140,"mat/marmo_chiaro_n.webp":1944,"mat/marmo_chiaro_r.webp":25486,"mat/marmo_nero_c.webp":193592,"mat/marmo_nero_n.webp":1944,"mat/marmo_nero_r.webp":8294,"mat/moquette_c.webp":4642,"mat/moquette_n.webp":107962,"mat/moquette_r.webp":5252,"mat/noce_c.webp":158324,"mat/noce_n.webp":3350,"mat/noce_r.webp":5554,"mat/oro_c.webp":76494,"mat/oro_n.webp":1120,"mat/oro_r.webp":6638,"mat/ottone_c.webp":31506,"mat/ottone_n.webp":4670,"mat/ottone_r.webp":45350,"mat/parapetto_c.webp":57322,"mat/parapetto_n.webp":111330,"mat/parapetto_r.webp":83464,"mat/stucco_c.webp":2394,"mat/stucco_n.webp":1608,"mat/stucco_r.webp":860,"mat/velluto_c.webp":9856,"mat/velluto_n.webp":19274,"mat/velluto_r.webp":38108,"palco.glb":621820,"palco_giro.webp":5050,"palco_nicchie.webp":94870,"palco_scena.webp":209580,"pubblico.glb":138496,"sala.glb":2098352,"sala.json":21901,"sala_casa.webp":437842,"sala_giro.webp":9394,"sala_scena.webp":251474,"scale.json":118,"suoni/gioco.mp3":1034934,"suoni/macchine.mp3":94772,"suoni/musica.mp3":1379807,"suoni/risposte.mp3":56132,"suoni/sala.mp3":1020203,"suoni.json":5756};
+window.PESI = {"arredi.glb":443480,"auto.glb":1039924,"capra.glb":1061532,"conduttore.glb":1830400,"mat/affresco_c.webp":245864,"mat/cornicione_c.webp":10324,"mat/cornicione_n.webp":18064,"mat/cornicione_r.webp":15246,"mat/damasco_c.webp":5932,"mat/damasco_n.webp":13518,"mat/damasco_r.webp":9836,"mat/fregio_c.webp":19254,"mat/fregio_n.webp":33902,"mat/fregio_r.webp":30528,"mat/legno_palco_c.webp":54158,"mat/legno_palco_n.webp":13208,"mat/legno_palco_r.webp":14174,"mat/marmo_chiaro_c.webp":146140,"mat/marmo_chiaro_n.webp":1944,"mat/marmo_chiaro_r.webp":25486,"mat/marmo_nero_c.webp":193592,"mat/marmo_nero_n.webp":1944,"mat/marmo_nero_r.webp":8294,"mat/moquette_c.webp":4642,"mat/moquette_n.webp":107962,"mat/moquette_r.webp":5252,"mat/noce_c.webp":158324,"mat/noce_n.webp":3350,"mat/noce_r.webp":5554,"mat/oro_c.webp":76494,"mat/oro_n.webp":1120,"mat/oro_r.webp":6638,"mat/ottone_c.webp":31506,"mat/ottone_n.webp":4670,"mat/ottone_r.webp":45350,"mat/parapetto_c.webp":57322,"mat/parapetto_n.webp":111330,"mat/parapetto_r.webp":83464,"mat/stucco_c.webp":2394,"mat/stucco_n.webp":1608,"mat/stucco_r.webp":860,"mat/velluto_c.webp":9856,"mat/velluto_n.webp":19274,"mat/velluto_r.webp":38108,"palco.glb":621820,"palco_giro.webp":5050,"palco_nicchie.webp":94870,"palco_scena.webp":209580,"pubblico.glb":138496,"sala.glb":2098352,"sala.json":21901,"sala_casa.webp":437842,"sala_giro.webp":9394,"sala_scena.webp":251474,"scale.json":118,"suoni/gioco.mp3":1034934,"suoni/macchine.mp3":94772,"suoni/musica.mp3":1379807,"suoni/risposte.mp3":56132,"suoni/sala.mp3":1020203,"suoni.json":5756};
 (() => {
   var __defProp = Object.defineProperty;
   var __export = (target, all) => {
@@ -34965,47 +34965,6 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     return radice;
   }
 
-  // js/moto.js
-  var curve = {
-    piano: (t) => t,
-    morbida: (t) => t * t * (3 - 2 * t),
-    esce: (t) => 1 - (1 - t) ** 3,
-    entra: (t) => t * t * t,
-    lunga: (t) => t < 0.5 ? 8 * t ** 4 : 1 - 8 * (1 - t) ** 4,
-    molla: (t) => 1 - Math.exp(-6 * t) * Math.cos(9 * t) * (1 - t)
-  };
-  var calmo = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  var vivi = [];
-  function anima(durata, passo, { ritardo = 0, curva = curve.morbida, gruppo = "", dopo } = {}) {
-    if (calmo) {
-      passo(1);
-      dopo?.();
-      return;
-    }
-    vivi.push({ durata, t: -ritardo, passo, curva, gruppo, dopo });
-  }
-  var ferma = (gruppo) => {
-    vivi = vivi.filter((v) => v.gruppo !== gruppo);
-  };
-  function scorri(dt) {
-    const ora = vivi;
-    vivi = [];
-    for (const v of ora) {
-      v.t += dt;
-      const t = Math.min(1, v.t / v.durata);
-      if (t >= 0) v.passo(v.curva(t));
-      if (t < 1) vivi.push(v);
-      else v.dopo?.();
-    }
-    return vivi.length;
-  }
-  var mischia = (a, b, t) => a + (b - a) * t;
-  var taglia = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  var rampa = (a, b, v) => {
-    const t = taglia((v - a) / (b - a));
-    return t * t * (3 - 2 * t);
-  };
-
   // js/teatro.js
   var V = (x, y, z) => new Vector3(x, y, z);
   var PALCO = 1;
@@ -35191,7 +35150,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           o.castShadow = o.receiveShadow = true;
         }
       }));
-      return { i: i - 1, x, xs: s.position.x, xd: d.position.x, s, d, cifra: num2, mn, mf, ap: 0, filo: 0, num: 0.25, amb: nicchie[i - 1] };
+      return { i: i - 1, x, xs: s.position.x, xd: d.position.x, s, d, mn, mf, ap: 0, filo: 0, num: 0.25, amb: nicchie[i - 1] };
     });
     gPalco.traverse((o) => {
       o.layers.enable(PALCO);
@@ -35327,143 +35286,12 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     fascio(F2.controB, 0.22, 0.014);
     const pol = aloni(Array.from({ length: 420 }, () => [(alea() - 0.5) * 15, 0.3 + alea() * 7.5, -3 + alea() * 10]), 0.03, [1, 0.82, 0.6]);
     S.add(pol);
-    const NP = mis.palchi.length, gCento = new Group();
-    S.add(gCento);
-    const base = mis.palchi.map((b) => {
-      const n = V(...b.n), t = V(-n.z, 0, n.x);
-      return new Matrix4().makeBasis(t, V(0, 1, 0), n.clone().negate()).setPosition(V(...b.p));
-    });
-    const uPal = { value: 0 };
-    const luceP = new InstancedBufferAttribute(new Float32Array(NP * 3), 3), apP = new InstancedBufferAttribute(new Float32Array(NP), 1);
-    const larga = mis.passo - 0.16, alta = 1.36;
-    {
-      const nx = 22, ny = 5;
-      for (const lato of [-1, 1]) {
-        const g = new PlaneGeometry(1, 1, nx, ny), p = g.attributes.position;
-        for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + 0.5, p.getY(i) + 0.5, 0);
-        g.setAttribute("apre", apP);
-        g.setAttribute("tinta", luceP);
-        const m = materiale("velluto_rosso").clone();
-        m.side = DoubleSide;
-        m.envMap = envSala;
-        m.sheen = 0;
-        m.onBeforeCompile = (s) => {
-          s.uniforms.luceSala = luceSala;
-          s.uniforms.uPal = uPal;
-          s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float apre;attribute vec3 tinta;varying vec3 vT;varying float vF,vAp;").replace("#include <beginnormal_vertex>", `vec2 q0=position.xy;float w=mix(1.03,.16,apre)*${(larga / 2).toFixed(3)};float fa=q0.x*44.+1.3*sin(q0.x*9.);float am=mix(.030,.055,apre);vec3 p0=vec3(${lato}.*(${(larga / 2).toFixed(3)}-q0.x*w),.90+q0.y*${alta.toFixed(2)},-.16+am*sin(fa));vec3 objectNormal=normalize(vec3(${lato}.*am*44.*cos(fa)/max(w,.05),0.,1.))*${-lato}.;vT=tinta;vAp=apre;vF=.5+.5*sin(fa);`).replace("#include <begin_vertex>", "vec3 transformed=p0;");
-          s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float luceSala,uPal;varying vec3 vT;varying float vF,vAp;").replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nreflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);").replace("#include <opaque_fragment>", "outgoingLight=(outgoingLight*(luceSala*.8+.05+uPal*.25)+diffuseColor.rgb*vec3(1.,.72,.55)*uPal*.85)*(.22+.78*vF)+diffuseColor.rgb*vT*(.25+.75*vF)*1.4+vT*uPal*(1.-vAp)*(.05+.17*vF);\n#include <opaque_fragment>");
-        };
-        m.customProgramCacheKey = () => "tendina" + lato;
-        const o = new InstancedMesh(g, m, NP);
-        base.forEach((b, i) => o.setMatrixAt(i, b));
-        o.frustumCulled = false;
-        gCento.add(o);
-      }
-    }
-    const icone = texture("icone.webp", { ripeti: false, colore: true });
-    const quale = new InstancedBufferAttribute(new Float32Array(NP), 1);
-    const pannello = (w, h, y, z, fs, extra = {}) => {
-      const g = new PlaneGeometry(w, h);
-      g.translate(0, y, z);
-      g.setAttribute("tinta", luceP);
-      g.setAttribute("apre", apP);
-      g.setAttribute("quale", quale);
-      const m = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: icone }, a: { value: tAlone } }, vertexShader: "attribute vec3 tinta;attribute float apre,quale;varying vec3 vT;varying float vA,vQ;varying vec2 v;void main(){v=uv;vT=tinta;vA=apre;vQ=quale;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D t,a;varying vec3 vT;varying float vA,vQ;varying vec2 v;void main(){" + fs + "}", ...extra });
-      const o = new InstancedMesh(g, m, NP);
-      base.forEach((b, i) => o.setMatrixAt(i, b));
-      o.frustumCulled = false;
-      gCento.add(o);
-      return o;
-    };
-    const fondo = pannello(larga, 1.5, 1.62, -1.2, "vec2 d=(v-vec2(.5,.45))*vec2(1.,1.1);float k=exp(-dot(d,d)*7.);gl_FragColor=vec4(min(vT,vec3(1.4,.8,.5))*k*(vQ>.5?1.1:.28)*smoothstep(0.,.4,vA),1.);", { blending: AdditiveBlending });
-    fondo.renderOrder = 1;
-    for (let i = 0; i < NP; i++) if (i % 20 === 0 || i % 20 === 19) fondo.setMatrixAt(i, new Matrix4().makeScale(0, 0, 0));
-    const figure = pannello(1.24, 1.42, 1.33, 0, "if(vA<.25||vQ<-.5)discard;vec4 c=texture2D(t,vQ>.5?vec2(.53,-.05)+v*vec2(.40,.90):vec2(.095,.139)+v*vec2(.345,.771));float k=smoothstep(.25,.7,vA);gl_FragColor=vec4(c.rgb*(.34+min(vT,vec3(1.))*.95)*k,c.a*k);");
-    figure.renderOrder = 2;
-    mis.palchi.forEach((b, i) => {
-      const vx = b.p[0], vz = b.p[2] + 5, l = Math.hypot(vx, vz), cos = (vx * b.n[0] + vz * b.n[2]) / l, k = 0.32 / Math.max(cos, 0.3) / l;
-      figure.setMatrixAt(i, new Matrix4().makeRotationY(Math.atan2(-vx, -vz)).setPosition(vx * (1 + k), b.p[1], vz * (1 + k) - 5));
-    });
-    const tNum = (() => {
-      const c = document.createElement("canvas");
-      c.width = 1280;
-      c.height = 1280;
-      const g = c.getContext("2d");
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillStyle = "#fff";
-      g.font = "84px Limelight,Georgia,serif";
-      for (let i = 0; i < 100; i++) g.fillText(i + 1, (i % 10 + 0.5) * 128, (Math.floor(i / 10) + 0.5) * 128 + 6);
-      const t = new CanvasTexture(c);
-      t.colorSpace = NoColorSpace;
-      t.anisotropy = 8;
-      return t;
-    })();
-    const luceT = new InstancedBufferAttribute(new Float32Array(NP * 3).fill(0.5), 3), uTar = { t: { value: tNum }, k: { value: 0 } };
-    {
-      const g = new PlaneGeometry(0.5, 0.42);
-      g.rotateX(-0.1);
-      g.translate(0, 0.245, 0.262);
-      g.setAttribute("tinta", luceT);
-      g.setAttribute("num", new InstancedBufferAttribute(Float32Array.from({ length: NP }, (_, i) => i), 1));
-      const m = new ShaderMaterial({ transparent: true, uniforms: uTar, vertexShader: "attribute vec3 tinta;attribute float num;varying vec3 vT;varying vec2 v,q;void main(){v=uv;vT=tinta;q=(vec2(mod(num,10.),9.-floor(num/10.))+uv*vec2(.96,.82)+vec2(.02,.09))/10.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D t;uniform float k;varying vec3 vT;varying vec2 v,q;void main(){vec2 d=(v-.5)*2.;float r=length(d);float e=fwidth(r)*1.5;float a=1.-smoothstep(1.-e,1.,r);float n=texture2D(t,q).r;vec3 c=mix(vec3(.006,.004,.005),vT,n)+vT*.12*smoothstep(.80,.9,r);gl_FragColor=vec4(c,a*k);}" });
-      const o = new InstancedMesh(g, m, NP);
-      base.forEach((b, i) => o.setMatrixAt(i, b));
-      o.frustumCulled = false;
-      o.renderOrder = 2;
-      gCento.add(o);
-    }
-    gCento.visible = false;
-    const TINTE = { spento: [0, 0, 0], chiuso: [0.5, 0.3, 0.12], scelto: [0.16, 0.55, 2.6], altro: [2.6, 0.95, 0.08], capra: [0.16, 0.26, 0.46], auto: [3.4, 1.7, 0.45] };
-    const cento = {
-      gruppo: gCento,
-      NP,
-      mostra(k) {
-        gCento.visible = k > 0.01;
-        uTar.k.value = uPal.value = k;
-      },
-      metti(i, { ap, tinta, targa, icona } = {}) {
-        if (ap != null) {
-          apP.array[i] = ap;
-          apP.needsUpdate = true;
-        }
-        if (tinta) {
-          luceP.array.set(tinta, i * 3);
-          luceP.needsUpdate = true;
-        }
-        if (targa) {
-          luceT.array.set(targa, i * 3);
-          luceT.needsUpdate = true;
-        }
-        if (icona != null) {
-          quale.array[i] = icona;
-          quale.needsUpdate = true;
-        }
-      },
-      reset() {
-        ferma("cento");
-        for (let i = 0; i < NP; i++) cento.metti(i, { ap: 0, tinta: TINTE.spento, targa: TINTE.chiuso, icona: -1 });
-      },
-      /* apre un palco: la tendina scorre, dentro si accende la luce */
-      apri(i, cosa, ritardo = 0, durata = 0.55) {
-        const c = TINTE[cosa];
-        cento.metti(i, { icona: cosa === "auto" ? 1 : 0 });
-        anima(durata, (t) => cento.metti(i, { ap: t, tinta: c.map((v) => v * t), targa: TINTE.chiuso.map((v, q) => mischia(v, c[q] * 0.35, t)) }), { ritardo, gruppo: "cento", curva: curve.esce });
-      },
-      segna(i, cosa) {
-        const c = TINTE[cosa];
-        anima(0.5, (t) => cento.metti(i, { tinta: c.map((v) => v * t * 0.8), targa: c.map((v, q) => mischia(TINTE.chiuso[q], v * 1.4 + 0.04, t)) }), { gruppo: "cento" });
-      },
-      TINTE
-    };
-    cento.reset();
     const CAL = [1, 0.5, 0.19];
     const st = { casa: 1, scena: 0, sip: 0, ribalta: 0, ambiente: 1 };
     const T_ = {
       S,
       F: F2,
       porte,
-      cento,
       mis,
       gSala,
       gPalco,
@@ -35514,11 +35342,6 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         const p = porte[i];
         p.filo = v;
         p.mf.color.setRGB(...col).multiplyScalar(0.03 + v * 7);
-      },
-      cifre(v) {
-        porte.forEach((p) => {
-          p.cifra.visible = v;
-        });
       },
       numero(i, v, col = CAL) {
         const p = porte[i];
@@ -35590,6 +35413,47 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       parallelTraverse(a.children[i], b.children[i], callback);
     }
   }
+
+  // js/moto.js
+  var curve = {
+    piano: (t) => t,
+    morbida: (t) => t * t * (3 - 2 * t),
+    esce: (t) => 1 - (1 - t) ** 3,
+    entra: (t) => t * t * t,
+    lunga: (t) => t < 0.5 ? 8 * t ** 4 : 1 - 8 * (1 - t) ** 4,
+    molla: (t) => 1 - Math.exp(-6 * t) * Math.cos(9 * t) * (1 - t)
+  };
+  var calmo = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  var vivi = [];
+  function anima(durata, passo, { ritardo = 0, curva = curve.morbida, gruppo = "", dopo } = {}) {
+    if (calmo) {
+      passo(1);
+      dopo?.();
+      return;
+    }
+    vivi.push({ durata, t: -ritardo, passo, curva, gruppo, dopo });
+  }
+  var ferma = (gruppo) => {
+    vivi = vivi.filter((v) => v.gruppo !== gruppo);
+  };
+  function scorri(dt) {
+    const ora = vivi;
+    vivi = [];
+    for (const v of ora) {
+      v.t += dt;
+      const t = Math.min(1, v.t / v.durata);
+      if (t >= 0) v.passo(v.curva(t));
+      if (t < 1) vivi.push(v);
+      else v.dopo?.();
+    }
+    return vivi.length;
+  }
+  var mischia = (a, b, t) => a + (b - a) * t;
+  var taglia = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  var rampa = (a, b, v) => {
+    const t = taglia((v - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  };
 
   // js/pelo.js
   var trama = null;
@@ -35807,9 +35671,6 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         host.giro = giro;
         passaA("fermo", 0.2);
       },
-      benda(v) {
-        if (benda) benda.visible = v;
-      },
       /* un gesto che torna da solo in posa */
       gesto(n, tieni = 0) {
         const d = passaA(n, 0.3, true);
@@ -35995,7 +35856,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
   function creaRegia({ cam, M, T }) {
     const sez = [...document.querySelectorAll("main > section")].map((el) => ({ id: el.id, el, top: 0, h: 1 }));
     const di = Object.fromEntries(sez.map((s) => [s.id, s]));
-    let H = innerHeight, sc = scrollY, chiavi = [], attiva = "", fuoco = { k: 0, p: [0, 0, 0], g: [0, 0, 0], f: 40 };
+    let H = innerHeight, sc = scrollY, chiavi = [], attiva = "", fuoco = { k: 0, resta: 1, p: [0, 0, 0], g: [0, 0, 0], f: 40 };
     const pose = [], ascolta2 = /* @__PURE__ */ new Set();
     function misura() {
       H = document.documentElement.clientHeight || innerHeight;
@@ -36091,10 +35952,11 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           p.z = Math.min(p.z, 21.4);
         }
       }
-      if (fuoco.k > 1e-3) {
-        p.lerp(B.fromArray(fuoco.p), fuoco.k);
-        g.lerp(B.fromArray(fuoco.g), fuoco.k);
-        f = mischia(f, fuoco.f, fuoco.k);
+      const fk = fuoco.k * fuoco.resta;
+      if (fk > 1e-3) {
+        p.lerp(B.fromArray(fuoco.p), fk);
+        g.lerp(B.fromArray(fuoco.g), fk);
+        f = mischia(f, fuoco.f, fk);
       }
       mouse.x += (mouse.vx - mouse.x) * (1 - Math.exp(-dt * 2));
       mouse.y += (mouse.vy - mouse.y) * (1 - Math.exp(-dt * 2));
@@ -36112,7 +35974,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
       M.sfocato.fuoco = p.distanceTo(g);
-      M.sfocato.apre = dof * (1 - fuoco.k);
+      M.sfocato.apre = dof * (1 - fk);
       return a;
     }
     return { posa, q, alta, battuta, aggiorna, misura, vaiA, vai, passo, fuoco, quando: (f) => ascolta2.add(f), get attiva() {
@@ -36343,7 +36205,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
     let richiude = null;
     const palco = {
       /* rimette tutto a posto: l'auto rientra, le porte si chiudono, il conduttore torna al suo posto. subito = senza farlo vedere */
-      pulisci(bendato = false, subito = false) {
+      pulisci(subito = false) {
         turno++;
         ["porte", "gesto", "auto", "fuoco"].forEach(ferma);
         if (!TE) return;
@@ -36362,7 +36224,6 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           TE.filo(i, 0);
           TE.numero(i, 0.55);
         });
-        AT.host.benda(bendato);
         if (subito || calmo) {
           finito();
           RE.fuoco.k = 0;
@@ -36458,48 +36319,31 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         SU.suona("clacson", { pan: pan(i), ritardo: 4, v: 0.5 });
       }
     };
-    function gioco(el, sa) {
-      el.innerHTML = '<h2 aria-live="polite"></h2><div class="riga"></div><p class="conta"></p>';
-      const P = { g: [0, 0], v: [0, 0], x: 0 }, dico = (t) => {
+    function gioco(el) {
+      el.innerHTML = '<h2 aria-live="polite"></h2><div class="riga"></div>';
+      const dico = (t) => {
         $("h2", el).textContent = t;
       };
-      let G = { fase: "fine" };
-      const conta = () => {
-        $(".conta", el).innerHTML = P.g[0] + P.g[1] + P.x ? ["Restando", "Cambiando"].map((t, i) => `<span>${Q(i ? "cambia" : "resta")}${t}: <b>${P.v[i]}</b> su <b>${P.g[i]}</b></span>`).join("") + (P.x ? `<span>Non valide: <b>${P.x}</b></span>` : "") : "";
-      };
-      const fine = () => {
-        G.fase = "fine";
-        tasti(el, [["Nuova partita", () => nuova()]]);
-      };
+      let G = { fase: "niente" };
       function nuova() {
-        palco.pulisci(!sa);
+        palco.pulisci();
         G = { auto: rnd(3), fase: "scegli" };
-        conta();
-        dico(sa ? "Dietro una porta c'è l'auto. Quale scegli?" : "Stavolta sono bendato: non so dov'è l'auto. Quale scegli?");
+        dico("Dietro una porta c'è l'auto. Quale scegli?");
         tasti(el, [0, 1, 2].map((i) => ["Porta " + (i + 1), () => scegli(i)]));
       }
       function scegli(i) {
         if (G.fase !== "scegli") return;
         G.fase = "attesa";
         G.s = i;
-        G.a = apriPorte(3, 1, G.auto, i, sa)[0];
+        G.a = apriPorte(3, 1, G.auto, i, true)[0];
         tasti(el, []);
         SU.suona("scelta", { pan: pan(i) });
         palco.scegli(i);
         SU.giro("tensione", 0.7, 2, "musica");
-        dico(sa ? `Hai scelto la ${i + 1}. Io apro la ${G.a + 1}…` : `Hai scelto la ${i + 1}. Io, a caso, apro la ${G.a + 1}…`);
+        dico(`Hai scelto la ${i + 1}. Io apro la ${G.a + 1}…`);
         palco.vaiA(G.a, () => {
-          const salta = G.a === G.auto;
-          palco.apri(G.a, salta ? "auto" : "capra");
+          palco.apri(G.a, "capra");
           dopo(1500, () => {
-            if (salta) {
-              P.x++;
-              conta();
-              dico(`C'era l'auto dietro la ${G.a + 1}: la partita non vale.`);
-              SU.suona("delusione");
-              SU.giro("tensione", 0, 1);
-              return fine();
-            }
             SU.suona("sorpresa", { v: 0.6 });
             G.fase = "decidi";
             const o = 3 - i - G.a;
@@ -36511,7 +36355,8 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       function chiudi(f) {
         if (G.fase !== "decidi") return;
         G.fase = "attesa";
-        const c = +(f !== G.s), w = f === G.auto;
+        const cambiato = f !== G.s, w = G.vinta = f === G.auto;
+        G.f = f;
         tasti(el, []);
         SU.suona("leva");
         palco.scegli(f);
@@ -36523,14 +36368,12 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           SU.giro("tensione", 0, 0.6);
           palco.apri(f, w ? "auto" : "capra", { esce: w });
           dopo(w ? 1700 : 1500, () => {
-            P.g[c]++;
-            P.v[c] += w;
-            conta();
-            fine();
+            G.fase = "finita";
+            tasti(el, [["Vediamo perché", () => RE.vaiA("prove", 0, 4200)]]);
             if (w) {
               SU.suona("vinto");
               SU.suona("applauso", { ritardo: 0.5 });
-              dico(c ? "Hai cambiato e hai vinto l'auto!" : "Sei rimasto e hai vinto l'auto!");
+              dico(cambiato ? "Hai cambiato e hai vinto l'auto!" : "Sei rimasto e hai vinto l'auto!");
               AT?.host.gesto("inchino");
             } else {
               SU.suona("perso");
@@ -36541,88 +36384,44 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           });
         });
       }
-      return { entra: nuova, esci() {
-        palco.lascia();
-        G.fase = "fine";
-      }, tocca(i) {
-        if (G.fase === "scegli") scegli(i);
-        else if (G.fase === "decidi" && i !== G.a) chiudi(i);
-      }, stato: () => ({ ...G, P }) };
-    }
-    function centoPalchi(el) {
-      el.innerHTML = '<h2 aria-live="polite"></h2><div class="riga"></div><p class="conta"></p>';
-      const dico = (t) => {
-        $("h2", el).textContent = t;
-      }, C = TE?.cento, panP = (i) => TE ? taglia(TE.mis.palchi[i].p[0] / 10, -0.8, 0.8) : 0;
-      let G = { fase: "fine" };
-      function nuova() {
-        turno++;
-        G = { auto: rnd(100), fase: "scegli" };
-        C?.reset();
-        dico("Cento palchi, una sola auto. Scegline uno.");
-        const r = $(".riga", el);
-        r.innerHTML = '<input type="number" min="1" max="100" value="37" aria-label="Numero del palco"><button class="btn">Questo</button>';
-        $(".conta", el).textContent = "Clicca un palco oppure scrivi il numero";
-        const via = () => scegli(taglia(Math.round(+$("input", r).value) || 1, 1, 100) - 1);
-        $("button", r).onclick = via;
-        $("input", r).onkeydown = (e) => {
-          if (e.key === "Enter") via();
-        };
-      }
-      function scegli(i) {
-        if (G.fase !== "scegli") return;
-        G.fase = "attesa";
-        G.s = i;
-        const a = apriPorte(100, 98, G.auto, i, true), s = new Set(a);
-        for (let j = 0; j < 100; j++) if (j !== i && !s.has(j)) G.o = j;
-        SU.suona("scelta");
-        C?.segna(i, "scelto");
-        tasti(el, []);
-        $(".conta", el).textContent = "";
-        dico(`Il ${i + 1}. Io ne apro 98…`);
-        a.sort((x, y) => x % 20 - y % 20 || x - y).forEach((j, n) => {
-          const rit = 0.7 + n * 0.026;
-          C?.apri(j, "capra", rit);
-          if (n % 3 === 0) SU.suona("tendina" + (1 + n % 8), { ritardo: rit, pan: panP(j), v: 0.5, passo: 0.9 + Math.random() * 0.25 });
-        });
-        [0.9, 1.7, 2.6].forEach((t, n) => SU.suona(["capra1", "capra2", "capra3", "capra4"], { ritardo: t, v: 0.35, pan: n - 1 }));
-        dopo(3900, () => {
-          G.fase = "decidi";
-          C?.segna(G.o, "altro");
-          SU.suona("faro1");
-          dico(`98 capre. Tieni il ${i + 1} o passi al ${G.o + 1}?`);
-          tasti(el, [[`Resto sul ${i + 1}`, () => chiudi(i), 1], [`Cambio con il ${G.o + 1}`, () => chiudi(G.o)]]);
-        });
-      }
-      function chiudi(f) {
-        if (G.fase !== "decidi") return;
-        G.fase = "fine";
-        G.svelato = true;
-        const w = f === G.auto, altro = G.auto === G.s ? G.o : G.s;
-        C?.apri(G.auto, "auto", 0.2, 0.9);
-        C?.apri(altro, "capra", 0.2, 0.9);
-        SU.suona("tendina1", { ritardo: 0.2 });
-        if (w) {
-          SU.suona("vinto", { ritardo: 0.5 });
-          SU.suona("applauso", { ritardo: 0.9 });
-        } else SU.suona("perso", { ritardo: 0.5 });
-        dico(w ? "Hai vinto l'auto!" : `Hai perso: l'auto era nel ${G.auto + 1}.`);
-        tasti(el, [["Nuova partita", nuova]]);
-        $(".conta", el).textContent = "All'inizio avevi 1 possibilità su 100. Le altre 99 sono finite tutte in un solo palco.";
-      }
       return {
-        entra: nuova,
+        /* si gioca una volta: chi torna su ritrova la partita finita. Si ricomincia solo dal titolo */
+        entra() {
+          if (G.fase !== "finita") nuova();
+        },
         esci() {
           palco.lascia();
-          G.fase = "fine";
+          if (G.fase !== "finita") G.fase = "niente";
         },
-        stato: () => G,
+        ricomincia() {
+          G = { fase: "niente" };
+        },
         tocca(i) {
           if (G.fase === "scegli") scegli(i);
-          else if (G.fase === "decidi" && (i === G.s || i === G.o)) chiudi(i);
+          else if (G.fase === "decidi" && i !== G.a) chiudi(i);
         },
-        /* scritte sopra i due palchi rimasti: prima i numeri, alla fine le probabilita' */
-        scritte: () => G.s == null ? [] : [[G.s, G.svelato ? "1/100" : G.s + 1], G.fase === "attesa" ? null : [G.o, G.svelato ? "99/100" : G.o + 1]]
+        stato: () => G
+      };
+    }
+    function trePorte(el) {
+      el.insertAdjacentHTML("beforeend", [1, 2, 3].map((n) => `<div class="porta"><i></i><b>${n}</b></div>`).join(""));
+      const p = $$(".porta", el);
+      return {
+        pulisci() {
+          p.forEach((d) => {
+            d.className = "porta";
+          });
+        },
+        scegli(i) {
+          p.forEach((d, j) => d.classList.toggle("mia", j === i));
+        },
+        segna(i, v) {
+          p[i].classList.toggle("altra", v);
+        },
+        apri(i, cosa, v = true) {
+          if (cosa) p[i].firstChild.className = cosa;
+          p[i].classList.toggle("aperta", v);
+        }
       };
     }
     const vuota = () => ({ v: [0, 0], n: 0, prox: 1, st: [[], []] });
@@ -36684,24 +36483,24 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       `Resti: ${F(1, 6)} + ${F(1, 6)} = ${F(1, 3)} &emsp; Cambi: ${F(1, 3)} + ${F(1, 3)} = ${F(2, 3)}`,
       `Con la probabilità condizionata: ha aperto la 3, contano solo i rami "apre 3".<br>P(auto in 2 | apre 3) = ${F("1/3", "1/6 + 1/3")} = ${F(2, 3)}`
     ];
+    let albB = -1;
     function disegnaAlbero() {
       const s = $("#albS"), W = s.clientWidth, H = s.clientHeight;
       if (!W || !H) return;
-      const st = W < 640, x = st ? [14, W * 0.28, W * 0.57, W * 0.74] : [W * 0.07, W * 0.33, W * 0.61, W * 0.77];
+      const st = W < 860, x = st ? [12, W * 0.26, W * 0.54, W * 0.69] : [W * 0.07, W * 0.33, W * 0.61, W * 0.77];
       let j = 0, h = `<circle cx="${x[0]}" cy="${H / 2}" r="7" fill="#f4e9dc"/>`;
-      RAMI.forEach((r, i) => {
+      RAMI.forEach((r) => {
         const ys = r.f.map(() => (j++ + 0.5) * H / 4), cy = ys.reduce((a, b) => a + b) / ys.length;
         h += `<g class="r0"><path d="M${x[0]} ${H / 2}C${(x[0] + x[1]) / 2} ${H / 2} ${(x[0] + x[1]) / 2} ${cy} ${x[1] - (st ? 6 : 14)} ${cy}"/><text class="p" text-anchor="middle" x="${mischia(x[0], x[1], 0.56)}" y="${mischia(H / 2, cy, 0.62) - 14}">1/3</text><text x="${x[1]}" y="${cy + 6}">${r.t}</text></g>`;
         const wt = st ? 74 : Math.min(118, W * 0.1);
         r.f.forEach((f, k) => {
           const y = ys[k], cl = f.a === 3 ? "t3" : "t2";
-          h += `<g class="r1 ${cl}"><path d="M${x[1] + wt} ${cy}C${x[1] + wt + 40} ${cy} ${x[2] - 60} ${y} ${x[2] - 12} ${y}"/><text class="p" text-anchor="middle" x="${mischia(x[1] + wt, x[2], 0.5)}" y="${mischia(cy, y, 0.5) - 14}">${f.p}</text><text x="${x[2]}" y="${y + 6}">apre ${f.a}</text></g><g class="r2 ${cl}"><text class="p" x="${x[3]}" y="${y + 6}">${f.r}</text></g><g class="r3 ${cl}"><circle cx="${x[3] + (st ? 40 : 66)}" cy="${y}" r="7" fill="var(--${f.w ? "cambia" : "resta"})"/><text x="${x[3] + (st ? 52 : 84)}" y="${y + 6}">${st ? "" : "vinci se "}${f.w ? "cambi" : "resti"}</text></g>`;
+          h += `<g class="r1 ${cl}"><path d="M${x[1] + wt} ${cy}C${x[1] + wt + 40} ${cy} ${x[2] - 60} ${y} ${x[2] - 12} ${y}"/><text class="p" text-anchor="middle" x="${mischia(x[1] + wt, x[2], 0.5)}" y="${mischia(cy, y, 0.5) - 14}">${f.p}</text><text x="${x[2]}" y="${y + 6}">apre ${f.a}</text></g><g class="r2 ${cl}"><text class="p" x="${x[3]}" y="${y + 6}">${f.r}</text></g><g class="r3 ${cl}"><circle cx="${x[3] + (st ? 38 : 66)}" cy="${y}" r="7" fill="var(--${f.w ? "cambia" : "resta"})"/><text x="${x[3] + (st ? 50 : 84)}" y="${y + 6}">${st ? "" : "vinci se "}${f.w ? "cambi" : "resti"}</text></g>`;
         });
       });
       s.innerHTML = h;
       albB = -1;
     }
-    let albB = -1;
     function passoAlbero(n) {
       if (n === albB) return;
       const su = n > albB && albB >= 0;
@@ -36709,49 +36508,82 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       for (let r = 0; r < 4; r++) $$("#albS .r" + r).forEach((e) => e.classList.toggle("no", r > n));
       $$("#albS .t2").forEach((e) => e.classList.toggle("via", n >= 4));
       $("#albT").innerHTML = ALB[n];
-      if (su) SU.suona("lampada" + (1 + n), { v: 0.6 });
+      if (su) SU.suona("lampada" + (1 + n), { v: 0.4 });
     }
-    const CIN = ["Molti rispondono di sì.", "Prima che si apra qualcosa: la tua vale 1/3, le altre due insieme 2/3.", "Il conduttore apre la 3. La tua resta a 1/3.", "Il conduttore poteva aprire la tua porta? E quella con l'auto?"];
-    const LAB = [["1/2", "1/2", ""], ["1/3", "1/3", "1/3"], ["1/3", "2/3", "0"], ["1/3", "2/3", "0"]];
+    const CIN = [
+      { s: ["1/2", "1/2", ""], apre: true, g: "", t: "Molti rispondono di sì." },
+      { s: ["1/3", "1/3", "1/3"], apre: false, g: "insieme 2/3", t: "Prima che si apra qualcosa: la tua vale 1/3, le altre due insieme 2/3." },
+      { s: ["1/3", "2/3", "0"], apre: true, g: "insieme ancora 2/3", t: "Il conduttore apre la 3. La tua resta a 1/3." },
+      { s: ["1/3", "2/3", "0"], apre: true, g: "insieme ancora 2/3", t: "Il conduttore poteva aprire la tua porta? E quella con l'auto?" }
+    ];
+    const cinP = $("#cinP");
+    cinP.innerHTML = "<strong></strong><strong></strong><strong></strong>";
+    const cinD = trePorte(cinP);
+    cinP.insertAdjacentHTML("beforeend", '<p class="tua">la tua</p><p class="graffa"></p>');
+    cinD.scegli(0);
     let cinB = -1;
     function passoCinquanta(n) {
       if (n === cinB) return;
+      const c = CIN[n], prima = cinB;
       cinB = n;
-      $("#cinT").textContent = CIN[n];
-      $$("#cinE b").forEach((b, i) => {
-        b.textContent = LAB[n][i];
-        b.style.color = i ? "var(--cambia)" : "var(--resta)";
-        b.style.opacity = LAB[n][i] ? 1 : 0;
+      $("#cinT").textContent = c.t;
+      $$("strong", cinP).forEach((e, i) => {
+        e.textContent = c.s[i];
       });
-      const apre = n !== 1;
-      if (TE) {
-        ["porte", "gesto"].forEach(ferma);
-        const da = TE.porte[2].ap, a = apre ? 1 : 0;
-        if (apre && !AT.capre[0].o.visible) AT.premio(2, "capra");
-        if (Math.abs(da - a) > 0.01) {
-          if (n) SU.suona("scorre", { pan: 0.5, v: 0.7 });
-          anima(1.2, (t) => {
-            TE.porta(2, mischia(da, a, t));
-            TE.nicchia(2, mischia(da, a, t), FREDDO);
-          }, { gruppo: "porte", curva: curve.lunga });
-        }
-        TE.filo(0, 1, [0.35, 0.55, 1]);
-        TE.filo(1, n === 0 ? 0.5 : n === 1 ? 0.5 : 1, [1, 0.5, 0.12]);
-        TE.filo(2, n === 1 ? 0.5 : 0, [1, 0.5, 0.12]);
-        if (n === 2 && AT.host.x < 1) AT.host.vai(2.05, FONDO, () => AT.host.gesto("indica_destra", 0.6));
-        if (n === 1) AT.host.vai(-2.05, 0.1);
+      cinD.apri(2, "capra", c.apre);
+      cinD.segna(1, c.apre);
+      const g = $(".graffa", cinP);
+      g.classList.toggle("no", !c.g);
+      if (c.g) g.textContent = c.g;
+      if (prima >= 0 && CIN[prima].apre !== c.apre) SU.suona("tendina" + (c.apre ? 1 : 4), { v: 0.6, pan: 0.4 });
+    }
+    const CAS = ["Hai scelto la 1. Lui non sa dov'è l'auto e apre a caso la 2 o la 3: sei casi, tutti uguali.", "In due casi esce l'auto: la partita non vale.", "Dei quattro rimasti ne vinci due restando e due cambiando."];
+    $("#sei").innerHTML = [[1, 2], [1, 3], [2, 2], [2, 3], [3, 2], [3, 3]].map(([a, b]) => {
+      const x = a === b, w = a === 1 ? "resta" : "cambia";
+      return `<div class="${x ? "x" : ""}" style="--c:var(--${x ? "spento" : w})"><span>auto in ${a}</span><span>apre ${b}</span><b>${x ? "non vale" : a === 1 ? "vinci se resti" : "vinci se cambi"}</b></div>`;
+    }).join("");
+    $("#casC").innerHTML = [["Cambiando, se sa dov'è l'auto", true], ["Cambiando, se apre a caso", false]].map(([t, sa]) => `<div>${t}<b>${pct(teoria(3, 1, sa)[1], sa ? 1 : 0)}</b></div>`).join("");
+    let casB = -1;
+    function passoCaso(n) {
+      if (n === casB) return;
+      const su = n > casB && casB >= 0;
+      casB = n;
+      $("#casF").dataset.n = n;
+      $("#casT").textContent = CAS[n];
+      if (su) SU.suona("lampada" + (1 + n), { v: 0.4 });
+    }
+    const MIA = 36, ALTRA = 61, cenG = $("#cenG");
+    cenG.innerHTML = Array.from({ length: 100 }, (_, i) => `<div class="${i === MIA ? "mia" : i === ALTRA ? "altra" : ""}" style="--r:${(i % 10 * 90 + Math.floor(i / 10) * 45) / 1e3}s">${i + 1}</div>`).join("");
+    const CEN = [
+      { t: `Scegli la ${MIA + 1}: hai 1 possibilità su 100. Le altre 99 stanno nelle altre porte.`, a: "Tutte le altre" },
+      { t: `Il conduttore ne apre 98, tutte capre. Le 99 possibilità finiscono in una porta sola.`, a: `La ${ALTRA + 1}, da sola` }
+    ];
+    let cenB = -1;
+    function passoCento(n) {
+      if (n === cenB) return;
+      const prima = cenB;
+      cenB = n;
+      cenG.classList.toggle("aperte", n > 0);
+      const c = CEN[Math.min(n, 1)];
+      $("#cenT").textContent = c.t;
+      $("#cenA").textContent = c.a;
+      if (prima === 0 && n === 1) {
+        for (let i = 0; i < 9; i++) SU.suona("tendina" + (1 + i % 8), { ritardo: i * 0.13, v: 0.35, pan: i / 5 - 0.8, passo: 0.95 + Math.random() * 0.15 });
+        SU.suona(["capra1", "capra3"], { ritardo: 0.7, v: 0.4 });
       }
     }
-    const cinquanta = { entra() {
-      palco.pulisci(false, true);
-      cinB = -1;
-      TE?.cifre(false);
-    }, esci() {
-      TE?.cifre(true);
-    } };
+    $$(".formula .fr").forEach((e) => {
+      const [a, b] = e.textContent.split("/");
+      e.outerHTML = F(a, b);
+    });
+    $("#tabN").innerHTML = [[3, 1], [10, 3], [100, 98]].map(([N, k]) => {
+      const t = teoria(N, k, true);
+      return `<tr><td>${N}</td><td>${k}</td><td>${pct(t[0])}</td><td>${pct(t[1])}</td></tr>`;
+    }).join("");
     function codice() {
       const el = $("#gD"), fo = $("#codF"), righe = MONTY_C.replace(/\n$/, "").split("\n"), pul = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      el.innerHTML = '<div class="vars"></div><h2 aria-live="polite"></h2><div class="riga"></div><div class="chips"><button data-c="sa" aria-pressed="true">sa = 1</button><button data-c="cambia" aria-pressed="true">cambia = 1</button></div>';
+      el.innerHTML = '<div class="tre basse" aria-hidden="true"></div><div class="vars"></div><p class="dice" aria-live="polite"></p><div class="riga"></div><div class="chips"><button data-c="sa" aria-pressed="true">sa = 1</button><button data-c="cambia" aria-pressed="true">cambia = 1</button></div>';
+      const D = trePorte($(".tre", el));
       let commento = false;
       const colora = (r) => {
         let h = "", i = 0;
@@ -36791,7 +36623,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         const d = fo.children[i];
         fo.scrollTo({ top: d.offsetTop - fo.offsetTop - fo.clientHeight * 0.4, behavior: lisc && !calmo ? "smooth" : "auto" });
       };
-      let sa = 1, cambia = 1, passi = [], n = 0, prima = {}, corsa = false;
+      let sa = 1, cambia = 1, passi = [], n = 0, prima = {}, corsa = false, orologio = 0;
       function traccia() {
         const v = { N: 3, k: 1 }, P = [], auto = rnd(3), s0 = rnd(3);
         let scelta = s0, p, aperta = -1;
@@ -36799,10 +36631,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
         v.porta_auto = auto;
         riga("partita", "int porta_auto = casuale(N);", `Nasconde l'auto a caso. Si conta da 0: <code>${auto}</code> è la porta ${auto + 1}.`);
         v.scelta = scelta;
-        riga("partita", "int scelta = casuale(N);", `Il giocatore sceglie a caso: <code>${scelta}</code>, la porta ${scelta + 1}.`, () => {
-          SU.suona("scelta");
-          palco.scegli(s0);
-        });
+        riga("partita", "int scelta = casuale(N);", `Il giocatore sceglie a caso: <code>${scelta}</code>, la porta ${scelta + 1}.`, () => D.scegli(s0));
         riga("partita", "apri_porte(aperta, N, k", "Tocca al conduttore: si salta in <code>apri_porte</code>.");
         v.quante = 0;
         riga("apri_porte", "while (quante < k)", "Ne ha aperte 0 e deve aprirne 1.");
@@ -36820,17 +36649,13 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           }
           aperta = p;
           const q = p;
-          riga("apri_porte", "aperta[p] = 1;", sa ? `La ${p + 1} va bene: si apre.` : `<code>sa</code> vale 0: apre la ${p + 1} senza guardare.`, () => {
-            palco.vaiA(q, () => {
-            });
-            palco.apri(q, q === auto ? "auto" : "capra", { guarda: false });
-          });
+          riga("apri_porte", "aperta[p] = 1;", sa ? `La ${p + 1} va bene: si apre.` : `<code>sa</code> vale 0: apre la ${p + 1} senza guardare.`, () => D.apri(q, q === auto ? "auto" : "capra"));
         }
         delete v.p;
         delete v.quante;
         if (aperta === auto) {
           v.esito = "ANNULLATA";
-          riga("partita", "return ANNULLATA;", "È uscita l'auto: la partita non vale.", () => SU.suona("delusione"));
+          riga("partita", "return ANNULLATA;", "È uscita l'auto: la partita non vale.");
           return P;
         }
         riga("partita", "if (aperta[porta_auto])", "L'auto è ancora nascosta: si va avanti.");
@@ -36848,41 +36673,44 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           delete v.p;
           v.scelta = scelta;
           const f2 = scelta;
-          riga("partita", "scelta = cambia_porta(", `Passa alla porta ${f2 + 1}.`, () => {
-            SU.suona("leva");
-            palco.scegli(f2);
-          });
+          riga("partita", "scelta = cambia_porta(", `Passa alla porta ${f2 + 1}.`, () => D.scegli(f2));
         } else riga("partita", "if (cambia)", "<code>cambia</code> vale 0: tiene la sua porta.");
         const w = scelta === auto, f = scelta;
         v.esito = +w;
         riga("partita", "return scelta == porta_auto;", w ? "Sono uguali: restituisce 1. Vinta!" : `Sono diversi: restituisce 0. L'auto era dietro la ${auto + 1}.`, () => {
-          palco.apri(f, w ? "auto" : "capra", { guarda: false });
-          if (!w) dopo(900, () => palco.apri(auto, "auto", { guarda: false }));
-          SU.suona(w ? "vinto" : "perso", { ritardo: 0.8 });
+          D.apri(f, w ? "auto" : "capra");
+          if (!w) D.apri(auto, "auto");
         });
         return P;
       }
       const mostra = () => {
         const s = n ? passi[n - 1] : null;
         $$(".qui", fo).forEach((d) => d.classList.remove("qui"));
-        $("h2", el).innerHTML = `<span>${s ? s.dico : "Il programma gioca una partita, una riga alla volta."}</span>`;
+        $(".dice", el).innerHTML = `<span>${s ? s.dico : "Una partita del programma, una riga alla volta."}</span>`;
         const v = s ? s.v : { N: 3, k: 1 };
         $(".vars", el).innerHTML = Object.entries(v).map(([k, x]) => `<span class="${s && prima[k] !== x ? "nuova" : ""}">${k} = ${x}</span>`).join("");
         prima = v;
         if (s) {
           fo.children[s.r].classList.add("qui");
           porta(s.r, true);
-          SU.suona("tasto" + (1 + n % 8), { v: 0.5 });
+          SU.suona("tasto" + (1 + n % 8), { v: 0.4 });
         }
-        const fin = n >= passi.length;
-        tasti(el, fin ? [["Nuova partita", () => nuova()]] : [["Riga dopo", () => {
-          corsa = false;
+        tasti(el, n >= passi.length ? [["Da capo", daCapo]] : [["Riga dopo", () => {
+          fermo();
           una();
         }], [corsa ? "Ferma" : "Esegui tutto", () => {
-          corsa = !corsa;
-          if (corsa) tutto();
-          else mostra();
+          if (corsa) {
+            fermo();
+            mostra();
+          } else {
+            corsa = true;
+            tutto();
+          }
         }, 1]]);
+      };
+      const fermo = () => {
+        corsa = false;
+        clearTimeout(orologio);
       };
       const una = () => {
         if (n >= passi.length) return;
@@ -36892,16 +36720,13 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       };
       const tutto = () => {
         if (!corsa) return;
+        if (n + 1 >= passi.length) corsa = false;
         una();
-        if (n >= passi.length) {
-          corsa = false;
-          return;
-        }
-        dopo(1500, tutto);
+        if (corsa) orologio = setTimeout(tutto, 1500);
       };
-      function nuova(subito) {
-        palco.pulisci(!sa, subito);
-        corsa = false;
+      function daCapo() {
+        fermo();
+        D.pulisci();
         n = 0;
         passi = traccia();
         prima = {};
@@ -36913,7 +36738,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           const v = b.dataset.c === "sa" ? sa = +!sa : cambia = +!cambia;
           b.textContent = `${b.dataset.c} = ${v}`;
           b.setAttribute("aria-pressed", !!v);
-          nuova();
+          daCapo();
         };
       });
       $$("#codV button").forEach((b) => {
@@ -36924,24 +36749,19 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
           $("#codU").hidden = !!v;
         };
       });
-      return { entra: () => nuova(true), esci() {
-        corsa = false;
-        palco.lascia();
+      daCapo();
+      return { entra() {
+        if (!n) porta(inizio.partita, false);
+      }, esci() {
+        fo.blur();
+        $("#codU").blur();
+        if (corsa) {
+          fermo();
+          mostra();
+        }
       } };
     }
-    $$(".formula .fr").forEach((e) => {
-      const [a, b] = e.textContent.split("/");
-      e.outerHTML = F(a, b);
-    });
-    $("#tabN").innerHTML = [[3, 1], [10, 3], [100, 98]].map(([N, k]) => {
-      const t = teoria(N, k, true);
-      return `<tr><td>${N}</td><td>${k}</td><td>${pct(t[0])}</td><td>${pct(t[1])}</td></tr>`;
-    }).join("");
-    $("#sei").innerHTML = [[1, 2], [1, 3], [2, 2], [2, 3], [3, 2], [3, 3]].map(([a, b]) => {
-      const x = a === b, w = a === 1 ? "resta" : "cambia";
-      return `<div class="${x ? "x" : ""}" style="--c:var(--${x ? "spento" : w})"><small>auto in ${a}<br>apre ${b}</small>${x ? "auto" : a === 1 ? "resti" : "cambi"}</div>`;
-    }).join("");
-    const A = { gioco: gioco($("#gA"), true), caso: gioco($("#gB"), false), cento: centoPalchi($("#gC")), cinquanta, codice: codice() };
+    const A = { gioco: gioco($("#gA")), codice: codice() };
     new ResizeObserver(disegnaSim).observe($("#simG"));
     new ResizeObserver(() => {
       const n = Math.max(0, albB);
@@ -36949,7 +36769,7 @@ uniform sampler2D mA,mB;uniform vec2 kk;uniform vec3 cA,cB,tintaL;uniform float 
       passoAlbero(n);
     }).observe($("#albS"));
     disegnaSim();
-    return { A, palco, passoAlbero, passoCinquanta, gioca, sim: () => S };
+    return { A, palco, passi: { albero: passoAlbero, cinquanta: passoCinquanta, caso: passoCaso, cento: passoCento }, gioca, sim: () => S };
   }
 
   // js/fonti.js
@@ -37083,63 +36903,28 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
   var $$2 = (s, r = document) => [...r.querySelectorAll(s)];
   $2("#fonti").textContent = fonti_default;
   var SCENA = { p: [0, 2, 11.2], g: [0, 2.35, -3], f: 41, w: 6.8, sy: 0.13, m: { sy: 0.16, w: 6.2 } };
-  var LARGO = { w: 17.4, m: { w: 0, p: [0, 6.2, -1.6], f: 58, g: [0, 7.6, 14], sy: 0.1 } };
-  var DOPPIO = { p: [0, 2.5, 13.2], g: [0, 2.7, -3], f: 40, dof: 7 };
   var POSE = [
     { s: "apertura", q: 0, p: [0, 7.7, 22.4], g: [0, 6.6, 3], f: 60, m: { p: [0, 7, 22.4], g: [0, 6.4, 3], f: 62 } },
     { s: "apertura", q: 0.55, p: [0, 5.2, 19.6], g: [0, 4.6, 0], f: 50 },
     { s: "apertura", q: 1.1, p: [0, 2.1, 9], g: [0, 1.9, -1], f: 31, w: 2.3, sy: 0.14 },
     { s: "apertura", q: 1.9, p: [0, 1.9, 11.4], g: [0, 2.6, -3], f: 41, w: 5.6, sy: 0.12 },
     { s: "gioco", q: 0, ...SCENA },
-    { s: "gioco", q: 0.9, ...SCENA },
-    { s: "prove", q: 0, ...DOPPIO },
-    { s: "prove", q: 1, ...DOPPIO },
-    { s: "albero", q: 0, p: [0, 3.1, 14.6], g: [0, 3.2, -3], f: 42, dof: 9 },
-    { s: "albero", q: 3.4, p: [0, 3.1, 13.8], g: [0, 3.2, -3], f: 42, dof: 9 },
-    { s: "cinquanta", q: 0, p: [0, 2, 11.4], g: [0, 2.6, -3], f: 40, w: 6.4, sy: -0.075, m: { sy: 0 } },
-    { s: "cinquanta", q: 2.5, p: [0, 2, 10.9], g: [0, 2.6, -3], f: 40, w: 6.4, sy: -0.075, m: { sy: 0 } },
-    { s: "caso", q: 0, ...SCENA },
-    { s: "caso", q: 0.5, ...SCENA },
-    { s: "caso", q: 1.1, p: [0, 2.2, 12], g: [0, 2.5, -3], f: 40, sx: 0.2, dof: 3, m: { sx: 0, sy: 0.22 } },
-    { s: "caso", q: 1.45, p: [0, 2.2, 12], g: [0, 2.5, -3], f: 40, sx: 0.2, dof: 3, m: { sx: 0, sy: 0.22 } },
-    { s: "cento", q: -0.449, p: [0, 5.4, -3], g: [0, 5.8, 14], f: 66, ...LARGO },
-    { s: "cento", q: 0, p: [0, 6.4, -5], g: [0, 6.45, 14], f: 64, ...LARGO },
-    { s: "cento", q: 0.55, p: [0, 6.4, -5], g: [0, 6.45, 14], f: 64, ...LARGO },
-    { s: "cento", q: 1.1, p: [0, 6.6, -2.4], g: [0, 7, 14], f: 62, sx: 0.17, m: { sx: 0, sy: 0.2, f: 58 } },
-    { s: "cento", q: 2.45, p: [0, 6.6, -2.4], g: [0, 7, 14], f: 62, sx: 0.17, m: { sx: 0, sy: 0.2, f: 58 } },
-    { s: "codice", q: -0.449, p: [0, 2.2, 13], g: [0, 2.6, -3], f: 40, sx: 0.27, w: 6.4 },
-    { s: "codice", q: 0, p: [0, 2, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: 0.265, sy: 0.1, m: { sx: 0, sy: 0.27, w: 5.4 } },
-    { s: "codice", q: 1, p: [0, 2, 11.6], g: [0, 2.2, -3], f: 38, w: 7, sx: 0.265, sy: 0.1, m: { sx: 0, sy: 0.27, w: 5.4 } },
-    { s: "fine", q: -0.3, p: [0, 2.2, 13], g: [0, 3, -2], f: 42 },
-    { s: "fine", q: 0.6, p: [0, 5.6, 20.4], g: [0, 5.6, 2], f: 56 }
+    { s: "gioco", q: 0.35, ...SCENA },
+    { s: "gioco", q: 1.35, p: [0, 3.1, 15.6], g: [0, 4.3, 0], f: 47 },
+    { s: "fine", q: -0.5, p: [0, 5, 18.6], g: [0, 5.2, 1], f: 52 },
+    { s: "fine", q: 0.5, p: [0, 5.6, 20.4], g: [0, 5.6, 2], f: 56 }
   ];
   var LUCI2 = [
-    ["apertura", 0, 0.8, 0.16, 1, 0, 0],
-    ["apertura", 0.7, 0.42, 0.16, 1, 0, 0],
-    ["apertura", 1.05, 0.08, 0.92, 0.6, 0, 0],
-    ["apertura", 1.6, 0.04, 1, 0.45, 0, 0],
-    ["gioco", 0, 0.035, 1, 0.35, 0, 0],
-    ["gioco", 0.9, 0.035, 1, 0.35, 0, 0],
-    ["prove", 0, 0.02, 0.34, 0.15, 0.66, 0],
-    ["prove", 1, 0.02, 0.34, 0.15, 0.66, 0],
-    ["albero", 0, 0.015, 0.26, 0.1, 0.76, 0],
-    ["albero", 3.4, 0.015, 0.26, 0.1, 0.76, 0],
-    ["cinquanta", 0, 0.03, 0.85, 0.3, 0, 0],
-    ["cinquanta", 2.5, 0.03, 0.85, 0.3, 0, 0],
-    ["caso", 0, 0.035, 0.95, 0.35, 0, 0],
-    ["caso", 0.4, 0.035, 0.95, 0.35, 0, 0],
-    ["caso", 0.78, 0.02, 0.6, 0.2, 0, 1],
-    ["caso", 1.9, 0.02, 0.6, 0.2, 0, 1],
-    ["cento", -0.449, 0.02, 0.02, 0, 0, 0],
-    ["cento", 0, 0.17, 0.02, 0, 0, 0],
-    ["cento", 0.5, 0.17, 0.02, 0, 0, 0],
-    ["cento", 0.88, 0.15, 0.02, 0, 0, 1],
-    ["cento", 2.1, 0.15, 0.02, 0, 0, 1],
-    ["codice", -0.449, 0.02, 0.5, 0.2, 0, 0],
-    ["codice", 0, 0.03, 0.95, 0.3, 0, 0],
-    ["codice", 1, 0.03, 0.95, 0.3, 0, 0],
-    ["fine", 0, 0.1, 0.7, 0.8, 0, 0],
-    ["fine", 0.6, 0.62, 0.16, 1, 0.25, 0]
+    ["apertura", 0, 0.8, 0.16, 1, 0],
+    ["apertura", 0.7, 0.42, 0.16, 1, 0],
+    ["apertura", 1.05, 0.08, 0.92, 0.6, 0],
+    ["apertura", 1.6, 0.04, 1, 0.45, 0],
+    ["gioco", 0, 0.035, 1, 0.35, 0],
+    ["gioco", 0.4, 0.035, 1, 0.35, 0],
+    ["gioco", 1.12, 0.16, 0.7, 0.7, 0],
+    ["gioco", 1.52, 0.16, 0.5, 0.5, 1],
+    ["fine", -0.4, 0.4, 0.16, 1, 1],
+    ["fine", 0.3, 0.62, 0.16, 1, 0.25]
   ];
   async function riscalda(M, TE, cam) {
     const nascosti = [];
@@ -37225,29 +37010,28 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
     };
     $2("#capo").onclick = () => RE.vai(0, 2600);
     function suoniDi(a) {
-      SU.giro("brusio", { apertura: 0.9, gioco: 0.2, caso: 0.2, cento: 0.3, fine: 0.7 }[a] || 0, 2.5);
-      SU.giro("tema", { apertura: 1.3, prove: 0.6, albero: 0.6, cinquanta: 0.5, cento: 0.5, codice: 0.55, fine: 1.3 }[a] || 0, 3, "musica");
+      SU.giro("brusio", { apertura: 0.9, gioco: 0.2, fine: 0.7 }[a] || 0, 2.5);
+      SU.giro("tema", { apertura: 1.3, fine: 1.3 }[a] || 0, 2, "musica");
     }
-    const dopoIn = [];
     RE.quando((a, prima2) => {
       ATTI.A[prima2]?.esci?.();
+      if (a === "apertura") {
+        ATTI.A.gioco.ricomincia();
+        ATTI.palco.pulisci(!prima2);
+        if (AT) {
+          if (prima2) AT.host.vai(0, -0.2);
+          else AT.host.metti(0, -0.2, 0);
+        }
+      }
       ATTI.A[a]?.entra?.();
       suoniDi(a);
-      if (AT && (a === "fine" || a === "apertura")) {
-        ATTI.palco.pulisci(false, !prima2);
-        if (prima2) AT.host.vai(0, -0.2, () => {
-          if (a === "fine") AT.host.gesto("inchino");
-        });
-        else AT.host.metti(0, -0.2, 0);
-      }
       if (a === "fine") SU.suona("applauso", { v: 0.8 });
-      if (a === "cento") SU.suona("faro2", { v: 0.7 });
       if (a === "prove" && !ATTI.sim().n) ATTI.gioca(1e3);
     });
     const battute = $$2("section[data-battute]").map((s) => ({ id: s.id, el: $$2("[data-b]", s), n: -1 }));
-    const parti = $$2("main > section").map((e, i, l) => ({ id: e.id, el: $2(".fermo", e), prima: !i, ultima: i === l.length - 1, o: -1 })), velo = $2("#velo");
-    const eCento = $$2("#cenE b"), etic = $$2("#cinE b"), pv = new Vector3(), filo = $2("#filo i"), giu = $2("#giu");
-    let sipPrima = 0, luciY = [];
+    const parti = $$2("main > section").map((e, i, l) => ({ id: e.id, el: $2(".fermo", e), prima: !i, ultima: i === l.length - 1, via: e.id === "gioco" ? () => [0.45, 0.9] : (h) => [h - 0.94, h - 0.52], o: -1 }));
+    const velo = $2("#velo"), filo = $2("#filo i"), giu = $2("#giu");
+    let sipPrima = 0, yPrima = 0, luciY = [], coperto = false, vPrima = -1;
     const calcolaLuci = () => {
       luciY = LUCI2.map(([s, q, ...v]) => ({ y: $2("#" + s).offsetTop + q * RE.H, v }));
     };
@@ -37258,15 +37042,14 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
         const n = RE.battuta(b2.id);
         if (n !== b2.n) {
           b2.n = n;
-          b2.el.forEach((e) => e.classList.toggle("ora", +e.dataset.b === n));
+          b2.el.forEach((e) => e.classList.toggle("ora", e.dataset.b.split(" ").includes(String(n))));
         }
       });
-      if (RE.attiva === "albero") ATTI.passoAlbero(RE.battuta("albero"));
-      if (RE.attiva === "cinquanta") ATTI.passoCinquanta(RE.battuta("cinquanta"));
+      ATTI.passi[RE.attiva]?.(RE.battuta(RE.attiva));
       filo.style.transform = `scaleY(${RE.avanzato})`;
       giu.classList.toggle("via", RE.avanzato > 0.012 || !pronta);
       parti.forEach((p) => {
-        const q = RE.q(p.id), h = RE.alta(p.id), o = (p.prima ? 1 : rampa(-0.5, -0.06, q)) * (p.ultima ? 1 : 1 - rampa(h - 0.94, h - 0.52, q));
+        const q = RE.q(p.id), [v0, v1] = p.via(RE.alta(p.id)), o = (p.prima ? 1 : rampa(-0.5, -0.06, q)) * (p.ultima ? 1 : 1 - rampa(v0, v1, q));
         if (Math.abs(o - p.o) > 2e-3 || o !== p.o && (o === 0 || o === 1)) {
           p.o = o;
           p.el.style.opacity = o;
@@ -37276,13 +37059,18 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       let i = luciY.findLastIndex((l) => l.y <= scrollY);
       i = taglia(i, 0, luciY.length - 1);
       const a = luciY[i], b = luciY[Math.min(i + 1, luciY.length - 1)], k = b.y > a.y ? rampa(a.y, b.y, scrollY) : 0;
-      const [casa, scena, rib, scuro, lato] = a.v.map((v, j) => mischia(v, b.v[j], k));
-      velo.style.setProperty("--v", scuro.toFixed(3));
-      velo.style.setProperty("--d", lato.toFixed(3));
+      const [casa, scena, rib, fondo] = a.v.map((v, j) => mischia(v, b.v[j], k));
+      if (fondo !== vPrima) {
+        vPrima = fondo;
+        velo.style.opacity = fondo.toFixed(3);
+      }
+      coperto = fondo > 0.999;
+      RE.fuoco.resta = 1 - rampa(0.4, 0.95, RE.q("gioco"));
       if (!TE) return;
-      const sip = rampa(0.72, 1.62, RE.q("apertura")) * (1 - rampa(-0.05, 0.55, RE.q("fine")));
-      if (sipPrima < 0.04 && sip >= 0.04 && RE.attiva === "apertura") SU.suona("sipario");
-      if (sipPrima > 0.9 && sip <= 0.9 && RE.attiva === "fine") SU.suona("sipario_chiude");
+      const sip = rampa(0.72, 1.62, RE.q("apertura")) * (1 - rampa(0.45, 1.3, RE.q("gioco"))), piano = Math.abs(scrollY - yPrima) < RE.H * 0.3;
+      yPrima = scrollY;
+      if (piano && sipPrima < 0.04 && sip >= 0.04) SU.suona("sipario");
+      if (piano && sipPrima > 0.9 && sip <= 0.9) SU.suona("sipario_chiude");
       if (sip !== sipPrima || TE.stato.sip !== sip) {
         TE.vento(taglia(Math.abs(sip - sipPrima) * 40));
         TE.sipario(sip);
@@ -37299,68 +37087,14 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       g.x += (AT.host.x - g.x) * 0.07;
       g.z += (AT.host.z - g.z) * 0.07;
       F2.segui.intensity = 1.7 * acceso;
-      if (RE.q("cento") > -0.45 && RE.q("codice") < -0.45) F2.controA.intensity = F2.controB.intensity = F2.chiave.intensity = F2.segui.intensity = 0;
-      const qc = RE.q("cento"), qd = RE.q("codice"), dentro = qc > -0.45 && qd < -0.45;
-      TE.gPalco.visible = !dentro;
-      TE.gSip.visible = !dentro;
-      TE.boccascena.visible = !dentro;
-      AT.host.o.visible = !dentro;
-      AT.pub.visible = !dentro;
-      TE.cento.mostra(dentro ? rampa(-0.4, -0.1, qc) * (1 - rampa(-0.8, -0.5, qd)) : 0);
-      const buio = (q) => 1 - rampa(0.05, 0.4, Math.abs(q + 0.45));
-      M.U.nero.value = Math.max(buio(qc), buio(qd));
-      if (RE.attiva === "cento") {
-        const l = ATTI.A.cento.scritte(), P = l.map((x) => {
-          if (!x) return null;
-          const b2 = TE.mis.palchi[x[0]];
-          pv.set(b2.p[0], b2.p[1] + (ATTI.A.cento.stato().svelato ? 2.75 : 1.62), b2.p[2]).project(cam);
-          return [taglia((pv.x * 0.5 + 0.5) * M.L, 60, M.L - 60), Math.max(36, (-pv.y * 0.5 + 0.5) * M.H)];
-        });
-        if (P[0] && P[1] && Math.abs(P[0][1] - P[1][1]) < 54) {
-          const m = M.L * 0.045 + 34, d = P[0][0] - P[1][0];
-          if (Math.abs(d) < m * 2) {
-            const c = (P[0][0] + P[1][0]) / 2, v = d < 0 ? -1 : 1;
-            P[0][0] = c + v * m;
-            P[1][0] = c - v * m;
-          }
-        }
-        eCento.forEach((e, j) => {
-          e.style.opacity = P[j] ? 1 : 0;
-          if (!P[j]) return;
-          const t3 = String(l[j][1]);
-          if (e.textContent !== t3) e.textContent = t3;
-          e.style.transform = `translate(${P[j][0].toFixed(1)}px,${P[j][1].toFixed(1)}px) translate(-50%,-50%)`;
-        });
-      }
-      if (RE.attiva === "cinquanta") etic.forEach((e, j) => {
-        pv.set(TE.porte[j].x, 4.225, -2.85).project(cam);
-        e.style.transform = `translate(${((pv.x * 0.5 + 0.5) * M.L).toFixed(1)}px,${((-pv.y * 0.5 + 0.5) * M.H).toFixed(1)}px) translate(-50%,-50%)`;
-      });
     }
     const raggio = new Raycaster(), pt = new Vector2();
     function sotto(x, y) {
-      if (!TE) return -1;
-      const a = RE.attiva;
-      if (a === "gioco" || a === "caso") {
-        pt.set(x / M.L * 2 - 1, 1 - y / M.H * 2);
-        raggio.setFromCamera(pt, cam);
-        const o = raggio.ray.origin, d = raggio.ray.direction, k = (-3 - o.z) / d.z, X = o.x + d.x * k, Y = o.y + d.y * k;
-        return Y > -0.1 && Y < 3.8 ? TE.porte.findIndex((p) => Math.abs(X - p.x) < 1.3) : -1;
-      }
-      if (a === "cento") {
-        let m = 1e9, j = -1;
-        TE.mis.palchi.forEach((b, i) => {
-          pv.set(b.p[0], b.p[1] + 1.1, b.p[2]).project(cam);
-          if (pv.z > 1) return;
-          const dd = Math.hypot((pv.x * 0.5 + 0.5) * M.L - x, ((-pv.y * 0.5 + 0.5) * M.H - y) * 0.9);
-          if (dd < m) {
-            m = dd;
-            j = i;
-          }
-        });
-        return m < 46 ? j : -1;
-      }
-      return -1;
+      if (!TE || RE.attiva !== "gioco") return -1;
+      pt.set(x / M.L * 2 - 1, 1 - y / M.H * 2);
+      raggio.setFromCamera(pt, cam);
+      const o = raggio.ray.origin, d = raggio.ray.direction, k = (-3 - o.z) / d.z, X = o.x + d.x * k, Y = o.y + d.y * k;
+      return Y > -0.1 && Y < 3.8 ? TE.porte.findIndex((p) => Math.abs(X - p.x) < 1.3) : -1;
     }
     const tela = $2("#tela");
     let gi = null;
@@ -37370,7 +37104,7 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
     tela.addEventListener("click", (e) => {
       if (gi && Math.hypot(e.clientX - gi[0], e.clientY - gi[1]) > 12) return;
       const i = sotto(e.clientX, e.clientY);
-      if (i >= 0) ATTI.A[RE.attiva]?.tocca?.(i);
+      if (i >= 0) ATTI.A.gioco.tocca(i);
     });
     tela.addEventListener("pointermove", (e) => {
       if (e.pointerType === "mouse") tela.style.cursor = sotto(e.clientX, e.clientY) >= 0 ? "pointer" : "";
@@ -37392,7 +37126,7 @@ ambientCG (https://ambientcg.com): Metal042B, Metal048C, Marble014, Marble016, W
       scorri(dt);
       RE.aggiorna(t, dt);
       stato(t);
-      if (!TE) return;
+      if (!TE || coperto) return;
       AT.aggiorna(dt);
       TE.aggiorna(t, dt, cam);
       M.U.tempo.value = t % 97;

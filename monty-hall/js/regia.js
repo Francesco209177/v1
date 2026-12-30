@@ -7,7 +7,7 @@ import { mischia, rampa, taglia, calmo } from './moto.js';
 export function creaRegia({ cam, M, T }) {
   const sez = [...document.querySelectorAll('main > section')].map(el => ({ id: el.id, el, top: 0, h: 1 }));
   const di = Object.fromEntries(sez.map(s => [s.id, s]));
-  let H = innerHeight, sc = scrollY, chiavi = [], attiva = '', fuoco = { k: 0, p: [0, 0, 0], g: [0, 0, 0], f: 40 };
+  let H = innerHeight, sc = scrollY, chiavi = [], attiva = '', fuoco = { k: 0, resta: 1, p: [0, 0, 0], g: [0, 0, 0], f: 40 };
   const pose = [], ascolta = new Set();
 
   function misura() {
@@ -65,14 +65,15 @@ export function creaRegia({ cam, M, T }) {
     /* schermi stretti: allarga l'angolo e, se non basta, si allontana */
     if (w) { dir.copy(p).sub(g); const dist = dir.length(), utile = M.L / M.H * (1 - Math.abs(sx) * 2 * .8), serve = 2 * Math.atan(w / dist / utile) * 180 / Math.PI; if (serve > f) { f = Math.min(serve, 58); const dd = w / utile / Math.tan(f * Math.PI / 360); if (dd > dist) p.copy(g).addScaledVector(dir.normalize(), dd); p.z = Math.min(p.z, 21.4); } }          // mai oltre il muro in fondo alla sala
     /* la scena puo' chiedere uno sguardo ravvicinato (porta che si apre, auto che esce) */
-    if (fuoco.k > .001) { p.lerp(B.fromArray(fuoco.p), fuoco.k); g.lerp(B.fromArray(fuoco.g), fuoco.k); f = mischia(f, fuoco.f, fuoco.k); }
+    const fk = fuoco.k * fuoco.resta;                    // resta: scende a zero andando via dal gioco
+    if (fk > .001) { p.lerp(B.fromArray(fuoco.p), fk); g.lerp(B.fromArray(fuoco.g), fk); f = mischia(f, fuoco.f, fk); }
     mouse.x += (mouse.vx - mouse.x) * (1 - Math.exp(-dt * 2)); mouse.y += (mouse.vy - mouse.y) * (1 - Math.exp(-dt * 2));
     const r = p.distanceTo(g) * .012, am = calmo ? 0 : 1;
     cam.position.copy(p); cam.position.x += am * (mouse.x * r + Math.sin(t * .23) * r * .35); cam.position.y += am * (-mouse.y * r * .5 + Math.sin(t * .31 + 1) * r * .22);
     cam.up.set(0, 1, 0); cam.lookAt(g); if (cam.fov !== f) { cam.fov = f; }
     if (Math.abs(sx) + Math.abs(sy) > .001) cam.setViewOffset(M.L, M.H, sx * M.L, sy * M.H, M.L, M.H); else cam.clearViewOffset();
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    M.sfocato.fuoco = p.distanceTo(g); M.sfocato.apre = dof * (1 - fuoco.k);
+    M.sfocato.fuoco = p.distanceTo(g); M.sfocato.apre = dof * (1 - fk);
     return a;
   }
   return { posa, q, alta, battuta, aggiorna, misura, vaiA, vai, passo, fuoco, quando: f => ascolta.add(f), get attiva() { return attiva; }, get avanzato() { return taglia(scrollY / Math.max(1, document.documentElement.scrollHeight - H)); }, salta() { sc = scrollY; }, get H() { return H; } };
