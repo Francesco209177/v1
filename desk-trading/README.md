@@ -37,23 +37,26 @@ rispondere. Il desk lo chiama da solo (`claude -p`) per l'analista e per il gest
 
 ## Su un altro PC, Windows compreso
 
-Per fare le analisi da un'altra postazione. **I mercati si accendono su un PC solo**: il bot di Telegram ha un solo ascoltatore, le richieste alla fonte sono contate (due PC le
-finiscono), e i conti finti diventerebbero due. Su Windows il progetto gira dentro Ubuntu (WSL 2): i file dei segreti e i servizi hanno bisogno di Linux.
+Per fare le analisi da un'altra postazione. **I mercati si accendono su un PC solo**, quello dei desk: il bot di Telegram ha un solo ascoltatore, le richieste alla fonte sono contate (due
+PC le finiscono), e i conti finti diventerebbero due.
+
+Su Windows non serve Ubuntu né essere amministratori: tutto sta nella cartella dell'utente. In PowerShell, uno alla volta (il primo, rilanciato, aggiorna il codice):
 
 ```powershell
-wsl --install -d Ubuntu-24.04
+irm https://raw.githubusercontent.com/Francesco209177/v1/claude/new-session-iqz96h/desk-trading/pacchetti/windows.ps1 | iex
+Get-Clipboard | desk chiave      # la chiave dei prezzi, dopo averla copiata dalla pagina di EODHD: non compare
+desk                             # l'elenco delle analisi
+desk motori
 ```
-
-Poi, dentro Ubuntu, i passi di «Preparare il PC (Linux)» qui sopra, e la chiave dei prezzi con `bun run fonte eodhd --ho-letto`.
 
 I dati si portano con una chiavetta. Chiavi, token e link non si copiano mai:
 
 ```sh
 bash pacchetti/copia.sh fai /media/$USER/CHIAVETTA     # sul PC dei desk
-bash pacchetti/copia.sh rimetti CARTELLA               # sull'altro PC; sul PC dei desk si rifiuta
+desk dati CARTELLA                                     # su Windows; su Linux «bash pacchetti/copia.sh rimetti CARTELLA». Sul PC dei desk si rifiuta
 ```
 
-Windows chiude Ubuntu quando non c'è nessuna finestra aperta, anche coi servizi accesi: non è il posto giusto per far girare i mercati.
+Una prova automatica (`.github/workflows/desk-windows.yml`) lo installa su un Windows vero e fa girare le analisi con prezzi inventati.
 
 ## Cosa manca perché parta
 

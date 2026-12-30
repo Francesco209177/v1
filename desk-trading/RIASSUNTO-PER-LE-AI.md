@@ -98,7 +98,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 **Codice**
 
 - **Correggi il codice, non i test.** I test si cambiano solo per un cambio di comportamento voluto, e lo si dice.
-- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **878 test**, 0 falliti.
+- Prima di consegnare: `bun test` **tutto verde**. Oggi sono **882 test**, 0 falliti.
 - Fuori da git, sempre: `CONTRATTO.md`, `REGOLE*.md` (sul PC), `dati/barre*/`, `dati/storico*.csv`, `dati/*.xlsx`.
 - Nessuna pull request se l'utente non la chiede.
 
@@ -132,7 +132,7 @@ Tutto gira su un **PC Ubuntu** a casa dell'utente.
 | `ricerca/*.ts` | studi: `studio`, `metti` (cambia strategia), `occasioni`, `oggi`, `verifica`, `settimana`, … |
 | `src/londra/` | **Londra, simulazione sperimentale**: `d.ts` (la strategia D, funzioni pure), `giornata.ts` (la giornata minuto per minuto), `fonte.ts` (EODHD dal vivo o intraday), `archivio.ts` (conto, giornate, modello), `modello.ts` (modello datato e replica 2023), `servizio.ts` (servizio utente `desk-londra`, verifiche, lucchetto), `sito.ts` (i dati per sito e piattaforma, senza prezzi), `nomi.ts` |
 | `ricerca/londra/` | l'audit di copertura dei minuti di Londra (calendario LSE, fonti ufficiali e ricostruzione della composizione, scarico, tabella) e il «muro dei costi» (`muro.ts`) |
-| `pacchetti/` | il programma per Ubuntu (`.deb`), l'app Android (`android/`, `desk.apk`) e `copia.sh`, che porta i dati su un altro PC senza i segreti (l'utente lavora anche da Windows, con WSL) |
+| `pacchetti/` | il programma per Ubuntu (`.deb`), l'app Android (`android/`, `desk.apk`) e `copia.sh`, che porta i dati su un altro PC senza i segreti. L'utente lavora anche da un PC Windows che non può cambiare: `windows.ps1` installa il codice, `desk.ts` è il comando «desk» (solo analisi; i mercati restano sul PC dei desk) |
 
 ## 5. Com'è fatto il desk
 
@@ -408,7 +408,7 @@ Nessuna regola o strategia di Milano e Nasdaq è stata cambiata con i lavori gra
 |---|---|
 | Studiare i risultati, spiegare report e analisi in parole semplici | tutte e due |
 | Preparare una modifica come **patch** (file `.patch`) da far applicare all'altra | ChatGPT / Codex (com'è stato per Slancio Milano) |
-| Applicare la patch, far girare i 878 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
+| Applicare la patch, far girare i 882 test, fare commit e push, dare i comandi all'utente | Claude Code (ha il repository e il terminale) |
 | Grafica delle pagine, con le immagini prima e dopo | chi ha un browser per fare gli screenshot |
 | Rileggere il lavoro dell'altra (cercare errori, non riscrivere) | tutte e due, a turno |
 

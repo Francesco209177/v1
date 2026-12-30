@@ -30,7 +30,7 @@
     New-Item -ItemType Directory -Force -Path $dove | Out-Null
     Copy-Item (Join-Path $nuovo '*') $dove -Recurse -Force
   } finally { Remove-Item $lavoro -Recurse -Force -ErrorAction SilentlyContinue }
-  Set-Content (Join-Path $programmi 'desk.cmd') -Encoding ASCII -Value @('@echo off', '"%USERPROFILE%\.bun\bin\bun.exe" "%USERPROFILE%\v1\desk-trading\pacchetti\desk.ts" %*')
+  Set-Content (Join-Path $programmi 'desk.cmd') -Encoding ASCII -Value @('@echo off', 'chcp 65001 >nul', '"%USERPROFILE%\.bun\bin\bun.exe" "%USERPROFILE%\v1\desk-trading\pacchetti\desk.ts" %*')
   if (($env:Path -split ';') -notcontains $programmi) { $env:Path = "$programmi;$env:Path" }
   Write-Host 'Fatto. Scrivi: desk'
 }
