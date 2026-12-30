@@ -642,6 +642,16 @@ Resta un dubbio: l'elenco è quello delle azioni di oggi, chi è uscito dall'ind
 bun ricerca/crollo-usciti.ts       # l'elenco di ogni giorno, con le aziende uscite. Scarica fino a 15.000 richieste: meglio a borse chiuse
 ```
 
+**Vale sulle altre borse?** (30/12/2026, chiesto dall'utente.) Provato solo sul Nasdaq. New York: lo studio del 2006 dice quasi niente, per i costi. Milano: la fonte non ha i minuti passati.
+Germania: la stessa regola sulle 40 azioni del DAX e le sei uscite, Wirecard compresa, barre da 5 minuti dal 2020, soglie 3%, 4% e 6%:
+
+```
+bun ricerca/crollo-germania.ts     # un minuto o due, prezzi già sul PC. Da leggere
+```
+
+Il motore «rimbalzo» dei Tre motori, provato su fondi americani di altri mercati (fino al 2023, oltre il titolo di Stato, costi 0,03% per lato): Germania +3,2% l'anno, Italia +4,0%, Giappone
++3,3%, piccole USA +4,9%, emergenti +5,2%; obbligazioni e oro circa zero.
+
 **Il conto finto dal vivo** (`src/crolli.ts`): 10.000 $, versione più severa (due minuti dopo, se è ancora giù), costi 0,20%. Legge i minuti che il desk Nasdaq raccoglie già: nessuna
 richiesta in più, nessun servizio. Non usa il filtro dei prezzi sospetti del desk, che scarterebbe i primi minuti di un crollo vero.
 
