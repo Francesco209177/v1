@@ -559,6 +559,17 @@ Chiesto dall'utente: «cercami delle prove di strategie vincenti intraday con ch
 - **Non reggono**: prima candela da 5 minuti sulle azioni mosse (coi prezzi reali perde), ultima mezz'ora (sparita dal 2020), comprare all'apertura chi è sceso di notte (+0,4% l'anno dal 2019),
   rimbalzo di fine giornata di Baltussen, Da e Soebhag (vero, ma 0,04–0,06% al giorno prima dei costi).
 
+**Il conto finto «Intraday»** (02/01/2027, `src/intraday.ts`, chiesto dall'utente): le due che reggono, insieme. 10.000 $, due profili: SENZA LEVA (metà alla zona, metà ai Crolli) e PIENO (tutto a
+tutte e due, fino a 2 volte). Legge le operazioni che la zona scrive e i minuti del desk Nasdaq: devono restare accesi tutti e due.
+
+```
+bun run intraday accendi     # parte dalla prossima seduta di New York
+bun run intraday             # com'è andata e che cosa è aperto adesso
+```
+
+Che cosa aspettarsi, su 10.000 $ e prima delle tasse: la zona fa circa 224 operazioni l'anno, cioè 448 $ di commissioni a 1 $ per ordine. Contando per la zona tra il 4% (nostre prove) e l'11% l'anno (Fill or
+Kill) e per i Crolli 755 $, SENZA LEVA verrebbe tra +130 e +480 $ l'anno, PIENO tra +700 e +1.400 $; il BOT 262 € netti. È una stima, non una prova del conto insieme.
+
 ## Tre motori: la proposta per il 2027 (30/12/2026)
 
 ```

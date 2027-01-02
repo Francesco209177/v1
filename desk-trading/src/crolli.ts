@@ -113,6 +113,26 @@ const GIORNI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sa
 const data = (g: string) => `${GIORNI[giornoSettimana(g) - 1]} ${g.slice(8)}/${g.slice(5, 7)}`;
 const ora = (t: number) => oraLocale(t, "Europe/Rome").slice(0, 5);
 
+export type Minuti = (giorni: number) => { nomi: string[]; titoli: Barra[][] };
+/** Le giornate già salvate in «casa» più quelle nuove; quelle finite si salvano, così restano anche quando il desk non ha più i loro minuti. */
+export function tutteLeGiornate(casa: string, adesso: number, minuti: Minuti): Giorno[] {
+  const oggi = giornoLocale(adesso, FUSO);
+  const salvate = leggiJson<Giorno[]>(fileGiornate(casa)) ?? [];
+  // bastano i minuti dall'ultima giornata salvata in poi
+  const indietro = salvate.length ? Math.ceil((adesso - Date.parse(salvate.at(-1)!.giorno)) / 86_400_000) + 2 : 45;
+  const { nomi, titoli } = minuti(indietro);
+  const nuove = sedute(nomi, titoli, adesso, new Set(salvate.map((g) => g.giorno))).filter((g) => !salvate.length || g.giorno > salvate.at(-1)!.giorno);
+  const tutte = [...salvate, ...nuove];
+  if (nuove.some((g) => g.giorno < oggi)) scriviJson(fileGiornate(casa), tutte.filter((g) => g.giorno < oggi));
+  return tutte;
+}
+/** I minuti che il desk Nasdaq raccoglie: si leggono e basta. */
+export const minutiDelDesk: Minuti = (giorni) => {
+  const d = deskDiCasa().find((x) => x.id === "nasdaq");
+  if (!d) throw new Error("Non trovo il desk Nasdaq: i Crolli usano i suoi minuti.");
+  return leggi(d, giorni);
+};
+
 export function accendi(casa: string, adesso: number): string[] {
   const c = leggiAvvio(casa);
   if (c) return [`Era già acceso: ${soldi(c.capitale)} finti, da ${data(c.dal)}. Non ho cambiato niente.`];
@@ -127,20 +147,14 @@ export function spegni(casa: string, adesso: number): string[] {
   if (existsSync(fileGiornate(casa))) renameSync(fileGiornate(casa), join(casa, `giornate-chiuse-${adesso}.json`));
   return [`Conto finto «Crolli» spento e messo da parte in ${file}. I desk non sono toccati.`];
 }
-const riga = (o: Operazione) =>
+export const riga = (o: Operazione) =>
   `  ${data(o.giorno)}  ${o.titolo.replace(/\.US$/, "").padEnd(6)} crollata del ${(o.crollo * 100).toFixed(1).replace(".", ",")}%, comprata alle ${ora(o.dal)}, ${o.aperta ? `ANCORA APERTA: si vende alle ${ora(o.al)}` : `venduta alle ${ora(o.al)}: ${pct(o.lordo - COSTO)}`}`;
 
-export function stato(casa: string, adesso: number, minuti: (giorni: number) => { nomi: string[]; titoli: Barra[][] }): string[] {
+export function stato(casa: string, adesso: number, minuti: Minuti): string[] {
   const c = leggiAvvio(casa);
   if (!c) return [TITOLO, "SPENTO. Si accende con «bun run crolli accendi»."];
   const oggi = giornoLocale(adesso, FUSO);
-  const salvate = leggiJson<Giorno[]>(fileGiornate(casa)) ?? [];
-  // bastano i minuti dall'ultima giornata salvata in poi
-  const indietro = salvate.length ? Math.ceil((adesso - Date.parse(salvate.at(-1)!.giorno)) / 86_400_000) + 2 : 45;
-  const { nomi, titoli } = minuti(indietro);
-  const nuove = sedute(nomi, titoli, adesso, new Set(salvate.map((g) => g.giorno))).filter((g) => !salvate.length || g.giorno > salvate.at(-1)!.giorno);
-  const tutte = [...salvate, ...nuove];
-  if (nuove.some((g) => g.giorno < oggi)) scriviJson(fileGiornate(casa), tutte.filter((g) => g.giorno < oggi));
+  const tutte = tutteLeGiornate(casa, adesso, minuti);
   const [prima, mie] = [tutte.filter((g) => g.giorno < c.dal), tutte.filter((g) => g.giorno >= c.dal)];
   const [x, y] = [conta(mie, c.capitale), conta(prima)];
   const aperte = mie.flatMap((g) => g.operazioni.filter((o) => o.aperta));
@@ -164,12 +178,7 @@ export function stato(casa: string, adesso: number, minuti: (giorni: number) => 
 if (import.meta.main) {
   const [azione, casa] = [process.argv[2] ?? "stato", casaCrolli()];
   try {
-    const minuti = (giorni: number) => {
-      const d = deskDiCasa().find((x) => x.id === "nasdaq");
-      if (!d) throw new Error("Non trovo il desk Nasdaq: i Crolli usano i suoi minuti.");
-      return leggi(d, giorni);
-    };
-    const righe = azione === "accendi" ? accendi(casa, Date.now()) : azione === "spegni" ? spegni(casa, Date.now()) : azione === "stato" ? stato(casa, Date.now(), minuti) : null;
+    const righe = azione === "accendi" ? accendi(casa, Date.now()) : azione === "spegni" ? spegni(casa, Date.now()) : azione === "stato" ? stato(casa, Date.now(), minutiDelDesk) : null;
     if (!righe) throw new Error("Uso: bun run crolli | bun run crolli accendi | bun run crolli spegni");
     for (const r of righe) console.log(r);
   } catch (e) {
