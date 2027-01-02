@@ -459,12 +459,12 @@ interface Lavoro {
   anni: number[];
   modo: string;
 }
-/** Dal 2004 al 2023, un anno per volta, in al massimo 4 processi: ognuno tiene in memoria un anno di tutte le azioni. */
-export async function perAnni<T extends { giorni: string[] }>(url: string, modo = ""): Promise<T[]> {
+/** Dal 2004 al 2023 (o gli anni chiesti), un anno per volta, in al massimo 4 processi: ognuno tiene in memoria un anno di tutte le azioni. */
+export async function perAnni<T extends { giorni: string[] }>(url: string, modo = "", [primo, ultimo]: [number, number] = [PRIMO, ULTIMO]): Promise<T[]> {
   const { cartella, titoli } = azioniSulPc();
-  const anni = Array.from({ length: ULTIMO - PRIMO + 1 }, (_, i) => PRIMO + i);
+  const anni = Array.from({ length: ultimo - primo + 1 }, (_, i) => primo + i);
   const quanti = Math.max(1, Math.min(4, navigator.hardwareConcurrency - 1));
-  console.log(`${titoli.length} azioni, dal ${PRIMO} al ${ULTIMO}. Leggo i minuti: ci vuole qualche minuto…`);
+  console.log(`${titoli.length} azioni, dal ${primo} al ${ultimo}. Leggo i minuti: ci vuole qualche minuto…`);
   const fatti = new Map<number, T>();
   await Promise.all(
     Array.from(

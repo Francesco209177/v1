@@ -546,6 +546,22 @@ Costi da 0,05% a 0,20%, solo long e solo short, un minuto di ritardo, senza le 2
 +0,23 (forza 0,3; 2019–2023 −1,29), con un minuto di ritardo −0,76; 8 anni su 20 in guadagno; senza le 20 giornate migliori −5.824 $ in tutto. Onda 2%: a 0,10%
 −1,58 $ al giorno. Il long va meglio dello short, ma l'elenco delle azioni di oggi lo aiuta.
 
+## Le candele da 5 minuti (02/01/2027)
+
+```
+bun ricerca/candele.ts       # da 5 a 15 minuti
+```
+
+Chiesto dall'utente: capire se certe candele da 5 minuti danno segnali («tendono ad assottigliarsi quando cambiano il verso»), restare nel trend, uscire in guadagno, e come stop anche il
+**cambio** con un'azione che ha un segnale migliore. Tre passi, fissati prima dei numeri:
+
+1. **La mappa**: dodici figure (si assottiglia, cresce, tre decise, ombra lunga, ingloba, doji, stella, enorme, enorme e pausa, molla, trend, trend che si spegne), entrando **un minuto dopo** la fine
+   della candela, a 5, 15, 30 e 60 minuti, su tutte le azioni e solo su quelle mosse. È vero un segnale con forza almeno 4 nel 2004–2018, lo stesso segno nelle due metà e almeno 0,05% prima dei costi.
+2. **La strategia** coi segnali veri, 10.000 $ e 3 posti: a tempo; fuori quando si assottigliano, in guadagno, con stop all'1%; lo stesso più il cambio.
+3. **L'esame**: scelta sul 2004–2018, controllo sul 2019–2024, e solo se regge il 2025, una volta sola («tieni da parte il 2025»). Il 2026 non si legge.
+
+Su prezzi inventati a caso fa zero prima dei costi, come deve. Da leggere sul PC dei desk.
+
 ## Strategie che chiudono ogni sera: che cosa dicono le prove degli altri (02/01/2027)
 
 Chiesto dall'utente: «cercami delle prove di strategie vincenti intraday con chiusure giornaliere». Letti estratti e riassunti, non tutti gli studi interi.

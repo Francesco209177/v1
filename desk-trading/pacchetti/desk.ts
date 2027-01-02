@@ -16,6 +16,7 @@ export const VOCI: [string, string[], string, boolean][] = [
   ["motori", ["ricerca/motori.ts"], "Tre motori contro il titolo di Stato, e che cosa dicono oggi", false],
   ["crolli-germania", ["ricerca/crollo-germania.ts"], "comprare dopo un crollo, sulle azioni tedesche", false],
   ["crolli", ["ricerca/crollo-conto.ts"], "comprare dopo un crollo sul Nasdaq, col conto da 10.000 $", true],
+  ["candele", ["ricerca/candele.ts"], "che cosa dicono le candele da 5 minuti, e la strategia che le legge", true],
   ["crolli-uscite", ["ricerca/crollo-usciti.ts"], "i crolli con le aziende uscite dall'indice", true],
   ["onda-giorni", ["ricerca/onda-giorni.ts"], "la sinusoide sui giorni veri dei tre mercati", true],
   ["a-mano", ["ricerca/a-mano.ts"], "tu contro la regola", true],
