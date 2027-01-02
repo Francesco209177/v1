@@ -546,6 +546,19 @@ Costi da 0,05% a 0,20%, solo long e solo short, un minuto di ritardo, senza le 2
 +0,23 (forza 0,3; 2019–2023 −1,29), con un minuto di ritardo −0,76; 8 anni su 20 in guadagno; senza le 20 giornate migliori −5.824 $ in tutto. Onda 2%: a 0,10%
 −1,58 $ al giorno. Il long va meglio dello short, ma l'elenco delle azioni di oggi lo aiuta.
 
+## Strategie che chiudono ogni sera: che cosa dicono le prove degli altri (02/01/2027)
+
+Chiesto dall'utente: «cercami delle prove di strategie vincenti intraday con chiusure giornaliere». Letti estratti e riassunti, non tutti gli studi interi.
+
+- **Quante reggono.** Fill or Kill: 200 strategie pubblicate rifatte coi prezzi reali, 4 passano (fok-research.org). DarkStar Quants: 29 regole intraday sul Nasdaq, nessuna dopo i costi.
+  GQResearch: 12 studi rifatti, nessuno utilizzabile. Taiwan 1992–2006: meno dell'1% di chi fa day trading guadagna in modo stabile (Barber, Lee, Liu, Odean).
+- **«Fuori dalla zona» su QQQ è una delle 4**: senza leva +11,2% l'anno dal 2016, +8,8% oltre i titoli di Stato, calo massimo −10,2%, mai di notte; regge anche nel 2023–2026. Conferme sul Nasdaq:
+  SSRN 7609644 (2020–luglio 2026, forza annua 1,14), newhighs.nl. Più fredde: EdgeLab (2018–2026, 0,69), Krueger (dal maggio 2024 +8,7% l'anno, ma quasi tutto in cinque giorni). Sull'S&P 500 dopo la
+  pubblicazione non funziona più. Nelle nostre prove senza leva rende circa la metà.
+- **Comprare dopo un crollo**: uno studio del 2021 (ScienceDirect S1062976921000922) trova un rimbalzo di circa il 31% del crollo. È la nostra regola dei Crolli.
+- **Non reggono**: prima candela da 5 minuti sulle azioni mosse (coi prezzi reali perde), ultima mezz'ora (sparita dal 2020), comprare all'apertura chi è sceso di notte (+0,4% l'anno dal 2019),
+  rimbalzo di fine giornata di Baltussen, Da e Soebhag (vero, ma 0,04–0,06% al giorno prima dei costi).
+
 ## Tre motori: la proposta per il 2027 (30/12/2026)
 
 ```
