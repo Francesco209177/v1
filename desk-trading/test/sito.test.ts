@@ -416,6 +416,16 @@ describe("La schermata Azioni sul sito", () => {
     expect(PAGINA.match(/innerHTML/g)).toHaveLength(2);
   });
 
+  test("la variazione di ogni candela: sulla chiusura di quella prima, niente per la prima e niente quando fa 0,00%", () => {
+    const corpo = PAGINA.split("function azVariazione(tutte, i) {")[1]!.split("\n}\n")[0]!;
+    const pct = (x: number) => `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(2).replace(".", ",")}%`;
+    const azVariazione = new Function("pct", `return (tutte, i) => {${corpo}\n};`)(pct) as (t: { c: number }[], i: number) => string;
+    const candele = [100, 100.83, 100.83, 100.834, 100.33, 100.339].map((c) => ({ c }));
+    expect(candele.map((_, i) => azVariazione(candele, i))).toEqual(["", "+0,83%", "", "", "−0,50%", "+0,01%"]);
+    // sul sito web le candele non ci sono, e quindi nemmeno questi numeri
+    expect(PAGINA.split("function azSenzaCandele")[1]).not.toContain("azVariazioni(");
+  });
+
   test("anche i giorni passati hanno la loro schermata, senza barre", () => {
     const p = {
       panoramica: () => ({ desk: [{ id: "milano", ambiti: [{ id: "automatica", nome: "prova", giorni: ["2026-12-10", "2026-12-11"] }], diretta: { ambito: "automatica", giorno: "2026-12-11" } }] }),

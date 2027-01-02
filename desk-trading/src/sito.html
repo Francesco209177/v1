@@ -515,10 +515,15 @@ footer { position: relative; z-index: 1; text-align: center; font-size: 11.5px; 
 :is(#vistaAzioni, .az-pieno) .az-comandi .segmenti button { border-radius: 999px; padding: 5px 12px; }
 :is(#vistaAzioni, .az-pieno) .az-comandi .segmenti button[aria-pressed="true"] { background: linear-gradient(90deg, var(--milano), var(--milano2)); color: var(--az-etichetta); font-weight: 700; box-shadow: none; }
 .az-solo-pc { flex-basis: 100%; margin: 0; text-align: right; font-size: 11.5px; color: var(--testo3); }
-.az-grafico { margin-top: 10px; min-height: 380px; }
+.az-grafico { margin-top: 10px; min-height: 380px; position: relative; --az-cifra: #05070b; }
+:root[data-tema="chiaro"] .az-grafico { --az-cifra: #ffffff; }
 .az-grafico svg { display: block; width: 100%; height: auto; }
 .az-grafico text { paint-order: stroke; stroke: rgb(var(--pannello)); stroke-width: 4px; stroke-linejoin: round; font-family: var(--ui); }
 .az-grafico text.mono { font-family: var(--mono); }
+/* la variazione di una candela: dentro il corpo non serve il contorno che stacca le scritte dal fondo */
+.az-grafico text.dentro { stroke: none; }
+.az-fumetto { white-space: nowrap; min-width: 0; padding: 6px 10px; font-size: 12px; color: var(--testo2); }
+.az-fumetto b { display: inline; font-family: var(--mono); margin: 0 0 0 8px; color: var(--testo); }
 /* il grafico del PC si muove: ingrandire, andare avanti e indietro, schermo intero */
 .az-grafico.si-muove { border-radius: 10px; }
 .az-grafico.si-muove svg { pointer-events: none; }
@@ -3048,6 +3053,19 @@ function azGesto(ev, nuovo) {
   return AZ_GESTO.tipo;
 }
 addEventListener("wheel", (ev) => { if (!(ev.target && ev.target.closest && ev.target.closest(".si-muove"))) { AZ_GESTO.tipo = "pagina"; AZ_GESTO.alle = ev.timeStamp; } }, { passive: true, capture: true });
+/** Passando su una candela: le sue ore e quanto ha chiuso rispetto a quella prima, anche quando sul grafico non c'è posto per scriverlo. */
+function azFumetto(box, v, ev) {
+  const s = box.querySelector("svg"), r = s && s.candele && s.getBoundingClientRect();
+  let q = box.querySelector(".az-fumetto");
+  const scala = r ? r.width / s.viewBox.baseVal.width : 1, x = r ? (ev.clientX - r.left) / scala : 0;
+  const c = r && s.candele.find((k) => Math.abs(k.x - x) <= k.mezza);
+  if (!c) { if (q) q.remove(); return; }
+  if (!q) { q = el("div", { class: "fumetto az-fumetto", role: "status" }); box.append(q); }
+  q.replaceChildren(oraDi(c.c.t, v.fuso) + "–" + oraDi(c.c.fine, v.fuso), c.prima ? el("span", {}, " · la prima della giornata") : el("b", { class: c.scritta ? (c.scritta[0] === "+" ? "su" : "giu") : "" }, c.scritta || "0,00%"), c.prima ? "" : " sulla precedente");
+  const largo = q.offsetWidth, px = c.x * scala;
+  q.style.left = Math.max(0, Math.min(box.clientWidth - largo, px + 14 + largo > box.clientWidth ? px - 14 - largo : px + 14)) + "px";
+  q.style.top = Math.max(4, ev.clientY - box.getBoundingClientRect().top - 46) + "px";
+}
 /** Le mani sul grafico: due dita sul touchpad (o la rotella) ingrandiscono, di lato spostano; si trascina; doppio clic: tutta. */
 function azMani(box, v, sel) {
   box.classList.add("si-muove");
@@ -3077,9 +3095,12 @@ function azMani(box, v, sel) {
     box.classList.add("trascina");
     try { box.setPointerCapture(ev.pointerId); } catch {}
   });
+  const via = () => { const q = box.querySelector(".az-fumetto"); if (q) q.remove(); };
+  box.addEventListener("pointerleave", via);
   box.addEventListener("pointermove", (ev) => {
     const t = AZ.trascina;
-    if (!t || t.box !== box) return;
+    if (!t || t.box !== box) return azFumetto(box, v, ev);
+    via();
     const f = azFinestra(v, sel), l = t.a - t.da;
     const da = Math.max(f.t0, Math.min(f.fine - l, t.da + ((t.x - ev.clientX) / largo()) * l));
     azInquadra(v, sel, da, da + l);
@@ -3410,6 +3431,64 @@ function azGrafico(box, d, v, sel, forza) {
   box.replaceChildren(SUL_PC ? azCandele(Math.max(320, W), v, sel, alto) : azSenzaCandele(Math.max(320, W), d, v, sel));
 }
 
+/**
+ * Quanto ha chiuso una candela sopra o sotto la chiusura di quella prima, scritto. Vuoto per la prima della giornata, e quando arrotondata
+ * fa 0,00%. Su quella in corso conta l'ultimo prezzo.
+ */
+function azVariazione(tutte, i) {
+  if (i < 1) return "";
+  const centesimi = Math.round((tutte[i].c / tutte[i - 1].c - 1) * 10000);
+  return centesimi && Number.isFinite(centesimi) ? pct(centesimi / 100) : "";
+}
+/**
+ * La variazione di ogni candela: al centro del corpo se ci sta, se no sopra quelle verdi e sotto quelle rosse. Mai addosso a un'altra scritta, a
+ * un segno del desk o a un'altra candela: piuttosto non si scrive. Quando le candele sono strette restano solo i movimenti più grandi, e per
+ * le altre c'è il riquadro che compare passandoci sopra.
+ */
+function azVariazioni(s, prezzi, tutte, viste, g) {
+  const corpo = 10.5, alta = 9, largaScritta = (t) => t.length * 6.35;
+  const tocca = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  // le scritte e i segni che ci sono già
+  const occupati = [...s.querySelectorAll(":scope > text")].map((t) => {
+    const n = t.textContent.length * (+t.getAttribute("font-size") || 11) * 0.58, x = +t.getAttribute("x"), y = +t.getAttribute("y"), dove = t.getAttribute("text-anchor");
+    const x0 = dove === "end" ? x - n : dove === "middle" ? x - n / 2 : x;
+    return [x0 - 2, y - 11, x0 + n + 2, y + 4];
+  });
+  for (const q of s.querySelectorAll(":scope > g[transform]")) { const [x, y] = q.getAttribute("transform").match(/-?[\d.]+/g).map(Number); occupati.push([x - 9, y - 9, x + 9, y + 9]); }
+  for (const q of s.querySelectorAll(":scope > circle")) { const x = +q.getAttribute("cx"), y = +q.getAttribute("cy"); occupati.push([x - 7, y - 7, x + 7, y + 7]); }
+  // le righe verticali (quando ha deciso): la scritta si mette da una parte o dall'altra
+  const righe = [...s.querySelectorAll(":scope > line")].filter((q) => q.getAttribute("x1") === q.getAttribute("x2")).map((q) => +q.getAttribute("x1"));
+  for (const x of righe) occupati.push([x - 2, g.sopra, x + 2, g.fondo]);
+  const posti = tutte.map((c, i) => ({ c, i, x: g.mezzo(c), scritta: azVariazione(tutte, i), verde: c.c >= c.o })).filter((q) => viste.includes(q.c));
+  s.candele = posti.map(({ c, x, scritta, i }) => ({ x, mezza: g.passo / 2, c, scritta, prima: !i }));
+  const candele = posti.map(({ c, x }) => [x - g.larga / 2, g.y(c.h), x + g.larga / 2, g.y(c.l)]);
+  const quanto = (q) => Math.abs(q.c.c / tutte[q.i - 1].c - 1);
+  let scrivi = posti.filter((q) => q.scritta).sort((a, b) => quanto(b) - quanto(a));
+  if (g.passo < 30 && scrivi.length) {
+    const medio = quanto(scrivi[Math.floor(scrivi.length / 2)]);
+    scrivi = scrivi.filter((q) => quanto(q) >= 1.8 * medio).slice(0, Math.round((g.W - g.sin) / 90));
+  }
+  const gruppo = sv("g", { class: "az-variazioni" });
+  for (const q of scrivi) {
+    const n = largaScritta(q.scritta), su = g.y(Math.max(q.c.o, q.c.c)), giu = g.y(Math.min(q.c.o, q.c.c)), prove = [];
+    if (g.larga >= n + 3 && giu - su >= alta + 5) prove.push({ x0: q.x - n / 2, base: (su + giu) / 2 + alta / 2 - 0.6, dentro: true });
+    const base = q.verde ? g.y(q.c.h) - 5 : g.y(q.c.l) + alta + 5;
+    // se al centro c'è la candela accanto, ci si sposta da una parte
+    const vicine = righe.filter((x) => Math.abs(x - q.x) <= g.larga / 2 + 2).flatMap((x) => [x + 4, x - 4 - n]);
+    for (const x0 of [q.x - n / 2, q.x + g.larga / 2 - n, q.x - g.larga / 2, ...vicine]) prove.push({ x0, base });
+    const libero = prove.find(({ x0, base, dentro }) => {
+      const r = [x0, base - alta, x0 + n, base + 1.5];
+      if (r[0] < g.sin + 1 || r[2] > g.W - g.des || r[1] < g.sopra || r[3] > g.fondo) return false;
+      return !occupati.some((o) => tocca(r, o)) && (dentro || !candele.some((o, k) => posti[k] !== q && tocca(r, o)));
+    });
+    if (!libero) continue;
+    occupati.push([libero.x0 - 3, libero.base - alta - 1, libero.x0 + n + 3, libero.base + 2]);
+    gruppo.append(sv("text", { x: (libero.x0 + n / 2).toFixed(1), y: libero.base.toFixed(1), "text-anchor": "middle", "font-size": corpo, "font-weight": 700, class: libero.dentro ? "mono dentro" : "mono",
+      style: "fill:" + (libero.dentro ? "var(--az-cifra)" : q.scritta[0] === "+" ? colore("su") : colore("giu")) }, q.scritta));
+  }
+  prezzi.after(gruppo);
+}
+
 /** Sul PC: il grafico della giornata del titolo scelto, a candele, linea o area coi minuti scelti, e i momenti del desk. */
 let azRitagli = 0;
 function azCandele(W, v, sel, alto) {
@@ -3421,7 +3500,8 @@ function azCandele(W, v, sel, alto) {
   const tutte = azAggrega(barre, AZ.tf, v.seduta && v.seduta.da);
   // il centro di una candela (l'ultima può finire dopo la chiusura della borsa: conta fino a lì), senza fermarsi ai bordi
   const mezzo = (c) => sin + ((c.t + (Math.min(c.fine, Math.max(sera, c.t + MIN)) - c.t) / 2 - t0) / (fine - t0)) * (W - sin - des);
-  const larga = Math.max(1, Math.min(intera ? 14 : 30, (((W - sin - des) * AZ.tf * MIN) / (fine - t0)) * 0.62));
+  // ingrandite, le candele si allargano finché la variazione ci sta dentro
+  const larga = Math.max(1, Math.min(intera ? 14 : 56, (((W - sin - des) * AZ.tf * MIN) / (fine - t0)) * 0.62));
   // Dove si segna un momento: con le candele, sul corpo di quella che lo contiene (più a sinistra se è successo all'inizio, più a
   // destra se alla fine). Il corpo è più stretto dei suoi minuti: al punto esatto la linea cadrebbe nel vuoto tra due candele.
   const posto = (t) => {
@@ -3528,6 +3608,7 @@ function azCandele(W, v, sel, alto) {
       f.testo({ x: aDestra ? xs + 8 : xs - 8, "text-anchor": aDestra ? "start" : "end", y: ys + (m.verso === "long" ? -10 : 18), "font-size": 11.5, "font-weight": 700 }, colore("nasdaq"), oraDi(m.soglia, v.fuso) + " · passa " + (m.verso === "long" ? "+" : "−") + sogliaTesto(v) + "%");
     }
   }
+  if (AZ.tipo === "candele") azVariazioni(s, prezzi, tutte, dentro, { y, mezzo, larga, passo: larga / 0.62, sin, W, des, sopra, fondo: H - sotto });
   return s;
 }
 

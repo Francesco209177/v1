@@ -321,6 +321,10 @@ intera, rimpicciolendo ancora scorre la pagina. Da tastiera le frecce, + − e 0
 le candele non ci sono (sono prezzi della fonte): il grafico ha solo le ore e i prezzi delle operazioni del desk, e dei
 passi solo chi e quando.
 
+Su ogni candela c'è **quanto ha chiuso sopra o sotto quella prima**: al centro del corpo se ci sta, se no sopra le verdi e sotto le
+rosse; niente se fa 0,00%. Quando le candele sono tante restano solo i movimenti più grandi: per le altre basta passarci sopra col
+mouse, oppure ingrandire.
+
 **Come app sul telefono.** Dal browser del telefono, sul sito: «Aggiungi a schermata Home» (Safari: tasto Condividi;
 Chrome: menu ⋮). Si apre a tutto schermo con la sua icona. Il link scade lo stesso dopo cinque ore: quando è scaduto, la
 pagina ha il tasto «Chiedi un link nuovo su Telegram», che apre il bot del sito; il link nuovo lo tocchi da lì.
